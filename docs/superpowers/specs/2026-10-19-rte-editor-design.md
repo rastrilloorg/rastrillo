@@ -1,6 +1,6 @@
 # Rich-text editor (`rte`) — design
 
-Status: draft, 2026-10-19. Branch `rte-editor`.
+Status: draft after builder check, 2026-10-19. Branch `rte-editor`.
 
 ## Intent
 
@@ -46,8 +46,8 @@ end user is the person typing into it.
 
 ## Non-goals (this version)
 
-- **Pictures and uploads.** Rastrillo has no upload field or helper, and the
-  default CSP (`img-src 'self' data:`) blocks presigned S3 URLs. `rte-upload.js`,
+- **Pictures and uploads.** Rastrillo has no upload field (blobs has `Put` and
+  `PresignPut`, but nothing a form uses), and the default CSP (`img-src 'self' data:`) blocks presigned S3 URLs. `rte-upload.js`,
   `rte-pending.js` and the file half of `rte-drop.js` come across unused but
   tested, ready for a later picture feature.
 - **Tito Go adopting `rastrillo/rte`** in place of its own `internal/rte`. That
@@ -108,10 +108,10 @@ end user is the person typing into it.
 - **Words:** `rte` owns none. Every string reaches it through `data-rte-t-*`
   attributes. New framework strings (toolbar labels, link popover) are
   `rastrillo.ui.*` keys in all eleven locales, through copy review first.
-- **Gallery pages must not load enhancement scripts**
-  (`designsystem_test.go:720`), and each has a 128 KiB budget. The gallery
-  therefore shows the field as it looks unenhanced, plus whatever static
-  picture of the editor the builder judges honest.
+- **Gallery:** the outer gallery pages must not load enhancement scripts
+  (`designsystem_test.go:716`), but each control's preview document loads
+  its own (`:1207`), and each page has a 128 KiB budget. The editor is
+  shown enhanced in its preview, as the other enhanced controls are.
 
 ## How it fits together
 
@@ -139,7 +139,10 @@ ui gets an `rte-field` partial, registered through `ui.Templates()` /
 
 There is one model, the one `rte-schema.js` already enforces. It is a flat list
 of lines. Each line is a paragraph, heading, subheading, bullet item or
-numbered item, or a block atom. A text line holds runs of text carrying zero or
+numbered item, or a block atom. ProseMirror holds consecutive items of one
+list kind inside a `bullet_list`/`ordered_list` node (`rte-schema.js:62`); the
+Go model stays flat and groups runs of same-kind items into one list when it
+writes, as the JS codec must too. A text line holds runs of text carrying zero or
 more of link, bold and italic, in that fixed nesting order, plus inline atoms.
 A single-line field holds one line of runs.
 
@@ -152,17 +155,34 @@ becomes a paragraph, and a disallowed mark keeps its words and loses the mark.
 
 **HTML (default).** The exact shapes the writer produces: `<p>`, `<h2>`,
 `<h3>`, `<ul><li>`, `<ol><li>`, `<strong>`, `<em>`, `<a href>`. Links are
-limited to `https:`, `http:` and `mailto:`. Whether to allow `http:` is
-open; titogo allows only https and mailto. The reader accepts any HTML, maps
-what it recognises onto the model (the same mapping `rte-paste.js` uses for
-pasted HTML: `<b>`, `<h1>` and `<h4>` to `<h6>` fold onto the nearest kind),
-keeps the text of everything else, and drops every attribute it does not
-write.
+limited to `https:`, `http:` and `mailto:`, kept exactly as written; an
+address outside those loses the link and keeps its words. (My call: titogo
+allows only https and mailto and its paste path rewrites http to https, but a
+general-purpose blog legitimately links to http sites, and silently changing
+a destination is worse than keeping it. Rastrillo's codecs pass `link` an
+allowlist that keeps http rather than reusing titogo's rewrite.) Each line
+is a `<p>`, and an empty line is an empty `<p></p>`, so empty lines survive.
+
+The storage reader is **not** `rte-paste.js`. Paste mapping is relative (the
+shallowest heading in a fragment becomes a heading) and collapses blank
+lines (`rte-paste.js:376`, `:433`), which would change a document on reload.
+Storage reading is absolute and matches the schema's own `parseDOM`
+(`rte-schema.js:61`): `<h1>`/`<h2>` are headings, `<h3>`–`<h6>`
+subheadings, `<b>` bold, `<i>` italic. `<script>`, `<style>` and `<template>`
+subtrees are dropped whole, as paste does (`rte-paste.js:53`); every other
+unrecognised element keeps its text. Every attribute the writer does not
+write is dropped. Paste keeps its own path and fixtures.
 
 **Markdown (option).** CommonMark spelling of the same model: `## ` /
 `### ` headings, `- ` and `1. ` lists, `**bold**`, `*italic*`,
-`[words](address)`, with backslash escapes for literal punctuation. The reader
-recognises exactly that subset. Everything else, such as HTML blocks, images,
+`[words](address)`, with backslash escapes for literal punctuation. The writer
+puts a blank line between paragraphs and headings and none between items of
+one list. The reader recognises exactly that subset, and treats a single
+newline inside a paragraph as a new line rather than joining it (a
+deliberate step away from CommonMark, my call: a person typing in a
+scriptless textarea means the line they started). Markdown has no spelling
+for an empty paragraph, so runs of empty lines collapse to one paragraph
+break; that loss is the cost of choosing Markdown, and the docs say so. Everything else, such as HTML blocks, images,
 code spans, tables and nested lists, is literal text, escaped on the way out so
 it reads back as the same characters.
 
@@ -220,6 +240,13 @@ The app declares an atom once, on both sides, under one name:
 - **Go:** `rte.Atom{Name, Inline bool, Attrs []string, Render func(attrs)
   template.HTML, Text func(attrs) string}` registered on the `rte.Field`.
 
+**Trust.** `Render` is app code, trusted like the app's templates, and may
+emit markup outside the writer's set. Its *input* is not: the attrs come from
+stored content, so `Render` must build its output with `html/template` (or
+escape every attr), and the docs say so. The render invariant below is about
+markup derived from stored content, with registered atom renderers the one
+named exception.
+
 **Stored form.** In HTML, an atom is
 `<span rst-atom="name" data-k="v">text</span>` for inline atoms, or the same
 on a `<div>` for block atoms. In Markdown it needs a spelling. An HTML-ish
@@ -257,7 +284,7 @@ proving it end to end. It does not ship any real atoms.
   - The scriptless submit path.
 - **Fuzzing:** `Normalize` is idempotent (`Normalize(Normalize(x)) ==
   Normalize(x)`), and `Render` never emits a tag or attribute outside the
-  writer's set. Both are good fuzz targets.
+  writer's set when no atoms are registered. Both are good fuzz targets.
 
 ## Decided
 
@@ -274,8 +301,16 @@ proving it end to end. It does not ship any real atoms.
   Go codecs must be the same version)
 - Hand-written Markdown subset in both languages. (my call, above)
 - `examples/blog` is the first consumer, through a `richtext` manifest kind.
-  (my call: the blog is generated, and hand-editing generated code would not
-  prove the path a generated app takes)
+  (my call: a new manifest kind proves the path a generated app takes.) The
+  blog's form is already ejected (`examples/blog/templates/posts/form.html`)
+  and its reading page renders plain text (`actions/posts/[id]/index.GET.go:45`),
+  so both are updated by hand alongside the generator change.
+- `http:` links are kept, unchanged. (my call, above)
+- Stored HTML is read by its own absolute mapping, not the paste mapper.
+  (my call, above)
+- Markdown: a single newline is a new line; empty lines collapse. HTML keeps
+  empty lines. (my call, above)
+- Atom renderers are trusted app code; their attrs are not. (my call, above)
 
 ## Left to the builder
 
