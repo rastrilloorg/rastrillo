@@ -295,24 +295,43 @@ func TestHTMLDeepPathHidesDroppedText(t *testing.T) {
 	}
 }
 
-// visibleText is the text the tree path would read from a parsed value:
-// every text node outside a dropped element, in order, plus every attribute
-// value (an href can reach the output). Comments and doctypes cannot.
-func visibleText(n *html.Node, droppedAbove bool, b *strings.Builder) {
+// visibleText is what the tree path could put in the output from a parsed
+// value: every text node outside a dropped element, joined in order, since
+// the normaliser joins text across the elements it does not write
+// (zqhid<span>denqz</span> comes out as one word), and each attribute value
+// on its own (an href can reach the output, but never joined to text).
+// Comments and doctypes cannot reach it.
+func visibleText(n *html.Node, droppedAbove bool, text *strings.Builder, attrs *[]string) {
 	switch n.Type {
 	case html.TextNode:
 		if !droppedAbove {
-			b.WriteString(n.Data)
+			text.WriteString(n.Data)
 		}
 	case html.ElementNode:
 		droppedAbove = droppedAbove || dropped[n.Data]
 		for _, a := range n.Attr {
-			b.WriteString(" " + a.Val + " ")
+			*attrs = append(*attrs, a.Val)
 		}
 	}
 	for c := n.FirstChild; c != nil; c = c.NextSibling {
-		visibleText(c, droppedAbove, b)
+		visibleText(c, droppedAbove, text, attrs)
 	}
+}
+
+// sentinelVisible reports whether the tree path could show the sentinel.
+func sentinelVisible(root *html.Node, sentinel string) bool {
+	var text strings.Builder
+	var attrs []string
+	visibleText(root, false, &text, &attrs)
+	if strings.Contains(text.String(), sentinel) {
+		return true
+	}
+	for _, v := range attrs {
+		if strings.Contains(v, sentinel) {
+			return true
+		}
+	}
+	return false
 }
 
 // FuzzDeepPathHidesDropped is TestHTMLDeepPathHidesDroppedText as a property:
@@ -340,6 +359,11 @@ func FuzzDeepPathHidesDropped(f *testing.F) {
 		`<iframe>%s</iframe>`,
 		`<p>a<style>%s</style>b</p>`,
 		`<math><mtext><table><mglyph><style>%s`,
+		// Not a leak: the word is joined from two text nodes either side
+		// of an element the writer drops, and the comment's copy is never
+		// shown. The oracle must see the join and not be thrown by the
+		// attribute between the halves.
+		`<p>zqhid<span title="x">denqz</span></p><!--%s-->`,
 	} {
 		f.Add(strings.ReplaceAll(s, "%s", sentinel))
 	}
@@ -356,9 +380,7 @@ func FuzzDeepPathHidesDropped(f *testing.F) {
 			if err != nil {
 				continue
 			}
-			var b strings.Builder
-			visibleText(root, false, &b)
-			if strings.Contains(b.String(), sentinel) {
+			if sentinelVisible(root, sentinel) {
 				continue
 			}
 			if got := (Field{}).Normalize(v[1]); strings.Contains(got, sentinel) {
