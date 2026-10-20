@@ -183,6 +183,20 @@ func TestHTMLDeepNestingKeepsWords(t *testing.T) {
 		{"an unrelated end tag does not end a drop", tooDeep + "<template><b>hidden</i></b></p></div>still hidden</template><p>visible</p>", "<p>visible</p>", Field{}},
 		{"a nested template does not end a drop", tooDeep + "<template><template>x</template>hidden</template><p>visible</p>", "<p>visible</p>", Field{}},
 		{"an svg script with a slash holds nothing", tooDeep + "<svg><script/></svg><p>a</p>", "<p>a</p>", Field{}},
+		// SVG and MathML are dropped whole on this path (the ruling in
+		// parseHTMLTokens); what matters is that the drop ends where the
+		// svg does, and only there.
+		{"svg words are dropped", tooDeep + "<p>a<svg><text>hidden</text></svg>b</p>", "<p>ab</p>", Field{}},
+		{"math words are dropped", tooDeep + "<p>a<math><mi>hidden</mi></math>b</p>", "<p>ab</p>", Field{}},
+		{"template under foreignObject stays hidden", tooDeep + "<svg><foreignObject><template/>hidden</template></foreignObject></svg><p>visible</p>", "<p>visible</p>", Field{}},
+		{"a nested self-closed script inside svg", tooDeep + "<svg><script><script/></script><text>inside</text></svg>", "", Field{}},
+		{"words after it survive a nested self-closed script inside svg", tooDeep + "<svg><script><script/></script><text>inside</text></svg><p>after</p>", "<p>after</p>", Field{}},
+		{"an svg style with a slash does not run past the svg", tooDeep + "<svg><style/>hidden</svg><p>visible</p>", "<p>visible</p>", Field{}},
+		{"a self-closed svg suppresses nothing", tooDeep + "<p>a<svg/>b</p><p>c</p>", "<p>ab</p>\n<p>c</p>", Field{}},
+		{"a self-closed svg inside an svg is not counted", tooDeep + "<svg><svg/>hidden</svg><p>visible</p>", "<p>visible</p>", Field{}},
+		{"a nested svg is counted", tooDeep + "<svg><svg>x</svg>hidden</svg><p>visible</p>", "<p>visible</p>", Field{}},
+		{"stray end tags inside svg do not end it", tooDeep + "<svg></g></foreignObject></math></p>hidden</svg><p>visible</p>", "<p>visible</p>", Field{}},
+		{"an unclosed svg drops to the end, keeping what came before", tooDeep + "<p>a</p><svg><text>hidden<p>more", "<p>a</p>", Field{}},
 		{"a trailing br adds no line", tooDeep + "<p>a<br></p>", "<p>a</p>", Field{}},
 		{"a br-only paragraph is one empty line", tooDeep + "<p>a</p><p><br></p><p>b</p>", "<p>a</p>\n<p></p>\n<p>b</p>", Field{}},
 		// An unclosed head is closed by the first body content; it must not
@@ -207,6 +221,13 @@ func TestHTMLDeepNestingKeepsWords(t *testing.T) {
 // the same document, so the fallback cannot quietly become a weaker reader.
 func TestHTMLTokenPathMatchesTreePath(t *testing.T) {
 	for _, fx := range loadFixtures(t, "testdata/codec/html.json") {
+		// The token path drops SVG and MathML whole where the tree path keeps
+		// their words (the ruling in parseHTMLTokens), so fixtures holding
+		// them are out of this comparison; TestHTMLDeepNestingKeepsWords
+		// covers that path's SVG handling instead.
+		if in := strings.ToLower(fx.In); strings.Contains(in, "<svg") || strings.Contains(in, "<math") {
+			continue
+		}
 		f := Field{Off: parseOff(t, fx.Off), Single: fx.Single}
 		got := f.write(lower(parseHTMLTokens(strings.ToValidUTF8(fx.In, "\uFFFD")), f))
 		if got != fx.Out {

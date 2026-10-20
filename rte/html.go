@@ -319,17 +319,17 @@ var headContent = map[string]bool{
 // closes the nearest open element of its name and everything inside it; an
 // end tag with nothing to close is ignored, except </br> and </p>; a head
 // left open ends at the first thing that cannot be in a head; the slash is
-// honoured only on void and foreign elements. Marks, links, line kinds and
-// the drop list all apply as on the normal path.
+// honoured only on void elements and inside SVG and MathML. Marks, links,
+// line kinds and the drop list all apply as on the normal path, and SVG and
+// MathML are dropped whole (see below for why).
 //
 // The browser has no such limit, so this path has no shared fixture.
 // TestHTMLTokenPathMatchesTreePath holds it to the tree path on every shared
 // fixture instead, and FuzzNormalizeHTML fuzzes it.
 func parseHTMLTokens(s string) []line {
 	type open struct {
-		name    string
-		f       frame
-		foreign bool
+		name string
+		f    frame
 	}
 	r := &reader{}
 	var stack []open
@@ -348,15 +348,14 @@ func parseHTMLTokens(s string) []line {
 		opened[o.name]--
 		stack = stack[:len(stack)-1]
 	}
-	top := func() (scope, bool) {
+	top := func() scope {
 		if len(stack) == 0 {
-			return scope{}, false
+			return scope{}
 		}
-		t := stack[len(stack)-1]
-		return t.f.sc, t.foreign
+		return stack[len(stack)-1].f.sc
 	}
-	// skip names the dropped element being skipped, and depth counts
-	// nested elements of that name only: no other end tag can end it.
+	// skip names the element being skipped, and depth counts nested
+	// elements of that name only: no other end tag can end it.
 	skip, depth := "", 0
 	inHead := false
 	z := html.NewTokenizer(strings.NewReader(s))
@@ -377,18 +376,28 @@ func parseHTMLTokens(s string) []line {
 			text = string(z.Text())
 		}
 		if skip != "" {
+			foreign := skip == "svg" || skip == "math"
+			if foreign && (tt == html.StartTagToken || tt == html.SelfClosingTagToken) {
+				// Nothing inside SVG or MathML is raw text to the tree
+				// builder; letting the tokenizer go raw on an svg <style/>
+				// would run past </svg> and swallow the rest.
+				z.NextIsNotRawText()
+			}
 			switch {
 			case name != skip:
 			case tt == html.EndTagToken:
 				if depth--; depth == 0 {
 					skip = ""
 				}
+			case tt == html.SelfClosingTagToken && foreign:
+				// <svg/> inside an svg closes itself; HTML's <template/>
+				// does not, so only the foreign one is left uncounted.
 			default:
 				depth++
 			}
 			continue
 		}
-		sc, foreign := top()
+		sc := top()
 		if inHead {
 			switch {
 			case tt == html.EndTagToken && name == "head":
@@ -418,14 +427,28 @@ func parseHTMLTokens(s string) []line {
 		case html.StartTagToken, html.SelfClosingTagToken:
 			if name == "head" {
 				// The tree builder ignores a head start tag anywhere but at
-				// the top, and never inside SVG or MathML.
-				inHead = !foreign && len(r.doc) == 0 && !r.open
+				// the top.
+				inHead = len(r.doc) == 0 && !r.open
 				continue
 			}
-			isForeign := foreign || name == "svg" || name == "math"
-			if isForeign || name == "noscript" {
-				// As the tree builder does: foreign content is never raw
-				// text, and with scripting off neither is noscript.
+			if name == "svg" || name == "math" {
+				// This path drops SVG and MathML whole, unlike the tree
+				// path, which keeps their words. Foreign-content rules
+				// (integration points, breakouts, which slash counts, which
+				// tags are raw) are what kept breaking this hand-rolled
+				// reader, and it is reached only by input nested past 512
+				// elements that no editor writes, so losing the words of
+				// inline SVG there is the better trade.
+				if tt == html.StartTagToken {
+					skip, depth = name, 1
+					z.NextIsNotRawText()
+				}
+				// <svg/> really is empty: in foreign content the slash
+				// closes it, so it suppresses nothing after it.
+				continue
+			}
+			if name == "noscript" {
+				// As the tree builder does with scripting off.
 				z.NextIsNotRawText()
 			}
 			href := func() (string, bool) {
@@ -438,23 +461,16 @@ func parseHTMLTokens(s string) []line {
 				}
 				return "", false
 			}
-			f := r.enter(name, isForeign, href, sc)
+			f := r.enter(name, false, href, sc)
 			switch {
-			case f.role == roleDrop && tt == html.SelfClosingTagToken && isForeign:
-				// Foreign content honours the slash: <svg><script/> holds
-				// nothing, and skipping to a </script> would drop the rest.
-				continue
 			case f.role == roleDrop:
 				// HTML ignores the slash on <template/>: it still opens.
 				skip, depth = name, 1
 				continue
-			case f.role == roleBreak, voidElements[name] && !isForeign:
-				continue
-			case tt == html.SelfClosingTagToken && isForeign:
-				r.leave(f)
+			case f.role == roleBreak, voidElements[name]:
 				continue
 			}
-			push(open{name: name, f: f, foreign: isForeign})
+			push(open{name: name, f: f})
 		case html.EndTagToken:
 			if opened[name] == 0 {
 				// The tree builder reads a stray </br> as <br> and a stray
