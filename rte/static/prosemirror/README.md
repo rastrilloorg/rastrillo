@@ -26,8 +26,8 @@ drops what the editor does not use.
 **Fences.** `TestVendoredProseMirrorMatchesItsManifest` (plain Go) checks the
 bundle's header against the manifest, that no bare import survived, that
 `prosemirror-model` is bundled exactly once, and that every licence is present.
-CI runs `vendor-prosemirror.sh --check` on every run, which rebuilds from the
-manifest and fails if the committed files differ — the only check that proves
+CI runs it as the Makefile's `rte-vendor-check` target on every run, which
+rebuilds from the manifest and fails if the committed files differ — the only check that proves
 the bytes came from the pinned sources. It builds from a warm cache in the
 runner's own module cache, so a normal run needs no network at all.
 

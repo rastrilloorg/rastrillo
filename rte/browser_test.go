@@ -8,9 +8,6 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
-	"os"
-	"os/exec"
-	"path/filepath"
 	"runtime"
 	"sort"
 	"testing"
@@ -20,6 +17,8 @@ import (
 	cdpruntime "github.com/chromedp/cdproto/runtime"
 	"github.com/chromedp/chromedp"
 	"github.com/chromedp/chromedp/kb"
+
+	"amadan.net/rastrillo/rastrillo/harness"
 )
 
 // The editor's own test page, and the browser that drives it.
@@ -32,9 +31,8 @@ import (
 // DOM the browser produced, so a script that set textContent or a Range would
 // be testing a situation no person can create.
 //
-// These tests do not call t.Parallel and take no browser slot: like
-// internal/figh's parity test they run one Chrome at a time in this package,
-// which is what .amadan/lib/browser-packages counts on.
+// These tests do not call t.Parallel: they run one Chrome at a time in this
+// package.
 
 // serveTestPage serves the package's files at the paths the page imports them
 // from: static/ at /static/, styles/ at /styles/, testdata/ at /testdata/. The
@@ -71,33 +69,28 @@ func serveTestPage(t *testing.T) *httptest.Server {
 	return ts
 }
 
-// newRTEBrowser mirrors internal/figh's newParityBrowser: find a CDP browser,
-// skip rather than fail when there isn't one — unless
-// TITO_TEST_REQUIRE_BROWSER says a skip would be a false green.
+// newRTEBrowser starts the Chrome these tests drive, at the path
+// harness.ChromePath finds. With no Chrome that fails the test unless
+// RASTRILLO_BROWSER_OPTIONAL is set, so a machine that loses its browser
+// cannot report a green run that exercised nothing.
+//
+// harness.New is not used: its watchers fail the test on any console.error
+// or 5xx, and these tests provoke both on purpose (the /upload x=fail
+// endpoint answers 500, and mountAll logs a console.error for a bad mount).
 func newRTEBrowser(t *testing.T) context.Context {
 	t.Helper()
-	if testing.Short() {
-		t.Skip("-short: skipping browser tests")
-	}
-	opts := chromedp.DefaultExecAllocatorOptions[:]
-	if p := rteBrowserPath(); p != "" {
-		opts = append(opts, chromedp.ExecPath(p))
-	}
+	opts := append(chromedp.DefaultExecAllocatorOptions[:], chromedp.ExecPath(harness.ChromePath(t)))
 	// On a Mac, Linux's editing behaviour: Blink's Mac behaviour leaves
 	// Home, End, the arrows and Backspace doing nothing when they arrive
-	// over the protocol, and the gate runs on Linux. The reasoning is at
-	// blinkSettings in internal/instance/ui_test.go; a fix to one belongs
-	// in both.
+	// over the protocol, and the gate runs on Linux.
 	if runtime.GOOS == "darwin" {
 		opts = append(opts, chromedp.Flag("blink-settings", "editingBehaviorType=2"))
 	}
 	// A minute to print the DevTools URL: on a 2-core runner Chrome starts
 	// slowly, and a slow boot is not a broken one.
 	opts = append(opts, chromedp.WSURLReadTimeout(60*time.Second))
-	// Three attempts, each torn down before the next — a deliberate copy of
-	// browserLaunchAttempts in internal/instance/ui_test.go, since a test
-	// helper cannot cross packages without becoming non-test code. A Chrome
-	// that never started asserted nothing, so failing on it teaches nothing.
+	// Three attempts, each torn down before the next: a Chrome that never
+	// started asserted nothing, so one slow boot should not fail the run.
 	for attempt := 1; ; attempt++ {
 		allocCtx, cancelAlloc := chromedp.NewExecAllocator(context.Background(), opts...)
 		ctx, cancelCtx := chromedp.NewContext(allocCtx)
@@ -112,50 +105,8 @@ func newRTEBrowser(t *testing.T) context.Context {
 			t.Logf("chrome did not start on attempt %d of 3, asking again: %v", attempt, err)
 			continue
 		}
-		if os.Getenv("TITO_TEST_REQUIRE_BROWSER") != "" {
-			t.Fatalf("TITO_TEST_REQUIRE_BROWSER is set, so the editor's browser tests may "+
-				"not quietly skip: Chrome would not start: %v", err)
-		}
-		t.Skipf("no usable Chrome for browser tests: %v", err)
+		t.Fatalf("chrome would not start: %v", err)
 	}
-}
-
-func rteBrowserPath() string {
-	if p := os.Getenv("TITO_TEST_BROWSER"); p != "" {
-		return p
-	}
-	for _, p := range []string{
-		"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-		"/Applications/Chromium.app/Contents/MacOS/Chromium",
-	} {
-		if _, err := os.Stat(p); err == nil {
-			return ""
-		}
-	}
-	for _, name := range []string{"google-chrome", "chromium", "chromium-browser", "headless-shell"} {
-		if _, err := exec.LookPath(name); err == nil {
-			return ""
-		}
-	}
-	home, _ := os.UserHomeDir()
-	var candidates []string
-	for _, pattern := range []string{
-		filepath.Join(home, "Library/Caches/ms-playwright/chromium_headless_shell-*/chrome-headless-shell-mac-*/chrome-headless-shell"),
-		filepath.Join(home, "Library/Caches/ms-playwright/chromium-*/chrome-mac-*/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing"),
-		filepath.Join(home, ".cache/ms-playwright/chromium_headless_shell-*/chrome-headless-shell-linux*/chrome-headless-shell"),
-		filepath.Join(home, ".cache/ms-playwright/chromium-*/chrome-linux/chrome"),
-	} {
-		if m, _ := filepath.Glob(pattern); len(m) > 0 {
-			sort.Strings(m)
-			candidates = append(candidates, m[len(m)-1])
-		}
-	}
-	for _, p := range candidates {
-		if _, err := os.Stat(p); err == nil {
-			return p
-		}
-	}
-	return ""
 }
 
 // rtePage drives one loaded test page.

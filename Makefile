@@ -4,7 +4,7 @@
 # silently no-op with "Nothing to be done" - exit 0, and the sweep never
 # runs. None of the four names a real file, so the pattern rule already
 # reruns unconditionally without needing .PHONY's safety here.
-.PHONY: ci suite suite-roles gofmt budget root perf staticcheck govulncheck gitleaks chromedp-graph gorm-free race generate-check scaffold-smoke browser \
+.PHONY: ci suite suite-roles gofmt budget root perf staticcheck govulncheck gitleaks chromedp-graph gorm-free race generate-check scaffold-smoke rte-vendor-check browser \
         browser-sweep mirror mirror-check money money-cldr
 
 # The READMEs' documented sweeps all run with GOFLAGS=-mod=mod: the tests
@@ -64,14 +64,14 @@ ci: gofmt chromedp-graph gorm-free generate-check suite
 # by hack/gotest.sh. In a role's name a / in the path is a . so
 # internal/designsystem@6 becomes browser.internal.designsystem~1of6
 # to ~6of6.
-BROWSER_PKGS := harness webauthn ui@2 pow internal/designsystem@6 internal/designsystem/sweep internal/designsystem/history auth
+BROWSER_PKGS := harness webauthn ui@2 pow internal/designsystem@6 internal/designsystem/sweep internal/designsystem/history auth rte
 ROOT_SPLIT := internal/designsystem@4 cmd/rastrillo@2 cmd/dsgen
 go-roles = $(foreach p,$(2),$(if $(findstring @,$(p)),$(call go-slices,$(1),$(subst /,.,$(word 1,$(subst @, ,$(p)))),$(word 2,$(subst @, ,$(p)))),$(1).$(subst /,.,$(p))))
 go-slices = $(foreach k,$(shell seq 1 $(3)),$(1).$(2)~$(k)of$(3))
 BROWSER_ROLES := $(call go-roles,browser,$(BROWSER_PKGS))
 TEST_ROLES := $(call go-roles,test,$(ROOT_SPLIT))
 SUITE := root $(TEST_ROLES) staticcheck govulncheck gitleaks money budget race \
-         $(addprefix example-,$(EXAMPLES)) scaffold-smoke $(BROWSER_ROLES)
+         $(addprefix example-,$(EXAMPLES)) scaffold-smoke rte-vendor-check $(BROWSER_ROLES)
 
 suite:
 	@MAKE='$(MAKE)' ./hack/suite.sh $(SUITE)
@@ -288,6 +288,13 @@ generate-check: build-cli
 	# with fnmatch, not treated as a directory prefix, so 'examples/*/gen' alone
 	# matches nothing below gen/ - only 'examples/*/gen/**' recurses into it.
 	git diff --exit-code -- 'examples/*/gen/**'
+
+# The bundle is generated; rebuilding it from the pinned tarballs and
+# comparing is the only way to know nobody edited it by hand. It fetches
+# from registry.npmjs.org on a cold module cache, so a runner with no route
+# there fails this role rather than skipping it.
+rte-vendor-check:
+	./rte/vendor-prosemirror.sh --check
 
 # Depends on the binary, NOT on generate-check: sharing that prerequisite
 # would make step 95 re-run step 90's work and fail for step 90's reasons,
