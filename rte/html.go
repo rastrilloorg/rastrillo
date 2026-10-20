@@ -306,26 +306,56 @@ var voidElements = map[string]bool{
 	"source": true, "track": true, "wbr": true,
 }
 
-// headContent are the start tags the tree builder keeps inside a head. Any
-// other tag, or words, closes a head left open.
+// headContent are the start tags the tree builder routes into the head while
+// no body content has arrived, before and after an explicit </head>. Those
+// that hold text (title and noframes are raw text to the tokenizer) or
+// markup (template, and the dropped script and style) are skipped by name;
+// the rest are empty.
 var headContent = map[string]bool{
-	"base": true, "link": true, "meta": true, "title": true, "noscript": true,
-	"script": true, "style": true, "template": true,
+	"base": true, "basefont": true, "bgsound": true, "link": true, "meta": true,
+	"title": true, "noframes": true, "script": true, "style": true, "template": true,
 }
+
+// stopAt are the start tags after which the token path reads nothing more.
+// Each opens a context in which the browser decides by tree state, not by
+// tag name, what the tokenizer does next: in SVG and MathML, whether <style>
+// is raw text and <![CDATA[ is text depends on integration points, and
+// which element </svg> closes depends on what is open; a </noscript> is
+// ignored while a special element (div, p, li…) is open inside it; after
+// <frameset> the browser draws no text at all. This path has no tree, so it
+// cannot know. Three rounds of counting tags through those contexts each
+// ended the same way: an input on which this tokenizer and the browser's
+// disagreed about where a </svg> or </template> was, and a word the browser
+// had put inside a <style> came out as text. Reading nothing after the tag
+// cannot show such a word, whatever follows. It loses the rest of the
+// document, which is accepted for this path: it is reached only by input
+// nested past 512 elements, which no editor writes.
+var stopAt = map[string]bool{"svg": true, "math": true, "noscript": true, "frameset": true}
 
 // parseHTMLTokens reads a value the tree builder refused, driving the same
 // reader from the tokenizer, which has no depth limit. It keeps a stack of
 // open elements and only a few of the tree builder's repairs: an end tag
 // closes the nearest open element of its name and everything inside it; an
-// end tag with nothing to close is ignored, except </br> and </p>; a head
-// left open ends at the first thing that cannot be in a head; the slash is
-// honoured only on void elements and inside SVG and MathML. Marks, links,
-// line kinds and the drop list all apply as on the normal path, and SVG and
-// MathML are dropped whole (see below for why).
+// end tag with nothing to close is ignored, except </br> and </p>; head
+// content before the first body content goes with the head; the slash is
+// honoured only on void elements. Marks, links, line kinds and the drop list
+// all apply as on the normal path. Where the browser's next step depends on
+// the tree (stopAt), reading stops.
 //
-// The browser has no such limit, so this path has no shared fixture.
+// What makes this sound without a tree: until a stopAt tag, the browser's
+// tokenizer and this one are in the same state at every byte, because in
+// plain HTML context a tag's name alone decides whether it is raw text
+// (script, style, iframe, title, textarea, xmp, noembed, noframes,
+// plaintext) and <![CDATA[ is never text, so both see the same tags; the
+// dropped elements' extents are then decided by the tokenizer (raw text) or
+// by the nearest end tag of the same name (template, head), which the name
+// count reproduces. A stopAt tag is the first token at which that stops
+// being true, and both tokenizers see it as a tag for the same reason.
+//
+// The browser has no depth limit, so this path has no shared fixture.
 // TestHTMLTokenPathMatchesTreePath holds it to the tree path on every shared
-// fixture instead, and FuzzNormalizeHTML fuzzes it.
+// fixture instead; FuzzNormalizeHTML fuzzes it, and FuzzDeepPathHidesDropped
+// checks that no text the tree path hides comes out of it.
 func parseHTMLTokens(s string) []line {
 	type open struct {
 		name string
@@ -357,7 +387,11 @@ func parseHTMLTokens(s string) []line {
 	// skip names the element being skipped, and depth counts nested
 	// elements of that name only: no other end tag can end it.
 	skip, depth := "", 0
-	inHead := false
+	// The tree builder implies a head before any body content and keeps
+	// routing head content into it, an explicit </head> notwithstanding,
+	// until something that belongs to the body arrives. A title's words
+	// there are the page's name inside the dropped head, not the document's.
+	inHead := true
 	z := html.NewTokenizer(strings.NewReader(s))
 	for {
 		tt := z.Next()
@@ -368,6 +402,7 @@ func parseHTMLTokens(s string) []line {
 		// once, here.
 		name, text := "", ""
 		hasAttr := false
+		isStart := tt == html.StartTagToken || tt == html.SelfClosingTagToken
 		switch tt {
 		case html.StartTagToken, html.EndTagToken, html.SelfClosingTagToken:
 			b, more := z.TagName()
@@ -375,23 +410,29 @@ func parseHTMLTokens(s string) []line {
 		case html.TextToken:
 			text = string(z.Text())
 		}
-		if skip != "" {
-			foreign := skip == "svg" || skip == "math"
-			if foreign && (tt == html.StartTagToken || tt == html.SelfClosingTagToken) {
-				// Nothing inside SVG or MathML is raw text to the tree
-				// builder; letting the tokenizer go raw on an svg <style/>
-				// would run past </svg> and swallow the rest.
-				z.NextIsNotRawText()
+		// Checked before the skip: a <template> holding an <svg> is the
+		// same unknown ground.
+		if isStart && stopAt[name] {
+			if tt == html.StartTagToken || name == "noscript" || name == "frameset" {
+				break
 			}
+			// <svg/> and <math/> are empty: a foreign element closes on the
+			// slash, and the tokenizer reports the slash only where the
+			// browser's does (an unquoted a=/ is not one). The HTML two
+			// ignore the slash, as the browser does. Nothing is open after
+			// it, but it is body content, so the head is over.
+			if skip == "" {
+				inHead = false
+			}
+			continue
+		}
+		if skip != "" {
 			switch {
 			case name != skip:
 			case tt == html.EndTagToken:
 				if depth--; depth == 0 {
 					skip = ""
 				}
-			case tt == html.SelfClosingTagToken && foreign:
-				// <svg/> inside an svg closes itself; HTML's <template/>
-				// does not, so only the foreign one is left uncounted.
 			default:
 				depth++
 			}
@@ -400,20 +441,23 @@ func parseHTMLTokens(s string) []line {
 		sc := top()
 		if inHead {
 			switch {
-			case tt == html.EndTagToken && name == "head":
-				inHead = false
-				continue
-			case (tt == html.StartTagToken || tt == html.SelfClosingTagToken) && headContent[name]:
-				// A title's words are the page's name, not the document's.
-				if name == "title" || dropped[name] {
+			case isStart && headContent[name]:
+				if name == "title" || name == "noframes" || dropped[name] {
 					skip, depth = name, 1
-					if name == "noscript" {
-						z.NextIsNotRawText()
-					}
 				}
 				continue
-			case tt == html.TextToken && strings.Trim(text, htmlSpace) == "":
+			case isStart && (name == "html" || name == "head"):
 				continue
+			case tt == html.EndTagToken && name != "body" && name != "html" && name != "br":
+				// Only those three end tags imply a body; the rest are
+				// ignored in the head.
+				continue
+			case tt == html.TextToken:
+				// Whitespace stays in the head; the first words start the
+				// body without it.
+				if text = strings.TrimLeft(text, htmlSpace); text == "" {
+					continue
+				}
 			case tt == html.CommentToken, tt == html.DoctypeToken:
 				continue
 			}
@@ -426,30 +470,8 @@ func parseHTMLTokens(s string) []line {
 			r.text(strings.ReplaceAll(text, "\x00", ""), sc)
 		case html.StartTagToken, html.SelfClosingTagToken:
 			if name == "head" {
-				// The tree builder ignores a head start tag anywhere but at
-				// the top.
-				inHead = len(r.doc) == 0 && !r.open
+				// The tree builder ignores a head start tag in the body.
 				continue
-			}
-			if name == "svg" || name == "math" {
-				// This path drops SVG and MathML whole, unlike the tree
-				// path, which keeps their words. Foreign-content rules
-				// (integration points, breakouts, which slash counts, which
-				// tags are raw) are what kept breaking this hand-rolled
-				// reader, and it is reached only by input nested past 512
-				// elements that no editor writes, so losing the words of
-				// inline SVG there is the better trade.
-				if tt == html.StartTagToken {
-					skip, depth = name, 1
-					z.NextIsNotRawText()
-				}
-				// <svg/> really is empty: in foreign content the slash
-				// closes it, so it suppresses nothing after it.
-				continue
-			}
-			if name == "noscript" {
-				// As the tree builder does with scripting off.
-				z.NextIsNotRawText()
 			}
 			href := func() (string, bool) {
 				for more := hasAttr; more; {

@@ -176,33 +176,37 @@ func TestHTMLDeepNestingKeepsWords(t *testing.T) {
 		{"marks survive", tooDeep + "<p><b>a</b> <i>b</i></p>", "<p><strong>a</strong> <em>b</em></p>", Field{}},
 		{"line kinds survive", tooDeep + "<h2>T</h2><h4>S</h4><ul><li>a</li><li>b</li></ul><ol><li>c</li></ol>",
 			"<h2>T</h2>\n<h3>S</h3>\n<ul>\n<li>a</li>\n<li>b</li>\n</ul>\n<ol>\n<li>c</li>\n</ol>", Field{}},
-		{"the drop list applies", tooDeep + "<p>a<script>x</script><style>y</style><iframe>z</iframe><noscript>n</noscript><template>t</template>b</p>", "<p>ab</p>", Field{}},
+		{"the drop list applies", tooDeep + "<p>a<script>x</script><style>y</style><iframe>z</iframe><template>t</template>b</p>", "<p>ab</p>", Field{}},
 		{"object keeps its words", tooDeep + "<object>fallback</object>", "<p>fallback</p>", Field{}},
 		{"a slash does not close template", tooDeep + "<template/>hidden</template><p>visible</p>", "<p>visible</p>", Field{}},
 		{"a slash does not close script", tooDeep + "<script/>alert(1)</script><p>visible</p>", "<p>visible</p>", Field{}},
 		{"an unrelated end tag does not end a drop", tooDeep + "<template><b>hidden</i></b></p></div>still hidden</template><p>visible</p>", "<p>visible</p>", Field{}},
 		{"a nested template does not end a drop", tooDeep + "<template><template>x</template>hidden</template><p>visible</p>", "<p>visible</p>", Field{}},
-		{"an svg script with a slash holds nothing", tooDeep + "<svg><script/></svg><p>a</p>", "<p>a</p>", Field{}},
-		// SVG and MathML are dropped whole on this path (the ruling in
-		// parseHTMLTokens); what matters is that the drop ends where the
-		// svg does, and only there.
-		{"svg words are dropped", tooDeep + "<p>a<svg><text>hidden</text></svg>b</p>", "<p>ab</p>", Field{}},
-		{"math words are dropped", tooDeep + "<p>a<math><mi>hidden</mi></math>b</p>", "<p>ab</p>", Field{}},
-		{"template under foreignObject stays hidden", tooDeep + "<svg><foreignObject><template/>hidden</template></foreignObject></svg><p>visible</p>", "<p>visible</p>", Field{}},
-		{"a nested self-closed script inside svg", tooDeep + "<svg><script><script/></script><text>inside</text></svg>", "", Field{}},
-		{"words after it survive a nested self-closed script inside svg", tooDeep + "<svg><script><script/></script><text>inside</text></svg><p>after</p>", "<p>after</p>", Field{}},
-		{"an svg style with a slash does not run past the svg", tooDeep + "<svg><style/>hidden</svg><p>visible</p>", "<p>visible</p>", Field{}},
-		{"a self-closed svg suppresses nothing", tooDeep + "<p>a<svg/>b</p><p>c</p>", "<p>ab</p>\n<p>c</p>", Field{}},
-		{"a self-closed svg inside an svg is not counted", tooDeep + "<svg><svg/>hidden</svg><p>visible</p>", "<p>visible</p>", Field{}},
-		{"a nested svg is counted", tooDeep + "<svg><svg>x</svg>hidden</svg><p>visible</p>", "<p>visible</p>", Field{}},
-		{"stray end tags inside svg do not end it", tooDeep + "<svg></g></foreignObject></math></p>hidden</svg><p>visible</p>", "<p>visible</p>", Field{}},
-		{"an unclosed svg drops to the end, keeping what came before", tooDeep + "<p>a</p><svg><text>hidden<p>more", "<p>a</p>", Field{}},
+		// Reading stops at svg, math, noscript and frameset (stopAt in
+		// html.go): what came before is kept, nothing after is read, and
+		// a self-closed <svg/> or <math/> is empty and stops nothing.
+		// TestHTMLDeepPathHidesDroppedText has the inputs that forced this.
+		{"svg ends the reading, keeping what came before", tooDeep + "<p>a<svg><text>hidden</text></svg>b</p><p>c</p>", "<p>a</p>", Field{}},
+		{"math ends the reading", tooDeep + "<p>a<math><mi>hidden</mi></math>b</p>", "<p>a</p>", Field{}},
+		{"noscript ends the reading", tooDeep + "<p>a<noscript>n</noscript>b</p>", "<p>a</p>", Field{}},
+		{"frameset ends the reading", tooDeep + "<p>a</p><frameset><p>b</p>", "<p>a</p>", Field{}},
+		{"svg inside a template ends the reading", tooDeep + "<p>a</p><template><svg></svg></template><p>b</p>", "<p>a</p>", Field{}},
+		{"a self-closed svg is empty and stops nothing", tooDeep + "<p>a<svg/>b</p><p>c</p>", "<p>ab</p>\n<p>c</p>", Field{}},
+		{"a self-closed math is empty and stops nothing", tooDeep + "<p>a<math/>b</p>", "<p>ab</p>", Field{}},
+		{"a self-closed noscript still ends the reading", tooDeep + "<p>a<noscript/>b</p>", "<p>a</p>", Field{}},
+		{"an unquoted a=/ is not a self-closed svg", tooDeep + "<p>a<svg a=/>b</p>", "<p>a</p>", Field{}},
+		{"a self-closed svg in the head is body content", "<svg/><title>t</title>" + tooDeep + "<p>a</p>", "<p>t</p>\n<p>a</p>", Field{}},
+		{"an svg script with a slash holds nothing", tooDeep + "<svg><script/></svg><p>a</p>", "", Field{}},
+		{"a nested self-closed script inside svg", tooDeep + "<svg><script><script/></script><text>inside</text></svg><p>after</p>", "", Field{}},
 		{"a trailing br adds no line", tooDeep + "<p>a<br></p>", "<p>a</p>", Field{}},
 		{"a br-only paragraph is one empty line", tooDeep + "<p>a</p><p><br></p><p>b</p>", "<p>a</p>\n<p></p>\n<p>b</p>", Field{}},
 		// An unclosed head is closed by the first body content; it must not
 		// swallow every word after it.
 		{"an unclosed head ends at body content", "<head><title>t</title>" + tooDeep + "<p>a</p>", "<p>a</p>", Field{}},
 		{"words close an unclosed head and are kept", "<head><title>t</title>words" + tooDeep, "<p>words</p>", Field{}},
+		{"whitespace before the first words stays in the head", "  <b>a</b>" + tooDeep, "<p><strong>a</strong></p>", Field{}},
+		{"whitespace after an explicit head stays out of the body", "<head></head> x" + tooDeep, "<p>x</p>", Field{}},
+		{"a title in the body keeps its words", "<p>a</p><title>t</title>" + tooDeep, "<p>a</p>\n<p>t</p>", Field{}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			got := c.f.Normalize(c.in)
@@ -216,16 +220,165 @@ func TestHTMLDeepNestingKeepsWords(t *testing.T) {
 	}
 }
 
+// shallow puts the tree builder in the same state tooDeep leaves it in (in
+// the body, nothing open) without tripping its depth limit, so a value read
+// behind it goes through the tree path and can stand as the oracle for the
+// same value read behind tooDeep.
+var shallow = strings.Repeat("<span>", 50) + strings.Repeat("</span>", 50)
+
+// hidden is the word each case below places only where the tree path hides
+// it; visible marks words after that place.
+const hidden, visible = "hidden", "visible"
+
+// TestHTMLDeepPathHidesDroppedText holds the token path to the one property
+// that makes it a security boundary: a word the tree path puts inside a
+// dropped element never comes out of it. Each input is one way a tag-counting
+// reader was, or would have been, made to disagree with the tree builder
+// about where a dropped element ends. The want is what the path reads now.
+// A body case is read behind the deep nesting and before it; a head case
+// only before it, since behind it the value is body content and the word
+// would be visible.
+func TestHTMLDeepPathHidesDroppedText(t *testing.T) {
+	for _, c := range []struct {
+		name, in, want string
+		head           bool
+	}{
+		// The round-4 finding: inside foreignObject, <style> is HTML and
+		// raw text, so the first </svg> is its text, not an end tag.
+		{"style inside foreignObject", `<svg><foreignObject><style></svg>hidden</style></foreignObject></svg><p>visible</p>`, "", false},
+		// What "never leave raw text" would have missed: the svg <style>
+		// is not raw to the browser, so its raw region here ends at a
+		// </style> that is inside the browser's <script>.
+		{"raw regions that cross", `<svg><style>x<foreignObject><script></style></svg>hidden</script></foreignObject></svg><p>visible</p>`, "", false},
+		// What counting tags without CDATA misses: the browser's <![CDATA[
+		// hides a </svg> this tokenizer sees.
+		{"CDATA hides an end tag", `<svg><![CDATA[x></svg>]]><style><!--</style>-->hidden</style><p>visible</p>`, "", false},
+		// What counting tags with CDATA misses: inside an HTML element in
+		// foreignObject the browser does not do CDATA, and a </svg> there
+		// is ignored while the div is open.
+		{"CDATA inside an HTML island", `<svg><foreignObject><div><![CDATA[x><svg>]]></svg></div></foreignObject><style><!--</style>-->hidden</style><p>visible</p>`, "", false},
+		{"CDATA hides a template end tag", `<template><svg><![CDATA[x></template>]]>hidden</template><p>visible</p>`, "", false},
+		// </noscript> is ignored while a special element is open inside it.
+		{"noscript left open by a div", `<noscript><div></noscript>hidden</div><p>visible</p>`, "", false},
+		{"frameset draws nothing", `<frameset>hidden<p>visible</p>`, "", false},
+		// Head content goes with the head until body content arrives.
+		{"title at the start", `<title>hidden</title><p>visible</p>`, "<p>visible</p>", true},
+		{"title after an explicit head", `</head><title>hidden</title><p>visible</p>`, "<p>visible</p>", true},
+		{"noframes at the start", `<noframes>hidden</noframes><p>visible</p>`, "<p>visible</p>", true},
+		{"a stray end tag does not end the head", `</p><title>hidden</title><p>visible</p>`, "<p>visible</p>", true},
+		{"an empty head element does not end the head", `<basefont><title>hidden</title><p>visible</p>`, "<p>visible</p>", true},
+		{"a template in the head", `<head><template>hidden</template></head><p>visible</p>`, "<p>visible</p>", true},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			oracle := shallow + c.in
+			variants := map[string]string{"before": tooDeep + c.in, "after": c.in + tooDeep}
+			primary := "before"
+			if c.head {
+				oracle = c.in
+				delete(variants, "before")
+				primary = "after"
+			}
+			// The case is only a case if the tree path hides the word.
+			if tree := (Field{}).Normalize(oracle); strings.Contains(tree, hidden) {
+				t.Fatalf("the tree path shows the word: %q", tree)
+			}
+			for label, in := range variants {
+				got := (Field{}).Normalize(in)
+				if strings.Contains(got, hidden) {
+					t.Errorf("deep nesting %s: Normalize = %q shows the word", label, got)
+				}
+				if label == primary && got != c.want {
+					t.Errorf("deep nesting %s: Normalize = %q, want %q", label, got, c.want)
+				}
+			}
+		})
+	}
+}
+
+// visibleText is the text the tree path would read from a parsed value:
+// every text node outside a dropped element, in order, plus every attribute
+// value (an href can reach the output). Comments and doctypes cannot.
+func visibleText(n *html.Node, droppedAbove bool, b *strings.Builder) {
+	switch n.Type {
+	case html.TextNode:
+		if !droppedAbove {
+			b.WriteString(n.Data)
+		}
+	case html.ElementNode:
+		droppedAbove = droppedAbove || dropped[n.Data]
+		for _, a := range n.Attr {
+			b.WriteString(" " + a.Val + " ")
+		}
+	}
+	for c := n.FirstChild; c != nil; c = c.NextSibling {
+		visibleText(c, droppedAbove, b)
+	}
+}
+
+// FuzzDeepPathHidesDropped is TestHTMLDeepPathHidesDroppedText as a property:
+// for any value, a sentinel word the tree builder leaves nowhere visible
+// must not come out of the token path either. The value is read behind the
+// deep nesting and before it (where the token path's head handling is
+// live); each reading's oracle is the tree built with shallow in the same
+// place, which stands for the tree the browser builds for the deep one.
+func FuzzDeepPathHidesDropped(f *testing.F) {
+	const sentinel = "zqhiddenqz"
+	for _, s := range []string{
+		`<svg><foreignObject><style></svg>%s</style></foreignObject></svg><p>visible</p>`,
+		`<svg><style>x<foreignObject><script></style></svg>%s</script></foreignObject></svg>`,
+		`<svg><![CDATA[x></svg>]]><style><!--</style>-->%s</style>`,
+		`<svg><foreignObject><div><![CDATA[x><svg>]]></svg></div></foreignObject><style><!--</style>-->%s</style>`,
+		`<template><svg><![CDATA[x></template>]]>%s</template><p>visible</p>`,
+		`<noscript><div></noscript>%s</div><p>visible</p>`,
+		`<frameset>%s`,
+		`<title>%s</title><p>visible</p>`,
+		`</head><title>%s</title>`,
+		`<noframes>%s</noframes>`,
+		`</p><title>%s</title>`,
+		`<template><b>%s</b></template>`,
+		`<script/>%s</script>`,
+		`<iframe>%s</iframe>`,
+		`<p>a<style>%s</style>b</p>`,
+		`<math><mtext><table><mglyph><style>%s`,
+	} {
+		f.Add(strings.ReplaceAll(s, "%s", sentinel))
+	}
+	f.Fuzz(func(t *testing.T, in string) {
+		if !strings.Contains(in, sentinel) {
+			return
+		}
+		in = strings.ToValidUTF8(in, "�")
+		for label, v := range map[string][2]string{
+			"before": {shallow + in, tooDeep + in},
+			"after":  {in + shallow, in + tooDeep},
+		} {
+			root, err := html.ParseWithOptions(strings.NewReader(v[0]), html.ParseOptionEnableScripting(false))
+			if err != nil {
+				continue
+			}
+			var b strings.Builder
+			visibleText(root, false, &b)
+			if strings.Contains(b.String(), sentinel) {
+				continue
+			}
+			if got := (Field{}).Normalize(v[1]); strings.Contains(got, sentinel) {
+				t.Fatalf("the tree path hides the sentinel in %q; the token path (deep nesting %s) shows it: %q", in, label, got)
+			}
+		}
+	})
+}
+
 // TestHTMLTokenPathMatchesTreePath holds the deep-nesting fallback to the
 // normal reader: on every shared fixture, hostile ones included, it must read
 // the same document, so the fallback cannot quietly become a weaker reader.
 func TestHTMLTokenPathMatchesTreePath(t *testing.T) {
 	for _, fx := range loadFixtures(t, "testdata/codec/html.json") {
-		// The token path drops SVG and MathML whole where the tree path keeps
-		// their words (the ruling in parseHTMLTokens), so fixtures holding
-		// them are out of this comparison; TestHTMLDeepNestingKeepsWords
-		// covers that path's SVG handling instead.
-		if in := strings.ToLower(fx.In); strings.Contains(in, "<svg") || strings.Contains(in, "<math") {
+		// The token path stops reading at svg, math, noscript and frameset
+		// (stopAt in html.go) where the tree path reads on, so fixtures
+		// holding them are out of this comparison;
+		// TestHTMLDeepPathHidesDroppedText covers them.
+		if in := strings.ToLower(fx.In); strings.Contains(in, "<svg") || strings.Contains(in, "<math") ||
+			strings.Contains(in, "<noscript") || strings.Contains(in, "<frameset") {
 			continue
 		}
 		f := Field{Off: parseOff(t, fx.Off), Single: fx.Single}
