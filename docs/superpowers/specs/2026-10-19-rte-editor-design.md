@@ -105,8 +105,10 @@ end user is the person typing into it.
   `GORM_FREE`, the SKILL.md byte ceiling, and a Node runner for the `*_node.mjs`
   tests (copy titogo's `nodetest.Run` without its resolve hook, or use
   Rastrillo's `nodetest` package if it fits).
-- **Words:** `rte` owns none. Every string reaches it through `data-rte-t-*`
-  attributes. New framework strings (toolbar labels, link popover) are
+- **Words:** `rte` owns none. It takes every string as a mount option
+  (`words`, `links.words`); titogo's `UPSTREAM.md` is wrong that it reads
+  `data-rte-t-*` attributes. Rastrillo's `rte-field.js` reads them from
+  `data-rst-rte-*` attributes the partial renders and passes them in. New framework strings (toolbar labels, link popover) are
   `rastrillo.ui.*` keys in all eleven locales, through copy review first.
 - **Gallery:** the outer gallery pages must not load enhancement scripts
   (`designsystem_test.go:716`), but each control's preview document loads
@@ -119,16 +121,19 @@ end user is the person typing into it.
 
 ```
 rte/
-  rte.go            Files()/Styles() as today, plus Assets() for mounting
+  rte.go            Files()/Styles() as today, plus Assets(): Files() plus a
+                    built rte.css (Styles() and the token mapping), to mount
   config.go         Field: what one field allows (Go, drives partial + server)
   doc.go            the document model in Go: lines of runs, atoms
   html.go           HTML codec: Parse (normalise) and Write
   markdown.go       Markdown codec: Parse (normalise) and Write
   render.go         template.HTML from a stored value, via Parse then Write
-  static/           titogo's static/ unchanged, plus:
+  static/           titogo's static/, with vendor/prosemirror/ renamed to
+                    prosemirror/ (Go's module zip drops files in a nested
+                    vendor/ directory, so the bundle would not ship), plus:
     rte-html.js       the HTML codec (toDoc/toStored/partsToSlice)
     rte-markdown.js   the Markdown codec
-    rte-field.js      entry point: finds [rst-rte] textareas and mounts them
+    rte-field.js      entry point: finds [data-rst-rte] textareas and mounts them
   styles/           titogo's styles/, re-pointed at Rastrillo tokens
 ```
 
@@ -202,8 +207,8 @@ HTML tokenizer, `golang.org/x/net/html`, a new but standard-adjacent dependency.
 
 ```go
 // what a field allows, and how it is stored
-f := rte.Field{Format: rte.HTML, Lines: rte.AllLines, Marks: rte.AllMarks}
-f := rte.Field{Format: rte.Markdown, Lines: rte.Paragraphs | rte.Bullets, Marks: rte.Bold | rte.Italic}
+f := rte.Field{}                                    // the full editor, HTML
+f := rte.Field{Format: rte.Markdown, Off: rte.Heading | rte.Subheading | rte.Numbers}
 
 stored, err := f.Normalize(r.PostFormValue("body"))  // on every write
 html := f.Render(stored)                              // template.HTML, for display
@@ -220,8 +225,10 @@ builder decides which fits `form`'s closed switch better.
 {{template "rte-field" (dict "Name" "Body" "Label" "Body" "Value" .Body "Field" .BodyField)}}
 ```
 
-This renders a `<textarea>` carrying `rst-rte`, the format, the allowed
-kinds and marks, and the translated words as `data-rte-t-*`. Next to it is the
+This renders a `<textarea>` carrying `data-rst-rte`, the format, the allowed
+kinds and marks, and the translated words as `data-rst-rte-*` (data
+attributes, as `select.js`'s `data-rst-select-filter`, so `tokens.css` needs
+no new selectors and apps need not re-vendor it). Next to it is the
 toolbar markup with `hidden` and `inert`, which the script reveals. The app
 mounts the assets once and links `rte-field.js` as a module, as it does
 `pow.js`. Without the script, the textarea is the field: people type HTML or
@@ -234,7 +241,7 @@ The app declares an atom once, on both sides, under one name:
 
 - **JS:** a module the app serves registers its atom specs (`toDOM`,
   `parseDOM`, `text`) and any node views and plugins. `rte-field.js` picks
-  them up by name from the textarea's `rst-rte-atoms` attribute. The registry
+  them up by name from the textarea's `data-rst-rte-atoms` attribute. The registry
   is the builder's design. The constraint is that nothing in `rte/static`
   changes to add an atom.
 - **Go:** `rte.Atom{Name, Inline bool, Attrs []string, Render func(attrs)
