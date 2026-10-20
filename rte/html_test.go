@@ -183,7 +183,8 @@ func TestHTMLDeepNestingKeepsWords(t *testing.T) {
 		{"an unrelated end tag does not end a drop", tooDeep + "<template><b>hidden</i></b></p></div>still hidden</template><p>visible</p>", "<p>visible</p>", Field{}},
 		{"a nested template does not end a drop", tooDeep + "<template><template>x</template>hidden</template><p>visible</p>", "<p>visible</p>", Field{}},
 		{"an svg script with a slash holds nothing", tooDeep + "<svg><script/></svg><p>a</p>", "<p>a</p>", Field{}},
-		{"a trailing br starts an empty line", tooDeep + "<p>a<br></p>", "<p>a</p>\n<p></p>", Field{}},
+		{"a trailing br adds no line", tooDeep + "<p>a<br></p>", "<p>a</p>", Field{}},
+		{"a br-only paragraph is one empty line", tooDeep + "<p>a</p><p><br></p><p>b</p>", "<p>a</p>\n<p></p>\n<p>b</p>", Field{}},
 		// An unclosed head is closed by the first body content; it must not
 		// swallow every word after it.
 		{"an unclosed head ends at body content", "<head><title>t</title>" + tooDeep + "<p>a</p>", "<p>a</p>", Field{}},

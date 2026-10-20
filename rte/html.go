@@ -129,10 +129,6 @@ type reader struct {
 	cur  []run
 	open bool
 	kind lineKind
-	// brLine is the line a br started. It is a line even if no words
-	// arrive, so <p>a<br></p> is "a" and then an empty line.
-	brLine bool
-	brKind lineKind
 }
 
 // role is what an element does to the lines around it.
@@ -259,7 +255,7 @@ func (r *reader) text(s string, sc scope) {
 	}
 	for i, piece := range strings.Split(s, "\n") {
 		if i > 0 {
-			r.newline()
+			r.flush(false, sc.kind)
 		}
 		r.add(piece, sc)
 	}
@@ -277,35 +273,30 @@ func (r *reader) add(s string, sc scope) {
 
 // flush ends the open line. A line of nothing but whitespace is not a line:
 // it is the indentation and newlines between blocks in hand-written markup.
-// The exceptions are a person ending a line on purpose: force (a br ending
-// this line) and a line a br started, either of which is emitted empty.
+// force (a br) emits it even so, empty, because a br is a person ending a
+// line on purpose.
 func (r *reader) flush(force bool, kind lineKind) {
 	switch {
 	case r.open && !blank(r.cur):
 		r.doc = append(r.doc, line{kind: r.kind, runs: mergeRuns(r.cur)})
 	case force:
 		r.doc = append(r.doc, line{kind: kind})
-	case r.brLine:
-		r.doc = append(r.doc, line{kind: r.brKind})
 	}
-	r.open, r.cur, r.brLine = false, nil, false
+	r.open, r.cur = false, nil
 }
 
-// breakLine is a br: it ends the line, empty or not, and starts another of
-// the same kind.
+// breakLine is a br. It ends the line, empty or not, and the next line
+// exists only if something arrives for it, as a browser draws it. So
+// <p>a<br></p> is one line and <p><br></p> is one empty line, while
+// <p>a<br><br></p> is "a" and an empty line.
+//
+// This is not the literal "a br starts a line" reading on purpose:
+// contenteditable editors (Quill, ProseMirror's own hard breaks, the
+// browsers' own) write <p><br></p> for one empty line, and a trailing br is
+// invisible when rendered, so counting it would add a line to every value
+// those editors wrote.
 func (r *reader) breakLine(kind lineKind) {
 	r.flush(true, kind)
-	r.brLine, r.brKind = true, kind
-}
-
-// newline is a newline in bare text. It ends a line with words in it and
-// nothing else: blank lines in a plain-text value are spacing, not content,
-// and "a<br>\nb" is one line break, not two.
-func (r *reader) newline() {
-	if r.open && !blank(r.cur) {
-		r.doc = append(r.doc, line{kind: r.kind, runs: mergeRuns(r.cur)})
-	}
-	r.open, r.cur, r.brLine = false, nil, false
 }
 
 // voidElements never have content, so a tag of theirs opens nothing.
