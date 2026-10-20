@@ -1,0 +1,193 @@
+[
+  {
+    "name": "google docs: a paragraph, a heading, a list and a link",
+    "why": "The whole shape, as Docs really writes it: everything inside a <b style=\"font-weight:normal\"> wrapper, every run in a font-weight-carrying span, each list item's words buried in a <p>, and the link pointed at google.com/url.",
+    "html": "<meta charset=\"utf-8\"><b style=\"font-weight:normal;\" id=\"docs-internal-guid-9f1c2a55\"><p dir=\"ltr\" style=\"line-height:1.38;margin-top:0pt;margin-bottom:0pt;\"><span style=\"font-size:11pt;font-family:Arial,sans-serif;color:#000000;font-weight:400;white-space:pre-wrap;\">Doors open at </span><span style=\"font-size:11pt;font-family:Arial,sans-serif;font-weight:700;white-space:pre-wrap;\">6.30pm</span><span style=\"font-size:11pt;font-weight:400;white-space:pre-wrap;\"> and the first set is at 7.</span></p><h2 dir=\"ltr\" style=\"line-height:1.38;margin-top:18pt;margin-bottom:6pt;\"><span style=\"font-size:16pt;font-family:Arial,sans-serif;font-weight:400;white-space:pre-wrap;\">What to bring</span></h2><ul style=\"margin-top:0;margin-bottom:0;padding-inline-start:48px;\"><li dir=\"ltr\" style=\"list-style-type:disc;font-size:11pt;font-weight:400;\" aria-level=\"1\"><p dir=\"ltr\" style=\"line-height:1.38;margin-top:0pt;margin-bottom:0pt;\" role=\"presentation\"><span style=\"font-size:11pt;font-weight:400;white-space:pre-wrap;\">Your wristband</span></p></li><li dir=\"ltr\" style=\"list-style-type:disc;font-size:11pt;font-weight:400;\" aria-level=\"1\"><p dir=\"ltr\" style=\"line-height:1.38;\" role=\"presentation\"><span style=\"font-size:11pt;font-weight:400;white-space:pre-wrap;\">Something warm — the barn is </span><span style=\"font-size:11pt;font-weight:700;white-space:pre-wrap;\">cold</span></p></li></ul><p dir=\"ltr\" style=\"line-height:1.38;\"><span style=\"font-size:11pt;font-weight:400;white-space:pre-wrap;\">The running order is </span><a href=\"https://www.google.com/url?q=https://barnsessions.ie/saturday&amp;sa=D&amp;source=docs\" style=\"text-decoration:none;\"><span style=\"font-size:11pt;color:#1155cc;font-weight:400;text-decoration:underline;white-space:pre-wrap;\">here</span></a><span style=\"font-size:11pt;font-weight:400;white-space:pre-wrap;\">.</span></p></b>",
+    "want": "Doors open at **6.30pm** and the first set is at 7.\nH What to bring\n- Your wristband\n- Something warm — the barn is **cold**\nThe running order is [here](https://barnsessions.ie/saturday)."
+  },
+  {
+    "name": "google docs: the normal-weight wrapper does not bold the document",
+    "why": "Verified in a browser before any of this existed: the old isBold asked the TAG first, so this wrapper made every word of a pasted document bold. Deliberately WITHOUT the weight-carrying spans Docs usually adds — those happen to rescue it, so a fixture that has them cannot see this rule break.",
+    "html": "<b style=\"font-weight:normal;\" id=\"docs-internal-guid-1\"><p>Nothing here is bold.</p><ul><li>Nor this.</li></ul></b>",
+    "want": "Nothing here is bold.\n- Nor this."
+  },
+  {
+    "name": "word: bullets are glyphs in the text, not a list",
+    "why": "Word writes an ordinary <p> with an mso-list style and draws the bullet itself, padded with hard spaces, inside a conditional comment.",
+    "html": "<p class=MsoNormal>Doors open at <b style='mso-bidi-font-weight:normal'><span style='font-weight:700'>6.30pm</span></b>.<o:p></o:p></p><p class=MsoListParagraphCxSpFirst style='text-indent:-18.0pt;mso-list:l0 level1 lfo1'><![if !supportLists]><span style='font-family:Symbol'>&middot;<span style='font:7.0pt \"Times New Roman\"'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; </span></span><![endif]>Your wristband<o:p></o:p></p><p class=MsoListParagraphCxSpLast style='text-indent:-18.0pt;mso-list:l0 level1 lfo1'><![if !supportLists]><span style='font-family:Symbol'>&middot;<span style='font:7.0pt \"Times New Roman\"'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; </span></span><![endif]>Something warm<o:p></o:p></p>",
+    "want": "Doors open at **6.30pm**.\n- Your wristband\n- Something warm"
+  },
+  {
+    "name": "word: a numbered list keeps its numbering",
+    "why": "The glyph is the only thing that says which kind of list it is — and the span holding it carries mso-list:Ignore, which is not another item.",
+    "html": "<p class=MsoListParagraphCxSpFirst style='text-indent:-18.0pt;mso-list:l0 level1 lfo1'><![if !supportLists]><span style='mso-list:Ignore'>1.<span style='font:7.0pt \"Times New Roman\"'>&nbsp;&nbsp;&nbsp;&nbsp; </span></span><![endif]>Book your parking<o:p></o:p></p><p class=MsoListParagraphCxSpLast style='text-indent:-18.0pt;mso-list:l0 level1 lfo1'><![if !supportLists]><span style='mso-list:Ignore'>2.<span style='font:7.0pt \"Times New Roman\"'>&nbsp;&nbsp;&nbsp;&nbsp; </span></span><![endif]>Collect your wristband<o:p></o:p></p>",
+    "want": "# Book your parking\n# Collect your wristband"
+  },
+  {
+    "name": "word: the stylesheet is not words",
+    "why": "A Word clipboard opens with a <style> block running to thousands of characters of CSS. Walking into it would put stylesheet source in the email.",
+    "html": "<html xmlns:o=\"urn:schemas-microsoft-com:office:office\"><head><meta name=Generator content=\"Microsoft Word 15\"><style><!-- p.MsoNormal {mso-style-parent:\"\"; font-size:12.0pt; font-family:\"Calibri\",sans-serif;} --></style></head><body lang=EN-IE><p class=MsoNormal>Just the words.<o:p></o:p></p></body></html>",
+    "want": "Just the words."
+  },
+  {
+    "name": "apple notes: a paragraph, a blank line and a list",
+    "why": "Notes wraps everything in one span carrying font-weight:400 and writes a blank line as <div><br></div>. Until 2026-09-13 every blank line was collapsed away; now the blank line the author left survives as one (spec §4), because a blank line is where the email splits into paragraphs.",
+    "html": "<meta charset=\"UTF-8\"><span style=\"font-family: -apple-system; font-size: 14px; font-style: normal; font-weight: 400;\"><div>Doors at 6.30</div><div><br></div><ul class=\"ul1\"><li class=\"li1\"><span class=\"s1\">Wristband</span></li><li class=\"li1\"><span class=\"s1\">Something warm</span></li></ul></span>",
+    "want": "Doors at 6.30\n\n- Wristband\n- Something warm"
+  },
+  {
+    "name": "a table degrades to one line per row",
+    "why": "Tables are not a format a message can hold, and they used to arrive with the cells run together and no break from the paragraph above.",
+    "html": "<p>Itinerary:</p><table border=\"1\"><tbody><tr><th>Time</th><th>What</th></tr><tr><td>7.00</td><td>Doors</td></tr><tr><td>7.30</td><td>First set</td></tr></tbody></table><p>See you there.</p>",
+    "want": "Itinerary:\n**Time** — **What**\n7.00 — Doors\n7.30 — First set\nSee you there.",
+    "tables": 1
+  },
+  {
+    "name": "an empty cell costs nothing",
+    "why": "The separator is written after the cell is known to have said something, so a blank one leaves no orphan dash.",
+    "html": "<table><tr><td>7.00</td><td></td><td>Doors</td></tr></table>",
+    "want": "7.00 — Doors",
+    "tables": 1
+  },
+  {
+    "name": "a picture a document only links to is counted, not quietly dropped",
+    "why": "The bytes are on somebody else's server and a message shows pictures this account uploaded, so it cannot come in — and it vanished silently before, taking the line it sat on with it.",
+    "html": "<p>Here is the map:</p><p><img src=\"https://example.com/map.png\" alt=\"Map of the field\" width=\"400\"></p><p>Park in the lower field.</p>",
+    "want": "Here is the map:\nPark in the lower field.",
+    "remote": 1
+  },
+  {
+    "name": "a picture the paste really carries comes in",
+    "why": "An embedded data: URI is bytes, so it can be uploaded and become a real picture block. The caller does the upload; the mapper's job is to say there is one here and hand over what it was described as.",
+    "html": "<p>Here is the map:</p><p><img src=\"data:image/png;base64,iVBORw0KGgo=\" alt=\"Map of the field\"></p><p>Park in the lower field.</p>",
+    "want": "Here is the map:\n[picture: Map of the field]\nPark in the lower field."
+  },
+  {
+    "name": "a picture has nowhere to be in a subject",
+    "why": "A subject is a mail header — a string.",
+    "html": "<p>Doors at 6.30 <img src=\"data:image/png;base64,iVBORw0KGgo=\" alt=\"a photo\"></p>",
+    "single": true,
+    "want": "Doors at 6.30"
+  },
+  {
+    "name": "links: kept, upgraded, unwrapped or reduced to their words",
+    "why": "http is the one address knowable without guessing, so it is upgraded rather than lost; a relative or javascript: one keeps its words and loses its anchor, which is the existing and correct answer.",
+    "html": "<p>See <a href=\"http://barnsessions.ie/old\">the old page</a>, <a href=\"/local\">a relative one</a>, <a href=\"javascript:alert(1)\">a nasty one</a>, <a href=\"mailto:hello@barnsessions.ie\">mail us</a> and <a href=\"https://barnsessions.ie/ok\">a good one</a>.</p>",
+    "want": "See [the old page](https://barnsessions.ie/old), a relative one, a nasty one, [mail us](mailto:hello@barnsessions.ie) and [a good one](https://barnsessions.ie/ok)."
+  },
+  {
+    "name": "outlook safe links are unwrapped",
+    "why": "A link copied out of a mail somebody sent points at their tenant's scanner, and that is not where the organizer thinks it goes.",
+    "html": "<p>The <a href=\"https://eur01.safelinks.protection.outlook.com/?url=https%3A%2F%2Fbarnsessions.ie%2Fsaturday&amp;data=05%7C01&amp;reserved=0\">running order</a>.</p>",
+    "want": "The [running order](https://barnsessions.ie/saturday)."
+  },
+  {
+    "name": "headings arrive as headings, at the level the document used",
+    "why": "A message has two heading levels now. This document leads with an H1, so the H1 is the heading and the H3 under it is the subheading — the shallowest heading in a paste is what everything else is measured against (headingKinds). Until 2026-08-12 every one of these came in as a bold line of its own.",
+    "html": "<h1>Saturday</h1><p>Doors at 6.30.</p><h3>Getting here</h3><p>Park in the lower field.</p>",
+    "want": "H Saturday\nDoors at 6.30.\nHH Getting here\nPark in the lower field."
+  },
+  {
+    "name": "a section lifted out of a longer document starts at the top level",
+    "why": "The same markup one level down, which is what copying a section rather than a whole document gives you: the levels above it stayed behind. Its H2 is somebody's top level and arrives as a heading, exactly as the H1 above does in its own document. An absolute rule — H1 is a heading, everything else a subheading — would make this whole paste subheadings with nothing above them.",
+    "html": "<h2>Getting here</h2><p>Park in the lower field.</p><h3>By bus</h3><p>The 46A stops outside.</p>",
+    "want": "H Getting here\nPark in the lower field.\nHH By bus\nThe 46A stops outside.",
+    "remote": 0,
+    "tables": 0
+  },
+  {
+    "name": "a google docs heading keeps its own weight, not a synthetic bold",
+    "why": "Docs draws a heading larger and coloured rather than bold, so it writes <h2><span style=\"font-weight:400\">. The old mapper had to hold a synthetic bold against that span to represent the heading at all; now the heading is a heading and the span saying \"not bold\" is simply true.",
+    "html": "<meta charset=\"utf-8\"><b style=\"font-weight:normal;\" id=\"docs-internal-guid-1\"><h2 dir=\"ltr\"><span style=\"font-size:16pt;font-weight:400;white-space:pre-wrap;\">What to bring</span></h2><p dir=\"ltr\"><span style=\"font-size:11pt;font-weight:400;white-space:pre-wrap;\">Your wristband.</span></p></b>",
+    "want": "H What to bring\nYour wristband.",
+    "remote": 0,
+    "tables": 0
+  },
+  {
+    "name": "a nested list flattens to one level",
+    "why": "There is one level of list in a message, and dropping the inner items would be worse than levelling them.",
+    "html": "<ul><li>Wristband</li><li>Something warm<ul><li>a coat</li><li>a hat</li></ul></li></ul>",
+    "want": "- Wristband\n- Something warm\n- a coat\n- a hat"
+  },
+  {
+    "name": "runs of whitespace collapse the way a browser lays them out",
+    "why": "Including the hard space, which Word pads with and which would set the line differently in an email from how it looked in the editor.",
+    "html": "<p>Doors   open\n   at    6.30pm.</p><p>&nbsp;&nbsp;Park&nbsp;&nbsp;in the field.&nbsp;</p>",
+    "want": "Doors open at 6.30pm.\nPark in the field."
+  },
+  {
+    "name": "plain text arrives as lines",
+    "why": "A paste with no markup at all still has to break where it breaks: a newline inside one text node is not a line break in a contenteditable.",
+    "text": "Doors open at 6.30pm.\nBring a wristband.",
+    "want": "Doors open at 6.30pm.\nBring a wristband."
+  },
+  {
+    "name": "the subject takes one line and no marks",
+    "why": "A subject is a mail header — a string. There is nothing bold, a heading or a bullet could mean in one, so the <h1> here comes in as its words.",
+    "html": "<h1>Saturday</h1><ul><li>Doors at <b>6.30</b></li><li>First set at 7</li></ul>",
+    "single": true,
+    "want": "Saturday Doors at 6.30 First set at 7"
+  },
+  {
+    "name": "italic comes in, however the document spelled it",
+    "why": "A tag (<em>, <i>) and an inline font-style both mean italic, and Google Docs uses the style on a span exactly as it does for weight. Bold and italic are asked separately and both carried down, so a run that inherits one and declares the other keeps both. An explicit `normal` turns it off again, the same three-valued answer weight gives.",
+    "html": "<p><em>The Barn Sessions</em> is <span style=\"font-style:italic\">back</span>, and <b><i>everything</i></b> is <span style=\"font-style:italic\"><span style=\"font-style:normal\">fine</span></span>.</p>",
+    "want": "*The Barn Sessions* is *back*, and ***everything*** is fine.",
+    "remote": 0,
+    "tables": 0
+  },
+  {
+    "name": "google docs: a blank line between paragraphs",
+    "why": "Reconstructed (Paul, 2026-09-14) from Oficina Docs dfb9271 / fixtures/paste.mjs, verified there against the real clipboard bytes: Docs writes a blank line as a bare <br> beside its <p>s, inside the docs-internal-guid wrapper, and ends a copy with two WebKit interchange breaks. The blank line the author left becomes exactly one blank line; the interchange breaks are a copy boundary and add nothing (spec §4, 2026-09-13).",
+    "html": "<meta charset=\"utf-8\"><b style=\"font-weight:normal;\" id=\"docs-internal-guid-2b7f0c11\"><p dir=\"ltr\" style=\"line-height:1.38;margin-top:0pt;margin-bottom:0pt;\"><span style=\"font-size:11pt;font-family:Arial,sans-serif;font-weight:400;white-space:pre-wrap;\">One</span></p><p dir=\"ltr\" style=\"line-height:1.38;margin-top:0pt;margin-bottom:0pt;\"><span style=\"font-size:11pt;font-family:Arial,sans-serif;font-weight:400;white-space:pre-wrap;\">Two</span></p><p dir=\"ltr\" style=\"line-height:1.38;margin-top:0pt;margin-bottom:0pt;\"><span style=\"font-size:11pt;font-family:Arial,sans-serif;font-weight:400;white-space:pre-wrap;\">Three</span></p><br><p dir=\"ltr\" style=\"line-height:1.38;margin-top:0pt;margin-bottom:0pt;\"><span style=\"font-size:11pt;font-family:Arial,sans-serif;font-weight:400;white-space:pre-wrap;\">Four</span></p></b><br class=\"Apple-interchange-newline\"><br class=\"Apple-interchange-newline\">",
+    "want": "One\nTwo\nThree\n\nFour"
+  },
+  {
+    "name": "google docs: a trailing blank line the author left",
+    "why": "Reconstructed (Paul, 2026-09-14) from Oficina Docs dfb9271 / fixtures/paste.mjs, verified there against the real clipboard bytes: Docs writes a blank line as a bare <br> beside its <p>s, inside the docs-internal-guid wrapper, and ends a copy with two WebKit interchange breaks. A blank line at the end of a paste has nothing after it to separate, so it is dropped, and the interchange breaks after it add nothing either.",
+    "html": "<meta charset=\"utf-8\"><b style=\"font-weight:normal;\" id=\"docs-internal-guid-2b7f0c11\"><p dir=\"ltr\" style=\"line-height:1.38;margin-top:0pt;margin-bottom:0pt;\"><span style=\"font-size:11pt;font-family:Arial,sans-serif;font-weight:400;white-space:pre-wrap;\">One</span></p><br></b><br class=\"Apple-interchange-newline\"><br class=\"Apple-interchange-newline\">",
+    "want": "One"
+  },
+  {
+    "name": "google docs: several blank lines are one",
+    "why": "Reconstructed (Paul, 2026-09-14) from Oficina Docs dfb9271 / fixtures/paste.mjs, verified there against the real clipboard bytes: Docs writes a blank line as a bare <br> beside its <p>s, inside the docs-internal-guid wrapper, and ends a copy with two WebKit interchange breaks. A run of blank lines collapses to one: a paragraph break is one blank line, and more of them would only be spacing the email cannot keep.",
+    "html": "<meta charset=\"utf-8\"><b style=\"font-weight:normal;\" id=\"docs-internal-guid-2b7f0c11\"><p>A</p><br><br><br><p>B</p></b><br class=\"Apple-interchange-newline\"><br class=\"Apple-interchange-newline\">",
+    "want": "A\n\nB"
+  },
+  {
+    "name": "plain text: a blank line survives, runs collapse",
+    "why": "The plain-text half of the same rule: an empty line is a blank line, a run of them is one, and trailing ones are dropped.",
+    "text": "A\n\n\n\nB\n\n",
+    "want": "A\n\nB"
+  },
+  {
+    "name": "interchange newline inside a normal page copy",
+    "why": "WebKit ends a copy from an ordinary page with <br class=\"Apple-interchange-newline\"> too. It marks where the selection stopped and is never a line.",
+    "html": "<div>Hello</div><br class=\"Apple-interchange-newline\">",
+    "want": "Hello"
+  },
+  {
+    "name": "an interchange newline between lines is still not a line",
+    "why": "The interchange break is recognised by its CLASS, not by where it sits (Oficina paste.mjs). At the end of a copy the trailing-blank rule would hide a mistake there, so this puts one between two lines, where reading it as a blank line would show.",
+    "html": "<div>Hello</div><br class=\"Apple-interchange-newline\"><div>again</div>",
+    "want": "Hello\nagain"
+  },
+  {
+    "name": "a line ending in a <br> is one line, not a blank one",
+    "why": "Editors built on contenteditable (Gmail's composer among them) end a line with a <br> before its </div>, and a soft break inside a paragraph is a <br> too. Each is one line ending, so only a <br> with no line open before it is a blank line.",
+    "html": "<div>Doors at 6.30<br></div><div>Bring a coat<br></div><p>First line<br>second line</p>",
+    "want": "Doors at 6.30\nBring a coat\nFirst line\nsecond line"
+  },
+  {
+    "name": "word: an empty paragraph is a blank line",
+    "why": "Word writes a blank line as a paragraph holding only a hard space (<o:p>&nbsp;</o:p>), and an empty <p> means the same wherever it comes from.",
+    "html": "<p class=MsoNormal>Doors at 6.30<o:p></o:p></p><p class=MsoNormal><o:p>&nbsp;</o:p></p><p class=MsoNormal>Bring a coat<o:p></o:p></p><p></p>",
+    "want": "Doors at 6.30\n\nBring a coat"
+  },
+  {
+    "name": "a blank line at the start of a paste is dropped",
+    "why": "A selection that starts on an empty line carries it along. A blank line with nothing above it separates nothing, so it is dropped the way a trailing one is.",
+    "html": "<p><br></p><div><br></div><p>Doors at 6.30</p>",
+    "want": "Doors at 6.30"
+  }
+]

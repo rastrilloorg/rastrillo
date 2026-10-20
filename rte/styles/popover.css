@@ -1,0 +1,51 @@
+/* The two things the editor opens beside the caret: the trigger menu
+   (rte-trigger.js) and the link popover (rte-links.js). Both are the app's own
+   elements, marked data-rte-owned and placed with position: fixed by script;
+   this is only their box, every value a custom property with a fallback. */
+
+[data-rte-owned] {
+  background: var(--rte-popover-background, Canvas);
+  border: var(--rte-popover-border, 1px solid GrayText);
+  border-radius: var(--rte-popover-radius, 6px);
+  box-shadow: var(--rte-popover-shadow, 0 4px 16px rgb(0 0 0 / 15%));
+  color: var(--rte-popover-color, CanvasText);
+  max-width: var(--rte-popover-max-width, 22rem);
+  padding: var(--rte-popover-padding, .35rem);
+  z-index: var(--rte-popover-z, 1000);
+}
+
+[data-rte-owned][hidden] {
+  display: none;
+}
+
+[data-rte-item] {
+  background: none;
+  border: 0;
+  border-radius: var(--rte-item-radius, 4px);
+  color: inherit;
+  display: block;
+  font: inherit;
+  padding: var(--rte-item-padding, .3rem .5rem);
+  text-align: start;
+  width: 100%;
+}
+
+[data-rte-item][data-rte-active] {
+  background: var(--rte-item-active-background, Highlight);
+  color: var(--rte-item-active-color, HighlightText);
+}
+
+[data-rte-item][hidden] {
+  display: none;
+}
+
+[data-rte-owned] .err {
+  color: var(--rte-error-color, #b00020);
+  margin-block: .25rem;
+}
+
+.rte-link-row {
+  display: flex;
+  gap: var(--rte-link-row-gap, .35rem);
+  margin-block-start: .35rem;
+}
