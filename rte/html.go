@@ -47,12 +47,16 @@ func asciiLower(s string) string {
 	return string(b)
 }
 
-// dropped are elements whose content is never words a person wrote: code,
-// styling, embedded documents and the document head. Their whole subtree goes,
-// in any namespace, since SVG has its own script and style.
+// dropped are the elements whose whole subtree goes, in any namespace (SVG
+// has its own script and style). Their content is not words a person wrote:
+// script and style are code, template is markup kept for later, iframe and
+// (in a browser with scripting on) noscript hold raw markup as text, and head
+// is the document's metadata. Every other element keeps its words, object
+// included: an object's fallback content is what a reader without the
+// plugin sees, so it is real content.
 var dropped = map[string]bool{
 	"script": true, "style": true, "template": true, "iframe": true,
-	"object": true, "noscript": true, "head": true,
+	"noscript": true, "head": true,
 }
 
 // parseHTML reads a stored HTML value into a document. It is absolute, unlike
@@ -74,7 +78,7 @@ func parseHTML(s string, f Field) []line {
 		// x/net/html refuses a tree nested deeper than 512 elements, and a
 		// strings.Reader cannot fail, so this is that. No editor writes such
 		// a thing, but storing "" for it would silently lose a person's words.
-		return parseHTMLWords(s)
+		return parseHTMLTokens(s)
 	}
 	body := findBody(root)
 	if body == nil {
@@ -85,56 +89,6 @@ func parseHTML(s string, f Field) []line {
 	r.walk(body, scope{})
 	r.flush(false, kParagraph)
 	return r.doc
-}
-
-// lineTags end a line when parseHTMLWords meets them, open or closing, so
-// the words of two blocks do not run together.
-var lineTags = map[string]bool{
-	"p": true, "div": true, "h1": true, "h2": true, "h3": true, "h4": true,
-	"h5": true, "h6": true, "ul": true, "ol": true, "li": true, "br": true,
-}
-
-// parseHTMLWords reads a value the tree builder refused: its words only, as
-// paragraphs, with no marks or links. It runs the tokenizer, which has no
-// depth limit, and keeps the dropped elements' content out as parseHTML does,
-// except head's: without a tree nothing closes a head left open, and
-// skipping to its end tag would skip every word after it.
-// The JS side has no such limit, so this path has no parity fixture.
-func parseHTMLWords(s string) []line {
-	r := &reader{}
-	z := html.NewTokenizer(strings.NewReader(s))
-	skip := 0
-	for {
-		switch z.Next() {
-		case html.ErrorToken:
-			r.flush(false, kParagraph)
-			return r.doc
-		case html.TextToken:
-			if skip == 0 {
-				// The tree builder drops NUL from text; this path must too,
-				// or the next read of what it wrote would differ.
-				r.text(strings.ReplaceAll(string(z.Text()), "\x00", ""), scope{})
-			}
-		case html.StartTagToken:
-			name, _ := z.TagName()
-			if dropped[string(name)] && string(name) != "head" {
-				skip++
-			} else if lineTags[string(name)] {
-				r.flush(false, kParagraph)
-			}
-		case html.EndTagToken:
-			name, _ := z.TagName()
-			if dropped[string(name)] && string(name) != "head" && skip > 0 {
-				skip--
-			} else if lineTags[string(name)] {
-				r.flush(false, kParagraph)
-			}
-		case html.SelfClosingTagToken:
-			if name, _ := z.TagName(); lineTags[string(name)] {
-				r.flush(false, kParagraph)
-			}
-		}
-	}
 }
 
 func findBody(doc *html.Node) *html.Node {
@@ -163,15 +117,119 @@ type scope struct {
 	href         string
 }
 
-// reader collects lines while walking the parsed tree. A line opens when the
-// first words arrive and is emitted at the next boundary (a block's start or
-// end, a br, or a newline in bare text), so a boundary with nothing before it
-// adds no line.
+// reader collects lines from a stream of element starts and ends and text.
+// The tree walk below drives it, and so does the tokenizer when the tree
+// builder gives up, so both paths read by the same rules.
+//
+// A line opens when the first words arrive and is emitted at the next
+// boundary (a block's start or end, a br, or a newline in bare text), so a
+// boundary with nothing before it adds no line.
 type reader struct {
 	doc  []line
 	cur  []run
 	open bool
 	kind lineKind
+	// brLine is the line a br started. It is a line even if no words
+	// arrive, so <p>a<br></p> is "a" and then an empty line.
+	brLine bool
+	brKind lineKind
+}
+
+// role is what an element does to the lines around it.
+type role uint8
+
+const (
+	roleInline role = iota // marks or nothing; its words join the open line
+	roleDrop               // its subtree is skipped whole
+	roleBreak              // br
+	roleBlock              // p, div, h1-h6, li: a line of its own
+	roleList               // ul, ol
+)
+
+// frame is one entered element: what leave needs to finish it.
+type frame struct {
+	role  role
+	sc    scope    // the scope its content reads in
+	kind  lineKind // a block's line kind
+	start int      // len(doc) when a block was entered
+}
+
+// enter starts an element and returns the frame its content reads in.
+// foreign is an SVG or MathML element: those share names with HTML ones (an
+// svg <a> takes an href too), so only HTML elements carry meaning and the
+// rest give their words. href is asked for only on an <a>.
+func (r *reader) enter(name string, foreign bool, href func() (string, bool), sc scope) frame {
+	if dropped[name] {
+		return frame{role: roleDrop}
+	}
+	if foreign {
+		return frame{sc: sc}
+	}
+	switch name {
+	case "br":
+		r.breakLine(sc.kind)
+		return frame{role: roleBreak}
+	case "strong", "b":
+		sc.bold = true
+	case "em", "i":
+		sc.italic = true
+	case "a":
+		// An unsafe address unlinks its words even inside a safe link, so
+		// what a reader sees linked is always the address the markup says.
+		sc.href = ""
+		if h, ok := href(); ok && linkOK(h) {
+			sc.href = h
+		}
+	case "ul":
+		return r.enterList(sc, kBullet)
+	case "ol":
+		return r.enterList(sc, kNumber)
+	case "h1", "h2":
+		return r.enterBlock(sc, kHeading)
+	case "h3", "h4", "h5", "h6":
+		return r.enterBlock(sc, kSubheading)
+	case "li":
+		if sc.list != kParagraph {
+			return r.enterBlock(sc, sc.list)
+		}
+		// An item outside any list is only a line, like a div.
+		return r.enterBlock(sc, sc.kind)
+	case "p", "div":
+		// A paragraph inside a heading or an item is how pasted markup
+		// often wraps words (<li><p>a</p></li>); it marks where a line
+		// starts and ends but leaves the line the kind its container gave.
+		return r.enterBlock(sc, sc.kind)
+	}
+	return frame{sc: sc}
+}
+
+func (r *reader) enterBlock(sc scope, kind lineKind) frame {
+	r.flush(false, sc.kind)
+	sc.kind, sc.inLine = kind, true
+	return frame{role: roleBlock, sc: sc, kind: kind, start: len(r.doc)}
+}
+
+// enterList: a list is not a line, but it is a boundary, so words before a
+// nested list belong to the item above it, not to the first item inside it.
+func (r *reader) enterList(sc scope, kind lineKind) frame {
+	r.flush(false, sc.kind)
+	sc.list = kind
+	return frame{role: roleList, sc: sc}
+}
+
+// leave ends an element enter started. A block that produced no line is an
+// empty line of its own: that is how <p></p> keeps an empty line while
+// <div><p>a</p></div> stays one line, not two.
+func (r *reader) leave(f frame) {
+	switch f.role {
+	case roleBlock:
+		r.flush(false, f.kind)
+		if len(r.doc) == f.start {
+			r.doc = append(r.doc, line{kind: f.kind})
+		}
+	case roleList:
+		r.flush(false, f.sc.kind)
+	}
 }
 
 func (r *reader) walk(n *html.Node, sc scope) {
@@ -186,83 +244,12 @@ func (r *reader) walk(n *html.Node, sc scope) {
 }
 
 func (r *reader) element(n *html.Node, sc scope) {
-	if dropped[n.Data] {
+	f := r.enter(n.Data, n.Namespace != "", func() (string, bool) { return attr(n, "href") }, sc)
+	if f.role == roleDrop || f.role == roleBreak {
 		return
 	}
-	// SVG and MathML elements share names with HTML ones (an svg <a> takes an
-	// href too). Only HTML elements carry meaning; the rest give their words.
-	if n.Namespace != "" {
-		r.walk(n, sc)
-		return
-	}
-	switch n.Data {
-	case "br":
-		r.flush(true, sc.kind)
-		return
-	case "strong", "b":
-		sc.bold = true
-	case "em", "i":
-		sc.italic = true
-	case "a":
-		// An unsafe address unlinks its words even inside a safe link, so
-		// what a reader sees linked is always the address the markup says.
-		sc.href = ""
-		if h, ok := attr(n, "href"); ok && linkOK(h) {
-			sc.href = h
-		}
-	case "ul":
-		r.list(n, sc, kBullet)
-		return
-	case "ol":
-		r.list(n, sc, kNumber)
-		return
-	case "h1", "h2":
-		r.block(n, sc, kHeading)
-		return
-	case "h3", "h4", "h5", "h6":
-		r.block(n, sc, kSubheading)
-		return
-	case "li":
-		if sc.list != kParagraph {
-			r.block(n, sc, sc.list)
-			return
-		}
-		// An item outside any list is only a line, like a div.
-		r.block(n, sc, sc.kind)
-		return
-	case "p", "div":
-		// A paragraph inside a heading or an item is how pasted markup
-		// often wraps words (<li><p>a</p></li>); it marks where a line
-		// starts and ends but leaves the line the kind its container gave.
-		r.block(n, sc, sc.kind)
-		return
-	}
-	r.walk(n, sc)
-}
-
-// block reads one line-making element. If nothing inside it became a line,
-// it is an empty line of its own: that is how <p></p> keeps an empty line
-// while <div><p>a</p></div> stays one line, not two.
-func (r *reader) block(n *html.Node, sc scope, kind lineKind) {
-	r.flush(false, sc.kind)
-	start := len(r.doc)
-	sc.kind = kind
-	sc.inLine = true
-	r.walk(n, sc)
-	r.flush(false, kind)
-	if len(r.doc) == start {
-		r.doc = append(r.doc, line{kind: kind})
-	}
-}
-
-// list reads ul or ol. A list is not a line, but it is a boundary: words
-// before a nested list belong to the item above it, not to the first item
-// inside it.
-func (r *reader) list(n *html.Node, sc scope, kind lineKind) {
-	r.flush(false, sc.kind)
-	sc.list = kind
-	r.walk(n, sc)
-	r.flush(false, sc.kind)
+	r.walk(n, f.sc)
+	r.leave(f)
 }
 
 func (r *reader) text(s string, sc scope) {
@@ -272,7 +259,7 @@ func (r *reader) text(s string, sc scope) {
 	}
 	for i, piece := range strings.Split(s, "\n") {
 		if i > 0 {
-			r.flush(false, sc.kind)
+			r.newline()
 		}
 		r.add(piece, sc)
 	}
@@ -290,16 +277,213 @@ func (r *reader) add(s string, sc scope) {
 
 // flush ends the open line. A line of nothing but whitespace is not a line:
 // it is the indentation and newlines between blocks in hand-written markup.
-// force (a br) emits a line even so, empty, because a br is a person ending
-// a line on purpose.
+// The exceptions are a person ending a line on purpose: force (a br ending
+// this line) and a line a br started, either of which is emitted empty.
 func (r *reader) flush(force bool, kind lineKind) {
 	switch {
 	case r.open && !blank(r.cur):
 		r.doc = append(r.doc, line{kind: r.kind, runs: mergeRuns(r.cur)})
 	case force:
 		r.doc = append(r.doc, line{kind: kind})
+	case r.brLine:
+		r.doc = append(r.doc, line{kind: r.brKind})
 	}
-	r.open, r.cur = false, nil
+	r.open, r.cur, r.brLine = false, nil, false
+}
+
+// breakLine is a br: it ends the line, empty or not, and starts another of
+// the same kind.
+func (r *reader) breakLine(kind lineKind) {
+	r.flush(true, kind)
+	r.brLine, r.brKind = true, kind
+}
+
+// newline is a newline in bare text. It ends a line with words in it and
+// nothing else: blank lines in a plain-text value are spacing, not content,
+// and "a<br>\nb" is one line break, not two.
+func (r *reader) newline() {
+	if r.open && !blank(r.cur) {
+		r.doc = append(r.doc, line{kind: r.kind, runs: mergeRuns(r.cur)})
+	}
+	r.open, r.cur, r.brLine = false, nil, false
+}
+
+// voidElements never have content, so a tag of theirs opens nothing.
+var voidElements = map[string]bool{
+	"area": true, "base": true, "br": true, "col": true, "embed": true, "hr": true,
+	"img": true, "input": true, "link": true, "meta": true, "param": true,
+	"source": true, "track": true, "wbr": true,
+}
+
+// headContent are the start tags the tree builder keeps inside a head. Any
+// other tag, or words, closes a head left open.
+var headContent = map[string]bool{
+	"base": true, "link": true, "meta": true, "title": true, "noscript": true,
+	"script": true, "style": true, "template": true,
+}
+
+// parseHTMLTokens reads a value the tree builder refused, driving the same
+// reader from the tokenizer, which has no depth limit. It keeps a stack of
+// open elements and only a few of the tree builder's repairs: an end tag
+// closes the nearest open element of its name and everything inside it; an
+// end tag with nothing to close is ignored, except </br> and </p>; a head
+// left open ends at the first thing that cannot be in a head; the slash is
+// honoured only on void and foreign elements. Marks, links, line kinds and
+// the drop list all apply as on the normal path.
+//
+// The browser has no such limit, so this path has no shared fixture.
+// TestHTMLTokenPathMatchesTreePath holds it to the tree path on every shared
+// fixture instead, and FuzzNormalizeHTML fuzzes it.
+func parseHTMLTokens(s string) []line {
+	type open struct {
+		name    string
+		f       frame
+		foreign bool
+	}
+	r := &reader{}
+	var stack []open
+	// opened counts the open elements of each name, so an end tag with no
+	// element to close is ignored without scanning the stack: scanning on
+	// every stray end tag made 50,000 of them under 50,000 open spans cost
+	// two seconds. A scan now only passes elements it then closes.
+	opened := map[string]int{}
+	push := func(o open) {
+		stack = append(stack, o)
+		opened[o.name]++
+	}
+	pop := func() {
+		o := stack[len(stack)-1]
+		r.leave(o.f)
+		opened[o.name]--
+		stack = stack[:len(stack)-1]
+	}
+	top := func() (scope, bool) {
+		if len(stack) == 0 {
+			return scope{}, false
+		}
+		t := stack[len(stack)-1]
+		return t.f.sc, t.foreign
+	}
+	// skip names the dropped element being skipped, and depth counts
+	// nested elements of that name only: no other end tag can end it.
+	skip, depth := "", 0
+	inHead := false
+	z := html.NewTokenizer(strings.NewReader(s))
+	for {
+		tt := z.Next()
+		if tt == html.ErrorToken {
+			break
+		}
+		// TagName and Text each consume what they return, so both are read
+		// once, here.
+		name, text := "", ""
+		hasAttr := false
+		switch tt {
+		case html.StartTagToken, html.EndTagToken, html.SelfClosingTagToken:
+			b, more := z.TagName()
+			name, hasAttr = string(b), more
+		case html.TextToken:
+			text = string(z.Text())
+		}
+		if skip != "" {
+			switch {
+			case name != skip:
+			case tt == html.EndTagToken:
+				if depth--; depth == 0 {
+					skip = ""
+				}
+			default:
+				depth++
+			}
+			continue
+		}
+		sc, foreign := top()
+		if inHead {
+			switch {
+			case tt == html.EndTagToken && name == "head":
+				inHead = false
+				continue
+			case (tt == html.StartTagToken || tt == html.SelfClosingTagToken) && headContent[name]:
+				// A title's words are the page's name, not the document's.
+				if name == "title" || dropped[name] {
+					skip, depth = name, 1
+					if name == "noscript" {
+						z.NextIsNotRawText()
+					}
+				}
+				continue
+			case tt == html.TextToken && strings.Trim(text, htmlSpace) == "":
+				continue
+			case tt == html.CommentToken, tt == html.DoctypeToken:
+				continue
+			}
+			inHead = false
+		}
+		switch tt {
+		case html.TextToken:
+			// The tree builder drops NUL from text; this path must too, or
+			// the next read of what it wrote would differ.
+			r.text(strings.ReplaceAll(text, "\x00", ""), sc)
+		case html.StartTagToken, html.SelfClosingTagToken:
+			if name == "head" {
+				// The tree builder ignores a head start tag anywhere but at
+				// the top, and never inside SVG or MathML.
+				inHead = !foreign && len(r.doc) == 0 && !r.open
+				continue
+			}
+			isForeign := foreign || name == "svg" || name == "math"
+			if isForeign || name == "noscript" {
+				// As the tree builder does: foreign content is never raw
+				// text, and with scripting off neither is noscript.
+				z.NextIsNotRawText()
+			}
+			href := func() (string, bool) {
+				for more := hasAttr; more; {
+					var k, v []byte
+					k, v, more = z.TagAttr()
+					if string(k) == "href" {
+						return string(v), true
+					}
+				}
+				return "", false
+			}
+			f := r.enter(name, isForeign, href, sc)
+			switch {
+			case f.role == roleDrop && tt == html.SelfClosingTagToken && isForeign:
+				// Foreign content honours the slash: <svg><script/> holds
+				// nothing, and skipping to a </script> would drop the rest.
+				continue
+			case f.role == roleDrop:
+				// HTML ignores the slash on <template/>: it still opens.
+				skip, depth = name, 1
+				continue
+			case f.role == roleBreak, voidElements[name] && !isForeign:
+				continue
+			case tt == html.SelfClosingTagToken && isForeign:
+				r.leave(f)
+				continue
+			}
+			push(open{name: name, f: f, foreign: isForeign})
+		case html.EndTagToken:
+			if opened[name] == 0 {
+				// The tree builder reads a stray </br> as <br> and a stray
+				// </p> as an empty paragraph.
+				if name == "br" || name == "p" {
+					r.leave(r.enter(name, false, nil, sc))
+				}
+				continue
+			}
+			for stack[len(stack)-1].name != name {
+				pop()
+			}
+			pop()
+		}
+	}
+	for len(stack) > 0 {
+		pop()
+	}
+	r.flush(false, kParagraph)
+	return r.doc
 }
 
 // attr is the first value of an attribute, as a browser's getAttribute

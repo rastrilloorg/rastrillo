@@ -152,20 +152,65 @@ func TestRenderNeverEmitsStoredBytes(t *testing.T) {
 // gives up. The words must survive that, and hostile content must not.
 var deepValue = strings.Repeat("<div><b>", 300) + "a<script>alert(1)</script>\n<em>b</em>&#0;&#13;<style>x</style>"
 
+// tooDeep opens and closes more elements than x/net/html will nest, so
+// whatever follows it is read by the tokenizer path, not the tree builder.
+var tooDeep = strings.Repeat("<span>", 600) + strings.Repeat("</span>", 600)
+
 func TestHTMLDeepNestingKeepsWords(t *testing.T) {
-	f := Field{}
-	got := f.Normalize(deepValue)
-	if want := "<p>a</p>\n<p>b\uFFFD&#13;</p>"; got != want {
-		t.Errorf("Normalize(deep) = %q, want %q", got, want)
+	// Every case below depends on the tree builder refusing these values;
+	// if a later x/net raises its limit they would all pass vacuously.
+	for _, v := range []string{deepValue, tooDeep} {
+		if _, err := html.Parse(strings.NewReader(v)); err == nil {
+			t.Fatalf("x/net/html parsed a value meant to be too deep; the fallback is untested")
+		}
 	}
-	if again := f.Normalize(got); again != got {
-		t.Errorf("Normalize(deep) drifted: %q then %q", got, again)
+	link := `<a href="https://example.com">words</a>`
+	for _, c := range []struct {
+		name, in, want string
+		f              Field
+	}{
+		{"content inside the deep nesting", deepValue, "<p><strong>a\n<em>b</em>\uFFFD&#13;</strong></p>", Field{}},
+		{"an accepted link stays a link", tooDeep + "<p>" + link + "</p>", "<p>" + link + "</p>", Field{}},
+		{"a refused link keeps its words", tooDeep + `<a href="javascript:alert(1)">a</a>`, "<p>a</p>", Field{}},
+		{"Off still lowers links", tooDeep + "<p>" + link + "</p>", "<p>words</p>", Field{Off: Link}},
+		{"marks survive", tooDeep + "<p><b>a</b> <i>b</i></p>", "<p><strong>a</strong> <em>b</em></p>", Field{}},
+		{"line kinds survive", tooDeep + "<h2>T</h2><h4>S</h4><ul><li>a</li><li>b</li></ul><ol><li>c</li></ol>",
+			"<h2>T</h2>\n<h3>S</h3>\n<ul>\n<li>a</li>\n<li>b</li>\n</ul>\n<ol>\n<li>c</li>\n</ol>", Field{}},
+		{"the drop list applies", tooDeep + "<p>a<script>x</script><style>y</style><iframe>z</iframe><noscript>n</noscript><template>t</template>b</p>", "<p>ab</p>", Field{}},
+		{"object keeps its words", tooDeep + "<object>fallback</object>", "<p>fallback</p>", Field{}},
+		{"a slash does not close template", tooDeep + "<template/>hidden</template><p>visible</p>", "<p>visible</p>", Field{}},
+		{"a slash does not close script", tooDeep + "<script/>alert(1)</script><p>visible</p>", "<p>visible</p>", Field{}},
+		{"an unrelated end tag does not end a drop", tooDeep + "<template><b>hidden</i></b></p></div>still hidden</template><p>visible</p>", "<p>visible</p>", Field{}},
+		{"a nested template does not end a drop", tooDeep + "<template><template>x</template>hidden</template><p>visible</p>", "<p>visible</p>", Field{}},
+		{"an svg script with a slash holds nothing", tooDeep + "<svg><script/></svg><p>a</p>", "<p>a</p>", Field{}},
+		{"a trailing br starts an empty line", tooDeep + "<p>a<br></p>", "<p>a</p>\n<p></p>", Field{}},
+		// An unclosed head is closed by the first body content; it must not
+		// swallow every word after it.
+		{"an unclosed head ends at body content", "<head><title>t</title>" + tooDeep + "<p>a</p>", "<p>a</p>", Field{}},
+		{"words close an unclosed head and are kept", "<head><title>t</title>words" + tooDeep, "<p>words</p>", Field{}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			got := c.f.Normalize(c.in)
+			if got != c.want {
+				t.Errorf("Normalize = %q, want %q", got, c.want)
+			}
+			if again := c.f.Normalize(got); again != got {
+				t.Errorf("Normalize drifted: %q then %q", got, again)
+			}
+		})
 	}
-	// An unclosed head is closed by the first body content; it must not
-	// swallow every word after it. The title's words are kept: on this path
-	// keeping a stray word beats losing a document.
-	if got, want := f.Normalize("<head><title>t</title>"+deepValue), "<p>t</p>\n<p>a</p>\n<p>b�&#13;</p>"; got != want {
-		t.Errorf("Normalize(head + deep) = %q, want %q", got, want)
+}
+
+// TestHTMLTokenPathMatchesTreePath holds the deep-nesting fallback to the
+// normal reader: on every shared fixture, hostile ones included, it must read
+// the same document, so the fallback cannot quietly become a weaker reader.
+func TestHTMLTokenPathMatchesTreePath(t *testing.T) {
+	for _, fx := range loadFixtures(t, "testdata/codec/html.json") {
+		f := Field{Off: parseOff(t, fx.Off), Single: fx.Single}
+		got := f.write(lower(parseHTMLTokens(strings.ToValidUTF8(fx.In, "\uFFFD")), f))
+		if got != fx.Out {
+			t.Errorf("%s: token path read %q, tree path %q", fx.Name, got, fx.Out)
+		}
 	}
 }
 
@@ -231,5 +276,14 @@ func FuzzNormalizeHTML(f *testing.F) {
 			t.Fatalf("Render(%q) = %q, Normalize = %q", in, r, once)
 		}
 		onlyWriterMarkup(t, "Normalize", once)
+
+		// The same input behind tooDeep goes through the tokenizer path,
+		// which a hostile client can pick at will, so it is held to the
+		// same two properties.
+		deep := fd.Normalize(tooDeep + in)
+		if twice := fd.Normalize(deep); twice != deep {
+			t.Fatalf("token path not idempotent for %q (off=%b single=%v)\n once %q\ntwice %q", in, off, single, deep, twice)
+		}
+		onlyWriterMarkup(t, "Normalize(tooDeep+in)", deep)
 	})
 }

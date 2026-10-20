@@ -173,10 +173,14 @@ shallowest heading in a fragment becomes a heading) and collapses blank
 lines (`rte-paste.js:376`, `:433`), which would change a document on reload.
 Storage reading is absolute and matches the schema's own `parseDOM`
 (`rte-schema.js:61`): `<h1>`/`<h2>` are headings, `<h3>`–`<h6>`
-subheadings, `<b>` bold, `<i>` italic. `<script>`, `<style>` and `<template>`
-subtrees are dropped whole, as paste does (`rte-paste.js:53`); every other
-unrecognised element keeps its text. Every attribute the writer does not
-write is dropped. Paste keeps its own path and fixtures.
+subheadings, `<b>` bold, `<i>` italic. `<script>`, `<style>`, `<template>`,
+`<iframe>`, `<noscript>` and `<head>` subtrees are dropped whole: the first
+three as paste does (`rte-paste.js:53`), iframe and noscript because a
+scripting browser parses their contents as raw markup text rather than words,
+and head because it is metadata. Every other unrecognised element keeps its
+text, `<object>` included, since its fallback content is real content. Every
+attribute the writer does not write is dropped. Paste keeps its own path and
+fixtures.
 
 **Markdown (option).** CommonMark spelling of the same model: `## ` /
 `### ` headings, `- ` and `1. ` lists, `**bold**`, `*italic*`,
