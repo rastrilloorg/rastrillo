@@ -3,7 +3,8 @@
 // uses it — the first app to adopt it supplies its own codec and atoms, and
 // the package is shaped to be copied into Rastrillo once proven (UPSTREAM.md).
 //
-// Standard library only, and its JavaScript imports only its own files.
+// Standard library and golang.org/x/net/html only (the codecs need a real
+// HTML5 parser), and its JavaScript imports only its own files.
 // TestRTEImportsNothingFromTheApp holds both.
 package rte
 
