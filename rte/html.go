@@ -240,7 +240,7 @@ func (r *reader) walk(n *html.Node, sc scope) {
 }
 
 func (r *reader) element(n *html.Node, sc scope) {
-	f := r.enter(n.Data, n.Namespace != "", func() (string, bool) { return attr(n, "href") }, sc)
+	f := r.enter(n.Data, n.Namespace != "", func() (string, bool) { return nodeAttr(n, "href") }, sc)
 	if f.role == roleDrop || f.role == roleBreak {
 		return
 	}
@@ -515,9 +515,9 @@ func parseHTMLTokens(s string) []line {
 	return r.doc
 }
 
-// attr is the first value of an attribute, as a browser's getAttribute
+// nodeAttr is the first value of an attribute, as a browser's getAttribute
 // returns it.
-func attr(n *html.Node, key string) (string, bool) {
+func nodeAttr(n *html.Node, key string) (string, bool) {
 	for _, a := range n.Attr {
 		if a.Namespace == "" && a.Key == key {
 			return a.Val, true
