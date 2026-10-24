@@ -1,0 +1,545 @@
+// The HTML codec: how the editor reads a stored HTML value into a document and
+// writes a document back. It is the twin of the Go codec (rte/html.go,
+// rte/doc.go) and is held to the same fixtures, byte for byte
+// (testdata/codec/html.json, codec_ui_test.go). The server normalises every
+// write, so it stays the fence; this file is what keeps the screen honest,
+// because the editor writes toStored's bytes into the field on every change
+// and a difference from the server would mean the person saw one document
+// and the server stored another.
+//
+// The rules are Go's, line for line, and a change to either side must be
+// made to both. Where a rule looks odd, html.go's comment on the same rule
+// has the reason.
+//
+// Stored values are parsed with the browser's DOMParser and walked by the
+// reader below, not by ProseMirror's DOMParser: ProseMirror's rules are made
+// for paste (they drop bare text's newlines, read br through the schema,
+// skip what no rule matches) and would read the same bytes differently from
+// the server.
+
+import { Fragment, Slice } from "./prosemirror/prosemirror.js";
+import { KIND_NODE, LINE_KINDS, isListKind, kindOf } from "./rte-schema.js";
+
+const PARAGRAPH = "paragraph";
+const HEADING = "heading";
+const SUBHEADING = "subheading";
+const BULLET = "bullet";
+const NUMBER = "number";
+
+const XHTML = "http://www.w3.org/1999/xhtml";
+
+// SPACE is HTML's whitespace, the same set as Go's htmlSpace. Not \s: that
+// takes in the no-break space and other Unicode spaces, which are characters
+// a person typed, and the two codecs would then disagree about `<p>&nbsp;</p>`.
+const SPACE = " \t\n\f\r";
+const isSpace = (c) => SPACE.includes(c);
+
+function trimLeft(s) {
+  let i = 0;
+  while (i < s.length && isSpace(s[i])) i++;
+  return s.slice(i);
+}
+
+function trimRight(s) {
+  let n = s.length;
+  while (n > 0 && isSpace(s[n - 1])) n--;
+  return s.slice(0, n);
+}
+
+// linkOK reports whether a link address may be kept: https:, http: and
+// mailto: in any letter case, and nothing else. It must agree with Go's
+// linkOK exactly, or the editor would show a link the server then drops.
+//
+// A control character anywhere (C0, DEL, C1: Go's unicode.IsControl) refuses
+// the address before its scheme is read, because a browser deletes tabs and
+// newlines inside a URL and "java\tscript:" is javascript: to it. Only
+// spaces are trimmed from the front, as Go trims. The scheme is lowercased
+// as ASCII by hand: toLowerCase folds U+0130 to "i̇" and U+212A to "k", which
+// would let a lookalike pass here that Go and the browser refuse.
+export function linkOK(href) {
+  const s = String(href ?? "");
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    if (c < 0x20 || (c >= 0x7f && c <= 0x9f)) return false;
+  }
+  let start = 0;
+  while (s[start] === " ") start++;
+  const colon = s.indexOf(":", start);
+  if (colon < 0) return false;
+  const scheme = s.slice(start, colon).replace(/[A-Z]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 32));
+  return scheme === "https" || scheme === "http" || scheme === "mailto";
+}
+
+// DROPPED are the elements whose whole subtree goes, in any namespace (SVG
+// has its own script and style). html.go's `dropped` has why each is here
+// and why object is not.
+const DROPPED = new Set(["script", "style", "template", "iframe", "noscript", "head"]);
+
+const INLINE = 0;
+const DROP = 1;
+const BREAK = 2;
+const BLOCK = 3;
+const LIST = 4;
+
+const TOP = { kind: PARAGRAPH, inLine: false, list: "", bold: false, italic: false, href: "" };
+
+// A line is { kind, runs }, a run is { text, bold, italic, href }: the same
+// model as doc.go's line and run, so each rule below can be checked against
+// its Go twin.
+class Reader {
+  constructor() {
+    this.doc = [];
+    this.cur = [];
+    this.open = false;
+    this.kind = PARAGRAPH;
+  }
+
+  // enter starts an element and returns the frame its content reads in.
+  // Only HTML elements carry meaning: an SVG <a> takes an href too, and
+  // must not become a link.
+  enter(el, sc) {
+    const name = el.localName;
+    if (DROPPED.has(name)) return { role: DROP };
+    if (el.namespaceURI !== XHTML) return { role: INLINE, sc };
+    switch (name) {
+      case "br":
+        this.flush(true, sc.kind);
+        return { role: BREAK };
+      case "strong":
+      case "b":
+        sc = { ...sc, bold: true };
+        break;
+      case "em":
+      case "i":
+        sc = { ...sc, italic: true };
+        break;
+      case "a": {
+        // A refused address unlinks its words even inside a kept link, so
+        // what reads as linked is always the address the markup says.
+        // getAttribute gives the first href, as Go's reader takes it.
+        const h = el.getAttribute("href");
+        sc = { ...sc, href: h !== null && linkOK(h) ? h : "" };
+        break;
+      }
+      case "ul":
+        return this.enterList(sc, BULLET);
+      case "ol":
+        return this.enterList(sc, NUMBER);
+      case "h1":
+      case "h2":
+        return this.enterBlock(sc, HEADING);
+      case "h3":
+      case "h4":
+      case "h5":
+      case "h6":
+        return this.enterBlock(sc, SUBHEADING);
+      case "li":
+        // An item outside any list is only a line, like a div.
+        return this.enterBlock(sc, sc.list || sc.kind);
+      case "p":
+      case "div":
+        // A paragraph inside a heading or an item marks where a line starts
+        // and ends but keeps the kind its container gave (<li><p>a</p></li>
+        // is an item).
+        return this.enterBlock(sc, sc.kind);
+    }
+    return { role: INLINE, sc };
+  }
+
+  enterBlock(sc, kind) {
+    this.flush(false, sc.kind);
+    return { role: BLOCK, sc: { ...sc, kind, inLine: true }, kind, start: this.doc.length };
+  }
+
+  // A list is not a line but is a boundary: words before a nested list
+  // belong to the item above it.
+  enterList(sc, kind) {
+    this.flush(false, sc.kind);
+    return { role: LIST, sc: { ...sc, list: kind } };
+  }
+
+  // A block that produced no line is an empty line of its own, so <p></p>
+  // keeps an empty line while <div><p>a</p></div> stays one line.
+  leave(f) {
+    if (f.role === BLOCK) {
+      this.flush(false, f.kind);
+      if (this.doc.length === f.start) this.doc.push({ kind: f.kind, runs: [] });
+    } else if (f.role === LIST) {
+      this.flush(false, f.sc.kind);
+    }
+  }
+
+  walk(node, sc) {
+    for (let c = node.firstChild; c; c = c.nextSibling) {
+      if (c.nodeType === Node.TEXT_NODE) this.text(c.data, sc);
+      else if (c.nodeType === Node.ELEMENT_NODE) this.element(c, sc);
+    }
+  }
+
+  element(el, sc) {
+    const f = this.enter(el, sc);
+    if (f.role === DROP || f.role === BREAK) return;
+    this.walk(el, f.sc);
+    this.leave(f);
+  }
+
+  // Text outside p, div, h1-h6 and li is bare, and a newline in it ends a
+  // line: that is how a plain-text value, or a scriptless person typing
+  // lines into the textarea, comes back as lines.
+  text(s, sc) {
+    if (sc.inLine) {
+      this.add(s, sc);
+      return;
+    }
+    s.split("\n").forEach((piece, i) => {
+      if (i > 0) this.flush(false, sc.kind);
+      this.add(piece, sc);
+    });
+  }
+
+  add(s, sc) {
+    if (s === "") return;
+    if (!this.open) {
+      this.open = true;
+      this.kind = sc.kind;
+      this.cur = [];
+    }
+    this.cur.push({ text: s, bold: sc.bold, italic: sc.italic, href: sc.href });
+  }
+
+  // flush ends the open line. A line of only whitespace is the indentation
+  // between blocks, not a line; force (a br) emits it anyway, empty.
+  flush(force, kind) {
+    if (this.open && !blank(this.cur)) {
+      this.doc.push({ kind: this.kind, runs: mergeRuns(this.cur) });
+    } else if (force) {
+      this.doc.push({ kind, runs: [] });
+    }
+    this.open = false;
+    this.cur = [];
+  }
+}
+
+// parse reads a stored value into lines, by html.go's tree-path rules. Go's
+// token path, for input nested past 512 elements, has no twin here: the
+// browser's parser has no such limit, and no editor writes such input.
+function parse(stored) {
+  let s = String(stored ?? "");
+  // Go turns invalid UTF-8 into U+FFFD before parsing. A JS string's
+  // equivalent is a lone surrogate, which the form would send as U+FFFD;
+  // replacing it here keeps the field's bytes equal to the server's.
+  if (typeof s.toWellFormed === "function") s = s.toWellFormed();
+  // NUL goes entirely, as Go's cleanHTML does: Chrome skips a NUL before
+  // the body where x/net lets it start the body, and the two would read a
+  // <title> or <noscript> after it differently.
+  s = s.replaceAll("\0", "");
+  // A DOMParser document has scripting off, which is the mode Go parses in:
+  // with scripting on, noscript's content would be text, not markup.
+  const doc = new DOMParser().parseFromString(s, "text/html");
+  // Not doc.body: that returns a frameset too, and a frameset document has
+  // no words.
+  let body = null;
+  for (let c = doc.documentElement && doc.documentElement.firstElementChild; c; c = c.nextElementSibling) {
+    if (c.localName === "body" && c.namespaceURI === XHTML) {
+      body = c;
+      break;
+    }
+  }
+  if (!body) return [];
+  const r = new Reader();
+  r.walk(body, TOP);
+  r.flush(false, PARAGRAPH);
+  return r.doc;
+}
+
+// blank: a line with no words, nothing but HTML whitespace.
+const blank = (runs) => runs.every((r) => trimLeft(r.text) === "");
+
+const sameMarks = (a, b) => a.bold === b.bold && a.italic === b.italic && a.href === b.href;
+
+// mergeRuns drops empty runs and joins neighbours with equal marks, so
+// <strong>a</strong><strong>b</strong> and <strong>ab</strong> are one
+// document and write the same bytes.
+function mergeRuns(runs) {
+  const kept = runs.filter((r) => r.text !== "");
+  const out = [];
+  for (let i = 0; i < kept.length;) {
+    let j = i + 1;
+    while (j < kept.length && sameMarks(kept[j], kept[i])) j++;
+    const text = j - i > 1 ? kept.slice(i, j).map((r) => r.text).join("") : kept[i].text;
+    out.push({ ...kept[i], text });
+    i = j;
+  }
+  return out;
+}
+
+// The feature each line kind needs, by the names `off` uses.
+const KIND_FEATURE = { heading: "heading", subheading: "subheading", bullet: "bullets", number: "numbers" };
+
+// lower brings lines down to what the field allows, as doc.go's lower does:
+// a refused kind becomes a paragraph and a refused mark leaves its words, so
+// turning a feature off never loses text.
+function lower(lines, off, single) {
+  const out = lines.map((l) => ({
+    kind: off.has(KIND_FEATURE[l.kind]) ? PARAGRAPH : l.kind,
+    runs: mergeRuns(l.runs.map((r) => ({
+      text: r.text,
+      bold: r.bold && !off.has("bold"),
+      italic: r.italic && !off.has("italic"),
+      href: off.has("link") ? "" : r.href,
+    }))),
+  }));
+  return single ? [joinLines(out, true)] : out;
+}
+
+// joinLines folds lines into one for a single-line field: they join with a
+// space and line breaks inside words become spaces. trim takes HTML
+// whitespace off both ends, which the stored form needs (the parser drops
+// whitespace at the start of a document, so a kept leading space would
+// vanish on the next read); a paste into the middle of a line does not.
+function joinLines(lines, trim) {
+  const runs = [];
+  for (const l of lines) {
+    if (l.runs.length === 0) continue;
+    if (runs.length) runs.push({ text: " ", bold: false, italic: false, href: "" });
+    for (const r of l.runs) runs.push({ ...r, text: r.text.replace(/[\r\n]/g, " ") });
+  }
+  if (trim) {
+    let a = 0;
+    while (a < runs.length) {
+      runs[a] = { ...runs[a], text: trimLeft(runs[a].text) };
+      if (runs[a].text !== "") break;
+      a++;
+    }
+    let b = runs.length;
+    while (b > a) {
+      runs[b - 1] = { ...runs[b - 1], text: trimRight(runs[b - 1].text) };
+      if (runs[b - 1].text !== "") break;
+      b--;
+    }
+    return { kind: PARAGRAPH, runs: mergeRuns(runs.slice(a, b)) };
+  }
+  return { kind: PARAGRAPH, runs: mergeRuns(runs) };
+}
+
+// The escapes cover what would change meaning on the next read. A carriage
+// return is among them because the parser reads a literal one as a newline,
+// so text holding one (from "&#13;") would drift on every save.
+const TEXT_ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\r": "&#13;" };
+const ATTR_ESC = { ...TEXT_ESC, '"': "&quot;" };
+const escText = (s) => s.replace(/[&<>\r]/g, (c) => TEXT_ESC[c]);
+const escAttr = (s) => s.replace(/[&<>"\r]/g, (c) => ATTR_ESC[c]);
+
+// write is lines' stored form, one block per line, consecutive items of one
+// list kind in one list: exactly writeHTML's bytes.
+function write(lines) {
+  // A field nobody filled in is stored empty, not as "<p></p>".
+  if (lines.length === 0 || (lines.length === 1 && lines[0].kind === PARAGRAPH && mergeRuns(lines[0].runs).length === 0)) {
+    return "";
+  }
+  const blocks = [];
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i];
+    switch (l.kind) {
+      case PARAGRAPH:
+        blocks.push(`<p>${writeRuns(l.runs)}</p>`);
+        break;
+      case HEADING:
+        blocks.push(`<h2>${writeRuns(l.runs)}</h2>`);
+        break;
+      case SUBHEADING:
+        blocks.push(`<h3>${writeRuns(l.runs)}</h3>`);
+        break;
+      case BULLET:
+      case NUMBER: {
+        const tag = l.kind === NUMBER ? "ol" : "ul";
+        const out = [`<${tag}>\n`];
+        for (; i < lines.length && lines[i].kind === l.kind; i++) out.push(`<li>${writeRuns(lines[i].runs)}</li>\n`);
+        i--;
+        out.push(`</${tag}>`);
+        blocks.push(out.join(""));
+        break;
+      }
+    }
+  }
+  return blocks.join("\n");
+}
+
+// writeRuns is one line's inline content, link outside bold outside italic.
+// The order is fixed so equal documents write equal bytes whatever order the
+// input nested its tags in.
+function writeRuns(runs) {
+  const out = [];
+  groups(mergeRuns(runs), (r) => r.href, (g, href) => {
+    if (href) out.push(`<a href="${escAttr(href)}">`);
+    groups(g, (r) => r.bold, (gb, bold) => {
+      if (bold) out.push("<strong>");
+      for (const r of gb) out.push(r.italic ? `<em>${escText(r.text)}</em>` : escText(r.text));
+      if (bold) out.push("</strong>");
+    });
+    if (href) out.push("</a>");
+  });
+  return out.join("");
+}
+
+// groups calls fn once per run of consecutive items with an equal key.
+function groups(items, key, fn) {
+  for (let i = 0; i < items.length;) {
+    let j = i + 1;
+    while (j < items.length && key(items[j]) === key(items[i])) j++;
+    fn(items.slice(i, j), key(items[i]));
+    i = j;
+  }
+}
+
+// runsOf reads a node's words back into runs. An address linkOK refuses is
+// written as plain words, as the server would store it; the paste mapper and
+// the link popover should never let one in, and this keeps the field honest
+// if one gets in some other way. Inline atoms are the atom codec's (Task 8).
+function runsOf(node) {
+  const runs = [];
+  node.forEach((child) => {
+    if (!child.isText) return;
+    const mark = (name) => child.marks.find((m) => m.type.name === name);
+    const link = mark("link");
+    const href = link && linkOK(link.attrs.href) ? link.attrs.href : "";
+    runs.push({ text: child.text, bold: !!mark("bold"), italic: !!mark("italic"), href });
+  });
+  // A line of only whitespace reads back as an empty line, so it is written
+  // as one: otherwise the field would hold `<p> </p>` and the server `<p></p>`.
+  return blank(runs) ? [] : runs;
+}
+
+// linesOf is a document as lines. Block atoms are the atom codec's (Task 8).
+function linesOf(doc) {
+  if (doc.type.inlineContent) return [{ kind: PARAGRAPH, runs: runsOf(doc) }];
+  const lines = [];
+  doc.forEach((node) => {
+    const kind = kindOf(node);
+    if (isListKind(kind)) node.forEach((item) => lines.push({ kind, runs: runsOf(item) }));
+    else if (kind) lines.push({ kind, runs: runsOf(node) });
+  });
+  return lines;
+}
+
+// inlineNodes builds a line's text nodes. A mark the schema does not have is
+// left off, the words kept, as lowering would.
+function inlineNodes(schema, runs) {
+  const { link, bold, italic } = schema.marks;
+  return runs.filter((r) => r.text !== "").map((r) => {
+    const marks = [];
+    if (r.href && link) marks.push(link.create({ href: r.href }));
+    if (r.bold && bold) marks.push(bold.create());
+    if (r.italic && italic) marks.push(italic.create());
+    return schema.text(r.text, marks);
+  });
+}
+
+// lineNodes builds a document's top-level nodes, consecutive items of one
+// kind in one list.
+function lineNodes(schema, lines) {
+  const nodes = [];
+  let items = null;
+  let listKind = "";
+  const endList = () => {
+    if (items) nodes.push(schema.nodes[KIND_NODE[listKind]].create(null, items));
+    items = null;
+  };
+  for (const l of lines) {
+    const content = inlineNodes(schema, l.runs);
+    if (isListKind(l.kind)) {
+      if (l.kind !== listKind) endList();
+      if (!items) {
+        items = [];
+        listKind = l.kind;
+      }
+      items.push(schema.nodes.list_item.create(null, content));
+      continue;
+    }
+    endList();
+    listKind = "";
+    nodes.push(schema.nodes[KIND_NODE[l.kind]].create(null, content));
+  }
+  endList();
+  return nodes;
+}
+
+const FEATURES = ["heading", "subheading", "bullets", "numbers", "bold", "italic", "link"];
+
+// offSet reads `off`: an ARRAY of feature names, the names Go's Field uses.
+// An attribute's "heading numbers" is split by the caller; empty names are
+// skipped so splitting an empty attribute is harmless. An unknown name
+// throws: a misspelt one would leave the editor offering what the server
+// lowers away.
+function offSet(off) {
+  const set = new Set();
+  for (const name of off || []) {
+    if (name === "") continue;
+    if (!FEATURES.includes(name)) throw new Error(`rte-html: unknown feature ${JSON.stringify(name)} in off`);
+    set.add(name);
+  }
+  return set;
+}
+
+function makeCodec(off) {
+  return {
+    // toDoc reads a stored value into a document, lowered to what the
+    // field allows. A single-line schema (an inline doc) gets the
+    // single-line rules: one line, joined and trimmed.
+    toDoc(schema, stored) {
+      const single = schema.nodes.doc.inlineContent;
+      const lines = lower(parse(stored), off, single);
+      if (single) return schema.nodes.doc.create(null, inlineNodes(schema, lines[0].runs));
+      const nodes = lineNodes(schema, lines);
+      // The schema needs a line, and one empty paragraph is what "" means.
+      return schema.nodes.doc.create(null, nodes.length ? nodes : [schema.nodes.paragraph.create()]);
+    },
+
+    // toStored writes a document as the server will store it. It lowers
+    // first, as the server's read does, so a document holding something the
+    // field refuses (an old value, a paste) is written as stored, not as
+    // drawn.
+    toStored(doc) {
+      const single = doc.type.inlineContent;
+      const lines = lower(linesOf(doc), off, single);
+      return single ? writeRuns(lines[0].runs) : write(lines);
+    },
+
+    // partsToSlice turns a paste's parts ({text, bold, italic, link},
+    // {kind}, and {text: "\n"} between lines; rte-paste.js) into what is
+    // inserted, lowered and with refused links unlinked, so what appears
+    // is what will be stored.
+    partsToSlice(schema, parts) {
+      const lines = [{ kind: PARAGRAPH, runs: [] }];
+      for (const p of parts) {
+        if (p.kind) {
+          if (LINE_KINDS.includes(p.kind)) lines[lines.length - 1].kind = p.kind;
+          continue;
+        }
+        if (p.text === undefined) continue;
+        String(p.text).split("\n").forEach((seg, i) => {
+          if (i) lines.push({ kind: PARAGRAPH, runs: [] });
+          const href = p.link && linkOK(p.link) ? p.link : "";
+          if (seg) lines[lines.length - 1].runs.push({ text: seg, bold: !!p.bold, italic: !!p.italic, href });
+        });
+      }
+      const lowered = lower(lines, off, false);
+      if (schema.nodes.doc.inlineContent) {
+        return new Slice(Fragment.from(inlineNodes(schema, joinLines(lowered, false).runs)), 0, 0);
+      }
+      const nodes = lineNodes(schema, lowered);
+      const open = (n) => (n && n.type.name === "paragraph" ? 1 : 0);
+      return new Slice(Fragment.from(nodes), open(nodes[0]), open(nodes[nodes.length - 1]));
+    },
+
+    // withOff is the codec for a field that refuses exactly the features
+    // named in `off` (see offSet), lowering the way Go's lower does. The
+    // editor and the parity page both get their codec this way, so they
+    // cannot lower differently.
+    withOff(names) {
+      return makeCodec(offSet(names));
+    },
+  };
+}
+
+export const htmlCodec = makeCodec(new Set());
