@@ -31,7 +31,7 @@ const XHTML = "http://www.w3.org/1999/xhtml";
 // SPACE is HTML's whitespace, the same set as Go's htmlSpace. Not \s: that
 // takes in the no-break space and other Unicode spaces, which are characters
 // a person typed, and the two codecs would then disagree about `<p>&nbsp;</p>`.
-const SPACE = " \t\n\f\r";
+export const SPACE = " \t\n\f\r";
 const isSpace = (c) => SPACE.includes(c);
 
 function trimLeft(s) {
@@ -253,14 +253,14 @@ function parse(stored) {
 }
 
 // blank: a line with no words, nothing but HTML whitespace.
-const blank = (runs) => runs.every((r) => trimLeft(r.text) === "");
+export const blank = (runs) => runs.every((r) => trimLeft(r.text) === "");
 
 const sameMarks = (a, b) => a.bold === b.bold && a.italic === b.italic && a.href === b.href;
 
 // mergeRuns drops empty runs and joins neighbours with equal marks, so
 // <strong>a</strong><strong>b</strong> and <strong>ab</strong> are one
 // document and write the same bytes.
-function mergeRuns(runs) {
+export function mergeRuns(runs) {
   const kept = runs.filter((r) => r.text !== "");
   const out = [];
   for (let i = 0; i < kept.length;) {
@@ -475,20 +475,26 @@ function offSet(off) {
   const set = new Set();
   for (const name of off || []) {
     if (name === "") continue;
-    if (!FEATURES.includes(name)) throw new Error(`rte-html: unknown feature ${JSON.stringify(name)} in off`);
+    if (!FEATURES.includes(name)) throw new Error(`rte: unknown feature ${JSON.stringify(name)} in off`);
     set.add(name);
   }
   return set;
 }
 
-function makeCodec(off) {
-  return {
+// defineCodec makes the codec for one stored format out of its reader and
+// its two writers: read(stored, single) gives lines, write(lines) a stored
+// value, writeLine(runs) a single-line field's stored value. The rest
+// (lowering, building the document, paste) is the model's and is shared, so
+// the HTML and Markdown codecs cannot lower or paste differently, just as the
+// Go side shares doc.go.
+export function defineCodec({ read, write: writeLines, writeLine }) {
+  const make = (off) => ({
     // toDoc reads a stored value into a document, lowered to what the
     // field allows. A single-line schema (an inline doc) gets the
     // single-line rules: one line, joined and trimmed.
     toDoc(schema, stored) {
       const single = schema.nodes.doc.inlineContent;
-      const lines = lower(parse(stored), off, single);
+      const lines = lower(read(stored, single), off, single);
       if (single) return schema.nodes.doc.create(null, inlineNodes(schema, lines[0].runs));
       const nodes = lineNodes(schema, lines);
       // The schema needs a line, and one empty paragraph is what "" means.
@@ -502,7 +508,7 @@ function makeCodec(off) {
     toStored(doc) {
       const single = doc.type.inlineContent;
       const lines = lower(linesOf(doc), off, single);
-      return single ? writeRuns(lines[0].runs) : write(lines);
+      return single ? writeLine(lines[0].runs) : writeLines(lines);
     },
 
     // partsToSlice turns a paste's parts ({text, bold, italic, link},
@@ -537,9 +543,12 @@ function makeCodec(off) {
     // editor and the parity page both get their codec this way, so they
     // cannot lower differently.
     withOff(names) {
-      return makeCodec(offSet(names));
+      return make(offSet(names));
     },
-  };
+  });
+  return make(new Set());
 }
 
-export const htmlCodec = makeCodec(new Set());
+// The HTML reader takes no notice of single: an HTML value says where its
+// lines are, and lowering joins them.
+export const htmlCodec = defineCodec({ read: (stored) => parse(stored), write, writeLine: writeRuns });

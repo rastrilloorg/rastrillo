@@ -1,0 +1,541 @@
+// The Markdown codec: how the editor reads a stored Markdown value into a
+// document and writes a document back. It is the twin of the Go codec
+// (rte/markdown.go) and is held to the same fixtures, byte for byte
+// (testdata/codec/markdown.json, markdown_node_test.go). The server
+// normalises every write, so it stays the fence; this file is what keeps the
+// screen honest, because the editor writes toStored's bytes into the field on
+// every change and a difference from the server would mean the person saw one
+// document and the server stored another.
+//
+// The rules are Go's, line for line, and a change to either side must be made
+// to both. Where a rule looks odd, markdown.go's comment on the same rule has
+// the reason. Everything that is not Markdown (lowering, building the
+// document, paste) is rte-html.js's, shared through defineCodec.
+//
+// Characters are walked as code points, as Go walks runes, so a character
+// outside the BMP is one character on both sides.
+
+import { SPACE, blank, defineCodec, linkOK, mergeRuns } from "./rte-html.js";
+
+const PARAGRAPH = "paragraph";
+const HEADING = "heading";
+const SUBHEADING = "subheading";
+const BULLET = "bullet";
+const NUMBER = "number";
+
+// allSpace: nothing but HTML whitespace, Go's strings.Trim(s, htmlSpace) == "".
+const allSpace = (s) => {
+  for (let i = 0; i < s.length; i++) if (!SPACE.includes(s[i])) return false;
+  return true;
+};
+
+function trimLeftSpace(s) {
+  let i = 0;
+  while (i < s.length && SPACE.includes(s[i])) i++;
+  return s.slice(i);
+}
+
+function trimRightSpace(s) {
+  let n = s.length;
+  while (n > 0 && SPACE.includes(s[n - 1])) n--;
+  return s.slice(0, n);
+}
+
+// mdSpace: what emphasis must not sit against. c is one character.
+const mdSpace = (c) => c.length === 1 && SPACE.includes(c);
+
+// mdWord: what `_` may not touch on its outer side. Every non-ASCII
+// character counts, so the two sides need no Unicode tables to agree.
+const mdWord = (c) => c.codePointAt(0) >= 0x80 || /^[A-Za-z0-9]$/.test(c);
+
+const PUNCT = "!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~";
+const asciiPunct = (c) => c.length === 1 && PUNCT.includes(c);
+
+// parseMarkdown reads a stored value into lines: one line per line that is
+// not blank, a marker read only at its very start, none for a single-line
+// field. markdown.go's parseMarkdown has why.
+function parseMarkdown(stored, single) {
+  let s = String(stored ?? "");
+  // Go turns invalid UTF-8 into U+FFFD; a lone surrogate is a JS string's
+  // equivalent, and the form would send it as U+FFFD. NUL goes, as in Go.
+  if (typeof s.toWellFormed === "function") s = s.toWellFormed();
+  s = s.replaceAll("\0", "").replaceAll("\r\n", "\n").replaceAll("\r", "\n");
+  const doc = [];
+  let items = 0;
+  for (const raw of s.split("\n")) {
+    if (allSpace(raw)) continue;
+    let kind = PARAGRAPH;
+    let content = raw;
+    if (!single) [kind, content] = lineKind(raw, items);
+    items = kind === NUMBER ? items + 1 : 0;
+    doc.push({ kind, runs: parseInline(content) });
+  }
+  return doc;
+}
+
+const isDigit = (c) => c >= "0" && c <= "9";
+
+// lineKind is Go's mdLineKind: a number is an item only as 1, or as the next
+// number (or 1 again) in a list, because the model cannot show any other.
+function lineKind(raw, items) {
+  let n = 0;
+  while (n < raw.length && raw[n] === "#") n++;
+  if (n >= 1 && n <= 6 && n < raw.length && raw[n] === " ") {
+    return [n <= 2 ? HEADING : SUBHEADING, raw.slice(n + 1)];
+  }
+  if (raw.length >= 2 && "-*+".includes(raw[0]) && raw[1] === " ") return [BULLET, raw.slice(2)];
+  let d = 0;
+  while (d < raw.length && d < 10 && isDigit(raw[d])) d++;
+  if (d >= 1 && d <= 9 && d + 1 < raw.length && (raw[d] === "." || raw[d] === ")") && raw[d + 1] === " ") {
+    const digits = raw.slice(0, d);
+    if (digits === "1" || (items > 0 && digits === String(items + 1))) return [NUMBER, raw.slice(d + 2)];
+  }
+  return [PARAGRAPH, raw];
+}
+
+const TEXT = 0;
+const DELIM = 1;
+const BRACKET = 2;
+const LINK_START = 3;
+const LINK_END = 4;
+
+// parseInline is Go's: CommonMark's delimiter algorithm cut down to `*`/`_`
+// emphasis, `[words](address)` and backslash escapes. What does not match
+// stays as the characters typed.
+function parseInline(s) {
+  const rs = Array.from(s);
+  const p = { items: [], top: -1 };
+  const brackets = [];
+  // brackets[0:dead] can no longer open a link; a count, not a flag on
+  // each, so closing a link does not walk every [ still open.
+  let dead = 0;
+  let text = "";
+  const flush = () => {
+    if (text !== "") {
+      p.items.push({ kind: TEXT, text });
+      text = "";
+    }
+  };
+  for (let i = 0; i < rs.length;) {
+    const c = rs[i];
+    if (c === "\\" && i + 1 < rs.length && asciiPunct(rs[i + 1])) {
+      text += rs[i + 1];
+      i += 2;
+    } else if (c === "*" || c === "_") {
+      let j = i;
+      while (j < rs.length && rs[j] === c) j++;
+      const before = i > 0 ? rs[i - 1] : " ";
+      const after = j < rs.length ? rs[j] : " ";
+      let canOpen = !mdSpace(after);
+      let canClose = !mdSpace(before);
+      if (c === "_") {
+        canOpen = canOpen && !mdWord(before);
+        canClose = canClose && !mdWord(after);
+      }
+      if (!canOpen && !canClose) {
+        text += c.repeat(j - i);
+        i = j;
+        continue;
+      }
+      flush();
+      p.items.push({
+        kind: DELIM, ch: c, n: j - i, orig: j - i, canOpen, canClose,
+        prev: p.top, next: -1, openB: 0, openI: 0, closeB: 0, closeI: 0,
+      });
+      const d = p.items.length - 1;
+      if (p.top >= 0) p.items[p.top].next = d;
+      p.top = d;
+      i = j;
+    } else if (c === "[") {
+      flush();
+      p.items.push({ kind: BRACKET });
+      brackets.push({ item: p.items.length - 1, pos: i, bottom: p.top });
+      i++;
+    } else if (c === "]" && brackets.length > 0) {
+      const active = brackets.length > dead;
+      const b = brackets.pop();
+      dead = Math.min(dead, brackets.length);
+      const dest = linkDest(rs, i + 1);
+      // A link needs words, or the address typed would vanish.
+      if (!active || !dest || rs.slice(b.pos + 1, i).every(mdSpace)) {
+        text += "]";
+        i++;
+        continue;
+      }
+      flush();
+      processEmphasis(p, b.bottom);
+      const it = p.items[b.item];
+      it.kind = LINK_START;
+      it.href = linkOK(dest.href) ? dest.href : "";
+      p.items.push({ kind: LINK_END });
+      dead = brackets.length;
+      i = dest.end;
+    } else {
+      text += c;
+      i++;
+    }
+  }
+  flush();
+  processEmphasis(p, -1);
+  return runsOfItems(p.items);
+}
+
+// linkDest reads `(address)` or `(<address>)` at rs[p]: {href, end} or null.
+// Balanced parentheses in a bare address, nesting capped at 32, as in Go.
+function linkDest(rs, p) {
+  if (p >= rs.length || rs[p] !== "(") return null;
+  p++;
+  let b = "";
+  if (p < rs.length && rs[p] === "<") {
+    for (p++; p < rs.length; p++) {
+      const c = rs[p];
+      if (c === ">") {
+        if (p + 1 < rs.length && rs[p + 1] === ")" && b !== "") return { href: b, end: p + 2 };
+        return null;
+      }
+      if (c === "<") return null;
+      if (c === "\\" && p + 1 < rs.length && asciiPunct(rs[p + 1])) {
+        p++;
+        b += rs[p];
+      } else {
+        b += c;
+      }
+    }
+    return null;
+  }
+  let depth = 0;
+  for (; p < rs.length; p++) {
+    const c = rs[p];
+    if (c === "\\" && p + 1 < rs.length && asciiPunct(rs[p + 1])) {
+      p++;
+      b += rs[p];
+      continue;
+    }
+    const cp = c.codePointAt(0);
+    if (c === "(") {
+      if (++depth > 32) return null;
+    } else if (c === ")") {
+      if (depth === 0) return b !== "" ? { href: b, end: p + 1 } : null;
+      depth--;
+    } else if (cp <= 0x20 || cp === 0x7f) {
+      return null;
+    }
+    b += c;
+  }
+  return null;
+}
+
+function removeDelim(p, d) {
+  const it = p.items[d];
+  if (it.prev >= 0) p.items[it.prev].next = it.next;
+  if (it.next >= 0) p.items[it.next].prev = it.prev;
+  else p.top = it.prev;
+}
+
+// processEmphasis is Go's, which is commonmark.js's with its rule of 3 and
+// its openers_bottom bound.
+function processEmphasis(p, bottom) {
+  if (p.top === bottom) return;
+  const openersBottom = new Array(12).fill(bottom);
+  let closer = p.top;
+  while (closer >= 0 && p.items[closer].prev !== bottom) closer = p.items[closer].prev;
+  while (closer >= 0) {
+    const c = p.items[closer];
+    if (!c.canClose) {
+      closer = c.next;
+      continue;
+    }
+    const key = (c.orig % 3) + (c.canOpen ? 3 : 0) + (c.ch === "*" ? 6 : 0);
+    let opener = c.prev;
+    let found = false;
+    while (opener >= 0 && opener !== bottom && opener !== openersBottom[key]) {
+      const o = p.items[opener];
+      const odd = (c.canOpen || o.canClose) && c.orig % 3 !== 0 && (o.orig + c.orig) % 3 === 0;
+      if (o.ch === c.ch && o.canOpen && !odd) {
+        found = true;
+        break;
+      }
+      opener = o.prev;
+    }
+    if (!found) {
+      const old = closer;
+      closer = c.next;
+      openersBottom[key] = p.items[old].prev;
+      if (!p.items[old].canOpen) removeDelim(p, old);
+      continue;
+    }
+    const o = p.items[opener];
+    const use = c.n >= 2 && o.n >= 2 ? 2 : 1;
+    o.n -= use;
+    c.n -= use;
+    if (use === 2) {
+      o.openB++;
+      c.closeB++;
+    } else {
+      o.openI++;
+      c.closeI++;
+    }
+    o.next = closer;
+    c.prev = opener;
+    if (o.n === 0) removeDelim(p, opener);
+    if (c.n === 0) {
+      const next = c.next;
+      removeDelim(p, closer);
+      closer = next;
+    }
+  }
+  while (p.top >= 0 && p.top !== bottom) removeDelim(p, p.top);
+}
+
+// runsOfItems: a delimiter run closes, leaves its unmatched characters, then
+// opens.
+function runsOfItems(items) {
+  const out = [];
+  let bold = 0;
+  let italic = 0;
+  let href = "";
+  const emit = (text) => {
+    if (text !== "") out.push({ text, bold: bold > 0, italic: italic > 0, href });
+  };
+  for (const it of items) {
+    switch (it.kind) {
+      case TEXT:
+        emit(it.text);
+        break;
+      case DELIM:
+        bold -= it.closeB;
+        italic -= it.closeI;
+        emit(it.ch.repeat(it.n));
+        bold += it.openB;
+        italic += it.openI;
+        break;
+      case BRACKET:
+        emit("[");
+        break;
+      case LINK_START:
+        href = it.href;
+        break;
+      case LINK_END:
+        href = "";
+        break;
+    }
+  }
+  return mergeRuns(out);
+}
+
+const isList = (kind) => kind === BULLET || kind === NUMBER;
+
+// writeMarkdown is Go's writeMarkdown: a blank line between blocks, none
+// between the items of one list, numbers from 1 in each list.
+function writeMarkdown(lines) {
+  const ls = mdLines(lines);
+  const out = [];
+  let n = 0;
+  ls.forEach((l, i) => {
+    const listGoesOn = i > 0 && l.kind === ls[i - 1].kind && isList(l.kind);
+    if (listGoesOn) out.push("\n");
+    else if (i > 0) out.push("\n\n");
+    switch (l.kind) {
+      case HEADING:
+        out.push("## ");
+        break;
+      case SUBHEADING:
+        out.push("### ");
+        break;
+      case BULLET:
+        out.push("- ");
+        break;
+      case NUMBER:
+        if (!listGoesOn) n = 0;
+        n++;
+        out.push(`${n}. `);
+        break;
+    }
+    out.push(spellInline(l.runs, true).out);
+  });
+  return out.join("");
+}
+
+// mdLines: a newline inside a line's words starts a paragraph, and lines
+// with no words go.
+function mdLines(lines) {
+  const out = [];
+  for (const l of lines) {
+    let cur = { kind: l.kind, runs: [] };
+    for (const r of l.runs) {
+      r.text.replaceAll("\r\n", "\n").replaceAll("\r", "\n").split("\n").forEach((piece, i) => {
+        if (i > 0) {
+          out.push(cur);
+          cur = { kind: PARAGRAPH, runs: [] };
+        }
+        cur.runs.push({ ...r, text: piece });
+      });
+    }
+    out.push(cur);
+  }
+  return out.map((l) => ({ kind: l.kind, runs: mergeRuns(l.runs) })).filter((l) => !blank(l.runs));
+}
+
+// mdShape is Go's: marks move off the spaces at their ends, and a link on
+// nothing but spaces loses its address.
+function mdShape(runs) {
+  const rs = mergeRuns(runs).map((r) => ({ ...r }));
+  for (let i = 0; i < rs.length;) {
+    let j = i + 1;
+    while (j < rs.length && rs[j].href === rs[i].href) j++;
+    if (rs[i].href !== "" && blank(rs.slice(i, j))) {
+      for (let k = i; k < j; k++) rs[k].href = "";
+    }
+    i = j;
+  }
+  const bolded = unmarkEdges(mergeRuns(rs), "bold", (a, b) => a.href === b.href);
+  const italics = unmarkEdges(bolded, "italic", (a, b) => a.href === b.href && a.bold === b.bold);
+  return mergeRuns(italics);
+}
+
+// unmarkEdges clears `mark` from the spaces at each end of every stretch of
+// alike runs that carry it.
+function unmarkEdges(rs, mark, alike) {
+  const out = [];
+  for (let i = 0; i < rs.length;) {
+    if (!rs[i][mark]) {
+      out.push(rs[i]);
+      i++;
+      continue;
+    }
+    let j = i + 1;
+    while (j < rs.length && rs[j][mark] && alike(rs[i], rs[j])) j++;
+    const g = rs.slice(i, j).map((r) => ({ ...r }));
+    const head = [];
+    const tail = [];
+    while (g.length > 0) {
+      const t = g[0].text;
+      const k = t.length - trimLeftSpace(t).length;
+      if (k === 0) break;
+      head.push({ ...g[0], text: t.slice(0, k), [mark]: false });
+      if (k < t.length) {
+        g[0].text = t.slice(k);
+        break;
+      }
+      g.shift();
+    }
+    while (g.length > 0) {
+      const t = g[g.length - 1].text;
+      const k = trimRightSpace(t).length;
+      if (k === t.length) break;
+      tail.unshift({ ...g[g.length - 1], text: t.slice(k), [mark]: false });
+      if (k > 0) {
+        g[g.length - 1].text = t.slice(0, k);
+        break;
+      }
+      g.pop();
+    }
+    out.push(...head, ...g, ...tail);
+    i = j;
+  }
+  return out;
+}
+
+// spellInline is Go's: try each spelling in turn, read it back, keep the
+// first that reads back exactly. Only marks are ever given up, never words.
+function spellInline(runs, lineStart) {
+  const want = mdShape(runs);
+  for (let step = 1; ; step++) {
+    let r = want;
+    if (step === 3) r = withoutMarks(want, false, true);
+    if (step === 4) r = withoutMarks(want, true, true);
+    const out = spellRuns(r, step === 2, lineStart);
+    if (step === 4 || runsEqual(parseInline(out), r)) return { out, runs: r };
+  }
+}
+
+function withoutMarks(runs, bold, italic) {
+  return mergeRuns(runs.map((r) => ({ ...r, bold: r.bold && !bold, italic: r.italic && !italic })));
+}
+
+function runsEqual(a, b) {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) {
+    if (a[i].text !== b[i].text || a[i].bold !== b[i].bold || a[i].italic !== b[i].italic || a[i].href !== b[i].href) {
+      return false;
+    }
+  }
+  return true;
+}
+
+const escText = (s) => s.replace(/[\\*_[\]<>`]/g, (c) => "\\" + c);
+const escDest = (s) => s.replace(/[\\<>]/g, (c) => "\\" + c);
+
+// spellRuns writes shaped runs, link outside bold outside italic. underscore
+// spells italic as `_` where no word character touches it from outside.
+function spellRuns(runs, underscore, lineStart) {
+  const pieces = [];
+  const italics = [];
+  for (let i = 0; i < runs.length;) {
+    let n = i + 1;
+    while (n < runs.length && runs[n].href === runs[i].href) n++;
+    const href = runs[i].href;
+    const group = runs.slice(i, n);
+    i = n;
+    if (href) pieces.push("[");
+    for (let g = 0; g < group.length;) {
+      let m = g + 1;
+      while (m < group.length && group[m].bold === group[g].bold) m++;
+      const bold = group[g].bold;
+      if (bold) pieces.push("**");
+      for (const r of group.slice(g, m)) {
+        let t = escText(r.text);
+        if (r.italic) {
+          italics.push([pieces.length, pieces.length + 2]);
+          pieces.push("*", t, "*");
+          continue;
+        }
+        if (lineStart && pieces.length === 0) t = escapeLineStart(t);
+        pieces.push(t);
+      }
+      if (bold) pieces.push("**");
+      g = m;
+    }
+    if (href) pieces.push(`](${mdDest(href)})`);
+  }
+  if (underscore) {
+    for (const [a, b] of italics) {
+      if (!mdWord(lastChar(pieces, a)) && !mdWord(firstChar(pieces, b + 1))) {
+        pieces[a] = "_";
+        pieces[b] = "_";
+      }
+    }
+  }
+  return pieces.join("");
+}
+
+// lastChar is the last character of pieces[0:end] joined, or a space at the
+// line's edge. A lone low surrogate stands for its character here: mdWord
+// only asks whether a character is ASCII.
+function lastChar(pieces, end) {
+  for (let i = end - 1; i >= 0; i--) if (pieces[i] !== "") return pieces[i][pieces[i].length - 1];
+  return " ";
+}
+
+function firstChar(pieces, start) {
+  for (let i = start; i < pieces.length; i++) if (pieces[i] !== "") return pieces[i][0];
+  return " ";
+}
+
+// escapeLineStart is Go's: `#`, `-`, `+` and the `.` or `)` after digits.
+function escapeLineStart(t) {
+  if (t !== "" && "#-+".includes(t[0])) return "\\" + t;
+  let d = 0;
+  while (d < t.length && isDigit(t[d])) d++;
+  if (d > 0 && d < t.length && (t[d] === "." || t[d] === ")")) return t.slice(0, d) + "\\" + t.slice(d);
+  return t;
+}
+
+// mdDest: angle brackets when the address holds a space or a parenthesis.
+const mdDest = (href) => (/[ ()]/.test(href) ? `<${escDest(href)}>` : escDest(href));
+
+export const markdownCodec = defineCodec({
+  read: parseMarkdown,
+  write: writeMarkdown,
+  writeLine: (runs) => spellInline(runs, false).out,
+});

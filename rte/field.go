@@ -124,11 +124,23 @@ func (f Field) Allows(name string) bool {
 // read parses a stored value into the field's document, already lowered to
 // what the field allows.
 func (f Field) read(stored string) []line {
+	if f.Format == Markdown {
+		return lower(parseMarkdown(stored, f), f)
+	}
 	return lower(parseHTML(stored, f), f)
 }
 
 // write is the stored form of a lowered document.
 func (f Field) write(doc []line) string {
+	if f.Format == Markdown {
+		if f.Single {
+			// A single-line field reads no line markers, so its words
+			// need no escaping as one.
+			out, _ := spellInline(lineRuns(doc), false)
+			return out
+		}
+		return writeMarkdown(doc)
+	}
 	if f.Single {
 		return writeRunsHTML(lineRuns(doc))
 	}
