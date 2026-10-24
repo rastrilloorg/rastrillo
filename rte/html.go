@@ -69,10 +69,7 @@ var dropped = map[string]bool{
 // bytes and the two parsers only agree when both follow the HTML5 tree
 // builder from the same starting point.
 func parseHTML(s string, f Field) []line {
-	// The browser decodes invalid UTF-8 to U+FFFD before parsing; doing the
-	// same keeps both sides' text identical and keeps stray bytes out of
-	// storage.
-	s = strings.ToValidUTF8(s, "\uFFFD")
+	s = cleanHTML(s)
 	root, err := html.ParseWithOptions(strings.NewReader(s), html.ParseOptionEnableScripting(false))
 	if err != nil {
 		// x/net/html refuses a tree nested deeper than 512 elements, and a
@@ -89,6 +86,23 @@ func parseHTML(s string, f Field) []line {
 	r.walk(body, scope{})
 	r.flush(false, kParagraph)
 	return r.doc
+}
+
+// cleanHTML is what both parsers here read instead of the value as sent.
+//
+// The browser decodes invalid UTF-8 to U+FFFD before parsing; doing the same
+// keeps both sides' text identical and keeps stray bytes out of storage.
+//
+// NUL goes entirely. Browsers and x/net/html disagree about it before the
+// body starts: Chrome skips a leading NUL, where x/net (following the spec)
+// lets it start the body, so a <title> or <noscript> after it is a page's
+// name in one and words in the other, and the editor would show a document
+// the server does not store. Inside the body each turns it into nothing or
+// U+FFFD by context (an attribute, a title, a table) and both agree, but a
+// NUL is never a character a person meant, so dropping it everywhere costs
+// nothing and leaves no context to disagree about. rte-html.js does the same.
+func cleanHTML(s string) string {
+	return strings.ReplaceAll(strings.ToValidUTF8(s, "\uFFFD"), "\x00", "")
 }
 
 func findBody(doc *html.Node) *html.Node {
@@ -465,9 +479,8 @@ func parseHTMLTokens(s string) []line {
 		}
 		switch tt {
 		case html.TextToken:
-			// The tree builder drops NUL from text; this path must too, or
-			// the next read of what it wrote would differ.
-			r.text(strings.ReplaceAll(text, "\x00", ""), sc)
+			// No NUL reaches here: cleanHTML took them out.
+			r.text(text, sc)
 		case html.StartTagToken, html.SelfClosingTagToken:
 			if name == "head" {
 				// The tree builder ignores a head start tag in the body.

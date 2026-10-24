@@ -67,6 +67,10 @@
   {"name": "bare marked text splits on newlines", "in": "<strong>a</strong>\n<em>b</em>", "out": "<p><strong>a</strong></p>\n<p><em>b</em></p>"},
   {"name": "escaped text round-trips", "in": "<p>&lt;b&gt; &amp; \"q\"</p>", "out": "<p>&lt;b&gt; &amp; \"q\"</p>"},
   {"name": "carriage return from a character reference is kept escaped", "in": "<p>a&#13;b</p>", "out": "<p>a&#13;b</p>"},
+  {"name": "NUL in words is dropped", "in": "<p>a\u0000b</p>", "out": "<p>ab</p>"},
+  {"name": "NUL in an address is dropped", "in": "<p><a href=\"https://example.com/a\u0000b\">x</a></p>", "out": "<p><a href=\"https://example.com/ab\">x</a></p>"},
+  {"name": "NUL does not start the body before head content", "in": "\u0000<title>t</title><p>a</p>", "out": "<p>a</p>"},
+  {"name": "NUL does not move a noscript out of the head", "in": "\u0000<noscript><p>a</p></noscript>", "out": "<p>a</p>"},
   {"name": "head content dropped", "in": "<html><head><title>t</title></head><body><p>a</p></body></html>", "out": "<p>a</p>"},
 
   {"name": "hostile: leading script", "in": "<script>alert(1)</script>x", "out": "<p>x</p>"},

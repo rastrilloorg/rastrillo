@@ -371,7 +371,10 @@ func FuzzDeepPathHidesDropped(f *testing.F) {
 		if !strings.Contains(in, sentinel) {
 			return
 		}
-		in = strings.ToValidUTF8(in, "�")
+		// The oracle reads what both paths read, NUL gone included: a
+		// leading NUL moves the body's start in x/net's tree, so a raw
+		// oracle would judge a different document.
+		in = cleanHTML(in)
 		for label, v := range map[string][2]string{
 			"before": {shallow + in, tooDeep + in},
 			"after":  {in + shallow, in + tooDeep},
@@ -404,7 +407,7 @@ func TestHTMLTokenPathMatchesTreePath(t *testing.T) {
 			continue
 		}
 		f := Field{Off: parseOff(t, fx.Off), Single: fx.Single}
-		got := f.write(lower(parseHTMLTokens(strings.ToValidUTF8(fx.In, "\uFFFD")), f))
+		got := f.write(lower(parseHTMLTokens(cleanHTML(fx.In)), f))
 		if got != fx.Out {
 			t.Errorf("%s: token path read %q, tree path %q", fx.Name, got, fx.Out)
 		}
