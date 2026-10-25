@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"io/fs"
 	"regexp"
 	"strings"
 	"testing"
@@ -86,6 +87,14 @@ func TestRTEFieldRespectsOff(t *testing.T) {
 	}
 	if !strings.Contains(single, `data-rst-rte-off="heading subheading bullets numbers"`) {
 		t.Errorf("single off not listed:\n%s", single)
+	}
+	// The script mounts a one-line editor only where the page says so: a
+	// field refusing every line kind still has lines.
+	if !strings.Contains(single, `data-rst-rte-format="html" data-rst-rte-single data-rst-rte-off=`) {
+		t.Errorf("single not marked:\n%s", single)
+	}
+	if strings.Contains(got, "data-rst-rte-single") {
+		t.Errorf("a field with lines is marked single:\n%s", got)
 	}
 }
 
@@ -220,3 +229,54 @@ func TestRTEFieldRefusesAMissingEditor(t *testing.T) {
 
 // missing stands for a key the caller never set.
 type missing struct{}
+
+// TestRTEStylesUseRealTokens: rte's rastrillo.css maps the editor onto
+// Rastrillo's tokens, and a misspelt token is a silent fallback (a var() of
+// nothing), so every --rst-* it reads must be one tokens.css or every theme
+// defines. Every --rte-* it sets must be one the editor's stylesheets read.
+func TestRTEStylesUseRealTokens(t *testing.T) {
+	css, err := fs.ReadFile(rte.Styles(), "rastrillo.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defined := func(src []byte) map[string]bool {
+		out := map[string]bool{}
+		for _, m := range regexp.MustCompile(`(--[a-z0-9-]+)\s*:`).FindAllSubmatch(src, -1) {
+			out[string(m[1])] = true
+		}
+		return out
+	}
+	inTokens := defined(TokensCSS())
+	var themes []map[string]bool
+	for _, name := range ThemeNames() {
+		b, _ := ThemeCSS(name)
+		themes = append(themes, defined(b))
+	}
+	for _, m := range regexp.MustCompile(`var\((--rst-[a-z0-9-]+)`).FindAllSubmatch(css, -1) {
+		name := string(m[1])
+		if inTokens[name] {
+			continue
+		}
+		for i, th := range themes {
+			if !th[name] {
+				t.Errorf("rastrillo.css reads %s, which neither tokens.css nor the %s theme defines", name, ThemeNames()[i])
+			}
+		}
+	}
+
+	read := map[string]bool{}
+	for _, f := range []string{"editor.css", "popover.css"} {
+		b, err := fs.ReadFile(rte.Styles(), f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, m := range regexp.MustCompile(`var\((--rte-[a-z0-9-]+)`).FindAllSubmatch(b, -1) {
+			read[string(m[1])] = true
+		}
+	}
+	for name := range defined(css) {
+		if strings.HasPrefix(name, "--rte-") && !read[name] {
+			t.Errorf("rastrillo.css sets %s, which no editor rule reads", name)
+		}
+	}
+}

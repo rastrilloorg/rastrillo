@@ -58,6 +58,48 @@ func TestParseTextareaPreservesRaw(t *testing.T) {
 	}
 }
 
+// TestParseAppliesNormalize: a field's Normalize rewrites what was posted
+// before it is stored, echoed or checked, so a body that normalises to
+// nothing (an editor's empty line, a lone tag) fails Required even though
+// the raw text is not blank.
+func TestParseAppliesNormalize(t *testing.T) {
+	// A stand-in for rte's Normalize: an empty line is nothing, and any
+	// other body is rewritten so the test can see it was.
+	norm := func(s string) string {
+		if strings.TrimSpace(s) == "" || s == "<p></p>" {
+			return ""
+		}
+		return "<p>" + strings.TrimSpace(s) + "</p>"
+	}
+	for _, kind := range []Kind{Textarea, Text} {
+		p := parseForm(t, url.Values{"Body": {" hello "}},
+			Field{Name: "Body", Kind: kind, Required: true, Normalize: norm})
+		if !p.OK() {
+			t.Fatalf("%q: a body with words refused: %v", kind, p.Errors())
+		}
+		if p.String("Body") != "<p>hello</p>" || p.Echo()["Body"] != "<p>hello</p>" {
+			t.Errorf("%q: value %q echo %q, want both normalised", kind, p.String("Body"), p.Echo()["Body"])
+		}
+
+		for _, empty := range []string{"<p></p>", "   "} {
+			p = parseForm(t, url.Values{"Body": {empty}},
+				Field{Name: "Body", Kind: kind, Required: true, Normalize: norm})
+			if p.OK() {
+				t.Errorf("%q: %q normalises to nothing and passed Required", kind, empty)
+			}
+			if p.String("Body") != "" || p.Echo()["Body"] != "" {
+				t.Errorf("%q: %q stored %q echoed %q, want both empty", kind, empty, p.String("Body"), p.Echo()["Body"])
+			}
+		}
+	}
+
+	// Without Normalize nothing changes.
+	p := parseForm(t, url.Values{"Body": {"<p></p>"}}, Field{Name: "Body", Kind: Textarea, Required: true})
+	if !p.OK() || p.String("Body") != "<p></p>" {
+		t.Errorf("no Normalize: ok %v value %q", p.OK(), p.String("Body"))
+	}
+}
+
 func TestParseMoney(t *testing.T) {
 	// "0" is a present, valid required value.
 	p := parseForm(t, url.Values{"Price": {"0"}},

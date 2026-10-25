@@ -9,8 +9,13 @@
 package rte
 
 import (
+	"bytes"
 	"embed"
+	"io"
 	"io/fs"
+	"slices"
+	"sync"
+	"time"
 )
 
 //go:embed static
@@ -39,4 +44,143 @@ func Styles() fs.FS {
 		panic(err)
 	}
 	return sub
+}
+
+// cssName is the one stylesheet Assets serves beside the editor's modules.
+const cssName = "rte.css"
+
+// cssOrder is the order the stylesheets are joined in: ProseMirror's own rules
+// first, then the editor's box and its popovers, then rastrillo.css, which
+// maps the editor's custom properties onto Rastrillo's tokens and so has to
+// come after the rules that read them.
+var cssOrder = []string{"prosemirror.css", "editor.css", "popover.css", "rastrillo.css"}
+
+// builtCSS is rte.css, joined once: the stylesheets are embedded, so the
+// bytes cannot change while the process runs.
+var builtCSS = sync.OnceValue(func() []byte {
+	var b bytes.Buffer
+	for _, name := range cssOrder {
+		src, err := fs.ReadFile(Styles(), name)
+		if err != nil {
+			// Every name above is embedded with the package.
+			panic(err)
+		}
+		b.Write(src)
+		if !bytes.HasSuffix(src, []byte("\n")) {
+			b.WriteByte('\n')
+		}
+	}
+	return b.Bytes()
+})
+
+// Assets is everything a page needs for the editor, as one file tree to
+// serve: every file of Files(), and rte.css, the editor's stylesheets joined
+// in the one order that works and mapped onto Rastrillo's tokens. An app
+// serves it behind rastrillo.NewAssets so the two entry points get
+// content-hashed URLs:
+//
+//	a := rastrillo.NewAssets(rte.Assets())
+//	mux.Handle("GET /rte/", http.StripPrefix("/rte/", a.Handler()))
+//
+// and links rte.css and rte-field.js from its layout. The modules import each
+// other by relative name, which the handler serves unhashed with no-cache,
+// so only the entry points need a hashed URL.
+func Assets() fs.FS {
+	return assetsFS{files: Files(), css: builtCSS()}
+}
+
+// assetsFS is Files() with rte.css laid over its root. It is a small FS of its
+// own rather than a testing/fstest.MapFS, which belongs in tests, not in an
+// app's binary, and rather than a copy of Files() in memory, which would hold
+// the vendored ProseMirror bundle twice.
+type assetsFS struct {
+	files fs.FS
+	css   []byte
+}
+
+func (a assetsFS) Open(name string) (fs.File, error) {
+	if !fs.ValidPath(name) {
+		return nil, &fs.PathError{Op: "open", Path: name, Err: fs.ErrInvalid}
+	}
+	switch name {
+	case cssName:
+		return &cssFile{Reader: bytes.NewReader(a.css), size: int64(len(a.css))}, nil
+	case ".":
+		f, err := a.files.Open(name)
+		if err != nil {
+			return nil, err
+		}
+		dir, ok := f.(fs.ReadDirFile)
+		if !ok {
+			f.Close()
+			return nil, &fs.PathError{Op: "open", Path: name, Err: fs.ErrInvalid}
+		}
+		return &rootDir{ReadDirFile: dir, css: cssInfo{size: int64(len(a.css))}}, nil
+	}
+	return a.files.Open(name)
+}
+
+// cssFile is rte.css opened. A bytes.Reader gives it Seek and ReadAt, which
+// http.FileServer and http.ServeContent use for ranges.
+type cssFile struct {
+	*bytes.Reader
+	size int64
+}
+
+func (f *cssFile) Stat() (fs.FileInfo, error) { return cssInfo{size: f.size}, nil }
+func (f *cssFile) Close() error               { return nil }
+
+// cssInfo describes rte.css. Its time is the zero time, as an embedded file's
+// is: the bytes are fixed for the life of the process.
+type cssInfo struct{ size int64 }
+
+func (i cssInfo) Name() string               { return cssName }
+func (i cssInfo) Size() int64                { return i.size }
+func (i cssInfo) Mode() fs.FileMode          { return 0o444 }
+func (i cssInfo) ModTime() time.Time         { return time.Time{} }
+func (i cssInfo) IsDir() bool                { return false }
+func (i cssInfo) Sys() any                   { return nil }
+func (i cssInfo) Type() fs.FileMode          { return 0 }
+func (i cssInfo) Info() (fs.FileInfo, error) { return i, nil }
+
+// rootDir is the root of Files() with rte.css among its entries, in name
+// order, so a listing (fs.WalkDir, a directory index) sees the file Open
+// serves.
+type rootDir struct {
+	fs.ReadDirFile
+	css     cssInfo
+	entries []fs.DirEntry // nil until the first ReadDir
+	read    bool
+	at      int
+}
+
+func (d *rootDir) ReadDir(n int) ([]fs.DirEntry, error) {
+	if !d.read {
+		all, err := d.ReadDirFile.ReadDir(-1)
+		if err != nil {
+			return nil, err
+		}
+		i, _ := slices.BinarySearchFunc(all, cssName, func(e fs.DirEntry, name string) int {
+			switch {
+			case e.Name() < name:
+				return -1
+			case e.Name() > name:
+				return 1
+			}
+			return 0
+		})
+		d.entries = slices.Insert(all, i, fs.DirEntry(d.css))
+		d.read = true
+	}
+	rest := d.entries[d.at:]
+	if n <= 0 {
+		d.at = len(d.entries)
+		return rest, nil
+	}
+	if len(rest) == 0 {
+		return nil, io.EOF
+	}
+	rest = rest[:min(n, len(rest))]
+	d.at += len(rest)
+	return rest, nil
 }

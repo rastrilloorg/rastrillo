@@ -88,6 +88,16 @@ type Field struct {
 	// record's fresh rendering, so the seed is never trusted as a value:
 	// it can only keep what the record still holds.
 	Stored *int64
+
+	// Normalize rewrites a Text or Textarea submission into the form it is
+	// stored in, before it is stored, echoed or checked against Required
+	// (Text after its trim). It is a plain func so that form needs no
+	// import of what supplies it: a rich-text field passes its rte.Field's
+	// Normalize, which is what makes a scriptless or hand-made POST store
+	// what the editor would have. Required then sees the normalised text,
+	// so a body that is only markup with no words fails it. Other kinds
+	// ignore it.
+	Normalize func(string) string
 }
 
 // Parsed is Parse's result: the per-field values, the echo map for a
@@ -122,6 +132,8 @@ type Parsed struct {
 //     "<Humanized name> is required".
 //   - Textarea keeps the raw submission; Required is checked against
 //     the trimmed text but never alters the value.
+//   - Text and Textarea with a Normalize store and echo its result, and
+//     Required is checked against that.
 //   - Money goes through ParseCents. Required is checked against the
 //     RAW text — "" is required-blank, while "0" is a present, valid
 //     zero — and a present-but-unparseable value reports the parse
@@ -246,6 +258,9 @@ func Parse(r *http.Request, fields ...Field) *Parsed {
 			}
 			p.strings[f.Name] = v
 		case Textarea:
+			if f.Normalize != nil {
+				raw = f.Normalize(raw)
+			}
 			p.strings[f.Name] = raw
 			p.echo[f.Name] = raw
 			if f.Required && strings.TrimSpace(raw) == "" {
@@ -253,6 +268,9 @@ func Parse(r *http.Request, fields ...Field) *Parsed {
 			}
 		default: // Text
 			v := strings.TrimSpace(raw)
+			if f.Normalize != nil {
+				v = f.Normalize(v)
+			}
 			p.strings[f.Name] = v
 			p.echo[f.Name] = v
 			if f.Required && v == "" {

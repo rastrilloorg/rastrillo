@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>rte-field test page</title>
+<link rel="stylesheet" href="/styles/prosemirror.css">
+<link rel="stylesheet" href="/styles/editor.css">
+<link rel="stylesheet" href="/styles/popover.css">
+<!-- rte-field.js's own page: fields drawn as ui's rte-field partial draws
+     them (ui/partials/rte-field.html is the contract; ui's browser tests run
+     the partial itself under the real CSP). These are the cases a real
+     partial does not draw: a placeholder, a format and a feature name the
+     script does not know. No inline script or style, so the page is clean
+     under a strict CSP; field-page.js is its logic. -->
+<body>
+<form id="form" method="post" action="/nowhere">
+  <div>
+    <label for="ok">Body</label>
+    <div role="toolbar" data-rst-rte-toolbar="ok" aria-label="Formatting" hidden inert>
+      <button type="button" data-cmd="bold" aria-label="Bold" title="Bold" aria-pressed="false">B</button>
+      <button type="button" data-cmd="insertUnorderedList" aria-label="Bulleted list" title="Bulleted list">•</button>
+    </div>
+    <div data-rst-rte-popover="ok" data-rte-owned hidden></div>
+    <textarea id="ok" name="ok" placeholder="Say something" data-rst-rte data-rst-rte-format="html" data-rst-rte-off="" data-rst-rte-atoms=""></textarea>
+  </div>
+
+  <div>
+    <label for="plain">Notes</label>
+    <div role="toolbar" data-rst-rte-toolbar="plain" aria-label="Formatting" hidden inert>
+      <button type="button" data-cmd="insertUnorderedList" aria-label="Bulleted list" title="Bulleted list">•</button>
+    </div>
+    <div data-rst-rte-popover="plain" data-rte-owned hidden></div>
+    <textarea id="plain" name="plain" data-rst-rte data-rst-rte-format="markdown" data-rst-rte-off="heading subheading numbers bold italic link" data-rst-rte-atoms=""></textarea>
+  </div>
+
+  <div>
+    <label for="bad">Unknown format</label>
+    <div role="toolbar" data-rst-rte-toolbar="bad" aria-label="Formatting" hidden inert></div>
+    <textarea id="bad" name="bad" required data-rst-rte data-rst-rte-format="rtf" data-rst-rte-off="" data-rst-rte-atoms="">{\rtf1 kept}</textarea>
+  </div>
+
+  <div>
+    <label for="typo">Misspelt feature</label>
+    <div role="toolbar" data-rst-rte-toolbar="typo" aria-label="Formatting" hidden inert></div>
+    <textarea id="typo" name="typo" data-rst-rte data-rst-rte-format="html" data-rst-rte-off="heading bolt" data-rst-rte-atoms="">&lt;p&gt;kept&lt;/p&gt;</textarea>
+  </div>
+</form>
+<script type="module" src="field-page.js"></script>
+</body>
+</html>

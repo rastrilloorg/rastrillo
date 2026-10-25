@@ -1,0 +1,139 @@
+//go:build browser
+
+package rte
+
+import (
+	"encoding/json"
+	"strings"
+	"testing"
+
+	"github.com/chromedp/cdproto/input"
+	"github.com/chromedp/chromedp"
+)
+
+// TestRTEFieldModuleUI holds rte-field.js, the entry module, to what ui's
+// browser tests cannot reach through the real partial: a field the partial
+// never draws (a placeholder, a format or feature name the script does not
+// know), what a refused feature can and cannot put on the screen, and the
+// renaming that keeps pasted styles out of the CSP's way. ui's
+// rte_browser_test.go runs the partial itself, under the real CSP, through a
+// form to the server.
+func TestRTEFieldModuleUI(t *testing.T) {
+	ctx := newRTEBrowser(t)
+	ts := serveTestPage(t)
+	p := &rtePage{t: t, ctx: ctx, mod: input.ModifierCtrl}
+	var mod string
+	p.do("open field.html", chromedp.Navigate(ts.URL+"/testdata/field.html"),
+		chromedp.WaitVisible(`body[data-ready]`, chromedp.ByQuery),
+		chromedp.Evaluate(`window.__mod`, &mod),
+		chromedp.Evaluate(watchSelection, nil))
+	if mod == "meta" {
+		p.mod = input.ModifierMeta
+	}
+
+	t.Run("a field that mounts", func(t *testing.T) {
+		var early int
+		p.eval(`window.__mountedEarly`, &early)
+		if early != 0 {
+			t.Errorf("%d editors mounted before a later module ran; mounting must wait for DOMContentLoaded", early)
+		}
+		ed := p.attrs("#ok-editor", "data-placeholder", "aria-labelledby")
+		if attr(ed, "data-placeholder") != "Say something" {
+			t.Errorf("the editor's placeholder is %s, want the textarea's", attr(ed, "data-placeholder"))
+		}
+		var name string
+		p.eval(`document.getElementById(document.getElementById("ok-editor").getAttribute("aria-labelledby")).textContent`, &name)
+		if name != "Body" {
+			t.Errorf("the editor is labelled %q, want its field's label", name)
+		}
+		if tb := p.attrs(`[data-rst-rte-toolbar="ok"]`, "hidden", "inert"); tb["hidden"] != nil || tb["inert"] != nil {
+			t.Errorf("the mounted field's toolbar is still hidden=%s inert=%s", attr(tb, "hidden"), attr(tb, "inert"))
+		}
+	})
+
+	t.Run("markup the script cannot read is left as it was", func(t *testing.T) {
+		for _, id := range []string{"bad", "typo"} {
+			f := p.attrs("#"+id, "hidden", "required", "data-rte-failed")
+			if f["hidden"] != nil || f["data-rte-failed"] == nil {
+				t.Errorf("#%s: hidden=%s data-rte-failed=%s, want the plain textarea, marked failed", id, attr(f, "hidden"), attr(f, "data-rte-failed"))
+			}
+			if tb := p.attrs(`[data-rst-rte-toolbar="`+id+`"]`, "hidden"); tb["hidden"] == nil {
+				t.Errorf("#%s: its toolbar is showing over a field with no editor", id)
+			}
+			var editors int
+			p.eval(`document.querySelectorAll("#`+id+`-editor").length`, &editors)
+			if editors != 0 {
+				t.Errorf("#%s: a half-built editor is left on the page", id)
+			}
+		}
+		if f := p.attrs("#bad", "required"); f["required"] == nil {
+			t.Error("#bad lost its required attribute")
+		}
+		if got := p.value("bad"); got != `{\rtf1 kept}` {
+			t.Errorf("#bad's value changed to %q", got)
+		}
+		var errs []string
+		p.eval(`window.__errors`, &errs)
+		joined := strings.Join(errs, "\n")
+		for _, want := range []string{`unknown format "rtf"`, `unknown feature "bolt"`} {
+			if !strings.Contains(joined, want) {
+				t.Errorf("no console error says %s; got:\n%s", want, joined)
+			}
+		}
+	})
+
+	t.Run("a refused mark cannot be drawn", func(t *testing.T) {
+		// The Markdown field refuses bold: Mod-b does nothing, and a paste
+		// in ProseMirror's own shape (read by the schema, not the codec)
+		// keeps the words and drops the bold.
+		p.click("#plain-editor")
+		p.typeText("a")
+		p.modKey("b", false)
+		p.typeText("b")
+		p.expectValue("typed with Mod-b", "plain", "ab")
+		p.eval(`(() => {
+			const dt = new DataTransfer();
+			dt.setData("text/plain", "x");
+			dt.setData("text/html", '<p data-pm-slice="1 1 []"><strong>x</strong></p>');
+			document.getElementById("plain-editor").dispatchEvent(new ClipboardEvent("paste", {clipboardData: dt, bubbles: true, cancelable: true}));
+			return true;
+		})()`, new(bool))
+		p.expectValue("pasted bold", "plain", "abx")
+		var strong int
+		p.eval(`document.querySelectorAll("#plain-editor strong, #plain-editor b").length`, &strong)
+		if strong != 0 {
+			t.Errorf("the field refuses bold and shows %d bold runs", strong)
+		}
+	})
+
+	t.Run("quietStyles", func(t *testing.T) {
+		for _, c := range []struct{ in, want string }{
+			{`<span style="font-weight:700">x</span>`, `<span data-rte-style="font-weight:700">x</span>`},
+			{`<SPAN STYLE='a'>x</SPAN>`, `<SPAN data-rte-style='a'>x</SPAN>`},
+			{`<b style=bold>x</b>`, `<b data-rte-style=bold>x</b>`},
+			{`<i title="a>b" style="c">x</i>`, `<i title="a>b" data-rte-style="c">x</i>`},
+			{`<p class=x style = "c" id=y>`, `<p class=x data-rte-style = "c" id=y>`},
+			{`<br/style="c">`, `<br/data-rte-style="c">`},
+			{`<p data-style="c" styles="d">`, `<p data-style="c" styles="d">`},
+			// Words and code are not tags.
+			{`a < b style="c"`, `a < b style="c"`},
+			{`<!-- <p style="c"> --><p style="d">`, `<!-- <p style="c"> --><p data-rte-style="d">`},
+			{`<style>p{}</style><textarea><b style="c"></textarea><p style="d">`, `<style>p{}</style><textarea><b style="c"></textarea><p data-rte-style="d">`},
+			{`<SCRIPT>x("<p style=1>")</Script><p style=2>`, `<SCRIPT>x("<p style=1>")</Script><p data-rte-style=2>`},
+			{`</p style="c">`, `</p style="c">`},
+			// Cut short anywhere, nothing is lost.
+			{`<p style="c`, `<p data-rte-style="c`},
+			{`<p style`, `<p data-rte-style`},
+			{`<p`, `<p`},
+			{`<style>p{`, `<style>p{`},
+			{``, ``},
+		} {
+			arg, _ := json.Marshal(c.in)
+			var got string
+			p.eval(`window.__quietStyles(`+string(arg)+`)`, &got)
+			if got != c.want {
+				t.Errorf("quietStyles(%q)\n got %q\nwant %q", c.in, got, c.want)
+			}
+		}
+	})
+}
