@@ -68,6 +68,11 @@ What keeps it liftable, unchanged from titogo:
    parser is what reads any HTML carrying `data-pm-slice`, which skips the
    paste mapper. `DROPPED` is the list the HTML codec's reader already used,
    moved to `rte-dom.js` so both read one list.
+8. **A paste keeps the zero-width joiners.** `static/rte-paste.js`'s `JUNK`
+   no longer removes U+200B, U+200C, U+200D or U+2060. Titogo's removed all
+   four from every paste, which turned the Persian می‌روم into میروم and
+   the emoji 👩‍💻 into 👩💻. It now removes only the controls, U+FEFF and
+   U+E000, whose comment says why each is never something a person wrote.
 
 Later changes to this package (the storage codecs, the form partial and its
 template registration, attribute spelling checked against Rastrillo's `rst-`

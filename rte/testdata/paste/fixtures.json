@@ -189,5 +189,35 @@
     "why": "A selection that starts on an empty line carries it along. A blank line with nothing above it separates nothing, so it is dropped the way a trailing one is.",
     "html": "<p><br></p><div><br></div><p>Doors at 6.30</p>",
     "want": "Doors at 6.30"
+  },
+  {
+    "name": "plain text keeps zero-width joiners and non-joiners",
+    "why": "U+200C and U+200D are parts of words: Persian writes می\u200cروم with a non-joiner, and 👩\u200d💻 is three characters held together by a joiner. Taking them out changes what a person wrote.",
+    "text": "می\u200cروم 👩\u200d💻",
+    "want": "می\u200cروم 👩\u200d💻"
+  },
+  {
+    "name": "html keeps zero-width joiners and non-joiners",
+    "why": "The same characters arriving as markup are the same words.",
+    "html": "<p>می\u200cروم <b>👩\u200d💻</b></p>",
+    "want": "می\u200cروم **👩\u200d💻**"
+  },
+  {
+    "name": "zero-width spaces, word joiners and direction marks are kept",
+    "why": "U+200B marks word breaks in Thai, Khmer and Lao, U+2060 keeps two words on one line, and the direction marks order mixed-direction text. Each is a choice somebody made.",
+    "text": "a\u200bb\u2060c\u200fd",
+    "want": "a\u200bb\u2060c\u200fd"
+  },
+  {
+    "name": "plain text loses a byte-order mark and the caret placeholder",
+    "why": "U+FEFF is a byte-order mark at the front of a copied file, or the zero-width filler TinyMCE, Slate and Quill park a caret on; U+E000 is a private-use character, which means nothing outside the program that assigned it; the copy rte-paste.js was taken from removed it as the one an editor parks its caret on while it repaints. Neither is something a person typed.",
+    "text": "\ufeffDoors\ue000 at 6",
+    "want": "Doors at 6"
+  },
+  {
+    "name": "html loses a byte-order mark and the caret placeholder",
+    "why": "The same placeholders arriving as markup.",
+    "html": "<p>\ufeffDoors<span>\ue000</span> at 6</p>",
+    "want": "Doors at 6"
   }
 ]

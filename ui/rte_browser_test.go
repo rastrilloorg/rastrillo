@@ -547,6 +547,12 @@ func TestRTEFieldPasteIntoTheMiddle(t *testing.T) {
 		// A pasted list is whole lines, so it splits the item around it.
 		{"a list into a list item", true, "item", 2, clip{text: "a\nb", html: "<ul><li>a</li><li>b</li></ul>"},
 			"<ul>\n<li>it</li>\n<li>a</li>\n<li>b</li>\n<li>em</li>\n</ul>", []string{"UL:itabem"}},
+		// Joiners are parts of words (rte-paste.js's JUNK has why), from
+		// either clipboard.
+		{"joiners as plain text", false, "ab", 1, clip{text: "می\u200cروم 👩\u200d💻"},
+			"<p>aمی\u200cروم 👩\u200d💻b</p>", []string{"P:aمی\u200cروم 👩\u200d💻b"}},
+		{"joiners as markup", false, "ab", 1, clip{text: "x", html: "<p>می\u200cروم <b>👩\u200d💻</b></p>"},
+			"<p>aمی\u200cروم <strong>👩\u200d💻</strong>b</p>", []string{"P:aمی\u200cروم 👩\u200d💻b"}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			rteOpen(t, rig, fields)

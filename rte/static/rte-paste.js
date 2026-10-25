@@ -82,10 +82,27 @@ const WORD_ITEM = "word-item";
 // end, exactly the way a Word list item's kind is.
 const HEAD = "head";
 
-// Characters that must never reach a message body: the C0/C1 controls, the
-// zero-width family, and U+E000, the private-use character an editor may park
-// its caret on while it repaints.
-const JUNK = /[\u0000-\u0008\u000B-\u000C\u000E-\u001F\u007F-\u009F\u200B-\u200D\u2060\uFEFF\uE000]/g;
+// Characters that are never something a person wrote, and only those, since
+// whatever is removed here is removed from their words:
+//
+//   - the C0 and C1 controls (tab, newline and return are layout, and stay);
+//   - U+FEFF, a byte-order mark at the front of a copied file, or the
+//     zero-width filler TinyMCE, Slate and Quill park a caret on. Unicode
+//     retired it as a no-break space in favour of U+2060, so text does not
+//     use it;
+//   - U+E000, a private-use character, which means nothing outside the
+//     program that assigned it; the copy this file was taken from removed
+//     it as the one an editor parks its caret on while it repaints.
+//
+// The other zero-width and format characters are kept, because they are
+// parts of words. U+200C and U+200D join and separate letters in Persian,
+// Arabic and the Indic scripts and hold emoji sequences together (\uD83D\uDC69\u200D\uD83D\uDCBB is
+// three characters); this list once took them, and turned \u0645\u06CC\u200C\u0631\u0648\u0645 into
+// \u0645\u06CC\u0631\u0648\u0645 and \uD83D\uDC69\u200D\uD83D\uDCBB into \uD83D\uDC69\uD83D\uDCBB. U+200B marks word breaks in Thai, Khmer and Lao,
+// U+2060 keeps two words on one line, and the direction marks order
+// mixed-direction text. A body made of nothing but these still stores as
+// empty: that is the server's emptiness rule, not this file's.
+const JUNK = /[\u0000-\u0008\u000B-\u000C\u000E-\u001F\u007F-\u009F\uFEFF\uE000]/g;
 
 // Whitespace, including the hard space Word pads its list glyphs with.
 const SPACES = /[\s\u00A0]+/g;
