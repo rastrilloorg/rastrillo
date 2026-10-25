@@ -99,8 +99,9 @@ type Field struct {
 	// what the editor would have. Required is checked against what
 	// Normalize returns, so Required means "has words" only if Normalize
 	// returns "" for a value with none: rte's does (empty lines, empty
-	// headings, marks around nothing and lines of no-break or zero-width
-	// spaces all store as ""), and keeps a body holding only an atom.
+	// headings, marks around nothing and lines of Unicode spaces or
+	// invisible format characters all store as ""), and keeps a body
+	// holding only an atom.
 	// Other kinds ignore it.
 	Normalize func(string) string
 }

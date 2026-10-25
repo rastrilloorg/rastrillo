@@ -203,8 +203,8 @@ type Field struct {
 // hostile POST never went through it, and only this makes the two alike.
 //
 // A document with no words and no atoms (empty lines, an empty heading or
-// list item, a mark around nothing, lines of no-break or zero-width spaces;
-// see shows) is stored as "". It shows nothing, and
+// list item, a mark around nothing, lines of Unicode spaces or format
+// characters such as direction marks; see shows) is stored as "". It shows nothing, and
 // form.Field.Normalize's caller checks Required against what this returns:
 // stored as markup, "<p></p>\n<p></p>" would pass Required as a body. A
 // document with any words or any atom is written exactly as before, empty
@@ -247,23 +247,20 @@ func wordless(doc []line) bool {
 	return true
 }
 
-// shows reports a character that puts something on the screen. Not:
-// unicode.IsSpace, which already covers U+00A0 no-break space, U+2007
-// figure space, U+202F narrow no-break space and U+3000; and the invisible
-// format characters a paste or a keyboard can leave behind on their own,
-// which IsSpace misses: U+200B zero-width space, U+200C and U+200D
-// zero-width (non-)joiner, U+2060 word joiner, U+FEFF zero-width no-break
-// space (a stray byte-order mark) and U+180E Mongolian vowel separator,
-// which was a space until Unicode 6.3 and draws nothing.
+// shows reports a character that puts something on the screen. Two Unicode
+// classes do not: White_Space (unicode.IsSpace: the no-break, figure, narrow
+// and ideographic spaces among them) and Cf, the format characters (direction
+// marks, zero-width space, (non-)joiner and word joiner, a stray byte-order
+// mark, the soft hyphen, the Mongolian vowel separator). It is decided by
+// class rather than by a list, because a list of invisible characters always
+// misses the next one: the first list here left out the direction marks, and
+// a body of one U+200E passed Required.
+//
+// A known limit: a few letters render blank, the Hangul fillers (U+3164,
+// U+115F, U+1160) among them. They are letters (Lo), not format characters,
+// so they still count as words here.
 func shows(c rune) bool {
-	if unicode.IsSpace(c) {
-		return false
-	}
-	switch c {
-	case '\u200B', '\u200C', '\u200D', '\u2060', '\uFEFF', '\u180E':
-		return false
-	}
-	return true
+	return !unicode.IsSpace(c) && !unicode.Is(unicode.Cf, c)
 }
 
 // EditorMark is the suffix of the hidden input rte-field.js adds beside a
