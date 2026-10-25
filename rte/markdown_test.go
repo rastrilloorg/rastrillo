@@ -18,6 +18,11 @@ import (
 type mdFixture struct {
 	codecFixture
 	Doc []fxLine `json:"doc"`
+	// Text, where given, is the visible text the stored value reads as,
+	// written by hand. Out and the round trip both come through the reader,
+	// so a misreading on the first pass (asterisks inside a code span taken
+	// for bold) would pass them; this does not.
+	Text *string `json:"text,omitempty"`
 }
 
 type fxLine struct {
@@ -79,6 +84,13 @@ func TestMarkdownFixtures(t *testing.T) {
 			} else if got := f.Normalize(fx.In); got != fx.Out {
 				t.Errorf("Normalize(%q)\n got %q\nwant %q", fx.In, got, fx.Out)
 			}
+			if fx.Text != nil {
+				for label, v := range map[string]string{"in": fx.In, "out": fx.Out} {
+					if got := f.Text(v); got != *fx.Text {
+						t.Errorf("Text(%s) = %q, want %q", label, got, *fx.Text)
+					}
+				}
+			}
 			// Saving the stored value again unchanged must not drift.
 			if got := f.Normalize(fx.Out); got != fx.Out {
 				t.Errorf("Normalize(out) drifted\n got %q\nwant %q", got, fx.Out)
@@ -132,6 +144,13 @@ func TestMarkdownNormalizeIsLinear(t *testing.T) {
 		"unclosed dests":    strings.Repeat("[a](x(", 50000),
 		"angle dests":       strings.Repeat("[a](<x ", 50000),
 		"links under [":     strings.Repeat("[", 200000) + strings.Repeat("[a](https://x)", 100000),
+		"unclosed comments": strings.Repeat("<!-- a ", 100000),
+		"unclosed quotes":   strings.Repeat(`<a b="x `, 50000) + strings.Repeat(`<a b='x `, 50000),
+		"backtick runs":     strings.Repeat("`a ``b ", 100000),
+		"autolink starts":   strings.Repeat("<https:x ", 50000) + strings.Repeat("<a.b@c ", 50000),
+		"attributes":        strings.Repeat("<a b c d e f g ", 50000),
+		"images under [":    strings.Repeat("![", 100000) + strings.Repeat("![*a*](https://x)", 50000),
+		"links in images":   strings.Repeat("![[a](https://x)", 50000) + strings.Repeat("](u)", 50000),
 	} {
 		done := make(chan struct{})
 		go func() { f.Normalize(in); close(done) }()
@@ -174,8 +193,59 @@ func FuzzNormalizeMarkdown(f *testing.F) {
 		if a, b := wordLines(fd.Text(in)), wordLines(fd.Text(once)); a != b {
 			t.Fatalf("a save changed the words of %q (off=%b single=%v)\nbefore %q\n after %q\nstored %q", in, off, single, a, b, once)
 		}
+		// That check reads both sides through the same reader, so a
+		// misreading on the first pass passes it. This one does not use
+		// the reader: the input's own characters, less the ones Markdown
+		// syntax may consume, must all come out, in order.
+		checkKeepsCharacters(t, in, once, fd.Text(in), fd.Text(once))
 		onlyWriterMarkup(t, "Render", string(fd.Render(in)))
 	})
+}
+
+// mdMayConsume are the characters the reader may take as syntax rather
+// than words: emphasis delimiters, escaping backslashes, line markers (#, -,
+// *, + and a number with . or )), and whitespace, which blank lines,
+// markers and a single-line field's trimming remove and line joins add.
+const mdMayConsume = "*_\\#-+.)0123456789" + htmlSpace
+
+func keptChars(s string) []rune {
+	var out []rune
+	for _, c := range s {
+		if !strings.ContainsRune(mdMayConsume, c) {
+			out = append(out, c)
+		}
+	}
+	return out
+}
+
+// checkKeepsCharacters is the reader-independent half of FuzzNormalizeMarkdown.
+// Without a link the visible text must hold every character of the input
+// that is not syntax, in order. A link's address is not text, so with `](`
+// in the input the text need only be drawn from the input, in order: the
+// reader can drop characters there, never invent or reorder them.
+func checkKeepsCharacters(t *testing.T, in, stored string, texts ...string) {
+	t.Helper()
+	clean := strings.ReplaceAll(cleanHTML(in), "\r", "\n")
+	want := keptChars(clean)
+	for _, text := range texts {
+		got := keptChars(text)
+		if !strings.Contains(clean, "](") {
+			if string(got) != string(want) {
+				t.Fatalf("characters lost or invented reading %q\n text %q\n kept %q\n want %q\nstored %q", in, text, string(got), string(want), stored)
+			}
+			continue
+		}
+		j := 0
+		for _, c := range got {
+			for j < len(want) && want[j] != c {
+				j++
+			}
+			if j == len(want) {
+				t.Fatalf("text %q of %q holds characters not in the input, or out of order\nstored %q", text, in, stored)
+			}
+			j++
+		}
+	}
 }
 
 // wordLines is Text without the lines that hold no words, which Markdown

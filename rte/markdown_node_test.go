@@ -27,6 +27,14 @@ func TestMarkdownCodecParityNode(t *testing.T) {
 // the writer. Fixtures pin the cases someone thought of; this is for the
 // emphasis and escaping corners nobody did, where two hand-written
 // implementations drift first.
+// randomFragments are pieces of syntax a random character rarely spells
+// out alone: link and image parts, markers, and the openers and closers of
+// the spans read whole (code, HTML tags, comments, autolinks).
+var randomFragments = []string{
+	"https://example.com", "](", "](<", ")", "**", "1. ", "## ", "- ",
+	"![", "`", "``", "<a ", "<b>", "</b>", ` x="`, "<!--", "-->", "<https:", "@e.co>", "/>",
+}
+
 func TestMarkdownCodecParityNodeRandom(t *testing.T) {
 	t.Parallel()
 	rng := rand.New(rand.NewPCG(7, 0x6a73))
@@ -37,7 +45,7 @@ func TestMarkdownCodecParityNodeRandom(t *testing.T) {
 		for range rng.IntN(30) {
 			b.WriteString(mdAlphabet[rng.IntN(len(mdAlphabet))])
 			if rng.IntN(8) == 0 {
-				b.WriteString([]string{"https://example.com", "](", "](<", ")", "**", "1. ", "## ", "- "}[rng.IntN(8)])
+				b.WriteString(randomFragments[rng.IntN(len(randomFragments))])
 			}
 		}
 		off := offs[rng.IntN(len(offs))]
@@ -70,6 +78,23 @@ func TestMarkdownCodecParityNodeRandom(t *testing.T) {
 		t.Fatal(err)
 	}
 	runMarkdownNode(t, raw, len(cases))
+}
+
+// TestMarkdownCodecLargeParagraphNode is one paragraph of 70,000 marked
+// pieces inside a single bold stretch. The JS writer once passed every run of
+// such a stretch to push() as arguments, and a big enough paragraph threw a
+// RangeError in the editor on every keystroke instead of storing it.
+func TestMarkdownCodecLargeParagraphNode(t *testing.T) {
+	t.Parallel()
+	in := "**" + strings.Repeat("a *b*", 70000) + "a**"
+	fd := Field{Format: Markdown}
+	raw, err := json.Marshal([]mdFixture{
+		{codecFixture: codecFixture{Name: "large marked paragraph", In: in, Out: fd.Normalize(in)}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	runMarkdownNode(t, raw, 1)
 }
 
 // runMarkdownNode feeds cases to markdown_node.mjs, which exits non-zero

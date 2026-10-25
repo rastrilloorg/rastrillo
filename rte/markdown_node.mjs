@@ -84,7 +84,9 @@ for (const fx of cases) {
 
 if (bad.length) {
   process.stderr.write(`${bad.length} of ${cases.length} cases disagree with Go:\n`);
-  for (const b of bad.slice(0, 30)) process.stderr.write(JSON.stringify(b) + "\n");
+  // Long values are clipped, so a large case's error is still on screen.
+  const clip = (k, v) => (typeof v === "string" && v.length > 400 ? `${v.slice(0, 200)}…(${v.length})…${v.slice(-200)}` : v);
+  for (const b of bad.slice(0, 30)) process.stderr.write(JSON.stringify(b, clip) + "\n");
   process.exit(1);
 }
 process.stdout.write(JSON.stringify({ ran: cases.length }));

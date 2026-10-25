@@ -114,14 +114,15 @@ func asciiPunct(c rune) bool {
 const (
 	mdText      = iota // literal text
 	mdDelim            // a run of * or _ that may open or close emphasis
-	mdBracket          // a [ that is not (yet) a link; literal if it never becomes one
+	mdBracket          // a [ or ![ that is not (yet) a link; literal if it never becomes one
 	mdLinkStart        // a [ that became a link
 	mdLinkEnd          // the ](address) that closed it
+	mdRaw              // rs[from:to] as typed: an image
 )
 
 type mdItem struct {
 	kind int
-	text string // mdText
+	text string // mdText, and mdBracket's "[" or "!["
 
 	// mdDelim. n is what is left unmatched (literal), orig the run's length
 	// as written, which CommonMark's "rule of 3" reads.
@@ -132,14 +133,17 @@ type mdItem struct {
 	openB, openI      int    // emphasis this run opens, after its literal part
 	closeB, closeI    int    // and closes, before it
 	href              string // mdLinkStart: "" when linkOK refused it
+	from, to          int    // mdRaw
 }
 
 type mdBracketRef struct {
-	item, pos int // the [ item, and its position in the line
-	bottom    int // the top delimiter when it was seen
+	item, pos int  // the [ item, and its position in the line (of the ! for an image)
+	bottom    int  // the top delimiter when it was seen
+	image     bool // ![: never deactivated by a link inside it, as in CommonMark
 }
 
 type mdParser struct {
+	rs    []rune
 	items []mdItem
 	top   int // the last delimiter on the list, -1 for none
 }
@@ -152,6 +156,13 @@ type mdParser struct {
 // and `[words](<address>)`; and a backslash before any ASCII punctuation.
 // What does not match stays as the characters typed.
 //
+// Three things CommonMark gives meaning to are outside the model, and are
+// read whole as the characters typed, with nothing inside them read as
+// emphasis or a link: a code span, an image, and an HTML tag, comment or
+// autolink. Reading inside them would take the asterisks out of
+// `**literal**` or <span title="**x**"> and store something the person did
+// not write.
+//
 // It is the real algorithm and not a simpler pairing because a person's
 // unmatched asterisks have to come out literal ("2 * 3 * 4", "**a"), and
 // the writer's own adjacent marks need its rules to read back: without the
@@ -159,7 +170,8 @@ type mdParser struct {
 // `**` instead.
 func parseInline(s string) []run {
 	rs := []rune(s)
-	p := &mdParser{top: -1}
+	p := &mdParser{rs: rs, top: -1}
+	sc := newMDScan(rs)
 	var brackets []mdBracketRef
 	// brackets[:dead] can no longer open a link. A count rather than a flag
 	// on each, so closing a link does not walk every [ still open: 100,000
@@ -209,17 +221,58 @@ func parseInline(s string) []run {
 			}
 			p.top = d
 			i = j
-		case c == '[':
+		case c == '`':
+			j := i
+			for j < len(rs) && rs[j] == '`' {
+				j++
+			}
+			// A code span runs to the next run of exactly as many
+			// backticks; with none, the run is just backticks.
+			end := sc.codeEnd(j, j-i)
+			if end < 0 {
+				end = j
+			}
+			text.WriteString(string(rs[i:end]))
+			i = end
+		case c == '<':
+			end := sc.htmlEnd(i)
+			if end < 0 {
+				end = i + 1
+			}
+			text.WriteString(string(rs[i:end]))
+			i = end
+		case c == '[' || c == '!' && i+1 < len(rs) && rs[i+1] == '[':
+			image := c == '!'
 			flush()
-			p.items = append(p.items, mdItem{kind: mdBracket})
-			brackets = append(brackets, mdBracketRef{item: len(p.items) - 1, pos: i, bottom: p.top})
-			i++
+			p.items = append(p.items, mdItem{kind: mdBracket, text: string(c)})
+			if image {
+				p.items[len(p.items)-1].text = "!["
+			}
+			brackets = append(brackets, mdBracketRef{item: len(p.items) - 1, pos: i, bottom: p.top, image: image})
+			if i++; image {
+				i++
+			}
 		case c == ']' && len(brackets) > 0:
 			b := brackets[len(brackets)-1]
-			active := len(brackets) > dead
+			active := b.image || len(brackets) > dead
 			brackets = brackets[:len(brackets)-1]
 			dead = min(dead, len(brackets))
 			href, end, ok := linkDest(rs, i+1)
+			if b.image && ok {
+				// The image, alt text and address, is literal text:
+				// everything read since its ![ goes back to being the
+				// characters typed, and its delimiters leave the list.
+				// It is kept as a range and copied only once runs are
+				// built: an image inside an image is inside its range,
+				// and copying each would make nested ones quadratic.
+				text.Reset()
+				p.items = append(p.items[:b.item], mdItem{kind: mdRaw, from: b.pos, to: end})
+				if p.top = b.bottom; p.top >= 0 {
+					p.items[p.top].next = -1
+				}
+				i = end
+				continue
+			}
 			// A link needs words: "[](address)" read as one would show
 			// nothing, and the address a person typed would vanish.
 			if !active || !ok || strings.Trim(string(rs[b.pos+1:i]), htmlSpace) == "" {
@@ -246,6 +299,226 @@ func parseInline(s string) []run {
 	flush()
 	p.processEmphasis(-1)
 	return p.runs()
+}
+
+// mdScan finds where a code span or an HTML token that starts at a given
+// place ends. It remembers what it has searched, so a line of unmatched
+// openers (a thousand "<!--" or backticks) costs one pass, not one per
+// opener.
+type mdScan struct {
+	rs       []rune
+	ticks    map[int][]int // run length -> start of each run of backticks
+	tickNext map[int]int   // run length -> first run in ticks not yet passed
+	// No "-->" starts at or after noComment, and no '"' or '\'' at or
+	// after noQuote; len(rs) until a search finds out otherwise.
+	noComment int
+	noQuote   [2]int
+}
+
+func newMDScan(rs []rune) *mdScan {
+	return &mdScan{rs: rs, noComment: len(rs), noQuote: [2]int{len(rs), len(rs)}}
+}
+
+// codeEnd is the end of the code span whose opening run of n backticks
+// ends at from, or -1. The closing run is the first later run of exactly n.
+// Searches only move forward along the line, so each length keeps a cursor.
+func (s *mdScan) codeEnd(from, n int) int {
+	if s.ticks == nil {
+		s.ticks, s.tickNext = map[int][]int{}, map[int]int{}
+		for i := 0; i < len(s.rs); {
+			if s.rs[i] != '`' {
+				i++
+				continue
+			}
+			j := i
+			for j < len(s.rs) && s.rs[j] == '`' {
+				j++
+			}
+			s.ticks[j-i] = append(s.ticks[j-i], i)
+			i = j
+		}
+	}
+	runs, k := s.ticks[n], s.tickNext[n]
+	for k < len(runs) && runs[k] < from {
+		k++
+	}
+	s.tickNext[n] = k
+	if k == len(runs) {
+		return -1
+	}
+	return runs[k] + n
+}
+
+func mdAlpha(c rune) bool { return 'a' <= c && c <= 'z' || 'A' <= c && c <= 'Z' }
+func mdAlnum(c rune) bool { return mdAlpha(c) || '0' <= c && c <= '9' }
+
+// htmlEnd is the end of the autolink, HTML comment or HTML tag that starts
+// with the < at rs[i], or -1. The shapes are CommonMark's (raw HTML and
+// autolinks), within one line; processing instructions, declarations and
+// CDATA are not among them and stay ordinary text.
+func (s *mdScan) htmlEnd(i int) int {
+	if e := s.autolinkEnd(i); e > 0 {
+		return e
+	}
+	if e := s.commentEnd(i); e > 0 {
+		return e
+	}
+	return s.tagEnd(i)
+}
+
+func (s *mdScan) autolinkEnd(i int) int {
+	rs, n := s.rs, len(s.rs)
+	// <scheme:address>, the scheme 2 to 32 characters.
+	p := i + 1
+	if p < n && mdAlpha(rs[p]) {
+		for p++; p < n && (mdAlnum(rs[p]) || strings.ContainsRune("+.-", rs[p])); p++ {
+		}
+		if l := p - (i + 1); l >= 2 && l <= 32 && p < n && rs[p] == ':' {
+			for p++; p < n; p++ {
+				c := rs[p]
+				if c == '>' {
+					return p + 1
+				}
+				if c <= ' ' || c == 0x7f || c == '<' {
+					break
+				}
+			}
+		}
+	}
+	// <local@domain>
+	p = i + 1
+	for p < n && (mdAlnum(rs[p]) || strings.ContainsRune(".!#$%&'*+/=?^_`{|}~-", rs[p])) {
+		p++
+	}
+	if p == i+1 || p >= n || rs[p] != '@' {
+		return -1
+	}
+	for p++; ; p++ {
+		start := p
+		for p < n && (mdAlnum(rs[p]) || rs[p] == '-') {
+			p++
+		}
+		if l := p - start; l < 1 || l > 63 || !mdAlnum(rs[start]) || !mdAlnum(rs[p-1]) || p >= n {
+			return -1
+		}
+		if rs[p] == '>' {
+			return p + 1
+		}
+		if rs[p] != '.' {
+			return -1
+		}
+	}
+}
+
+func (s *mdScan) commentEnd(i int) int {
+	rs, n := s.rs, len(s.rs)
+	if i+3 >= n || rs[i+1] != '!' || rs[i+2] != '-' || rs[i+3] != '-' {
+		return -1
+	}
+	p := i + 4
+	switch {
+	case p < n && rs[p] == '>': // <!-->
+		return p + 1
+	case p+1 < n && rs[p] == '-' && rs[p+1] == '>': // <!--->
+		return p + 2
+	}
+	if p >= s.noComment {
+		return -1
+	}
+	for q := p; q+2 < n; q++ {
+		if rs[q] == '-' && rs[q+1] == '-' && rs[q+2] == '>' {
+			return q + 3
+		}
+	}
+	s.noComment = p
+	return -1
+}
+
+// quote is the index of the next q at or after from, or -1.
+func (s *mdScan) quote(q rune, from int) int {
+	k := 0
+	if q == '\'' {
+		k = 1
+	}
+	if from >= s.noQuote[k] {
+		return -1
+	}
+	for p := from; p < len(s.rs); p++ {
+		if s.rs[p] == q {
+			return p
+		}
+	}
+	s.noQuote[k] = from
+	return -1
+}
+
+// tagEnd reads an open tag (name, attributes, optional /) or a closing tag.
+func (s *mdScan) tagEnd(i int) int {
+	rs, n := s.rs, len(s.rs)
+	ws := func(p int) int {
+		for p < n && (rs[p] == ' ' || rs[p] == '\t') {
+			p++
+		}
+		return p
+	}
+	name := func(p int) int {
+		for p < n && (mdAlnum(rs[p]) || rs[p] == '-') {
+			p++
+		}
+		return p
+	}
+	p := i + 1
+	closing := p < n && rs[p] == '/'
+	if closing {
+		p++
+	}
+	if p >= n || !mdAlpha(rs[p]) {
+		return -1
+	}
+	p = name(p + 1)
+	if closing {
+		if p = ws(p); p < n && rs[p] == '>' {
+			return p + 1
+		}
+		return -1
+	}
+	for {
+		q := ws(p)
+		switch {
+		case q < n && rs[q] == '>':
+			return q + 1
+		case q+1 < n && rs[q] == '/' && rs[q+1] == '>':
+			return q + 2
+		case q == p || q >= n || !(mdAlpha(rs[q]) || rs[q] == '_' || rs[q] == ':'):
+			// An attribute needs space before it and a name.
+			return -1
+		}
+		for p = q + 1; p < n && (mdAlnum(rs[p]) || strings.ContainsRune("_.:-", rs[p])); p++ {
+		}
+		r := ws(p)
+		if r >= n || rs[r] != '=' {
+			continue
+		}
+		if r = ws(r + 1); r >= n {
+			return -1
+		}
+		if c := rs[r]; c == '"' || c == '\'' {
+			e := s.quote(c, r+1)
+			if e < 0 {
+				return -1
+			}
+			p = e + 1
+			continue
+		}
+		start := r
+		for r < n && !strings.ContainsRune(" \t\"'=<>`", rs[r]) {
+			r++
+		}
+		if r == start {
+			return -1
+		}
+		p = r
+	}
 }
 
 // linkDest reads `(address)` or `(<address>)` starting at rs[p], returning
@@ -413,6 +686,8 @@ func (p *mdParser) runs() []run {
 		switch it.kind {
 		case mdText:
 			emit(it.text)
+		case mdRaw:
+			emit(string(p.rs[it.from:it.to]))
 		case mdDelim:
 			bold -= it.closeB
 			italic -= it.closeI
@@ -420,7 +695,7 @@ func (p *mdParser) runs() []run {
 			bold += it.openB
 			italic += it.openI
 		case mdBracket:
-			emit("[")
+			emit(it.text)
 		case mdLinkStart:
 			href = it.href
 		case mdLinkEnd:
@@ -671,6 +946,11 @@ func spellRuns(runs []run, underscore, lineStart bool) string {
 		group, href := runs[:n], runs[0].href
 		runs = runs[n:]
 		if href != "" {
+			// "!" then "[" would read back as an image, which is
+			// literal text, and the link would be lost.
+			if k := len(pieces) - 1; k >= 0 && strings.HasSuffix(pieces[k], "!") {
+				pieces[k] = pieces[k][:len(pieces[k])-1] + `\!`
+			}
 			add("[")
 		}
 		for len(group) > 0 {

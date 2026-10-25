@@ -98,13 +98,16 @@ const DELIM = 1;
 const BRACKET = 2;
 const LINK_START = 3;
 const LINK_END = 4;
+const RAW = 5; // rs[from:to] as typed: an image
 
 // parseInline is Go's: CommonMark's delimiter algorithm cut down to `*`/`_`
 // emphasis, `[words](address)` and backslash escapes. What does not match
-// stays as the characters typed.
+// stays as the characters typed, and a code span, an image, and an HTML
+// tag, comment or autolink are read whole as the characters typed.
 function parseInline(s) {
   const rs = Array.from(s);
   const p = { items: [], top: -1 };
+  const sc = new Scan(rs);
   const brackets = [];
   // brackets[0:dead] can no longer open a link; a count, not a flag on
   // each, so closing a link does not walk every [ still open.
@@ -146,16 +149,41 @@ function parseInline(s) {
       if (p.top >= 0) p.items[p.top].next = d;
       p.top = d;
       i = j;
-    } else if (c === "[") {
+    } else if (c === "`") {
+      let j = i;
+      while (j < rs.length && rs[j] === "`") j++;
+      let end = sc.codeEnd(j, j - i);
+      if (end < 0) end = j;
+      text += rs.slice(i, end).join("");
+      i = end;
+    } else if (c === "<") {
+      let end = sc.htmlEnd(i);
+      if (end < 0) end = i + 1;
+      text += rs.slice(i, end).join("");
+      i = end;
+    } else if (c === "[" || (c === "!" && i + 1 < rs.length && rs[i + 1] === "[")) {
+      const image = c === "!";
       flush();
-      p.items.push({ kind: BRACKET });
-      brackets.push({ item: p.items.length - 1, pos: i, bottom: p.top });
-      i++;
+      p.items.push({ kind: BRACKET, text: image ? "![" : "[" });
+      brackets.push({ item: p.items.length - 1, pos: i, bottom: p.top, image });
+      i += image ? 2 : 1;
     } else if (c === "]" && brackets.length > 0) {
-      const active = brackets.length > dead;
-      const b = brackets.pop();
+      const b = brackets[brackets.length - 1];
+      const active = b.image || brackets.length > dead;
+      brackets.pop();
       dead = Math.min(dead, brackets.length);
       const dest = linkDest(rs, i + 1);
+      if (b.image && dest) {
+        // The image is literal text, kept as a range until the runs are
+        // built (markdown.go has why).
+        text = "";
+        p.items.length = b.item;
+        p.items.push({ kind: RAW, from: b.pos, to: dest.end });
+        p.top = b.bottom;
+        if (p.top >= 0) p.items[p.top].next = -1;
+        i = dest.end;
+        continue;
+      }
       // A link needs words, or the address typed would vanish.
       if (!active || !dest || rs.slice(b.pos + 1, i).every(mdSpace)) {
         text += "]";
@@ -177,7 +205,149 @@ function parseInline(s) {
   }
   flush();
   processEmphasis(p, -1);
-  return runsOfItems(p.items);
+  return runsOfItems(p.items, rs);
+}
+
+const isAlpha = (c) => /^[A-Za-z]$/.test(c);
+const isAlnum = (c) => /^[A-Za-z0-9]$/.test(c);
+
+// Scan is Go's mdScan: where a code span or HTML token ends, remembering
+// what it has searched so a line of unmatched openers costs one pass.
+class Scan {
+  constructor(rs) {
+    this.rs = rs;
+    this.ticks = null;
+    this.tickNext = null;
+    this.noComment = rs.length;
+    this.noQuote = { '"': rs.length, "'": rs.length };
+  }
+
+  codeEnd(from, n) {
+    const rs = this.rs;
+    if (!this.ticks) {
+      this.ticks = new Map();
+      this.tickNext = new Map();
+      for (let i = 0; i < rs.length;) {
+        if (rs[i] !== "`") {
+          i++;
+          continue;
+        }
+        let j = i;
+        while (j < rs.length && rs[j] === "`") j++;
+        if (!this.ticks.has(j - i)) this.ticks.set(j - i, []);
+        this.ticks.get(j - i).push(i);
+        i = j;
+      }
+    }
+    const runs = this.ticks.get(n) || [];
+    let k = this.tickNext.get(n) || 0;
+    while (k < runs.length && runs[k] < from) k++;
+    this.tickNext.set(n, k);
+    return k === runs.length ? -1 : runs[k] + n;
+  }
+
+  htmlEnd(i) {
+    let e = this.autolinkEnd(i);
+    if (e > 0) return e;
+    e = this.commentEnd(i);
+    if (e > 0) return e;
+    return this.tagEnd(i);
+  }
+
+  autolinkEnd(i) {
+    const rs = this.rs;
+    const n = rs.length;
+    let p = i + 1;
+    if (p < n && isAlpha(rs[p])) {
+      for (p++; p < n && (isAlnum(rs[p]) || "+.-".includes(rs[p])); p++);
+      const l = p - (i + 1);
+      if (l >= 2 && l <= 32 && p < n && rs[p] === ":") {
+        for (p++; p < n; p++) {
+          const c = rs[p];
+          if (c === ">") return p + 1;
+          const cp = c.codePointAt(0);
+          if (cp <= 0x20 || cp === 0x7f || c === "<") break;
+        }
+      }
+    }
+    p = i + 1;
+    while (p < n && (isAlnum(rs[p]) || (rs[p].length === 1 && ".!#$%&'*+/=?^_`{|}~-".includes(rs[p])))) p++;
+    if (p === i + 1 || p >= n || rs[p] !== "@") return -1;
+    for (p++; ; p++) {
+      const start = p;
+      while (p < n && (isAlnum(rs[p]) || rs[p] === "-")) p++;
+      const l = p - start;
+      if (l < 1 || l > 63 || !isAlnum(rs[start]) || !isAlnum(rs[p - 1]) || p >= n) return -1;
+      if (rs[p] === ">") return p + 1;
+      if (rs[p] !== ".") return -1;
+    }
+  }
+
+  commentEnd(i) {
+    const rs = this.rs;
+    const n = rs.length;
+    if (i + 3 >= n || rs[i + 1] !== "!" || rs[i + 2] !== "-" || rs[i + 3] !== "-") return -1;
+    const p = i + 4;
+    if (p < n && rs[p] === ">") return p + 1;
+    if (p + 1 < n && rs[p] === "-" && rs[p + 1] === ">") return p + 2;
+    if (p >= this.noComment) return -1;
+    for (let q = p; q + 2 < n; q++) {
+      if (rs[q] === "-" && rs[q + 1] === "-" && rs[q + 2] === ">") return q + 3;
+    }
+    this.noComment = p;
+    return -1;
+  }
+
+  quote(q, from) {
+    if (from >= this.noQuote[q]) return -1;
+    for (let p = from; p < this.rs.length; p++) if (this.rs[p] === q) return p;
+    this.noQuote[q] = from;
+    return -1;
+  }
+
+  tagEnd(i) {
+    const rs = this.rs;
+    const n = rs.length;
+    const ws = (p) => {
+      while (p < n && (rs[p] === " " || rs[p] === "\t")) p++;
+      return p;
+    };
+    const name = (p) => {
+      while (p < n && (isAlnum(rs[p]) || rs[p] === "-")) p++;
+      return p;
+    };
+    let p = i + 1;
+    const closing = p < n && rs[p] === "/";
+    if (closing) p++;
+    if (p >= n || !isAlpha(rs[p])) return -1;
+    p = name(p + 1);
+    if (closing) {
+      p = ws(p);
+      return p < n && rs[p] === ">" ? p + 1 : -1;
+    }
+    for (;;) {
+      const q = ws(p);
+      if (q < n && rs[q] === ">") return q + 1;
+      if (q + 1 < n && rs[q] === "/" && rs[q + 1] === ">") return q + 2;
+      if (q === p || q >= n || !(isAlpha(rs[q]) || rs[q] === "_" || rs[q] === ":")) return -1;
+      for (p = q + 1; p < n && (isAlnum(rs[p]) || (rs[p].length === 1 && "_.:-".includes(rs[p]))); p++);
+      let r = ws(p);
+      if (r >= n || rs[r] !== "=") continue;
+      r = ws(r + 1);
+      if (r >= n) return -1;
+      const c = rs[r];
+      if (c === '"' || c === "'") {
+        const e = this.quote(c, r + 1);
+        if (e < 0) return -1;
+        p = e + 1;
+        continue;
+      }
+      const start = r;
+      while (r < n && !(rs[r].length === 1 && " \t\"'=<>`".includes(rs[r]))) r++;
+      if (r === start) return -1;
+      p = r;
+    }
+  }
 }
 
 // linkDest reads `(address)` or `(<address>)` at rs[p]: {href, end} or null.
@@ -289,7 +459,7 @@ function processEmphasis(p, bottom) {
 
 // runsOfItems: a delimiter run closes, leaves its unmatched characters, then
 // opens.
-function runsOfItems(items) {
+function runsOfItems(items, rs) {
   const out = [];
   let bold = 0;
   let italic = 0;
@@ -302,6 +472,9 @@ function runsOfItems(items) {
       case TEXT:
         emit(it.text);
         break;
+      case RAW:
+        emit(rs.slice(it.from, it.to).join(""));
+        break;
       case DELIM:
         bold -= it.closeB;
         italic -= it.closeI;
@@ -310,7 +483,7 @@ function runsOfItems(items) {
         italic += it.openI;
         break;
       case BRACKET:
-        emit("[");
+        emit(it.text);
         break;
       case LINK_START:
         href = it.href;
@@ -430,7 +603,9 @@ function unmarkEdges(rs, mark, alike) {
       }
       g.pop();
     }
-    out.push(...head, ...g, ...tail);
+    // Appended one by one: spreading them into push() passes every run as
+    // an argument, and a long enough stretch overflows the call stack.
+    for (const part of [head, g, tail]) for (const r of part) out.push(r);
     i = j;
   }
   return out;
@@ -477,7 +652,12 @@ function spellRuns(runs, underscore, lineStart) {
     const href = runs[i].href;
     const group = runs.slice(i, n);
     i = n;
-    if (href) pieces.push("[");
+    if (href) {
+      // "!" then "[" would read back as an image, which is literal text.
+      const k = pieces.length - 1;
+      if (k >= 0 && pieces[k].endsWith("!")) pieces[k] = pieces[k].slice(0, -1) + "\\!";
+      pieces.push("[");
+    }
     for (let g = 0; g < group.length;) {
       let m = g + 1;
       while (m < group.length && group[m].bold === group[g].bold) m++;
