@@ -151,6 +151,9 @@ func TestMarkdownNormalizeIsLinear(t *testing.T) {
 		"attributes":        strings.Repeat("<a b c d e f g ", 50000),
 		"images under [":    strings.Repeat("![", 100000) + strings.Repeat("![*a*](https://x)", 50000),
 		"links in images":   strings.Repeat("![[a](https://x)", 50000) + strings.Repeat("](u)", 50000),
+		"unclosed tails":    strings.Repeat("![*a*](x ", 50000) + strings.Repeat("[*a*](b c ", 50000),
+		"titles":            strings.Repeat(`![a](x "t `, 50000) + strings.Repeat(`[a](x 't (`, 50000),
+		"closed tails":      strings.Repeat(`![a](x "t)") `, 50000) + strings.Repeat("[*a*](b (c)) ", 50000),
 	} {
 		done := make(chan struct{})
 		go func() { f.Normalize(in); close(done) }()

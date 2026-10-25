@@ -257,27 +257,41 @@ func parseInline(s string) []run {
 			active := b.image || len(brackets) > dead
 			brackets = brackets[:len(brackets)-1]
 			dead = min(dead, len(brackets))
+			if !active {
+				text.WriteRune(']')
+				i++
+				continue
+			}
 			href, end, ok := linkDest(rs, i+1)
-			if b.image && ok {
-				// The image, alt text and address, is literal text:
-				// everything read since its ![ goes back to being the
-				// characters typed, and its delimiters leave the list.
-				// It is kept as a range and copied only once runs are
-				// built: an image inside an image is inside its range,
-				// and copying each would make nested ones quadratic.
+			// A link needs words: "[](address)" read as one would show
+			// nothing, and the address a person typed would vanish.
+			if b.image || !ok || strings.Trim(string(rs[b.pos+1:i]), htmlSpace) == "" {
+				// An image, or anything else shaped like a link that is
+				// not one (a title, spaces, an empty address), is read
+				// whole as the characters typed: emphasis read inside
+				// "![**x**](a.png "t")" would take its asterisks. It is
+				// recognised by its shape, not by whether the address
+				// would make a link, so no address slips past.
+				if !ok {
+					end = sc.tailEnd(i + 1)
+				}
+				if end < 0 {
+					text.WriteRune(']')
+					i++
+					continue
+				}
+				// Everything read since its [ or ![ goes back to being
+				// the characters typed, and its delimiters leave the
+				// list. It is kept as a range and copied only once runs
+				// are built: an image inside an image is inside its
+				// range, and copying each would make nested ones
+				// quadratic.
 				text.Reset()
 				p.items = append(p.items[:b.item], mdItem{kind: mdRaw, from: b.pos, to: end})
 				if p.top = b.bottom; p.top >= 0 {
 					p.items[p.top].next = -1
 				}
 				i = end
-				continue
-			}
-			// A link needs words: "[](address)" read as one would show
-			// nothing, and the address a person typed would vanish.
-			if !active || !ok || strings.Trim(string(rs[b.pos+1:i]), htmlSpace) == "" {
-				text.WriteRune(']')
-				i++
 				continue
 			}
 			flush()
@@ -313,6 +327,9 @@ type mdScan struct {
 	// after noQuote; len(rs) until a search finds out otherwise.
 	noComment int
 	noQuote   [2]int
+	// closeAt[j] is where a tail read from j ends (tailEnd); built once a
+	// line needs it.
+	closeAt []int
 }
 
 func newMDScan(rs []rune) *mdScan {
@@ -347,6 +364,59 @@ func (s *mdScan) codeEnd(from, n int) int {
 		return -1
 	}
 	return runs[k] + n
+}
+
+// tailEnd is the end of a link-shaped tail, `(` up to its matching `)`, for
+// the ( at rs[open], or -1: parentheses balanced, a backslash escape taking
+// the next character with it, and a title in quotes (a quote after a space
+// or tab, to the next quote of its kind) skipped whole, so a parenthesis
+// inside it does not count. Anything else may be inside, an empty tail
+// included.
+//
+// Where a tail read from j goes next depends only on j (an escape, a
+// title or one character), never on where the reading started, so one pass
+// from the right finds every tail's end: a ( ends where its matching ) ends
+// the tail read after it. A line of unclosed tails is then one pass, not one
+// per tail.
+func (s *mdScan) tailEnd(open int) int {
+	rs, n := s.rs, len(s.rs)
+	if open >= n || rs[open] != '(' {
+		return -1
+	}
+	if s.closeAt == nil {
+		next := map[rune]int{'"': -1, '\'': -1}
+		quoteAfter := make([]int, n) // the next quote of rs[j]'s kind after j
+		for j := n - 1; j >= 0; j-- {
+			if c := rs[j]; c == '"' || c == '\'' {
+				quoteAfter[j] = next[c]
+				next[c] = j
+			}
+		}
+		s.closeAt = make([]int, n+1)
+		s.closeAt[n] = -1
+		for j := n - 1; j >= 0; j-- {
+			c := rs[j]
+			switch {
+			case c == '\\' && j+1 < n && asciiPunct(rs[j+1]):
+				s.closeAt[j] = s.closeAt[j+2]
+			case (c == '"' || c == '\'') && j > 0 && (rs[j-1] == ' ' || rs[j-1] == '\t') && quoteAfter[j] >= 0:
+				s.closeAt[j] = s.closeAt[quoteAfter[j]+1]
+			case c == ')':
+				s.closeAt[j] = j
+			case c == '(':
+				s.closeAt[j] = -1
+				if m := s.closeAt[j+1]; m >= 0 {
+					s.closeAt[j] = s.closeAt[m+1]
+				}
+			default:
+				s.closeAt[j] = s.closeAt[j+1]
+			}
+		}
+	}
+	if m := s.closeAt[open+1]; m >= 0 {
+		return m + 1
+	}
+	return -1
 }
 
 func mdAlpha(c rune) bool { return 'a' <= c && c <= 'z' || 'A' <= c && c <= 'Z' }

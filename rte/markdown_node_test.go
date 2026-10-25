@@ -33,6 +33,7 @@ func TestMarkdownCodecParityNode(t *testing.T) {
 var randomFragments = []string{
 	"https://example.com", "](", "](<", ")", "**", "1. ", "## ", "- ",
 	"![", "`", "``", "<a ", "<b>", "</b>", ` x="`, "<!--", "-->", "<https:", "@e.co>", "/>",
+	`](x "`, ` 't'`, "]()", " (t)",
 }
 
 func TestMarkdownCodecParityNodeRandom(t *testing.T) {

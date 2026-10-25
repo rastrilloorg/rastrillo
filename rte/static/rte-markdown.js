@@ -172,22 +172,29 @@ function parseInline(s) {
       const active = b.image || brackets.length > dead;
       brackets.pop();
       dead = Math.min(dead, brackets.length);
-      const dest = linkDest(rs, i + 1);
-      if (b.image && dest) {
-        // The image is literal text, kept as a range until the runs are
-        // built (markdown.go has why).
-        text = "";
-        p.items.length = b.item;
-        p.items.push({ kind: RAW, from: b.pos, to: dest.end });
-        p.top = b.bottom;
-        if (p.top >= 0) p.items[p.top].next = -1;
-        i = dest.end;
-        continue;
-      }
-      // A link needs words, or the address typed would vanish.
-      if (!active || !dest || rs.slice(b.pos + 1, i).every(mdSpace)) {
+      if (!active) {
         text += "]";
         i++;
+        continue;
+      }
+      const dest = linkDest(rs, i + 1);
+      // A link needs words, or the address typed would vanish. An image,
+      // or anything else shaped like a link that is not one, is read whole
+      // as the characters typed, recognised by its shape (markdown.go has
+      // why).
+      if (b.image || !dest || rs.slice(b.pos + 1, i).every(mdSpace)) {
+        const end = dest ? dest.end : sc.tailEnd(i + 1);
+        if (end < 0) {
+          text += "]";
+          i++;
+          continue;
+        }
+        text = "";
+        p.items.length = b.item;
+        p.items.push({ kind: RAW, from: b.pos, to: end });
+        p.top = b.bottom;
+        if (p.top >= 0) p.items[p.top].next = -1;
+        i = end;
         continue;
       }
       flush();
@@ -220,6 +227,46 @@ class Scan {
     this.tickNext = null;
     this.noComment = rs.length;
     this.noQuote = { '"': rs.length, "'": rs.length };
+    this.closeAt = null;
+  }
+
+  // tailEnd is Go's: `(` to its matching `)`, escapes and quoted titles
+  // skipped, found for every ( in one pass from the right.
+  tailEnd(open) {
+    const rs = this.rs;
+    const n = rs.length;
+    if (open >= n || rs[open] !== "(") return -1;
+    if (!this.closeAt) {
+      const next = { '"': -1, "'": -1 };
+      const quoteAfter = new Array(n);
+      for (let j = n - 1; j >= 0; j--) {
+        const c = rs[j];
+        if (c === '"' || c === "'") {
+          quoteAfter[j] = next[c];
+          next[c] = j;
+        }
+      }
+      const closeAt = new Array(n + 1);
+      closeAt[n] = -1;
+      for (let j = n - 1; j >= 0; j--) {
+        const c = rs[j];
+        if (c === "\\" && j + 1 < n && asciiPunct(rs[j + 1])) {
+          closeAt[j] = closeAt[j + 2];
+        } else if ((c === '"' || c === "'") && j > 0 && (rs[j - 1] === " " || rs[j - 1] === "\t") && quoteAfter[j] >= 0) {
+          closeAt[j] = closeAt[quoteAfter[j] + 1];
+        } else if (c === ")") {
+          closeAt[j] = j;
+        } else if (c === "(") {
+          const m = closeAt[j + 1];
+          closeAt[j] = m >= 0 ? closeAt[m + 1] : -1;
+        } else {
+          closeAt[j] = closeAt[j + 1];
+        }
+      }
+      this.closeAt = closeAt;
+    }
+    const m = this.closeAt[open + 1];
+    return m >= 0 ? m + 1 : -1;
   }
 
   codeEnd(from, n) {
