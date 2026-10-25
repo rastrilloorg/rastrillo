@@ -11,6 +11,7 @@ import (
 
 	"amadan.net/rastrillo/rastrillo"
 	"amadan.net/rastrillo/rastrillo/form"
+	"amadan.net/rastrillo/rastrillo/rte"
 )
 
 // Option configures Funcs. No options is the framework's own behaviour,
@@ -110,7 +111,9 @@ func WithT(t func(key string, args ...any) string) Option {
 //
 // rowMenuItems checks the row-menu partial's Items and hands the partial
 // one ready-to-render item each, stopping the render on an item it
-// cannot show. paginationItems reads the pagination partial's Items and
+// cannot show. rteEditor does the same for rte-field's Editor, which the
+// partial cannot do without: a missing one stops the render instead of
+// drawing an editor with no format. paginationItems reads the pagination partial's Items and
 // marks what a phone shows of them (see its own comment).
 //
 // displayURL and safeHref are form.DisplayURL and form.SafeHref, the
@@ -134,7 +137,7 @@ func WithT(t func(key string, args ...any) string) Option {
 // {{actor $L .Actor}} is "Claude for Paul".
 //
 // An app is free to add its own entries on top; it must not drop these
-// twenty-two. The shipped partials and shells stop parsing without most
+// twenty-four. The shipped partials and shells stop parsing without most
 // of them, and the docs promise the rest.
 func Funcs(opts ...Option) template.FuncMap {
 	c := config{
@@ -153,6 +156,7 @@ func Funcs(opts ...Option) template.FuncMap {
 		"stageArt":   stageArt,
 		"displayURL": form.DisplayURL, "safeHref": form.SafeHref,
 		"rowMenuItems": rowMenuItems, "paginationItems": paginationItems,
+		"rteEditor": rteEditor,
 		"localizer": localizer, "withL": withL,
 		"strong": strong,
 	}
@@ -700,6 +704,28 @@ type paginationItem struct {
 	Href, Step             string
 	Current, Disabled, Gap bool
 	Wide, Narrow           bool
+}
+
+// rteEditor is rte-field's Editor, checked: an rte.Field, or a non-nil
+// pointer to one. A missing key, a nil, or any other type is an Execute
+// error. Without this a template calling .Editor.Allows on a missing
+// value gets no error at all, only a partial that draws an empty toolbar
+// and an empty data-rst-rte-format, so the script would mount over a
+// field whose stored format nobody chose. The zero rte.Field is the full
+// editor storing HTML, so naming it costs the caller nothing.
+func rteEditor(v any) (rte.Field, error) {
+	switch e := v.(type) {
+	case rte.Field:
+		return e, nil
+	case *rte.Field:
+		if e != nil {
+			return *e, nil
+		}
+	}
+	if v == nil {
+		return rte.Field{}, fmt.Errorf("ui: rte-field wants Editor, an rte.Field (the zero rte.Field is the full editor storing HTML)")
+	}
+	return rte.Field{}, fmt.Errorf("ui: rte-field wants Editor to be an rte.Field, got %T", v)
 }
 
 // paginationItems reads the pagination partial's Items, a dict-built

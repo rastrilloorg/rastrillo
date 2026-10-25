@@ -43,13 +43,14 @@ func Funcs(opts ...Option) template.FuncMap
 ```
 
 The function map the partials need, for an app that renders through its
-own template tree instead of [`ui.Pages`](#pages). It holds twenty-three:
+own template tree instead of [`ui.Pages`](#pages). It holds twenty-four:
 `dict`, `list`, `menuGroup`, `searchClear`, `icon`, `iconAssets`, `opt`,
 `stageArt`, `displayURL`, `safeHref`, `rowMenuItems`, `paginationItems`,
-`localizer`, `withL`, `strong`, and the locale functions `T`, `Tf`, `Tbdi`,
-`number`, `displayValue`, `dateWords`, `money` and `actor`. Add your
+`rteEditor`, `localizer`, `withL`, `strong`, and the locale functions `T`,
+`Tf`, `Tbdi`, `number`, `displayValue`, `dateWords`, `money` and `actor`. Add your
 own on top; do not drop any. `rowMenuItems` checks `row-menu`'s items
-and stops the render on one it cannot show.
+and stops the render on one it cannot show. `rteEditor` does the same
+for `rte-field`'s `Editor`.
 
 `opt` reads an optional key off a partial's data, whether it is a map or
 a struct, and gives nil when it is missing. `Tbdi` is `Tf` for a

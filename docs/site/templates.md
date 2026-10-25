@@ -61,7 +61,7 @@ layout can show a notice. See [Forms](/docs/forms).
 
 `ui.Pages` registers `dict`, `list`, `menuGroup`, `searchClear`, `icon`,
 `iconAssets`, `opt`, `stageArt`, `displayURL`, `safeHref`,
-`rowMenuItems`, `paginationItems`, `localizer` and `withL`, and the
+`rowMenuItems`, `paginationItems`, `rteEditor`, `localizer` and `withL`, and the
 locale functions `T`, `Tf`, `Tbdi`, `number`, `displayValue`,
 `dateWords`, `money` and `actor`.
 

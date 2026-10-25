@@ -9,9 +9,10 @@
        Label     string, required — the visible label
        Editor    rte.Field, required — what the field allows and how it
                  is stored. The zero rte.Field is the full editor
-                 storing HTML. Not optional: a missing Editor is an
-                 Execute error, because a guessed format would
-                 reinterpret what is already stored
+                 storing HTML. Not optional: rteEditor makes a missing,
+                 nil or mistyped Editor an Execute error, because a
+                 guessed format would reinterpret what is already
+                 stored
        Value     string, optional — the stored value, escaped as text
                  inside the textarea
        Rows      int, optional — as field-textarea
@@ -30,7 +31,7 @@
      attributes so the script needs no catalog of its own and speaks the
      page's language. data-rst-rte-atoms is empty until a field declares
      app-specific content to embed. */}}
-{{define "rte-field"}}{{$L := localizer $}}{{$ed := .Editor}}
+{{define "rte-field"}}{{$L := localizer $}}{{$ed := rteEditor .Editor}}
 {{- $bold := T $L "rastrillo.ui.rte_bold"}}{{$italic := T $L "rastrillo.ui.rte_italic"}}{{$link := T $L "rastrillo.ui.rte_link"}}
 {{- $heading := T $L "rastrillo.ui.rte_heading"}}{{$subheading := T $L "rastrillo.ui.rte_subheading"}}
 {{- $bullets := T $L "rastrillo.ui.rte_bullets"}}{{$numbers := T $L "rastrillo.ui.rte_numbers"}}

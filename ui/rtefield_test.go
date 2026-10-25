@@ -184,3 +184,39 @@ func TestRTEFieldSaysTheCatalogWords(t *testing.T) {
 		}
 	}
 }
+
+// Editor is required. A missing key, a nil and a wrong type each stop the
+// render with a message that names the partial and the key; without the
+// guard the template calls methods on nothing and draws an empty toolbar
+// over a textarea whose format nobody chose.
+func TestRTEFieldRefusesAMissingEditor(t *testing.T) {
+	for name, editor := range map[string]any{
+		"missing":      missing{},
+		"nil":          nil,
+		"a string":     "html",
+		"a nil *Field": (*rte.Field)(nil),
+	} {
+		data := map[string]any{"Name": "body", "Label": "Body"}
+		if _, absent := editor.(missing); !absent {
+			data["Editor"] = editor
+		}
+		var buf strings.Builder
+		err := parseAll(t).ExecuteTemplate(&buf, "rte-field", data)
+		if err == nil {
+			t.Errorf("%s Editor: rendered without error:\n%s", name, buf.String())
+			continue
+		}
+		if !strings.Contains(err.Error(), "rte-field wants Editor") {
+			t.Errorf("%s Editor: error does not say what is wrong: %v", name, err)
+		}
+	}
+
+	// A pointer to a Field is as good as the Field.
+	got := render(t, "rte-field", map[string]any{"Name": "body", "Label": "Body", "Editor": &rte.Field{Format: rte.Markdown}})
+	if !strings.Contains(got, `data-rst-rte-format="markdown"`) {
+		t.Errorf("*rte.Field not read:\n%s", got)
+	}
+}
+
+// missing stands for a key the caller never set.
+type missing struct{}

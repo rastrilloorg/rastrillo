@@ -16,6 +16,8 @@ import (
 	"testing"
 	"time"
 
+	xhtml "golang.org/x/net/html"
+
 	"amadan.net/rastrillo/rastrillo"
 	"amadan.net/rastrillo/rastrillo/auth"
 	"amadan.net/rastrillo/rastrillo/rte"
@@ -1361,9 +1363,6 @@ func TestRenderedPartialsAreSelfContained(t *testing.T) {
 
 var srcAttr = regexp.MustCompile(`\bsrc="([^"]*)"`)
 
-// dataAttr is a data-* attribute with its quoted value.
-var dataAttr = regexp.MustCompile(`\sdata-[a-zA-Z0-9_.:-]+="[^"]*"`)
-
 // reachesOutside lists what a rendered partial contains that could make
 // the browser fetch from, or run code from, somewhere else.
 //
@@ -1373,24 +1372,53 @@ var dataAttr = regexp.MustCompile(`\sdata-[a-zA-Z0-9_.:-]+="[^"]*"`)
 // script may read. rte-field puts a sentence there that names the schemes
 // a link may start with ("Start the address with https://, http:// or
 // mailto:"), and that is the approved copy. Everything else, including
-// the same scheme in an href, a src or the text of the page, still
-// counts, and every other check applies to the whole output.
-func reachesOutside(html string) []string {
+// the same scheme in an href, a src, any other attribute or the text of
+// the page, still counts, and every other check applies to the whole
+// output.
+//
+// Which attribute a value belongs to is decided by tokenizing the HTML,
+// not by matching text: a paragraph that merely says data-x="https://y",
+// or a title attribute that contains it, is not a data attribute.
+func reachesOutside(src string) []string {
 	var found []string
-	schemeless := dataAttr.ReplaceAllString(html, "")
-	for _, bad := range []string{"http://", "https://"} {
-		if strings.Contains(schemeless, bad) {
-			found = append(found, bad)
-		}
+	if outsideData(src, "http://") {
+		found = append(found, "http://")
+	}
+	if outsideData(src, "https://") {
+		found = append(found, "https://")
 	}
 	for _, bad := range []string{
 		"//cdn", "<script", "<iframe", "<link ", "url(", "xlink:href", "@import",
 	} {
-		if strings.Contains(html, bad) {
+		if strings.Contains(src, bad) {
 			found = append(found, bad)
 		}
 	}
 	return found
+}
+
+// outsideData reports whether needle appears anywhere in src except in the
+// value of an attribute whose name starts with data-: in text, comments,
+// tag names, attribute names, and the values of every other attribute.
+func outsideData(src, needle string) bool {
+	z := xhtml.NewTokenizer(strings.NewReader(src))
+	for {
+		if z.Next() == xhtml.ErrorToken {
+			return false
+		}
+		tok := z.Token()
+		if strings.Contains(tok.Data, needle) {
+			return true
+		}
+		for _, a := range tok.Attr {
+			if strings.Contains(a.Key, needle) {
+				return true
+			}
+			if !strings.HasPrefix(a.Key, "data-") && strings.Contains(a.Val, needle) {
+				return true
+			}
+		}
+	}
 }
 
 // The data-* exemption is exactly that wide: a scheme in a data value
@@ -1407,6 +1435,11 @@ func TestSelfContainedCheckExemptsOnlyDataAttributeSchemes(t *testing.T) {
 		{"text", `<p>see https://example.com</p>`, []string{"https://"}},
 		{"data value does not hide a later href", `<a data-a="https://x" href="https://y">x</a>`, []string{"https://"}},
 		{"title is not data", `<p title="https://x">x</p>`, []string{"https://"}},
+		{"text that looks like a data attribute", `<p>see data-x="https://y"</p>`, []string{"https://"}},
+		{"single-quoted title that contains one", `<p title='a data-x="https://y"'>x</p>`, []string{"https://"}},
+		{"a data- lookalike that is not an attribute name", `<p aria-data-x="https://y">x</p>`, []string{"https://"}},
+		{"inside a textarea", `<textarea data-a="ok">see https://y</textarea>`, []string{"https://"}},
+		{"data value, single-quoted", `<p data-a='Start with https://'>x</p>`, nil},
 		{"script in a data value still fails", `<p data-a="<script>">x</p>`, []string{"<script"}},
 		{"url( in a data value still fails", `<p data-a="url(x)">x</p>`, []string{"url("}},
 	} {
