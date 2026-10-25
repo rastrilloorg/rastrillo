@@ -95,9 +95,11 @@ var builtCSS = sync.OnceValue(func() []byte {
 //	a := rastrillo.NewAssets(rte.Assets())
 //	mux.Handle("GET /rte/", http.StripPrefix("/rte/", a.Handler()))
 //
-// and links rte.css and rte-field.js from its layout. The modules import each
-// other by relative name, which the handler serves unhashed with no-cache,
-// so only the entry points need a hashed URL.
+// and links rte.css and rte-field.js from its layout at "/rte"+a.Path(name):
+// Path knows nothing of the mount, so without the prefix both 404 and the
+// editor never mounts. The modules import each other by relative name, which
+// the handler serves unhashed with no-cache, so only the entry points need a
+// hashed URL.
 func Assets() fs.FS {
 	return assetsFS{files: Files(), css: builtCSS()}
 }

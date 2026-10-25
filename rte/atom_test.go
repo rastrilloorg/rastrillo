@@ -60,11 +60,11 @@ func TestAtomFixtures(t *testing.T) {
 	for _, fx := range loadAtomFixtures(t) {
 		t.Run(fx.Name, func(t *testing.T) {
 			f := fx.field(t)
-			if got := f.Normalize(fx.In); got != fx.Out {
-				t.Errorf("Normalize(%q)\n got %q\nwant %q", fx.In, got, fx.Out)
+			if got := f.codec(fx.In); got != fx.Out {
+				t.Errorf("codec(%q)\n got %q\nwant %q", fx.In, got, fx.Out)
 			}
-			if got := f.Normalize(fx.Out); got != fx.Out {
-				t.Errorf("Normalize(out) drifted\n got %q\nwant %q", got, fx.Out)
+			if got := f.codec(fx.Out); got != fx.Out {
+				t.Errorf("codec(out) drifted\n got %q\nwant %q", got, fx.Out)
 			}
 			// With no Render of its own an atom is drawn as it is stored,
 			// so an HTML field renders exactly what it stores.
@@ -309,7 +309,14 @@ func FuzzNormalizeAtoms(f *testing.F) {
 		if twice := fd.Normalize(once); twice != once {
 			t.Fatalf("not idempotent for %q (md=%v off=%b single=%v)\n once %q\ntwice %q", in, md, off, single, once, twice)
 		}
-		if a, b := fd.Text(in), fd.Text(once); wordLines(a) != wordLines(b) {
+		// The words check is the codec's promise (see FuzzNormalizeMarkdown):
+		// Normalize differs from it only by storing a document that shows
+		// nothing as "".
+		kept := fd.codec(in)
+		if once != kept && !(once == "" && wordless(fd.read(in))) {
+			t.Fatalf("Normalize(%q) = %q, but the codec wrote %q and the document shows something", in, once, kept)
+		}
+		if a, b := fd.Text(in), fd.Text(kept); wordLines(a) != wordLines(b) {
 			t.Fatalf("a save changed the words of %q (md=%v off=%b single=%v)\nbefore %q\n after %q", in, md, off, single, a, b)
 		}
 		rendered := string(fd.Render(in))

@@ -58,13 +58,13 @@ func TestHTMLFixtures(t *testing.T) {
 	for _, fx := range loadFixtures(t, "testdata/codec/html.json") {
 		t.Run(fx.Name, func(t *testing.T) {
 			f := Field{Off: parseOff(t, fx.Off), Single: fx.Single}
-			if got := f.Normalize(fx.In); got != fx.Out {
-				t.Errorf("Normalize(%q)\n got %q\nwant %q", fx.In, got, fx.Out)
+			if got := f.codec(fx.In); got != fx.Out {
+				t.Errorf("codec(%q)\n got %q\nwant %q", fx.In, got, fx.Out)
 			}
 			// The output is itself a stored value: saving it again unchanged
 			// must not drift, or every edit-and-save rewrites the document.
-			if got := f.Normalize(fx.Out); got != fx.Out {
-				t.Errorf("Normalize(out) drifted\n got %q\nwant %q", got, fx.Out)
+			if got := f.codec(fx.Out); got != fx.Out {
+				t.Errorf("codec(out) drifted\n got %q\nwant %q", got, fx.Out)
 			}
 		})
 	}

@@ -44,7 +44,7 @@ func TestMarkdownCodecAtomLinesNode(t *testing.T) {
 	fd := Field{Format: Markdown, Atoms: testAtoms}
 	var cases []mdFixture
 	for name, in := range atomHeavyLines {
-		cases = append(cases, mdFixture{codecFixture: codecFixture{Name: name, In: in, Out: fd.Normalize(in)}, Atoms: []string{"tag", "card"}})
+		cases = append(cases, mdFixture{codecFixture: codecFixture{Name: name, In: in, Out: fd.codec(in)}, Atoms: []string{"tag", "card"}})
 	}
 	raw, err := json.Marshal(cases)
 	if err != nil {
@@ -85,7 +85,7 @@ func TestMarkdownCodecParityNodeRandomAtoms(t *testing.T) {
 		fd := Field{Format: Markdown, Off: parseOff(t, off), Single: single, Atoms: testAtoms}
 		in := b.String()
 		cases = append(cases, mdFixture{codecFixture: codecFixture{
-			Name: "random atom input " + strconv.Itoa(i), In: in, Out: fd.Normalize(in), Off: off, Single: single,
+			Name: "random atom input " + strconv.Itoa(i), In: in, Out: fd.codec(in), Off: off, Single: single,
 		}, Atoms: []string{"tag", "card"}})
 	}
 	raw, err := json.Marshal(cases)
@@ -128,7 +128,7 @@ func TestMarkdownCodecParityNodeRandom(t *testing.T) {
 		fd := Field{Format: Markdown, Off: parseOff(t, off), Single: single}
 		in := b.String()
 		cases = append(cases, mdFixture{codecFixture: codecFixture{
-			Name: "random input " + strconv.Itoa(i), In: in, Out: fd.Normalize(in), Off: off, Single: single,
+			Name: "random input " + strconv.Itoa(i), In: in, Out: fd.codec(in), Off: off, Single: single,
 		}})
 	}
 	for i := range 3000 {
@@ -164,7 +164,7 @@ func TestMarkdownCodecLargeParagraphNode(t *testing.T) {
 	in := "**" + strings.Repeat("a *b*", 70000) + "a**"
 	fd := Field{Format: Markdown}
 	raw, err := json.Marshal([]mdFixture{
-		{codecFixture: codecFixture{Name: "large marked paragraph", In: in, Out: fd.Normalize(in)}},
+		{codecFixture: codecFixture{Name: "large marked paragraph", In: in, Out: fd.codec(in)}},
 	})
 	if err != nil {
 		t.Fatal(err)

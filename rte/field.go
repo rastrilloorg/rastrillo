@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"slices"
 	"strings"
+	"unicode"
 )
 
 // Format is how a field's value is stored. Both formats hold the same
@@ -202,7 +203,8 @@ type Field struct {
 // hostile POST never went through it, and only this makes the two alike.
 //
 // A document with no words and no atoms (empty lines, an empty heading or
-// list item, a mark around nothing) is stored as "". It shows nothing, and
+// list item, a mark around nothing, lines of no-break or zero-width spaces;
+// see shows) is stored as "". It shows nothing, and
 // form.Field.Normalize's caller checks Required against what this returns:
 // stored as markup, "<p></p>\n<p></p>" would pass Required as a body. A
 // document with any words or any atom is written exactly as before, empty
@@ -215,13 +217,51 @@ func (f Field) Normalize(stored string) string {
 	return f.write(doc)
 }
 
-// wordless reports a document with nothing on any line: no atom, and no
-// run with more than HTML whitespace.
+// codec is the round trip the two languages share: read, lower, write, with
+// every character kept, a no-break space included. The fixtures and the
+// JS/Go parity tests hold the JS codec to it byte for byte. Normalize is it
+// plus one storage rule the JS side has no need of, since the server is what
+// stores: a document that shows nothing is stored as "".
+func (f Field) codec(s string) string {
+	return f.write(f.read(s))
+}
+
+// wordless reports a document with nothing on any line to read: no atom,
+// and no run holding a character that shows. It is a question about the
+// whole document, asked only to decide whether to store "", so it is not
+// blank: blank's htmlSpace is the reader's set, deliberately narrow because
+// a no-break space a person typed is a character the codecs keep and the JS
+// codec must agree on byte for byte. Here a line of no-break spaces is still
+// nothing a reader can see, and a Required body made of them must fail.
 func wordless(doc []line) bool {
 	for _, l := range doc {
-		if l.kind == kAtom || !blank(l.runs) {
+		if l.kind == kAtom {
 			return false
 		}
+		for _, r := range l.runs {
+			if r.atom != nil || strings.IndexFunc(r.text, shows) >= 0 {
+				return false
+			}
+		}
+	}
+	return true
+}
+
+// shows reports a character that puts something on the screen. Not:
+// unicode.IsSpace, which already covers U+00A0 no-break space, U+2007
+// figure space, U+202F narrow no-break space and U+3000; and the invisible
+// format characters a paste or a keyboard can leave behind on their own,
+// which IsSpace misses: U+200B zero-width space, U+200C and U+200D
+// zero-width (non-)joiner, U+2060 word joiner, U+FEFF zero-width no-break
+// space (a stray byte-order mark) and U+180E Mongolian vowel separator,
+// which was a space until Unicode 6.3 and draws nothing.
+func shows(c rune) bool {
+	if unicode.IsSpace(c) {
+		return false
+	}
+	switch c {
+	case '\u200B', '\u200C', '\u200D', '\u2060', '\uFEFF', '\u180E':
+		return false
 	}
 	return true
 }
@@ -289,6 +329,11 @@ func (f Field) Render(stored string) template.HTML {
 			return storedAtomHTML(a, block)
 		}
 		return string(decl.Render(maps.Clone(a.attrs), a.text))
+	}
+	// What Normalize would store as "" draws as nothing too, so an HTML
+	// field's Render stays the same bytes as its Normalize.
+	if wordless(doc) {
+		return ""
 	}
 	if f.Single {
 		return template.HTML(writeRunsHTML(lineRuns(doc), draw))

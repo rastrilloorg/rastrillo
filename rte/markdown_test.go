@@ -85,8 +85,8 @@ func TestMarkdownFixtures(t *testing.T) {
 				if got := f.write(lower(fx.doc(t), f)); got != fx.Out {
 					t.Errorf("write(doc)\n got %q\nwant %q", got, fx.Out)
 				}
-			} else if got := f.Normalize(fx.In); got != fx.Out {
-				t.Errorf("Normalize(%q)\n got %q\nwant %q", fx.In, got, fx.Out)
+			} else if got := f.codec(fx.In); got != fx.Out {
+				t.Errorf("codec(%q)\n got %q\nwant %q", fx.In, got, fx.Out)
 			}
 			if fx.Text != nil {
 				for label, v := range map[string]string{"in": fx.In, "out": fx.Out} {
@@ -96,8 +96,8 @@ func TestMarkdownFixtures(t *testing.T) {
 				}
 			}
 			// Saving the stored value again unchanged must not drift.
-			if got := f.Normalize(fx.Out); got != fx.Out {
-				t.Errorf("Normalize(out) drifted\n got %q\nwant %q", got, fx.Out)
+			if got := f.codec(fx.Out); got != fx.Out {
+				t.Errorf("codec(out) drifted\n got %q\nwant %q", got, fx.Out)
 			}
 		})
 	}
@@ -194,17 +194,25 @@ func FuzzNormalizeMarkdown(f *testing.F) {
 		if a, b := fd.Text(once), fd.Text(twice); a != b {
 			t.Fatalf("Text drifted for %q: %q then %q", in, a, b)
 		}
+		// Normalize is the codec plus one rule: a document that shows
+		// nothing is stored as "". The checks on words below are the
+		// codec's promise, so they read the codec's output, which keeps
+		// even the invisible characters that rule drops.
+		kept := fd.codec(in)
+		if once != kept && !(once == "" && wordless(fd.read(in))) {
+			t.Fatalf("Normalize(%q) = %q, but the codec wrote %q and the document shows something", in, once, kept)
+		}
 		// The writer may move a mark off a space or drop an empty line,
 		// never change a word: what the value said before the save, it
 		// says after.
-		if a, b := wordLines(fd.Text(in)), wordLines(fd.Text(once)); a != b {
-			t.Fatalf("a save changed the words of %q (off=%b single=%v)\nbefore %q\n after %q\nstored %q", in, off, single, a, b, once)
+		if a, b := wordLines(fd.Text(in)), wordLines(fd.Text(kept)); a != b {
+			t.Fatalf("a save changed the words of %q (off=%b single=%v)\nbefore %q\n after %q\nstored %q", in, off, single, a, b, kept)
 		}
 		// That check reads both sides through the same reader, so a
 		// misreading on the first pass passes it. This one does not use
 		// the reader: the input's own characters, less the ones Markdown
 		// syntax may consume, must all come out, in order.
-		checkKeepsCharacters(t, in, once, fd.Text(in), fd.Text(once))
+		checkKeepsCharacters(t, in, kept, fd.Text(in), fd.Text(kept))
 		onlyWriterMarkup(t, "Render", string(fd.Render(in)))
 	})
 }

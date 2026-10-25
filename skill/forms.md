@@ -41,8 +41,8 @@ over. `ed := rte.Field{}` is the full editor storing HTML;
 narrows it (toolbar hides them, server lowers them). Mount once, as
 pow: `a := rastrillo.NewAssets(rte.Assets())`, `mux.Handle("GET
 /rte/", http.StripPrefix("/rte/", a.Handler()))`; layout links
-`/rte` + `a.Path("rte.css")` and `<script type="module">` of
-`a.Path("rte-field.js")`. Parse with `form.Field{Name: "Body", Kind:
+`"/rte"+a.Path("rte.css")` and `<script type="module">` of
+`"/rte"+a.Path("rte-field.js")` (Path omits the mount). Parse with `form.Field{Name: "Body", Kind:
 form.Textarea, Normalize: ed.NormalizeFor(r, "Body")}`, never
 `ed.Normalize` on a form post: an HTML field reads a post without the
 editor's hidden `Body.rte` mark as plain text (scriptless people type

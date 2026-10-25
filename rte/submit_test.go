@@ -91,6 +91,15 @@ func TestNormalizeStoresAWordlessBodyEmpty(t *testing.T) {
 		{"html: typed whitespace-only lines", html, " \r\n\t\r\n  ", false, ""},
 		{"markdown: blank lines", md, "\n\n\n", false, ""},
 		{"markdown: whitespace-only lines", md, "  \n\t\n \r\n", true, ""},
+		{"html: no-break spaces, as the editor posts them", html, "<p>\u00a0</p><p>\u00a0\u00a0</p>", true, ""},
+		{"html: no-break space as an entity", html, "<p>&nbsp;</p>", true, ""},
+		{"html: narrow and figure spaces", html, "<p>\u202f\u2007</p>", true, ""},
+		{"html: zero-width characters", html, "<p>\u200b</p><p>\ufeff\u200d\u2060</p>", true, ""},
+		{"html: typed no-break spaces", html, "\u00a0\r\n\u200b", false, ""},
+		{"markdown: no-break spaces", md, "\u00a0\n\n\u00a0\u00a0", false, ""},
+		{"markdown: zero-width spaces", md, "\u200b\n\ufeff", false, ""},
+		{"html: a no-break space beside a word stays", html, "<p>\u00a0a</p>", true, "<p>\u00a0a</p>"},
+		{"markdown: a no-break space beside a word stays", md, "\u00a0a", false, "\u00a0a"},
 		{"html: words keep their empty lines", html, "<p>a</p><p></p><p></p>", true, "<p>a</p>\n<p></p>\n<p></p>"},
 		{"markdown: words", md, "a\n\n\n\nb", false, "a\n\nb"},
 	} {
@@ -121,6 +130,7 @@ func TestNormalizeStoresAWordlessBodyEmpty(t *testing.T) {
 	}{
 		{"html: inline atom alone", Field{Atoms: testAtoms}, `<p><span data-rst-atom="tag" data-id="7">seven</span></p>`},
 		{"html: block atom alone", Field{Atoms: testAtoms}, `<div data-rst-atom="card" data-id="1" data-size="s">card</div>`},
+		{"html: atom among no-break spaces", Field{Atoms: testAtoms}, "<p>\u00a0<span data-rst-atom=\"tag\" data-id=\"7\">seven</span>\u00a0</p>"},
 		{"html: atom with no words", Field{Atoms: testAtoms}, `<p><span data-rst-atom="tag" data-id="7"></span></p>`},
 		{"markdown: inline atom alone", Field{Format: Markdown, Atoms: testAtoms}, `<span data-rst-atom="tag" data-id="7">seven</span>`},
 	} {
