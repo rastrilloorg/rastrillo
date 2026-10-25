@@ -586,6 +586,12 @@ func TestRTEFieldPasteIntoTheMiddle(t *testing.T) {
 			"<p>a b</p>", []string{"P:a b"}},
 		{"html blocks with indentation", false, "ab", 1, clip{text: "one\ntwo", html: "\n  <p>  one  </p>\n  <p>two</p>\n"},
 			"<p>aone</p>\n<p>twob</p>", []string{"P:aone", "P:twob"}},
+		{"an html space beside a bold word, after a word", false, "Hello", 0, clip{text: " world", html: " <b>world</b>"},
+			"<p>Hello <strong>world</strong></p>", []string{"P:Hello world"}},
+		{"an html bold word and a space, before a word", false, "world", 5, clip{text: "Hello ", html: "<b>Hello</b> "},
+			"<p><strong>Hello</strong> world</p>", []string{"P:Hello world"}},
+		{"an html space between two marked words", false, "xy", 1, clip{text: "a b", html: "<i>a</i> <b>b</b>"},
+			"<p>x<em>a</em> <strong>b</strong>y</p>", []string{"P:xa by"}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			rteOpen(t, rig, fields)

@@ -382,11 +382,15 @@ const WRAPPER = new Set(["HTML", "BODY"]);
 // the words' own: " world" copied out of "Hello world" and pasted after
 // "Hello" made "Helloworld". So an edge space counts where a browser would
 // draw it: before the first words (or after the last) with no line-making
-// element between it and them, and in the words' own text or an inline
-// element round it. Whitespace sitting directly in the fragment or in its
-// <html>/<body> is the clipboard's wrapping (Windows and Firefox pad the
-// fragment with newlines), and counts only as a no-break space, which is
-// never indentation. A fragment of nothing but such a space is one space.
+// element between it and them, whether in the words' own text, in an inline
+// element round them, or in a text node of its own beside one (" <b>world</b>"
+// is a space and a bold word). The one whitespace that is not the words' is
+// formatting: a run holding a line break, directly in the fragment or in its
+// <html>/<body>, is the clipboard's wrapping or pretty-printing (Windows pads
+// a fragment with CRLFs, an indented document puts a newline before each
+// element), never something a selection started with. Inside an inline
+// element, or as a no-break space, it counts all the same. A fragment of
+// nothing but such a space is one space.
 //
 // Answers {lead, trail, lone}; each edge becomes one space, as a browser
 // draws any run of them.
@@ -415,7 +419,7 @@ function edges(root) {
     for (const it of items) {
       if (it.stop) return { at: false, words: true };
       if (isBlank(it.text)) {
-        if (it.inline || it.text.includes("\u00A0")) space = true;
+        if (it.inline || it.text.includes("\u00A0") || !/[\n\r]/.test(it.text)) space = true;
         continue;
       }
       return { at: space || edge.test(it.text), words: true };

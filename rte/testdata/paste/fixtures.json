@@ -279,5 +279,29 @@
     "why": "Windows and Firefox wrap a copied fragment in newline-padded <html><body>; those newlines are not part of what was copied.",
     "html": "<html><body>\n<!--StartFragment--><span>word</span><!--EndFragment-->\n</body></html>",
     "want": "word"
+  },
+  {
+    "name": "html keeps a space of its own before an inline element",
+    "why": "A space in a text node of its own, beside the bold word it was copied with, is drawn: \" <b>world</b>\" after Hello must not make Helloworld.",
+    "html": " <b>world</b>",
+    "want": " **world**"
+  },
+  {
+    "name": "html keeps a space of its own after an inline element",
+    "why": "The same at the end: \"<b>Hello</b> \" before world.",
+    "html": "<b>Hello</b> ",
+    "want": "**Hello** "
+  },
+  {
+    "name": "html keeps a space between two inline elements",
+    "why": "The space between two marked words is a word boundary, not markup.",
+    "html": "<i>a</i> <b>b</b>",
+    "want": "*a* **b**"
+  },
+  {
+    "name": "html: indentation with a line break before inline content is not an edge space",
+    "why": "Pretty-printed markup puts a newline and indentation before an element; a selection never starts with a line break the browser drew as nothing.",
+    "html": "\n    <span>word</span>\n  ",
+    "want": "word"
   }
 ]

@@ -87,8 +87,10 @@ What keeps it liftable, unchanged from titogo:
    at either edge of a fragment copied out of the middle of a line
    (`edges`, `withEdges`): titogo's trimmed it with the markup
    indentation, so " world" copied out of a web page also made
-   "Helloworld". Whitespace beside a block, or in the clipboard's own
-   `<html>`/`<body>` wrapping, is still trimmed.
+   "Helloworld". A space in a text node of its own beside an inline
+   element counts too. Whitespace beside a block, and a run holding a line
+   break outside any inline element (wrapping or indentation), is still
+   trimmed.
 10. **A form reset resets the editor.** `static/rte-editor.js` listens for
     its form's `reset` and, unless it is cancelled, puts the editor back to
     the document it was mounted with and writes that document's stored form
