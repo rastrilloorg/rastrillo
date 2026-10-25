@@ -243,5 +243,41 @@
     "why": "Only a line with no words is a blank line. Lines with words keep their spaces, indentation included.",
     "text": "  a \n   \n b",
     "want": "  a \n\n b"
+  },
+  {
+    "name": "html keeps the space a fragment starts with",
+    "why": "Copying \" world\" out of a web page gives markup, and the space before the word is part of the selection: pasted after Hello it must not make Helloworld. Chrome writes it as a no-break space.",
+    "html": "<meta charset=\"utf-8\"><span style=\"color: rgb(0, 0, 0);\">&nbsp;world</span>",
+    "want": " world"
+  },
+  {
+    "name": "html keeps the space a fragment ends with",
+    "why": "The same at the other end: \"Hello \" copied to go before world.",
+    "html": "<span>Hello </span>",
+    "want": "Hello "
+  },
+  {
+    "name": "html keeps a fragment that is only a space",
+    "why": "Copying one space out of a page and pasting it puts a space in.",
+    "html": "<span>&nbsp;</span>",
+    "want": " "
+  },
+  {
+    "name": "html collapses edge spaces to one",
+    "why": "A browser draws a run of spaces as one, so that is what was seen and what arrives.",
+    "html": "<span>  \n world  </span><b>!</b><span>   </span>",
+    "want": " world **!** "
+  },
+  {
+    "name": "html: the whitespace around blocks is not an edge space",
+    "why": "Markup indentation between and inside block elements is layout, not words. A Docs or Word document's lines must arrive without spaces either side.",
+    "html": "\n  <p>  Doors at 6  </p>\n  <p>Bring a coat</p>\n",
+    "want": "Doors at 6\nBring a coat"
+  },
+  {
+    "name": "html: whitespace outside the fragment's own inline elements is wrapper",
+    "why": "Windows and Firefox wrap a copied fragment in newline-padded <html><body>; those newlines are not part of what was copied.",
+    "html": "<html><body>\n<!--StartFragment--><span>word</span><!--EndFragment-->\n</body></html>",
+    "want": "word"
   }
 ]

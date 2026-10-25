@@ -83,7 +83,12 @@ What keeps it liftable, unchanged from titogo:
    inserted nothing. One line now goes in exactly as it came; several keep
    their own spaces, with blank lines tidied as before. `plainParts` also
    reports `dropped` as `{remote, tables}`, the shape `pasteParts` reports,
-   where titogo's said `{images, tables}`. HTML pastes are unchanged.
+   where titogo's said `{images, tables}`. An HTML paste keeps the space
+   at either edge of a fragment copied out of the middle of a line
+   (`edges`, `withEdges`): titogo's trimmed it with the markup
+   indentation, so " world" copied out of a web page also made
+   "Helloworld". Whitespace beside a block, or in the clipboard's own
+   `<html>`/`<body>` wrapping, is still trimmed.
 10. **A form reset resets the editor.** `static/rte-editor.js` listens for
     its form's `reset` and, unless it is cancelled, puts the editor back to
     the document it was mounted with and writes that document's stored form

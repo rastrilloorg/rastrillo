@@ -571,6 +571,16 @@ func TestRTEFieldPasteIntoTheMiddle(t *testing.T) {
 			"<p>Hello world</p>", []string{"P:Hello world"}},
 		{"one space between two words", false, "ab", 1, clip{text: " "},
 			"<p>a b</p>", []string{"P:a b"}},
+		// The same from an HTML clipboard, as a copy out of a web page
+		// arrives; but a document's block indentation is not words.
+		{"an html space-led word after a word", false, "Hello", 0, clip{text: " world", html: `<meta charset="utf-8"><span style="color: rgb(0, 0, 0);">&nbsp;world</span>`},
+			"<p>Hello world</p>", []string{"P:Hello world"}},
+		{"an html word ending in a space before a word", false, "world", 5, clip{text: "Hello ", html: `<span>Hello </span>`},
+			"<p>Hello world</p>", []string{"P:Hello world"}},
+		{"an html lone space", false, "ab", 1, clip{text: " ", html: `<span>&nbsp;</span>`},
+			"<p>a b</p>", []string{"P:a b"}},
+		{"html blocks with indentation", false, "ab", 1, clip{text: "one\ntwo", html: "\n  <p>  one  </p>\n  <p>two</p>\n"},
+			"<p>aone</p>\n<p>twob</p>", []string{"P:aone", "P:twob"}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			rteOpen(t, rig, fields)

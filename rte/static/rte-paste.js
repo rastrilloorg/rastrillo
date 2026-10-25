@@ -366,7 +366,88 @@ export function pasteParts(root, opts) {
 
   walk(root, { bold: false, italic: false, link: "" }, "", false);
   if (line) lines.push(line);
-  return { parts: finish(lines, single), dropped };
+  return { parts: withEdges(finish(lines, single), edges(root), single), dropped };
+}
+
+// Elements that wrap a whole copied document rather than any of its words:
+// whitespace directly inside them is the clipboard's own formatting.
+const WRAPPER = new Set(["HTML", "BODY"]);
+
+// edges says whether a pasted fragment starts and ends with a space that is
+// part of what was copied, which finish()'s trims would otherwise take.
+//
+// Those trims are for markup indentation: the newlines and spaces between
+// and inside block elements, which a browser does not draw. But a fragment
+// copied out of the middle of a line has no blocks, and its edge spaces are
+// the words' own: " world" copied out of "Hello world" and pasted after
+// "Hello" made "Helloworld". So an edge space counts where a browser would
+// draw it: before the first words (or after the last) with no line-making
+// element between it and them, and in the words' own text or an inline
+// element round it. Whitespace sitting directly in the fragment or in its
+// <html>/<body> is the clipboard's wrapping (Windows and Firefox pad the
+// fragment with newlines), and counts only as a no-break space, which is
+// never indentation. A fragment of nothing but such a space is one space.
+//
+// Answers {lead, trail, lone}; each edge becomes one space, as a browser
+// draws any run of them.
+function edges(root) {
+  const seq = [];
+  const visit = (node, inline) => {
+    for (const c of node.childNodes || []) {
+      if (c.nodeType === TEXT) {
+        const t = String(c.nodeValue || "").replace(JUNK, "");
+        if (t) seq.push({ text: t, inline });
+        continue;
+      }
+      if (c.nodeType !== ELEMENT) continue;
+      const name = String(c.nodeName || "").toUpperCase();
+      if (SKIP.has(name)) continue;
+      if (makesLines(c, name)) {
+        seq.push({ stop: true });
+        continue;
+      }
+      visit(c, inline || !WRAPPER.has(name));
+    }
+  };
+  visit(root, false);
+  const side = (items, edge) => {
+    let space = false;
+    for (const it of items) {
+      if (it.stop) return { at: false, words: true };
+      if (isBlank(it.text)) {
+        if (it.inline || it.text.includes("\u00A0")) space = true;
+        continue;
+      }
+      return { at: space || edge.test(it.text), words: true };
+    }
+    return { at: space, words: false };
+  };
+  const lead = side(seq, LEADING);
+  const trail = side([...seq].reverse(), TRAILING);
+  return { lead: lead.at && lead.words, trail: trail.at && trail.words, lone: !lead.words && lead.at };
+}
+
+// makesLines: an element a browser starts a line for, or that puts its own
+// line in, so whitespace beside it is not drawn at the fragment's edge.
+function makesLines(el, name) {
+  return BLOCK.has(name) || name === "BR" || name === "IMG" || name === "UL" || name === "OL" || name === "LI" ||
+    name === "TABLE" || name === "TR" || name === "TD" || name === "TH" || name === "THEAD" || name === "TBODY" ||
+    name === "TFOOT" || headingLevel(name) > 0 || wordItem(el);
+}
+
+// withEdges puts edges()'s spaces back on the finished parts, unmarked.
+function withEdges(parts, { lead, trail, lone }, single) {
+  const space = () => ({ text: " ", bold: false, italic: false, link: "" });
+  if (lone) return parts.length ? parts : [space()];
+  if (!parts.length) return parts;
+  if (single) {
+    const text = (lead ? " " : "") + parts[0].text + (trail ? " " : "");
+    return [{ ...parts[0], text }];
+  }
+  const out = [...parts];
+  if (lead) out.splice(out[0].kind ? 1 : 0, 0, space());
+  if (trail) out.push(space());
+  return out;
 }
 
 // plainParts is the same job for a paste carrying no markup at all. The text
