@@ -170,7 +170,9 @@ func TestRTEFieldAtomRegisteredLate(t *testing.T) {
 // reader drops (script, style, template, iframe, noscript): ProseMirror's own
 // parser walks into an iframe's raw text, and an atom's words were the
 // element's whole textContent, script included. Either way the dropped
-// content became ordinary words, which the server then keeps.
+// content became ordinary words, which the server then keeps. And a
+// <style> reached ProseMirror's own parse, whose live style sheet broke
+// the default CSP.
 func TestRTEFieldNativeClipboardDropsUnreadContent(t *testing.T) {
 	tag := rte.Atom{Name: "tag", Attrs: []string{"id"}, Render: renderTag}
 	fields := []rteField{
@@ -178,8 +180,13 @@ func TestRTEFieldNativeClipboardDropsUnreadContent(t *testing.T) {
 		{Name: "notes", Label: "Notes", Editor: rte.Field{Format: rte.Markdown, Atoms: []rte.Atom{tag}}},
 	}
 	rig, saves := rteRigWith(t, fields, rteExtras{modules: []string{"/testdata/test-atom.js"}})
-	const clip = `<p data-pm-slice="1 1 []">a<iframe>hidden frame content</iframe>` +
-		`<span data-rst-atom="tag" data-id="7">seven<script>SECRET()</script></span>` +
+	// The <style> also proves the dropped elements go before ProseMirror
+	// parses the HTML into a document of its own: there a style sheet is
+	// live, and applying it breaks the default CSP, which the harness
+	// fails on as a console error. So does the style attribute, which
+	// rte-field renames before any parse.
+	const clip = `<style>p{color:red}</style><p data-pm-slice="1 1 []" style="color:blue">a<iframe>hidden frame content</iframe>` +
+		`<span data-rst-atom="tag" data-id="7">seven<script>SECRET()</script><style>span{color:red}</style></span>` +
 		`<noscript>NOSCRIPT</noscript><template>TEMPLATE</template>b</p>`
 	want := map[string]string{
 		"body":  `<p>a<span data-rst-atom="tag" data-id="7">seven</span>b</p>`,

@@ -22,7 +22,7 @@ import { linkPlugin, openLinkPopover } from "./rte-links.js";
 import { ATOM_WORD, RESERVED_ATOM_ATTRS, RESERVED_ATOM_NAMES, htmlCodec, linkOK } from "./rte-html.js";
 import { markdownCodec } from "./rte-markdown.js";
 import { pasteParts, plainParts } from "./rte-paste.js";
-import { wordsOf } from "./rte-dom.js";
+import { withoutDropped, wordsOf } from "./rte-dom.js";
 
 // The stored formats, by the name rte.Field.FormatName gives them. A format
 // not listed here fails the mount, and mountAll puts the textarea back: a
@@ -444,8 +444,10 @@ const joinLists = () => new Plugin({
 });
 
 // quietPaste has ProseMirror's own reading of a clipboard (a paste it parses
-// before the editor's handler runs, and a drop) see the same renamed HTML.
-const quietPaste = () => new Plugin({ props: { transformPastedHTML: quietStyles } });
+// before the editor's handler runs, and a drop) see the same renamed HTML,
+// with what is never words already gone (withoutDropped): ProseMirror reads
+// it into a live document, where a <style> would apply, against the CSP.
+const quietPaste = () => new Plugin({ props: { transformPastedHTML: (html) => withoutDropped(quietStyles(html)) } });
 
 // fieldSetup is a field's schema and codec from what its markup says: its
 // stored format by name, whether it is one line, the features it refuses and

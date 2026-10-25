@@ -152,3 +152,26 @@ export function wordsOf(el) {
   walk(el);
   return out;
 }
+
+// HAS_DROPPED is a cheap first look for a DROPPED start tag in markup, so the
+// usual paste, which has none, is not parsed twice.
+const HAS_DROPPED = /<(?:script|style|template|iframe|noscript|head)[\s/>]/i;
+
+// withoutDropped is pasted HTML with every DROPPED subtree taken out, as
+// markup again. It is for ProseMirror's transformPastedHTML, which runs
+// before ProseMirror parses the clipboard into a document of its own: there
+// a <style> is a live style sheet, which ProseMirror then copies onto the
+// elements as inline style, and under a CSP without 'unsafe-inline' every
+// rule of it is a violation in the console (removeDropped, later, is too
+// late for that). The markup is read into a <template>, whose content is
+// never connected, so nothing in it is applied or run while it is read.
+// Give it HTML whose style attributes are already renamed (rte-field's
+// quietStyles): reading those is a violation of its own.
+export function withoutDropped(html) {
+  const s = String(html ?? "");
+  if (!HAS_DROPPED.test(s)) return s;
+  const holder = document.createElement("template");
+  holder.innerHTML = s;
+  removeDropped(holder.content);
+  return holder.innerHTML;
+}

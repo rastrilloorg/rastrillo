@@ -67,7 +67,10 @@ What keeps it liftable, unchanged from titogo:
    raw text, so `<iframe>x</iframe>` arrived as the words "x", and that
    parser is what reads any HTML carrying `data-pm-slice`, which skips the
    paste mapper. `DROPPED` is the list the HTML codec's reader already used,
-   moved to `rte-dom.js` so both read one list.
+   moved to `rte-dom.js` so both read one list. `rte-dom.js` also has
+   `withoutDropped`, which rte-field's `transformPastedHTML` applies so a
+   `<style>` never reaches ProseMirror's parse into a live document, where
+   applying it breaks a strict CSP.
 8. **A paste keeps the zero-width joiners.** `static/rte-paste.js`'s `JUNK`
    no longer removes U+200B, U+200C, U+200D or U+2060. Titogo's removed all
    four from every paste, which turned the Persian می‌روم into میروم and
