@@ -81,6 +81,12 @@ What keeps it liftable, unchanged from titogo:
    their own spaces, with blank lines tidied as before. `plainParts` also
    reports `dropped` as `{remote, tables}`, the shape `pasteParts` reports,
    where titogo's said `{images, tables}`. HTML pastes are unchanged.
+10. **A form reset resets the editor.** `static/rte-editor.js` listens for
+    its form's `reset` and, unless it is cancelled, puts the editor back to
+    the document it was mounted with and writes that document's stored form
+    once the native reset has run; teardown removes the listener. Titogo's
+    ignored a reset, so the editor kept showing the edits while the
+    textarea went back to its default, and a submit saved neither.
 
 Later changes to this package (the storage codecs, the form partial and its
 template registration, attribute spelling checked against Rastrillo's `rst-`

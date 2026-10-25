@@ -274,6 +274,36 @@ export function mountEditor(field, {
     if (deferred) changeIfDifferent();
   }
 
+  // ---- reset -------------------------------------------------------------
+  // A form's reset puts each control back to its default and tells nothing
+  // else. The field's default is what the page drew, which for an app that
+  // draws the value's words for a page without script (rte-field's HTML
+  // fields) is plain text, while the editor goes on showing the edits: a
+  // submit straight after would save neither what the editor shows nor the
+  // value it opened with. So a reset puts the editor back to the document it
+  // was mounted with, history and all, as a reload would, and writes that
+  // document's stored form over the default.
+  //
+  // The reset event fires BEFORE the controls are reset, and is cancelable,
+  // so the work waits a task: by then the native reset has run, or an app
+  // has cancelled it and there is nothing to do. No input event, as a native
+  // reset fires none; an app that tracks changes hears the form's reset.
+  const initial = state.doc;
+  const form = field.form;
+  let resetTimer = 0;
+  const onReset = (e) => {
+    clearTimeout(resetTimer);
+    resetTimer = setTimeout(() => {
+      if (e.defaultPrevented || view.isDestroyed) return;
+      view.updateState(EditorState.create({ schema, doc: initial, plugins: view.state.plugins }));
+      field.value = codec.toStored(initial);
+      atFocus = field.value;
+      deferred = false;
+      pressButtons(toolbar, view.state);
+    }, 0);
+  };
+  if (form) form.addEventListener("reset", onReset);
+
   // ---- toolbar -----------------------------------------------------------
   const onMouseDown = (e) => {
     // Keep the selection in the editor: a button that takes focus takes the
@@ -311,6 +341,8 @@ export function mountEditor(field, {
     destroy() {
       root.removeEventListener("focusin", onFocus);
       root.removeEventListener("focusout", onBlur);
+      if (form) form.removeEventListener("reset", onReset);
+      clearTimeout(resetTimer);
       if (toolbar) {
         toolbar.removeEventListener("mousedown", onMouseDown);
         toolbar.removeEventListener("click", onClick);

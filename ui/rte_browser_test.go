@@ -692,3 +692,73 @@ func TestRTEFieldNativePasteKeepsTheFieldsRules(t *testing.T) {
 		})
 	}
 }
+
+// TestRTEFieldFormReset: a form's reset puts the textarea back to its
+// default, which for an HTML field is the value's words as plain text, and
+// knows nothing of the editor. Without handling it the editor kept showing
+// the edits, the mark still said the value was HTML, and a submit straight
+// after stored something the screen did not show. A reset now puts the
+// editor back to the document it opened with and writes that document's
+// stored form, in both formats; a reset an app cancels changes nothing.
+func TestRTEFieldFormReset(t *testing.T) {
+	fields := []rteField{
+		{Name: "body", Label: "Body", Value: "<p>Hello <strong>there</strong></p>", Editor: rte.Field{}},
+		{Name: "notes", Label: "Notes", Value: "Hello **there**", Editor: rte.Field{Format: rte.Markdown}},
+	}
+	rig, saves := rteRigWith(t, fields, rteExtras{html: `<button type="reset" id="reset">Reset</button>`})
+	shows := func(name string) string {
+		var s string
+		rig.Run(chromedp.Evaluate(`document.getElementById("`+name+`-editor").textContent`, &s))
+		return s
+	}
+	edit := func() {
+		for _, f := range fields {
+			rig.Run(chromedp.Click("#"+f.Name+"-editor", chromedp.ByQuery), press([]rune(kb.End)[0], 0), typeText(" friend"))
+		}
+		waitValue(t, rig, "body", "<p>Hello <strong>there friend</strong></p>")
+		waitValue(t, rig, "notes", "Hello **there friend**")
+	}
+
+	rteOpen(t, rig, fields)
+	edit()
+	rig.Run(chromedp.Click("#reset", chromedp.ByQuery))
+	for _, f := range fields {
+		waitValue(t, rig, f.Name, f.Value)
+		if s := shows(f.Name); s != "Hello there" {
+			t.Errorf("%s: after the reset the editor shows %q, want Hello there", f.Name, s)
+		}
+	}
+	got := rteSubmit(t, rig, saves)
+	for _, f := range fields {
+		if raw := strings.ReplaceAll(got.Raw[f.Name], "\r\n", "\n"); raw != f.Value || got.Stored[f.Name] != f.Value || !got.Marked[f.Name] {
+			t.Errorf("%s: after a reset posted %q (marked %v), stored %q; want %q, marked", f.Name, raw, got.Marked[f.Name], got.Stored[f.Name], f.Value)
+		}
+	}
+
+	// An app that cancels the reset keeps the edits, on screen and in the
+	// value alike.
+	rteOpen(t, rig, fields)
+	edit()
+	rig.Run(chromedp.Evaluate(`document.querySelector("form").addEventListener("reset", (e) => e.preventDefault(), {once: true})`, nil),
+		chromedp.Click("#reset", chromedp.ByQuery), chromedp.Sleep(100*time.Millisecond))
+	for _, f := range fields {
+		if s := shows(f.Name); s != "Hello there friend" {
+			t.Errorf("%s: after a cancelled reset the editor shows %q, want the edits", f.Name, s)
+		}
+	}
+	got = rteSubmit(t, rig, saves)
+	if got.Stored["body"] != "<p>Hello <strong>there friend</strong></p>" || got.Stored["notes"] != "Hello **there friend**" {
+		t.Errorf("after a cancelled reset stored %q and %q, want the edits", got.Stored["body"], got.Stored["notes"])
+	}
+
+	// Taken down, the editor no longer answers a reset: the textarea is the
+	// plain box again and resets as one.
+	rteOpen(t, rig, fields)
+	var after string
+	rig.Run(chromedp.Evaluate(`document.getElementById("body-editor").rteEditor.destroy(); document.getElementById("body").value = "typed"; true`, nil),
+		chromedp.Click("#reset", chromedp.ByQuery), chromedp.Sleep(100*time.Millisecond),
+		chromedp.Evaluate(`document.getElementById("body").value`, &after))
+	if after != "Hello there" {
+		t.Errorf("after teardown a reset left the textarea holding %q, want its default, Hello there", after)
+	}
+}
