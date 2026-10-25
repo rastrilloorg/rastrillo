@@ -601,9 +601,14 @@ func TestRTEFieldPasteIntoTheMiddle(t *testing.T) {
 			}
 			var end int
 			rig.Run(chromedp.Evaluate(`document.getElementById("body-editor").rteEditor.view.state.selection.from`, &end))
-			for i := 0; i < c.back; i++ {
-				rig.Run(press([]rune(kb.ArrowLeft)[0], 0))
-			}
+			// The caret is placed through the editor's own state, not with
+			// arrow keys. This test is about what a paste does where it
+			// lands; on a loaded machine ProseMirror read the typed text
+			// back after an arrow press had moved the caret, put the caret
+			// back at the end, and the paste went there ([11 11] for a
+			// caret wanted at 6).
+			rig.Run(chromedp.Evaluate(fmt.Sprintf(`(() => { const v = document.getElementById("body-editor").rteEditor.view;
+				v.dispatch(v.state.tr.setSelection(v.state.selection.constructor.create(v.state.doc, %d))); return true; })()`, end-c.back), new(bool)))
 			waitCaret(t, rig, "body", end-c.back)
 
 			args, _ := json.Marshal([]string{c.clip.text, c.clip.html})
