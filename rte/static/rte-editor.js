@@ -297,21 +297,48 @@ export function mountEditor(field, {
   // so the work waits a task: by then the native reset has run, or an app
   // has cancelled it and there is nothing to do. No input event, as a native
   // reset fires none; an app that tracks changes hears the form's reset.
+  //
+  // A submit can come before that task does: a script calling form.reset()
+  // and then requestSubmit() or submit() in one go. The form would post the
+  // native default, an HTML field's plain words under the editor's HTML
+  // mark. So a pending restore is also run the moment the form is
+  // submitted, on submit (requestSubmit and a submit button) and on
+  // formdata (form.submit(), which fires no submit event), where the entry
+  // already read from the textarea is put right too.
   const initial = state.doc;
   const form = field.form;
   let resetTimer = 0;
+  let pendingReset = null;
+  const restore = () => {
+    const e = pendingReset;
+    pendingReset = null;
+    clearTimeout(resetTimer);
+    if (!e || e.defaultPrevented || view.isDestroyed) return false;
+    view.updateState(EditorState.create({ schema, doc: initial, plugins: view.state.plugins }));
+    field.value = codec.toStored(initial);
+    atFocus = field.value;
+    deferred = false;
+    pressButtons(toolbar, view.state);
+    return true;
+  };
   const onReset = (e) => {
     clearTimeout(resetTimer);
-    resetTimer = setTimeout(() => {
-      if (e.defaultPrevented || view.isDestroyed) return;
-      view.updateState(EditorState.create({ schema, doc: initial, plugins: view.state.plugins }));
-      field.value = codec.toStored(initial);
-      atFocus = field.value;
-      deferred = false;
-      pressButtons(toolbar, view.state);
-    }, 0);
+    pendingReset = e;
+    resetTimer = setTimeout(restore, 0);
   };
-  if (form) form.addEventListener("reset", onReset);
+  const onSubmit = () => {
+    restore();
+  };
+  const onFormData = (e) => {
+    if (restore() && field.name && e.formData) e.formData.set(field.name, field.value);
+  };
+  if (form) {
+    form.addEventListener("reset", onReset);
+    // Capture, so the value is right before any app's own submit handler
+    // reads it.
+    form.addEventListener("submit", onSubmit, true);
+    form.addEventListener("formdata", onFormData);
+  }
 
   // ---- toolbar -----------------------------------------------------------
   const onMouseDown = (e) => {
@@ -350,8 +377,13 @@ export function mountEditor(field, {
     destroy() {
       root.removeEventListener("focusin", onFocus);
       root.removeEventListener("focusout", onBlur);
-      if (form) form.removeEventListener("reset", onReset);
+      if (form) {
+        form.removeEventListener("reset", onReset);
+        form.removeEventListener("submit", onSubmit, true);
+        form.removeEventListener("formdata", onFormData);
+      }
       clearTimeout(resetTimer);
+      pendingReset = null;
       if (toolbar) {
         toolbar.removeEventListener("mousedown", onMouseDown);
         toolbar.removeEventListener("click", onClick);

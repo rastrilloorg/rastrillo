@@ -84,7 +84,9 @@ What keeps it liftable, unchanged from titogo:
 10. **A form reset resets the editor.** `static/rte-editor.js` listens for
     its form's `reset` and, unless it is cancelled, puts the editor back to
     the document it was mounted with and writes that document's stored form
-    once the native reset has run; teardown removes the listener. Titogo's
+    once the native reset has run, or at once if the form is submitted
+    before then (its submit and formdata events); teardown removes the
+    listeners. Titogo's
     ignored a reset, so the editor kept showing the edits while the
     textarea went back to its default, and a submit saved neither.
 11. **The editor shows only the marks its codec stores.** A codec may

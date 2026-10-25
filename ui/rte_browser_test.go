@@ -763,6 +763,31 @@ func TestRTEFieldFormReset(t *testing.T) {
 		t.Errorf("after a cancelled reset stored %q and %q, want the edits", got.Stored["body"], got.Stored["notes"])
 	}
 
+	// A reset and a submit in one task (a script calling form.reset() and
+	// then requestSubmit()) posts the document the editor opened with, not
+	// the textarea's native default: the restoring waits a task for the
+	// native reset, and a submit in between must not overtake it.
+	for _, how := range []string{"requestSubmit", "submit"} {
+		rteOpen(t, rig, fields)
+		edit()
+		// Through the prototype: the reset button's id="reset" shadows
+		// form.reset on the form itself.
+		rig.Run(chromedp.Evaluate(`(() => { const f = document.querySelector("form"), F = HTMLFormElement.prototype; F.reset.call(f); `+
+			`if ("`+how+`" === "submit") F.submit.call(f); else F.requestSubmit.call(f, document.getElementById("save")); return true; })()`, new(bool)))
+		var got rteSave
+		select {
+		case got = <-saves:
+		case <-time.After(10 * time.Second):
+			t.Fatalf("%s: the form was never posted", how)
+		}
+		for _, f := range fields {
+			if raw := strings.ReplaceAll(got.Raw[f.Name], "\r\n", "\n"); raw != f.Value || got.Stored[f.Name] != f.Value || !got.Marked[f.Name] {
+				t.Errorf("reset then %s in one task: %s posted %q (marked %v), stored %q; want %q, marked", how, f.Name, raw, got.Marked[f.Name], got.Stored[f.Name], f.Value)
+			}
+		}
+		rig.Run(chromedp.WaitVisible("#saved", chromedp.ByQuery))
+	}
+
 	// Taken down, the editor no longer answers a reset: the textarea is the
 	// plain box again and resets as one.
 	rteOpen(t, rig, fields)
