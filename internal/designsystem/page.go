@@ -1539,6 +1539,7 @@ var previewMobileHeights = map[string]int{
 	"partial-page-header":             216,
 	"partial-pagination":              176,
 	"partial-api-tokens":              2080, // the form's choice cards stack, and each list row stacks its four labelled facts under the identity
+	"partial-rte-field":               323,  // English needs 303px at 320px as the other locales do, so it is no one language's number
 	"screen-signin-ask":               649,
 	"screen-signin-continue":          560,
 	"screen-signin-problem-keymail":   693,
