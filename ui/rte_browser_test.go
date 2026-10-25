@@ -52,6 +52,8 @@ type rteField struct {
 type rteSave struct {
 	Raw, Stored map[string]string
 	Marked      map[string]bool
+	// All is every posted value, by name, in the order the form sent them.
+	All map[string][]string
 }
 
 // rtePageTmpl is a page as an app's layout draws one: the stylesheet and the
@@ -119,7 +121,10 @@ func rteRigWith(t *testing.T, fields []rteField, extras rteExtras) (*harness.Rig
 				specs = append(specs, form.Field{Name: f.Name, Kind: form.Textarea, Normalize: f.Editor.NormalizeFor(r, f.Name)})
 			}
 			p := form.Parse(r, specs...)
-			s := rteSave{Raw: map[string]string{}, Stored: map[string]string{}, Marked: map[string]bool{}}
+			s := rteSave{Raw: map[string]string{}, Stored: map[string]string{}, Marked: map[string]bool{}, All: map[string][]string{}}
+			for k, v := range r.PostForm {
+				s.All[k] = append([]string(nil), v...)
+			}
 			for _, f := range fields {
 				s.Raw[f.Name] = r.PostFormValue(f.Name)
 				s.Stored[f.Name] = p.String(f.Name)
@@ -807,5 +812,48 @@ func TestRTEFieldFormReset(t *testing.T) {
 		chromedp.Evaluate(`document.getElementById("body").value`, &after))
 	if after != "Hello there" {
 		t.Errorf("after teardown a reset left the textarea holding %q, want its default, Hello there", after)
+	}
+}
+
+// TestRTEFieldResetSubmitKeepsSameNameEntries: a reset and form.submit() in
+// one task reach the editor's restore through the formdata event, after the
+// entries have been read, so the restore puts its own entry right in the
+// list. It must replace only that entry. Setting the name replaced every
+// entry of it: another control sharing the name (a hidden input), and a
+// second editor's value, were lost, and the post held one value in place of
+// four.
+func TestRTEFieldResetSubmitKeepsSameNameEntries(t *testing.T) {
+	fields := []rteField{
+		{Name: "body", Label: "Body", Value: "<p>Hello <strong>there</strong></p>", Editor: rte.Field{}},
+		{Name: "second", Label: "Second", Value: "<p>Second <em>one</em></p>", Editor: rte.Field{}},
+	}
+	rig, saves := rteRigWith(t, fields, rteExtras{html: `<input type="hidden" name="body" value="after">`})
+	want := []string{"before", fields[0].Value, fields[1].Value, "after"}
+	for _, how := range []string{"submit", "requestSubmit"} {
+		rteOpen(t, rig, fields)
+		// Both editors and two hidden inputs, one each side, post as body.
+		rig.Run(chromedp.Evaluate(`(() => { const f = document.querySelector("form"), h = document.createElement("input");
+			h.type = "hidden"; h.name = "body"; h.value = "before"; f.prepend(h);
+			document.getElementById("second").name = "body"; return true; })()`, new(bool)))
+		for _, f := range fields {
+			rig.Run(chromedp.Click("#"+f.Name+"-editor", chromedp.ByQuery), press([]rune(kb.End)[0], 0), typeText(" friend"))
+		}
+		waitValue(t, rig, "second", "<p>Second <em>one friend</em></p>")
+		rig.Run(chromedp.Evaluate(`(() => { const f = document.querySelector("form"), F = HTMLFormElement.prototype; F.reset.call(f); `+
+			`if ("`+how+`" === "submit") F.submit.call(f); else F.requestSubmit.call(f, document.getElementById("save")); return true; })()`, new(bool)))
+		var got rteSave
+		select {
+		case got = <-saves:
+		case <-time.After(10 * time.Second):
+			t.Fatalf("%s: the form was never posted", how)
+		}
+		var all []string
+		for _, v := range got.All["body"] {
+			all = append(all, strings.ReplaceAll(v, "\r\n", "\n"))
+		}
+		if strings.Join(all, "|") != strings.Join(want, "|") {
+			t.Errorf("reset then %s: posted body as %q, want %q", how, all, want)
+		}
+		rig.Run(chromedp.WaitVisible("#saved", chromedp.ByQuery))
 	}
 }

@@ -304,7 +304,8 @@ export function mountEditor(field, {
   // mark. So a pending restore is also run the moment the form is
   // submitted, on submit (requestSubmit and a submit button) and on
   // formdata (form.submit(), which fires no submit event), where the entry
-  // already read from the textarea is put right too.
+  // already read from the textarea is put right too, and only that entry
+  // (replaceEntry).
   const initial = state.doc;
   const form = field.form;
   let resetTimer = 0;
@@ -330,7 +331,7 @@ export function mountEditor(field, {
     restore();
   };
   const onFormData = (e) => {
-    if (restore() && field.name && e.formData) e.formData.set(field.name, field.value);
+    if (restore() && field.name && e.formData) replaceEntry(e.formData, form, field);
   };
   if (form) {
     form.addEventListener("reset", onReset);
@@ -430,6 +431,51 @@ function unkeptTr(state, codec) {
   const tr = state.tr;
   for (const { from, to, mark } of ranges) tr.removeMark(from, to, state.schema.marks[mark]);
   return tr;
+}
+
+// replaceEntry puts field's value in place of the entry it contributed to
+// formData, leaving every other entry where it was. formData.set would do
+// it in one call and delete every other entry of the name with it: a hidden
+// input sharing the name, or a second editor's value.
+//
+// The entry is found by counting what the controls before field in the form
+// contributed under its name, as the browser built the list: in tree order,
+// none from a disabled control or a button (formdata fires for
+// form.submit(), which has no submitter; requestSubmit's is handled before
+// the list is built), a checkbox or radio only when checked, a select one
+// per selected option, a file input one per file or one for none. Then the
+// whole list is written back in its own order, so names stay interleaved as
+// they were.
+function replaceEntry(formData, form, field) {
+  const name = field.name;
+  let index = 0;
+  for (const el of form.elements) {
+    if (el === field) break;
+    if (el.name === name) index += entriesOf(el);
+  }
+  const entries = [...formData.entries()];
+  let seen = 0;
+  const at = entries.findIndex(([k]) => k === name && seen++ === index);
+  if (at < 0) return;
+  entries[at] = [name, field.value];
+  for (const k of new Set(entries.map(([k]) => k))) formData.delete(k);
+  for (const [k, v] of entries) formData.append(k, v);
+}
+
+// entriesOf is how many entries a control puts in a form's data set under
+// its own name, for replaceEntry.
+function entriesOf(el) {
+  if (el.disabled || (el.matches && el.matches(":disabled"))) return 0;
+  const tag = el.localName;
+  if (tag === "button" || tag === "fieldset" || tag === "output" || tag === "object") return 0;
+  if (tag === "select") return el.selectedOptions ? el.selectedOptions.length : 0;
+  if (tag === "input") {
+    const type = el.type;
+    if (type === "submit" || type === "reset" || type === "button" || type === "image") return 0;
+    if (type === "checkbox" || type === "radio") return el.checked ? 1 : 0;
+    if (type === "file") return Math.max(1, el.files ? el.files.length : 0);
+  }
+  return 1;
 }
 
 // The codec each mounted view stores through, for insertParts.
