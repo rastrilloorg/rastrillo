@@ -1,0 +1,186 @@
+package ui
+
+import (
+	"regexp"
+	"strings"
+	"testing"
+
+	"amadan.net/rastrillo/rastrillo/rte"
+)
+
+var dataCmd = regexp.MustCompile(`data-cmd="([a-zA-Z]+)"`)
+
+// cmds is the toolbar's buttons in the order the page draws them.
+func cmds(html string) []string {
+	var out []string
+	for _, m := range dataCmd.FindAllStringSubmatch(html, -1) {
+		out = append(out, m[1])
+	}
+	return out
+}
+
+func TestRTEFieldFullToolbar(t *testing.T) {
+	got := render(t, "rte-field", map[string]any{
+		"Name": "body", "Label": "Body", "Editor": rte.Field{},
+		"Value": `<p>5 < 6 & "ok"</p></textarea><script>`,
+	})
+	want := []string{"bold", "italic", "link", "heading", "subheading", "insertUnorderedList", "insertOrderedList"}
+	if g := cmds(got); strings.Join(g, ",") != strings.Join(want, ",") {
+		t.Errorf("toolbar buttons = %v, want %v\n%s", g, want, got)
+	}
+	for _, w := range []string{
+		`<textarea rst-textarea id="body" name="body" data-rst-rte data-rst-rte-format="html" data-rst-rte-off="" data-rst-rte-atoms=""`,
+		`<div role="toolbar" data-rst-rte-toolbar="body" aria-label="Formatting" hidden inert>`,
+		`<div data-rst-rte-popover="body" data-rte-owned hidden></div>`,
+		`data-cmd="bold" aria-label="Bold" title="Bold" aria-pressed="false"`,
+		`data-cmd="italic" aria-label="Italic" title="Italic" aria-pressed="false"`,
+		`data-cmd="insertOrderedList" aria-label="Numbered list"`,
+		`<label rst-field-label for="body">Body`,
+	} {
+		if !strings.Contains(got, w) {
+			t.Errorf("missing %q:\n%s", w, got)
+		}
+	}
+	// A value is text inside a textarea: it must not end the element.
+	if strings.Contains(got, `</textarea><script>`) || strings.Contains(got, "<script") {
+		t.Errorf("value escaped out of the textarea:\n%s", got)
+	}
+	if !strings.Contains(got, `&lt;p&gt;5 &lt; 6 &amp; &#34;ok&#34;&lt;/p&gt;&lt;/textarea&gt;&lt;script&gt;</textarea>`) {
+		t.Errorf("value not escaped inside the textarea:\n%s", got)
+	}
+	// Only bold and italic are toggles.
+	if n := strings.Count(got, `aria-pressed`); n != 2 {
+		t.Errorf("%d aria-pressed attributes, want 2 (bold, italic):\n%s", n, got)
+	}
+	// The toolbar comes before the textarea, which the script relies on.
+	if strings.Index(got, `role="toolbar"`) > strings.Index(got, `<textarea`) {
+		t.Errorf("toolbar must precede the textarea:\n%s", got)
+	}
+	// Every button is a real, named button with its icon.
+	if n := strings.Count(got, `<button type="button" data-cmd=`); n != 7 {
+		t.Errorf("%d buttons, want 7:\n%s", n, got)
+	}
+	if n := strings.Count(got, `<svg`); n != 7 {
+		t.Errorf("%d icons, want 7:\n%s", n, got)
+	}
+}
+
+func TestRTEFieldRespectsOff(t *testing.T) {
+	got := render(t, "rte-field", map[string]any{
+		"Name": "body", "Label": "Body", "Editor": rte.Field{Off: rte.Heading | rte.Numbers},
+	})
+	want := []string{"bold", "italic", "link", "subheading", "insertUnorderedList"}
+	if g := cmds(got); strings.Join(g, ",") != strings.Join(want, ",") {
+		t.Errorf("toolbar buttons = %v, want %v", g, want)
+	}
+	if !strings.Contains(got, `data-rst-rte-off="heading numbers"`) {
+		t.Errorf("off not listed:\n%s", got)
+	}
+
+	// A title field offers no line buttons at all.
+	single := render(t, "rte-field", map[string]any{
+		"Name": "title", "Label": "Title", "Editor": rte.Field{Single: true},
+	})
+	if g := cmds(single); strings.Join(g, ",") != "bold,italic,link" {
+		t.Errorf("single toolbar = %v, want bold,italic,link", g)
+	}
+	if !strings.Contains(single, `data-rst-rte-off="heading subheading bullets numbers"`) {
+		t.Errorf("single off not listed:\n%s", single)
+	}
+}
+
+func TestRTEFieldMarkdown(t *testing.T) {
+	got := render(t, "rte-field", map[string]any{
+		"Name": "body", "Label": "Body", "Editor": rte.Field{Format: rte.Markdown}, "Value": "**hi**",
+	})
+	if !strings.Contains(got, `data-rst-rte-format="markdown"`) {
+		t.Errorf("format not markdown:\n%s", got)
+	}
+	if !strings.Contains(got, `>**hi**</textarea>`) {
+		t.Errorf("markdown value lost:\n%s", got)
+	}
+}
+
+func TestRTEFieldErrorAndHint(t *testing.T) {
+	got := render(t, "rte-field", map[string]any{
+		"Name": "body", "Label": "Body", "Editor": rte.Field{}, "Rows": 12, "Required": true,
+		"Hint": "Shown on the post.", "Error": "Too long.",
+	})
+	for _, w := range []string{
+		`required aria-invalid="true" aria-describedby="body-hint body-error"`,
+		`rows="12"`,
+		`<small rst-field-hint id="body-hint">Shown on the post.</small>`,
+		`<small rst-field-error id="body-error">Too long.</small>`,
+		`<span rst-field-required aria-hidden="true">*</span>`,
+	} {
+		if !strings.Contains(got, w) {
+			t.Errorf("missing %q:\n%s", w, got)
+		}
+	}
+
+	errOnly := render(t, "rte-field", map[string]any{"Name": "a", "Label": "A", "Editor": rte.Field{}, "Error": "e"})
+	if !strings.Contains(errOnly, `aria-describedby="a-error"`) {
+		t.Errorf("error-only describedby wrong:\n%s", errOnly)
+	}
+	bare := render(t, "rte-field", map[string]any{"Name": "a", "Label": "A", "Editor": rte.Field{}})
+	for _, bad := range []string{"aria-describedby", "aria-invalid", "rows=", " required"} {
+		if strings.Contains(bare, bad) {
+			t.Errorf("bare field carries %q:\n%s", bad, bare)
+		}
+	}
+}
+
+func TestRTEFieldWordsTranslate(t *testing.T) {
+	es := map[string]string{
+		"rastrillo.ui.rte_toolbar": "Formato", "rastrillo.ui.rte_bold": "Negrita",
+		"rastrillo.ui.rte_italic": "Cursiva", "rastrillo.ui.rte_link": "Enlace",
+		"rastrillo.ui.rte_heading": "Encabezado", "rastrillo.ui.rte_subheading": "Subencabezado",
+		"rastrillo.ui.rte_bullets": "Lista con viñetas", "rastrillo.ui.rte_numbers": "Lista numerada",
+		"rastrillo.ui.rte_link_label": "Dirección del enlace", "rastrillo.ui.rte_link_hint": "Pega o escribe una dirección web o de correo",
+		"rastrillo.ui.rte_link_add": "Añadir enlace", "rastrillo.ui.rte_link_cancel": "Cancelar",
+		"rastrillo.ui.rte_link_remove": "Quitar enlace", "rastrillo.ui.rte_link_invalid": "Empieza la dirección con <b>x",
+	}
+	l := NewLocalizer("es", "es", func(k string, _ ...any) string { return es[k] })
+	got := render(t, "rte-field", map[string]any{"L": l, "Name": "body", "Label": "Cuerpo", "Editor": rte.Field{}})
+	for _, w := range []string{
+		`aria-label="Formato"`, `aria-label="Negrita" title="Negrita"`, `aria-label="Cursiva"`,
+		`aria-label="Enlace"`, `aria-label="Encabezado"`, `aria-label="Subencabezado"`,
+		`aria-label="Lista con viñetas"`, `aria-label="Lista numerada"`,
+		`data-rst-rte-link-label="Dirección del enlace"`,
+		`data-rst-rte-link-hint="Pega o escribe una dirección web o de correo"`,
+		`data-rst-rte-link-add="Añadir enlace"`, `data-rst-rte-link-cancel="Cancelar"`,
+		`data-rst-rte-link-remove="Quitar enlace"`,
+		// An attribute value is escaped, so a word with markup in it
+		// stays a word.
+		`data-rst-rte-link-invalid="Empieza la dirección con &lt;b&gt;x"`,
+	} {
+		if !strings.Contains(got, w) {
+			t.Errorf("missing %q:\n%s", w, got)
+		}
+	}
+	for _, english := range []string{"Bold", "Italic", "Formatting", "Add link"} {
+		if strings.Contains(got, english) {
+			t.Errorf("English %q survived the Spanish localizer:\n%s", english, got)
+		}
+	}
+}
+
+// The English words come from the framework catalog, so a page with no
+// localizer still says them, and the invalid-address sentence (which names
+// the three schemes a link may start with) reaches the page as an
+// attribute value, not as a URL the page could fetch.
+func TestRTEFieldSaysTheCatalogWords(t *testing.T) {
+	got := render(t, "rte-field", map[string]any{"Name": "body", "Label": "Body", "Editor": rte.Field{}})
+	for _, w := range []string{
+		`data-rst-rte-link-label="Link address"`,
+		`data-rst-rte-link-hint="Paste or type a web or email address"`,
+		`data-rst-rte-link-add="Add link"`,
+		`data-rst-rte-link-cancel="Cancel"`,
+		`data-rst-rte-link-remove="Remove link"`,
+		`data-rst-rte-link-invalid="Start the address with https://, http:// or mailto:"`,
+	} {
+		if !strings.Contains(got, w) {
+			t.Errorf("missing %q:\n%s", w, got)
+		}
+	}
+}

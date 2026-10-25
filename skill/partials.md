@@ -41,6 +41,7 @@ Call one as `{{template "name" dict "L" $L "Key" value ...}}`; `L` is the locali
 - **pagination**: A numbered page strip of ordinary links, so paging works with JavaScript disabled. Keys: `Label`.
 - **person**: Initials avatar + name + email, the identity cell for record types that are people; Large is the Show-header size. Keys: `Email`, `Href`, `Initial`, `Large`, `Name`.
 - **row-menu**: A row's secondary actions behind a kebab, in a native <details> in the shared menu group, so opening one closes any other menu, with no script. Keys: `Name`.
+- **rte-field**: A formatted-text field: the <textarea> is the real, submitted control, and rte/'s script mounts an editor over it. Keys: `Editor`, `Error`, `Hint`, `Label`, `Name`, `Required`, `Rows`, `Value`.
 - **scheme-menu**: The colour-scheme switch, built the way locale-menu is: a details/summary dropdown of one-field POST forms to /_theme, one each for Light, Dark and System, so the choice lands in the scheme cookie and the reader comes back to the same page. Keys: `Action`, `Return`, `Scheme`.
 - **seg-tabs**: A segmented control of server-rendered links: edit-form Basics/Advanced (each tab its own form, so one tab's save can never clobber the other's fields) and list scope-switching. Keys: `Items[]` (Current, Href, Label), `Label`.
 - **signin**: The shipped sign-in screen: one card, brand at the start and the way in at the end. Keys: `Brand`, `Preview`, `State`.

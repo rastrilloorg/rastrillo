@@ -108,17 +108,18 @@ delivery mode changes. See [Icons](/docs/icons).
 They span the list-screen, display, form and route families:
 
 ```text
-actor         error-page       field-url           notice
-api-tokens    field            form-error          page-header
-back-nav      field-check      form-foot           pagination
-badge         field-date       job-status          person
-bulk-bar      field-daterange  list-bar            row-menu
-callout       field-datetime   list-bar-search     scheme-menu
-choice-field  field-money      list-row-action     seg-tabs
-confirm-form  field-select     list-search-submit  signin
-detail-list   field-text       locale-menu         signin-title
-dropdown      field-textarea   media-grid          stat
-empty-state   field-time       meter               status-pill
+actor         field            form-foot           person
+api-tokens    field-check      job-status          row-menu
+back-nav      field-date       list-bar            rte-field
+badge         field-daterange  list-bar-search     scheme-menu
+bulk-bar      field-datetime   list-row-action     seg-tabs
+callout       field-money      list-search-submit  signin
+choice-field  field-select     locale-menu         signin-title
+confirm-form  field-text       media-grid          stat
+detail-list   field-textarea   meter               status-pill
+dropdown      field-time       notice
+empty-state   field-url        page-header
+error-page    form-error       pagination
 ```
 
 `locale-menu` is the language switcher; see

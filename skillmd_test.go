@@ -33,6 +33,19 @@ const (
 	skillTopicBudget = 9_000
 )
 
+// skillBudgetRaised are the topics whose ceiling was raised past
+// skillTopicBudget, each with the reason. AGENTS.md: raise the ceiling
+// and say why rather than restructure.
+var skillBudgetRaised = map[string]int{
+	// Raised from 9000 to 9200 for rte-field, the editor field. The file
+	// is generated, one line per partial, so a new partial costs a
+	// line; the file was 8,971 bytes and rte-field's line is 211, which
+	// makes 9,182. Splitting it into two
+	// topics was tried and reverted: a new skill file changes what
+	// agents read, and that wants a skilleval measurement first.
+	"skill/partials.md": 9_200,
+}
+
 // skillFiles are SKILL.md and every topic, by path.
 func skillFiles(t *testing.T) map[string]string {
 	t.Helper()
@@ -57,6 +70,9 @@ func skillFiles(t *testing.T) map[string]string {
 func TestSkillStaysWithinBudget(t *testing.T) {
 	for p, s := range skillFiles(t) {
 		budget := skillTopicBudget
+		if raised, ok := skillBudgetRaised[p]; ok {
+			budget = raised
+		}
 		if p == "SKILL.md" {
 			budget = skillCoreBudget
 		}

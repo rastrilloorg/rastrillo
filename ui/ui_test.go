@@ -18,6 +18,7 @@ import (
 
 	"amadan.net/rastrillo/rastrillo"
 	"amadan.net/rastrillo/rastrillo/auth"
+	"amadan.net/rastrillo/rastrillo/rte"
 )
 
 // parseAll builds the template tree exactly the way an app is documented
@@ -1100,6 +1101,10 @@ func allPartials() []struct {
 			"Name": "bio", "Label": "Bio", "Rows": 4,
 			"Hint": "Shown on your profile.",
 		}},
+		{"rte-field", map[string]any{
+			"Name": "body", "Label": "Body", "Rows": 8,
+			"Editor": rte.Field{}, "Value": "<p>Hello</p>", "Hint": "Shown on the post.",
+		}},
 		{"field-text", map[string]any{
 			"Name": "title", "Label": "Title", "Hint": "Shown in the list.",
 		}},
@@ -1314,7 +1319,7 @@ func TestAllPartialsAreDefined(t *testing.T) {
 		"page-header", "list-bar", "list-bar-search", "list-search-submit",
 		"list-row-action", "status-pill", "empty-state", "pagination",
 		"badge", "meter", "person", "callout", "detail-list", "dropdown",
-		"field", "field-select", "field-text", "field-textarea", "field-check", "choice-field", "seg-tabs",
+		"field", "field-select", "field-text", "field-textarea", "rte-field", "field-check", "choice-field", "seg-tabs",
 		"confirm-form", "back-nav", "notice", "form-error", "form-foot", "bulk-bar", "job-status",
 		"locale-menu", "scheme-menu", "error-page",
 		"field-date", "field-time", "field-datetime", "field-daterange",
@@ -1326,8 +1331,8 @@ func TestAllPartialsAreDefined(t *testing.T) {
 			t.Errorf("partial %q is not defined", name)
 		}
 	}
-	if len(want) != 44 {
-		t.Fatalf("the shipped set is 44 partials, this list has %d", len(want))
+	if len(want) != 45 {
+		t.Fatalf("the shipped set is 45 partials, this list has %d", len(want))
 	}
 }
 
@@ -1338,13 +1343,8 @@ func TestAllPartialsAreDefined(t *testing.T) {
 func TestRenderedPartialsAreSelfContained(t *testing.T) {
 	for _, p := range allPartials() {
 		got := render(t, p.Name, p.Data)
-		for _, bad := range []string{
-			"http://", "https://", "//cdn", "<script", "<iframe",
-			"<link ", "url(", "xlink:href", "@import",
-		} {
-			if strings.Contains(got, bad) {
-				t.Errorf("partial %q reaches outside the page (%q):\n%s", p.Name, bad, got)
-			}
+		for _, bad := range reachesOutside(got) {
+			t.Errorf("partial %q reaches outside the page (%q):\n%s", p.Name, bad, got)
 		}
 		// An image is the one fetch a partial legitimately asks for:
 		// media-grid draws the app's own pictures. The address is the
@@ -1360,6 +1360,62 @@ func TestRenderedPartialsAreSelfContained(t *testing.T) {
 }
 
 var srcAttr = regexp.MustCompile(`\bsrc="([^"]*)"`)
+
+// dataAttr is a data-* attribute with its quoted value.
+var dataAttr = regexp.MustCompile(`\sdata-[a-zA-Z0-9_.:-]+="[^"]*"`)
+
+// reachesOutside lists what a rendered partial contains that could make
+// the browser fetch from, or run code from, somewhere else.
+//
+// The two scheme checks, "http://" and "https://", skip the values of
+// data-* attributes. This test guards against remote fetches, and a
+// browser never fetches a data attribute: it is a string the page's own
+// script may read. rte-field puts a sentence there that names the schemes
+// a link may start with ("Start the address with https://, http:// or
+// mailto:"), and that is the approved copy. Everything else, including
+// the same scheme in an href, a src or the text of the page, still
+// counts, and every other check applies to the whole output.
+func reachesOutside(html string) []string {
+	var found []string
+	schemeless := dataAttr.ReplaceAllString(html, "")
+	for _, bad := range []string{"http://", "https://"} {
+		if strings.Contains(schemeless, bad) {
+			found = append(found, bad)
+		}
+	}
+	for _, bad := range []string{
+		"//cdn", "<script", "<iframe", "<link ", "url(", "xlink:href", "@import",
+	} {
+		if strings.Contains(html, bad) {
+			found = append(found, bad)
+		}
+	}
+	return found
+}
+
+// The data-* exemption is exactly that wide: a scheme in a data value
+// passes, and the same scheme anywhere a browser could fetch it does not.
+func TestSelfContainedCheckExemptsOnlyDataAttributeSchemes(t *testing.T) {
+	for _, c := range []struct {
+		name, html string
+		want       []string
+	}{
+		{"data value", `<textarea data-rst-rte-link-invalid="Start with https://, http:// or mailto:"></textarea>`, nil},
+		{"data value then plain attribute", `<p data-a="https://x" title="ok">hi</p>`, nil},
+		{"href", `<a href="https://example.com">x</a>`, []string{"https://"}},
+		{"src", `<img src="http://example.com/a.png">`, []string{"http://"}},
+		{"text", `<p>see https://example.com</p>`, []string{"https://"}},
+		{"data value does not hide a later href", `<a data-a="https://x" href="https://y">x</a>`, []string{"https://"}},
+		{"title is not data", `<p title="https://x">x</p>`, []string{"https://"}},
+		{"script in a data value still fails", `<p data-a="<script>">x</p>`, []string{"<script"}},
+		{"url( in a data value still fails", `<p data-a="url(x)">x</p>`, []string{"url("}},
+	} {
+		got := reachesOutside(c.html)
+		if strings.Join(got, ",") != strings.Join(c.want, ",") {
+			t.Errorf("%s: reachesOutside(%s) = %v, want %v", c.name, c.html, got, c.want)
+		}
+	}
+}
 
 // The one non-partial asset this package ships gets the same bar as the
 // partials and the vendored icons.

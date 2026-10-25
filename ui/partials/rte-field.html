@@ -1,0 +1,70 @@
+{{/* rte-field — a formatted-text field: the <textarea> is the real,
+     submitted control, and rte/'s script mounts an editor over it. The
+     wrapper is repeated, not composed, for the reason field-text gives.
+     Without the script the textarea simply stays, holding the stored
+     value, so the form still posts.
+
+     Keys:
+       Name      string, required — name, id, and hint/error id prefix
+       Label     string, required — the visible label
+       Editor    rte.Field, required — what the field allows and how it
+                 is stored. The zero rte.Field is the full editor
+                 storing HTML. Not optional: a missing Editor is an
+                 Execute error, because a guessed format would
+                 reinterpret what is already stored
+       Value     string, optional — the stored value, escaped as text
+                 inside the textarea
+       Rows      int, optional — as field-textarea
+       Required  bool, optional — required attribute + visible *
+       Hint      string, optional — muted guidance under the control
+       Error     string, optional — validation message; also sets
+                 aria-invalid
+
+     Every hook the script reads is a data-rst-rte* attribute, never an
+     rst-* styling hook, so tokens.css has no selector to owe it. The
+     toolbar and the link popover are drawn hidden: the script reveals
+     the toolbar when it mounts, so a page where it never runs does not
+     show buttons that do nothing (inert keeps them out of the tab order
+     for the same reason). data-rte-owned marks the popover as the
+     script's to fill and clear. The link words ride on the textarea as
+     attributes so the script needs no catalog of its own and speaks the
+     page's language. data-rst-rte-atoms is empty until a field declares
+     app-specific content to embed. */}}
+{{define "rte-field"}}{{$L := localizer $}}{{$ed := .Editor}}
+{{- $bold := T $L "rastrillo.ui.rte_bold"}}{{$italic := T $L "rastrillo.ui.rte_italic"}}{{$link := T $L "rastrillo.ui.rte_link"}}
+{{- $heading := T $L "rastrillo.ui.rte_heading"}}{{$subheading := T $L "rastrillo.ui.rte_subheading"}}
+{{- $bullets := T $L "rastrillo.ui.rte_bullets"}}{{$numbers := T $L "rastrillo.ui.rte_numbers"}}
+<div rst-field>
+  <label rst-field-label for="{{.Name}}">{{.Label}}{{if .Required}} <span rst-field-required aria-hidden="true">*</span>{{end}}</label>
+  <div role="toolbar" data-rst-rte-toolbar="{{.Name}}" aria-label="{{T $L "rastrillo.ui.rte_toolbar"}}" hidden inert>
+    {{- if $ed.Allows "bold"}}
+    <button type="button" data-cmd="bold" aria-label="{{$bold}}" title="{{$bold}}" aria-pressed="false">{{icon "bold"}}</button>
+    {{- end}}
+    {{- if $ed.Allows "italic"}}
+    <button type="button" data-cmd="italic" aria-label="{{$italic}}" title="{{$italic}}" aria-pressed="false">{{icon "italic"}}</button>
+    {{- end}}
+    {{- if $ed.Allows "link"}}
+    <button type="button" data-cmd="link" aria-label="{{$link}}" title="{{$link}}">{{icon "link"}}</button>
+    {{- end}}
+    {{- if $ed.Allows "heading"}}
+    <button type="button" data-cmd="heading" aria-label="{{$heading}}" title="{{$heading}}">{{icon "heading-2"}}</button>
+    {{- end}}
+    {{- if $ed.Allows "subheading"}}
+    <button type="button" data-cmd="subheading" aria-label="{{$subheading}}" title="{{$subheading}}">{{icon "heading-3"}}</button>
+    {{- end}}
+    {{- if $ed.Allows "bullets"}}
+    <button type="button" data-cmd="insertUnorderedList" aria-label="{{$bullets}}" title="{{$bullets}}">{{icon "list"}}</button>
+    {{- end}}
+    {{- if $ed.Allows "numbers"}}
+    <button type="button" data-cmd="insertOrderedList" aria-label="{{$numbers}}" title="{{$numbers}}">{{icon "list-ordered"}}</button>
+    {{- end}}
+  </div>
+  <div data-rst-rte-popover="{{.Name}}" data-rte-owned hidden></div>
+  <textarea rst-textarea id="{{.Name}}" name="{{.Name}}"{{if .Rows}} rows="{{.Rows}}"{{end}}{{if .Required}} required{{end}}{{if .Error}} aria-invalid="true"{{end}}{{if or .Hint .Error}} aria-describedby="{{if .Hint}}{{.Name}}-hint{{end}}{{if and .Hint .Error}} {{end}}{{if .Error}}{{.Name}}-error{{end}}"{{end}} data-rst-rte data-rst-rte-format="{{$ed.FormatName}}" data-rst-rte-off="{{$ed.OffNames}}" data-rst-rte-atoms="" data-rst-rte-link-label="{{T $L "rastrillo.ui.rte_link_label"}}" data-rst-rte-link-hint="{{T $L "rastrillo.ui.rte_link_hint"}}" data-rst-rte-link-add="{{T $L "rastrillo.ui.rte_link_add"}}" data-rst-rte-link-cancel="{{T $L "rastrillo.ui.rte_link_cancel"}}" data-rst-rte-link-remove="{{T $L "rastrillo.ui.rte_link_remove"}}" data-rst-rte-link-invalid="{{T $L "rastrillo.ui.rte_link_invalid"}}">{{if .Value}}{{.Value}}{{end}}</textarea>
+  {{- if .Hint}}
+  <small rst-field-hint id="{{.Name}}-hint">{{.Hint}}</small>
+  {{- end}}
+  {{- if .Error}}
+  <small rst-field-error id="{{.Name}}-error">{{.Error}}</small>
+  {{- end}}
+</div>{{end}}
