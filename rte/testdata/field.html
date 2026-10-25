@@ -9,7 +9,7 @@
      them (ui/partials/rte-field.html is the contract; ui's browser tests run
      the partial itself under the real CSP). These are the cases a real
      partial does not draw: a placeholder, a format and a feature name the
-     script does not know. No inline script or style, so the page is clean
+     script does not know, and an atom no module registered. No inline script or style, so the page is clean
      under a strict CSP; field-page.js is its logic. -->
 <body>
 <form id="form" method="post" action="/nowhere">
@@ -42,6 +42,12 @@
     <label for="typo">Misspelt feature</label>
     <div role="toolbar" data-rst-rte-toolbar="typo" aria-label="Formatting" hidden inert></div>
     <textarea id="typo" name="typo" data-rst-rte data-rst-rte-format="html" data-rst-rte-off="heading bolt" data-rst-rte-atoms="">&lt;p&gt;kept&lt;/p&gt;</textarea>
+  </div>
+
+  <div>
+    <label for="ghost">Unregistered atom</label>
+    <div role="toolbar" data-rst-rte-toolbar="ghost" aria-label="Formatting" hidden inert></div>
+    <textarea id="ghost" name="ghost" data-rst-rte data-rst-rte-format="html" data-rst-rte-off="" data-rst-rte-atoms="ghost">&lt;p&gt;&lt;span data-rst-atom="ghost"&gt;kept&lt;/span&gt;&lt;/p&gt;</textarea>
   </div>
 </form>
 <script type="module" src="field-page.js"></script>

@@ -424,7 +424,10 @@ var writerElements = map[string]bool{
 
 // onlyWriterMarkup fails unless out parses to the writer's elements and
 // attributes alone, every link passing linkOK. This is the render invariant
-// with no atoms registered.
+// for a field whose Atoms is empty: no tag outside the writer's set. A field
+// that declares atoms may also hold their stored tags, or whatever its
+// trusted Render draws for them; atom_test.go's atomMarkupOK and
+// FuzzNormalizeAtoms hold that case.
 func onlyWriterMarkup(t *testing.T, label, out string) {
 	t.Helper()
 	root, err := html.Parse(strings.NewReader(out))
@@ -455,6 +458,10 @@ func onlyWriterMarkup(t *testing.T, label, out string) {
 	walk(root)
 }
 
+// FuzzNormalizeHTML: for a field with no atoms (Atoms empty), a save is
+// idempotent on both reading paths, Render is Normalize, and nothing outside
+// the writer's set of tags comes out. Atoms widen that set by the field's
+// own declarations only; FuzzNormalizeAtoms fuzzes that.
 func FuzzNormalizeHTML(f *testing.F) {
 	for _, fx := range loadFixtures(f, "testdata/codec/html.json") {
 		f.Add(fx.In, uint16(parseOff(f, fx.Off)), fx.Single)

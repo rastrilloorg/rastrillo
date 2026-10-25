@@ -53,17 +53,35 @@ type rteSave struct {
 }
 
 // rtePageTmpl is a page as an app's layout draws one: the stylesheet and the
-// entry module from their hashed URLs, the fields in a form. No inline
-// script and no style attribute, which the default CSP refuses.
+// entry module from their hashed URLs, the app's own modules after it, the
+// fields in a form. No inline script and no style attribute, which the
+// default CSP refuses.
 const rtePageTmpl = `{{define "page"}}<!doctype html><html lang="en"><head><meta charset="utf-8"><title>rte</title>
 <link rel="stylesheet" href="/tokens.css"><link rel="stylesheet" href="/theme.css"><link rel="stylesheet" href="{{.CSS}}">
-<script type="module" src="{{.JS}}"></script></head>
+<script type="module" src="{{.JS}}"></script>{{range .Modules}}<script type="module" src="{{.}}"></script>{{end}}</head>
 <body><main><form method="post" action="/save">
-{{range .Fields}}{{template "rte-field" .}}{{end}}
+{{range .Fields}}{{template "rte-field" .}}{{end}}{{.Extra}}
 <button type="submit" id="save">Save</button></form></main></body></html>{{end}}`
 
 // rteRig serves fields on / and records every submission to /save.
 func rteRig(t *testing.T, fields []rteField) (*harness.Rig, <-chan rteSave) {
+	t.Helper()
+	return rteRigWith(t, fields, rteExtras{})
+}
+
+// rteExtras is what a page adds to the fields: an app's own modules, linked
+// after rte-field.js, and markup inside the form after the fields.
+type rteExtras struct {
+	modules []string
+	html    template.HTML
+}
+
+// rteRigWith is rteRig with extras. rte's assets are served under /static/,
+// beside rte's testdata under /testdata/, which is the layout rte's own test
+// pages have: so testdata/test-atom.js, standing for an app's atom module,
+// imports ../static/rte-field.js by its plain name while the page links the
+// hashed one, as an app's module does.
+func rteRigWith(t *testing.T, fields []rteField, extras rteExtras) (*harness.Rig, <-chan rteSave) {
 	t.Helper()
 	tmpl := template.Must(template.Must(template.New("").Funcs(ui.Funcs()).ParseFS(ui.Templates(), "*.html")).Parse(rtePageTmpl))
 	theme, _ := ui.ThemeCSS("day")
@@ -71,7 +89,8 @@ func rteRig(t *testing.T, fields []rteField) (*harness.Rig, <-chan rteSave) {
 	rig := harness.New(t, func(string) http.Handler {
 		assets := rastrillo.NewAssets(rte.Assets())
 		mux := http.NewServeMux()
-		mux.Handle("GET /rte/", http.StripPrefix("/rte/", assets.Handler()))
+		mux.Handle("GET /static/", http.StripPrefix("/static/", assets.Handler()))
+		mux.Handle("GET /testdata/", http.StripPrefix("/testdata/", http.FileServer(http.Dir("../rte/testdata"))))
 		for path, css := range map[string][]byte{"/tokens.css": ui.TokensCSS(), "/theme.css": theme} {
 			css := css
 			mux.HandleFunc("GET "+path, func(w http.ResponseWriter, _ *http.Request) {
@@ -86,7 +105,8 @@ func rteRig(t *testing.T, fields []rteField) (*harness.Rig, <-chan rteSave) {
 			}
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
 			if err := tmpl.ExecuteTemplate(w, "page", map[string]any{
-				"CSS": "/rte" + assets.Path("rte.css"), "JS": "/rte" + assets.Path("rte-field.js"), "Fields": data,
+				"CSS": "/static" + assets.Path("rte.css"), "JS": "/static" + assets.Path("rte-field.js"), "Fields": data,
+				"Modules": extras.modules, "Extra": extras.html,
 			}); err != nil {
 				t.Errorf("rendering the page: %v", err)
 			}

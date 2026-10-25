@@ -8,10 +8,16 @@
 // A case with `doc` is a document built here, as the editor would hold it,
 // and toStored of it must give `out`.
 //
+// A case with `atoms` is for a field declaring those of the test atoms
+// (testdata/test-atom.js registers them), and runs through the schema and
+// codec the editor builds for such a field (rte-field.js's fieldSetup).
+//
 // This file lives at the package root, outside the embedded static/, so it
 // never ships in the binary.
 import { makeSchema } from "./static/rte-schema.js";
 import { markdownCodec } from "./static/rte-markdown.js";
+import { fieldSetup } from "./static/rte-field.js";
+import "./testdata/test-atom.js";
 
 // A single-line field keeps bold, italic and links unless they are off, so
 // its schema must hold them: makeSchema's own default for single is no marks.
@@ -48,8 +54,9 @@ function build(schema, lines) {
 }
 
 function check(fx) {
-  const schema = fx.single ? schemas.single : schemas.lines;
-  const codec = markdownCodec.withOff(fx.off || []);
+  let schema = fx.single ? schemas.single : schemas.lines;
+  let codec = markdownCodec.withOff(fx.off || []);
+  if (fx.atoms) ({ schema, codec } = fieldSetup({ format: "markdown", single: !!fx.single, off: fx.off || [], atoms: fx.atoms }));
   if (fx.doc) {
     const doc = build(schema, fx.doc);
     doc.check();

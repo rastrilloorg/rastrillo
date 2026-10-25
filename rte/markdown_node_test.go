@@ -15,10 +15,84 @@ import (
 // byte. The editor writes toStored's bytes into the field on every change, so
 // where the two disagree the person sees one document and the server stores
 // another. The Markdown codec needs no DOM, so plain Node runs it.
+//
+// atoms.json's Markdown cases run too, in a field declaring the test atoms,
+// which testdata/test-atom.js registers on the JS side.
 func TestMarkdownCodecParityNode(t *testing.T) {
 	t.Parallel()
 	fxs, raw := loadMarkdownFixtures(t)
 	runMarkdownNode(t, raw, len(fxs))
+
+	var atomCases []mdFixture
+	for _, fx := range loadAtomFixtures(t) {
+		if fx.Format == "markdown" {
+			atomCases = append(atomCases, mdFixture{codecFixture: fx.codecFixture, Atoms: []string{"tag", "card"}})
+		}
+	}
+	raw, err := json.Marshal(atomCases)
+	if err != nil {
+		t.Fatal(err)
+	}
+	runMarkdownNode(t, raw, len(atomCases))
+}
+
+// TestMarkdownCodecAtomLinesNode runs atom_test.go's long atom lines through
+// the JS codec: the same bytes as Go, and in time (nodetest's own timeout),
+// since the editor rewrites the field on every keystroke.
+func TestMarkdownCodecAtomLinesNode(t *testing.T) {
+	t.Parallel()
+	fd := Field{Format: Markdown, Atoms: testAtoms}
+	var cases []mdFixture
+	for name, in := range atomHeavyLines {
+		cases = append(cases, mdFixture{codecFixture: codecFixture{Name: name, In: in, Out: fd.Normalize(in)}, Atoms: []string{"tag", "card"}})
+	}
+	raw, err := json.Marshal(cases)
+	if err != nil {
+		t.Fatal(err)
+	}
+	runMarkdownNode(t, raw, len(cases))
+}
+
+// atomFragments are pieces of the atom tag shape, whole and broken, so random
+// lines land on tags that are atoms, tags that nearly are, and atoms around
+// and inside Markdown's own syntax.
+var atomFragments = []string{
+	`<span data-rst-atom="tag" data-id="7">seven</span>`, `<div data-rst-atom="card" data-id="1">C</div>`,
+	`<span data-rst-atom="tag"`, `<span data-rst-atom="card">`, `<div data-rst-atom="tag">`, `<span data-rst-atom="nope">`,
+	` data-id="`, ` data-size="`, ` data-x="`, `">`, `"`, `</span>`, `</div>`, `&amp;`, `&lt;`, `&quot;`, `&#10;`, `&`,
+}
+
+// TestMarkdownCodecParityNodeRandomAtoms is TestMarkdownCodecParityNodeRandom
+// for a field declaring the test atoms, with atom tags among the fragments.
+func TestMarkdownCodecParityNodeRandomAtoms(t *testing.T) {
+	t.Parallel()
+	rng := rand.New(rand.NewPCG(11, 0x6174))
+	offs := [][]string{nil, nil, {"bold"}, {"link"}, {"heading", "numbers"}}
+	var cases []mdFixture
+	for i := range 3000 {
+		var b strings.Builder
+		for range rng.IntN(20) {
+			b.WriteString(mdAlphabet[rng.IntN(len(mdAlphabet))])
+			switch rng.IntN(6) {
+			case 0:
+				b.WriteString(atomFragments[rng.IntN(len(atomFragments))])
+			case 1:
+				b.WriteString(randomFragments[rng.IntN(len(randomFragments))])
+			}
+		}
+		off := offs[rng.IntN(len(offs))]
+		single := rng.IntN(5) == 0
+		fd := Field{Format: Markdown, Off: parseOff(t, off), Single: single, Atoms: testAtoms}
+		in := b.String()
+		cases = append(cases, mdFixture{codecFixture: codecFixture{
+			Name: "random atom input " + strconv.Itoa(i), In: in, Out: fd.Normalize(in), Off: off, Single: single,
+		}, Atoms: []string{"tag", "card"}})
+	}
+	raw, err := json.Marshal(cases)
+	if err != nil {
+		t.Fatal(err)
+	}
+	runMarkdownNode(t, raw, len(cases))
 }
 
 // TestMarkdownCodecParityNodeRandom is the same comparison on seeded random

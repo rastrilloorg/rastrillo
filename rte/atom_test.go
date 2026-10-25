@@ -1,0 +1,352 @@
+package rte
+
+import (
+	"bytes"
+	"encoding/json"
+	"html/template"
+	"os"
+	"strings"
+	"testing"
+	"time"
+
+	"golang.org/x/net/html"
+)
+
+// testAtoms are the atoms testdata/test-atom.js registers in the browser,
+// declared the same way here: the codec fixtures in atoms.json are written
+// for a field holding exactly these. card's attributes are declared out of
+// name order on purpose, so the fixtures pin that both writers sort them.
+var testAtoms = []Atom{
+	{Name: "tag", Attrs: []string{"id"}},
+	{Name: "card", Block: true, Attrs: []string{"size", "id"}},
+}
+
+// atomFixture is one case in testdata/codec/atoms.json: html.json's shape
+// plus the stored format it is written in.
+type atomFixture struct {
+	codecFixture
+	Format string `json:"format"`
+}
+
+func loadAtomFixtures(t testing.TB) []atomFixture {
+	t.Helper()
+	raw, err := os.ReadFile("testdata/codec/atoms.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var fxs []atomFixture
+	if err := json.Unmarshal(raw, &fxs); err != nil {
+		t.Fatalf("parsing atoms.json: %v", err)
+	}
+	return fxs
+}
+
+func (fx atomFixture) field(t testing.TB) Field {
+	t.Helper()
+	f := Field{Off: parseOff(t, fx.Off), Single: fx.Single, Atoms: testAtoms}
+	switch fx.Format {
+	case "html":
+	case "markdown":
+		f.Format = Markdown
+	default:
+		t.Fatalf("fixture %q names unknown format %q", fx.Name, fx.Format)
+	}
+	return f
+}
+
+func TestAtomFixtures(t *testing.T) {
+	for _, fx := range loadAtomFixtures(t) {
+		t.Run(fx.Name, func(t *testing.T) {
+			f := fx.field(t)
+			if got := f.Normalize(fx.In); got != fx.Out {
+				t.Errorf("Normalize(%q)\n got %q\nwant %q", fx.In, got, fx.Out)
+			}
+			if got := f.Normalize(fx.Out); got != fx.Out {
+				t.Errorf("Normalize(out) drifted\n got %q\nwant %q", got, fx.Out)
+			}
+			// With no Render of its own an atom is drawn as it is stored,
+			// so an HTML field renders exactly what it stores.
+			if f.Format == HTML {
+				if got := string(f.Render(fx.In)); got != fx.Out {
+					t.Errorf("Render(%q)\n got %q\nwant %q", fx.In, got, fx.Out)
+				}
+			}
+		})
+	}
+}
+
+// TestAtomRenderGetsUntrustedAttrs: Render is the app's code and may write
+// any markup, but its input comes from stored content, which anyone who can
+// post the form controls. It is handed the attribute exactly as stored, not
+// pre-escaped (escaping twice would show "&amp;" on the page), so the app's
+// renderer must escape it, and one built with html/template does.
+func TestAtomRenderGetsUntrustedAttrs(t *testing.T) {
+	const hostile = `"><script>alert(1)</script>`
+	chip := template.Must(template.New("").Parse(`<b class="chip" title="{{.ID}}">{{.Text}}</b>`))
+	var gotAttrs map[string]string
+	var gotText string
+	render := func(attrs map[string]string, text string) template.HTML {
+		gotAttrs, gotText = attrs, text
+		var b bytes.Buffer
+		if err := chip.Execute(&b, map[string]string{"ID": attrs["id"], "Text": text}); err != nil {
+			t.Fatal(err)
+		}
+		return template.HTML(b.String())
+	}
+	f := Field{Atoms: []Atom{{Name: "tag", Attrs: []string{"id"}, Render: render}}}
+	stored := f.Normalize(`<p><span data-rst-atom="tag" data-id="` + html.EscapeString(hostile) + `">&lt;i&gt;seven</span></p>`)
+
+	out := string(f.Render(stored))
+	if gotAttrs["id"] != hostile || gotText != "<i>seven" {
+		t.Errorf("Render got attrs %q and text %q, want the stored values unescaped: %q and %q", gotAttrs, gotText, hostile, "<i>seven")
+	}
+	want := `<p><b class="chip" title="&#34;&gt;&lt;script&gt;alert(1)&lt;/script&gt;">&lt;i&gt;seven</b></p>`
+	if out != want {
+		t.Errorf("Render = %q\nwant %q", out, want)
+	}
+	if strings.Contains(out, "<script") {
+		t.Errorf("Render = %q lets the attribute's markup through", out)
+	}
+
+	// The map is the renderer's own: changing it cannot reach the document,
+	// so a second render sees the stored value again.
+	f.Atoms[0].Render = func(attrs map[string]string, text string) template.HTML {
+		attrs["id"] = "changed"
+		return render(attrs, text)
+	}
+	f.Render(stored)
+	f.Atoms[0].Render = render
+	f.Render(stored)
+	if gotAttrs["id"] != hostile {
+		t.Errorf("a renderer changing its attrs changed the document: second render got %q", gotAttrs["id"])
+	}
+}
+
+// TestAtomRender: block atoms render as lines of their own and inline atoms
+// inside the marks around them, in both formats, through the app's renderer.
+func TestAtomRender(t *testing.T) {
+	chip := func(attrs map[string]string, text string) template.HTML {
+		return template.HTML(`<mark data-id="` + template.HTMLEscapeString(attrs["id"]) + `">` + template.HTMLEscapeString(text) + `</mark>`)
+	}
+	card := func(attrs map[string]string, text string) template.HTML {
+		return template.HTML(`<figure>` + template.HTMLEscapeString(attrs["size"]+":"+text) + `</figure>`)
+	}
+	atoms := []Atom{
+		{Name: "tag", Attrs: []string{"id"}, Render: chip},
+		{Name: "card", Block: true, Attrs: []string{"size", "id"}, Render: card},
+	}
+	want := `<p><strong>a <mark data-id="7">seven</mark></strong></p>` + "\n" + `<figure>big:Card</figure>`
+	for _, c := range []struct {
+		format Format
+		stored string
+	}{
+		{HTML, `<p><strong>a <span data-rst-atom="tag" data-id="7">seven</span></strong></p><div data-rst-atom="card" data-size="big">Card</div>`},
+		{Markdown, "**a <span data-rst-atom=\"tag\" data-id=\"7\">seven</span>**\n\n<div data-rst-atom=\"card\" data-size=\"big\">Card</div>"},
+	} {
+		f := Field{Format: c.format, Atoms: atoms}
+		if got := string(f.Render(c.stored)); got != want {
+			t.Errorf("%s Render\n got %q\nwant %q", f.FormatName(), got, want)
+		}
+	}
+	single := Field{Single: true, Atoms: atoms}
+	if got, want := string(single.Render(`<p>x <span data-rst-atom="tag" data-id="7">seven</span></p>`)), `x <mark data-id="7">seven</mark>`; got != want {
+		t.Errorf("single Render = %q, want %q", got, want)
+	}
+}
+
+// TestAtomText: an atom reads as its words in plain text, or as its Text
+// says.
+func TestAtomText(t *testing.T) {
+	stored := `<p>Hi <span data-rst-atom="tag" data-id="7">seven</span></p><div data-rst-atom="card" data-id="1">Card</div>`
+	if got, want := (Field{Atoms: testAtoms}).Text(stored), "Hi seven\nCard"; got != want {
+		t.Errorf("Text = %q, want %q", got, want)
+	}
+	atoms := []Atom{
+		{Name: "tag", Attrs: []string{"id"}, Text: func(attrs map[string]string, text string) string { return "@" + text + "#" + attrs["id"] }},
+		{Name: "card", Block: true, Attrs: []string{"id"}, Text: func(_ map[string]string, text string) string { return "[" + text + "]" }},
+	}
+	if got, want := (Field{Atoms: atoms}).Text(stored), "Hi @seven#7\n[Card]"; got != want {
+		t.Errorf("Text with Text funcs = %q, want %q", got, want)
+	}
+}
+
+func TestAtomNames(t *testing.T) {
+	if got := (Field{}).AtomNames(); got != "" {
+		t.Errorf("no atoms: AtomNames = %q", got)
+	}
+	if got := (Field{Atoms: testAtoms}).AtomNames(); got != "tag card" {
+		t.Errorf("AtomNames = %q, want %q", got, "tag card")
+	}
+	if err := (Field{Atoms: testAtoms}).Check(); err != nil {
+		t.Errorf("Check of good atoms: %v", err)
+	}
+	// A declaration the stored form cannot carry is refused: the page
+	// cannot name it and the codecs do not read it, so its markup is words
+	// on both sides rather than an atom only one side keeps.
+	for _, bad := range []Atom{
+		{Name: ""}, {Name: "Tag"}, {Name: "1tag"}, {Name: "a_b"}, {Name: "a b"},
+		{Name: "paragraph"}, {Name: "heading"}, {Name: "subheading"}, {Name: "doc"}, {Name: "text"},
+		{Name: "x", Attrs: []string{"Id"}}, {Name: "x", Attrs: []string{""}},
+		{Name: "x", Attrs: []string{"text"}}, {Name: "x", Attrs: []string{"rst-atom"}},
+		{Name: "x", Attrs: []string{"id", "id"}},
+	} {
+		f := Field{Atoms: []Atom{bad, {Name: "ok"}}}
+		if err := f.Check(); err == nil {
+			t.Errorf("Check accepts %+v", bad)
+		}
+		if got := f.AtomNames(); got != "ok" {
+			t.Errorf("AtomNames with %+v = %q, want only the good one", bad, got)
+		}
+	}
+	dup := Field{Atoms: []Atom{{Name: "tag"}, {Name: "tag", Block: true}}}
+	if err := dup.Check(); err == nil {
+		t.Error("Check accepts the same name twice")
+	}
+	if got := dup.AtomNames(); got != "tag" {
+		t.Errorf("AtomNames with a repeated name = %q, want it once", got)
+	}
+	// The first declaration of a name is the one that counts.
+	if got := dup.Normalize(`<div data-rst-atom="tag">x</div><p><span data-rst-atom="tag">y</span></p>`); got != `<p>x</p>`+"\n"+`<p><span data-rst-atom="tag">y</span></p>` {
+		t.Errorf("a repeated name: Normalize = %q", got)
+	}
+}
+
+// TestAtomDeepPathReadsText: past x/net/html's nesting limit the token path
+// reads, and it does not know atoms (html.go's parseHTMLTokens has why). An
+// atom there keeps its words and loses being an atom, which is the way it
+// fails: never markup the field does not declare.
+func TestAtomDeepPathReadsText(t *testing.T) {
+	f := Field{Atoms: testAtoms}
+	got := f.Normalize(tooDeep + `<p><span data-rst-atom="tag" data-id="7">seven</span></p>`)
+	if got != "<p>seven</p>" {
+		t.Errorf("Normalize past the nesting limit = %q, want the atom's words", got)
+	}
+}
+
+// atomMarkupOK fails unless out holds only the writer's elements and the
+// declared atoms' stored shape: a span or div naming a declared atom, with
+// declared data attributes and nothing else.
+func atomMarkupOK(t *testing.T, label, out string, atoms []Atom) {
+	t.Helper()
+	root, err := html.Parse(strings.NewReader(out))
+	if err != nil {
+		t.Fatalf("%s: parsing output: %v", label, err)
+	}
+	var walk func(n *html.Node)
+	walk = func(n *html.Node) {
+		if n.Type == html.ElementNode && (n.Data == "span" || n.Data == "div") && n.Namespace == "" {
+			name, _ := nodeAttr(n, "data-rst-atom")
+			var decl *Atom
+			for i := range atoms {
+				if atoms[i].Name == name && atoms[i].Block == (n.Data == "div") {
+					decl = &atoms[i]
+				}
+			}
+			if decl == nil {
+				t.Errorf("%s: output %q holds a %s that is no declared atom", label, out, n.Data)
+				return
+			}
+			for _, a := range n.Attr {
+				ok := a.Key == "data-rst-atom"
+				for _, k := range decl.Attrs {
+					ok = ok || a.Key == "data-"+k
+				}
+				if !ok || a.Namespace != "" {
+					t.Errorf("%s: output %q holds attribute %s on atom %s", label, out, a.Key, name)
+				}
+			}
+			for c := n.FirstChild; c != nil; c = c.NextSibling {
+				if c.Type != html.TextNode {
+					t.Errorf("%s: output %q holds markup inside atom %s", label, out, name)
+				}
+			}
+			return
+		}
+		if n.Type == html.ElementNode {
+			if n.Namespace != "" || !writerElements[n.Data] {
+				t.Errorf("%s: output %q holds element %s:%s", label, out, n.Namespace, n.Data)
+			}
+			for _, a := range n.Attr {
+				if n.Data != "a" || a.Key != "href" || a.Namespace != "" {
+					t.Errorf("%s: output %q holds attribute %s on %s", label, out, a.Key, n.Data)
+				} else if !linkOK(a.Val) {
+					t.Errorf("%s: output %q links to %q", label, out, a.Val)
+				}
+			}
+		}
+		for c := n.FirstChild; c != nil; c = c.NextSibling {
+			walk(c)
+		}
+	}
+	walk(root)
+}
+
+// FuzzNormalizeAtoms is the codecs' fuzz properties for a field that
+// declares atoms: a save is idempotent in either format, and what is stored
+// (HTML) or rendered (both) holds nothing but the writer's markup and the
+// declared atoms with their declared attributes.
+func FuzzNormalizeAtoms(f *testing.F) {
+	for _, fx := range loadAtomFixtures(f) {
+		f.Add(fx.In, fx.Format == "markdown", uint16(parseOff(f, fx.Off)), fx.Single)
+	}
+	for _, v := range hostileValues {
+		f.Add(v, false, uint16(0), false)
+	}
+	f.Add(`<span data-rst-atom="tag" data-id="1"><span data-rst-atom="tag" data-id="2">x</span></span>`, false, uint16(0), false)
+	f.Add(`<div data-rst-atom="card"><div data-rst-atom="card">x</div></div>`, false, uint16(0), false)
+	f.Fuzz(func(t *testing.T, in string, md bool, off uint16, single bool) {
+		fd := Field{Off: Feature(off), Single: single, Atoms: testAtoms}
+		if md {
+			fd.Format = Markdown
+		}
+		once := fd.Normalize(in)
+		if twice := fd.Normalize(once); twice != once {
+			t.Fatalf("not idempotent for %q (md=%v off=%b single=%v)\n once %q\ntwice %q", in, md, off, single, once, twice)
+		}
+		if a, b := fd.Text(in), fd.Text(once); wordLines(a) != wordLines(b) {
+			t.Fatalf("a save changed the words of %q (md=%v off=%b single=%v)\nbefore %q\n after %q", in, md, off, single, a, b)
+		}
+		rendered := string(fd.Render(in))
+		atomMarkupOK(t, "Render", rendered, testAtoms)
+		if !md {
+			atomMarkupOK(t, "Normalize", once, testAtoms)
+			if rendered != once {
+				t.Fatalf("Render(%q) = %q, Normalize = %q", in, rendered, once)
+			}
+		}
+	})
+}
+
+// atomHeavyLines are long lines of atom tags, whole and cut short, for the
+// shapes that would make a tag reader quadratic: openers whose value or
+// words run on to the end, and many atoms on one line, each of which the
+// Markdown writer reads back.
+var atomHeavyLines = map[string]string{
+	"unclosed values": strings.Repeat(`<span data-rst-atom="tag" data-id="x `, 30000),
+	"unclosed words":  strings.Repeat(`<span data-rst-atom="tag">x `, 30000),
+	"no closing tag":  strings.Repeat(`<span data-rst-atom="tag">x</spa `, 30000),
+	"many atoms":      strings.Repeat(`*<span data-rst-atom="tag" data-id="1">x</span>* `, 20000),
+	"many attributes": `<span data-rst-atom="tag"` + strings.Repeat(` a="b"`, 50000) + `>x</span>`,
+	"references":      `<span data-rst-atom="tag">` + strings.Repeat("&amp;&lt;&#1", 30000) + `</span>`,
+	"block openers":   strings.Repeat(`<div data-rst-atom="card">`, 30000),
+}
+
+// TestAtomNormalizeIsLinear is TestMarkdownNormalizeIsLinear for a field
+// declaring atoms, in both formats: a POST is untrusted.
+func TestAtomNormalizeIsLinear(t *testing.T) {
+	if testing.Short() {
+		t.Skip("timing test")
+	}
+	for _, f := range []Field{{Format: Markdown, Atoms: testAtoms}, {Atoms: testAtoms}} {
+		for name, in := range atomHeavyLines {
+			done := make(chan struct{})
+			go func() { f.Normalize(in); close(done) }()
+			select {
+			case <-done:
+			case <-time.After(5 * time.Second):
+				t.Errorf("%s %s: Normalize of %d bytes took over 5s", f.FormatName(), name, len(in))
+				<-done
+			}
+		}
+	}
+}

@@ -66,6 +66,42 @@ func TestHTMLCodecParityUI(t *testing.T) {
 		}
 	})
 
+	// atoms.json's HTML cases, run by the page in a field declaring the test
+	// atoms (testdata/test-atom.js registers them; atom_test.go's testAtoms
+	// is the Go half).
+	t.Run("atoms", func(t *testing.T) {
+		var fixtures []atomFixture
+		for _, fx := range loadAtomFixtures(t) {
+			if fx.Format == "html" {
+				fixtures = append(fixtures, fx)
+			}
+		}
+		var results []struct {
+			Name, Got, Again, Error string
+		}
+		if err := chromedp.Run(ctx, chromedp.Evaluate(`window.__atomResults`, &results)); err != nil {
+			t.Fatal(err)
+		}
+		if len(results) != len(fixtures) || len(fixtures) == 0 {
+			t.Fatalf("the page ran %d atom fixtures, atoms.json has %d HTML ones", len(results), len(fixtures))
+		}
+		for i, fx := range fixtures {
+			r := results[i]
+			t.Run(fx.Name, func(t *testing.T) {
+				switch {
+				case r.Name != fx.Name:
+					t.Fatalf("result %d is for %q", i, r.Name)
+				case r.Error != "":
+					t.Fatalf("toDoc/toStored(%q) threw: %s", fx.In, r.Error)
+				case r.Got != fx.Out:
+					t.Errorf("JS toStored(toDoc(%q))\n got %q\nwant %q", fx.In, r.Got, fx.Out)
+				case r.Again != r.Got:
+					t.Errorf("JS round trip of its own output drifted\n got %q\nwant %q", r.Again, r.Got)
+				}
+			})
+		}
+	})
+
 	t.Run("linkOK", func(t *testing.T) {
 		// Compared with Go's linkOK rather than with fixed answers, so the
 		// two cannot drift apart while each still passes its own list.

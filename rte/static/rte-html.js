@@ -85,13 +85,20 @@ const TOP = { kind: PARAGRAPH, inLine: false, list: "", bold: false, italic: fal
 
 // A line is { kind, runs }, a run is { text, bold, italic, href }: the same
 // model as doc.go's line and run, so each rule below can be checked against
-// its Go twin.
+// its Go twin. An inline atom is a run with `atom` set and text "", and a
+// block atom a line of kind ATOM with `atom` set and no runs; an atom is
+// { name, attrs, text }, attrs holding every attribute its declaration names
+// ("" for one the stored tag did not have), as Go's atomNode does.
+const ATOM = "atom";
+
 class Reader {
-  constructor() {
+  // atoms is the field's, a Map by name (atomDefs).
+  constructor(atoms) {
     this.doc = [];
     this.cur = [];
     this.open = false;
     this.kind = PARAGRAPH;
+    this.atoms = atoms;
   }
 
   // enter starts an element and returns the frame its content reads in.
@@ -177,10 +184,47 @@ class Reader {
   }
 
   element(el, sc) {
+    const a = this.atomOf(el);
+    if (a) {
+      this.atom(a, el, sc);
+      return;
+    }
     const f = this.enter(el, sc);
     if (f.role === DROP || f.role === BREAK) return;
     this.walk(el, f.sc);
     this.leave(f);
+  }
+
+  // atomOf is the declared atom an element stores, or null: an HTML span
+  // or div whose data-rst-atom names one. Anything else is read as the markup
+  // it is, which keeps its words.
+  atomOf(el) {
+    if (!this.atoms.size || el.namespaceURI !== XHTML || (el.localName !== "span" && el.localName !== "div")) return null;
+    const name = el.getAttribute("data-rst-atom");
+    return name === null ? null : this.atoms.get(name) || null;
+  }
+
+  // atom reads a declared atom's element whole, keeping only its declared
+  // attributes: an inline atom is a span among the words, wearing the marks
+  // around it; a block atom a div outside every line and list. Anywhere else,
+  // or spelt with the other tag, it is its words. html.go's atom has why.
+  atom(a, el, sc) {
+    const attrs = {};
+    for (const k of a.keys) attrs[k] = el.getAttribute(`data-${k}`) ?? "";
+    const node = { name: a.name, attrs, text: atomWords(el) };
+    if (!a.block && el.localName === "span") {
+      if (!this.open) {
+        this.open = true;
+        this.kind = sc.kind;
+        this.cur = [];
+      }
+      this.cur.push({ text: "", bold: sc.bold, italic: sc.italic, href: sc.href, atom: node });
+    } else if (a.block && el.localName === "div" && !sc.inLine && !sc.list) {
+      this.flush(false, sc.kind);
+      this.doc.push({ kind: ATOM, runs: [], atom: node });
+    } else {
+      this.add(node.text, sc);
+    }
   }
 
   // Text outside p, div, h1-h6 and li is bare, and a newline in it ends a
@@ -220,10 +264,24 @@ class Reader {
   }
 }
 
+// atomWords is an atom's words: its text at any depth, less the elements
+// whose content is never words, as Go's atomWords.
+function atomWords(el) {
+  let out = "";
+  const walk = (node) => {
+    for (let c = node.firstChild; c; c = c.nextSibling) {
+      if (c.nodeType === Node.TEXT_NODE) out += c.data;
+      else if (c.nodeType === Node.ELEMENT_NODE && !DROPPED.has(c.localName)) walk(c);
+    }
+  };
+  walk(el);
+  return out;
+}
+
 // parse reads a stored value into lines, by html.go's tree-path rules. Go's
 // token path, for input nested past 512 elements, has no twin here: the
 // browser's parser has no such limit, and no editor writes such input.
-function parse(stored) {
+function parse(stored, atoms) {
   let s = String(stored ?? "");
   // Go turns invalid UTF-8 into U+FFFD before parsing. A JS string's
   // equivalent is a lone surrogate, which the form would send as U+FFFD;
@@ -246,26 +304,27 @@ function parse(stored) {
     }
   }
   if (!body) return [];
-  const r = new Reader();
+  const r = new Reader(atoms);
   r.walk(body, TOP);
   r.flush(false, PARAGRAPH);
   return r.doc;
 }
 
-// blank: a line with no words, nothing but HTML whitespace.
-export const blank = (runs) => runs.every((r) => trimLeft(r.text) === "");
+// blank: a line with no words, nothing but HTML whitespace. An atom is not
+// blank, whatever its words.
+export const blank = (runs) => runs.every((r) => !r.atom && trimLeft(r.text) === "");
 
 const sameMarks = (a, b) => a.bold === b.bold && a.italic === b.italic && a.href === b.href;
 
 // mergeRuns drops empty runs and joins neighbours with equal marks, so
 // <strong>a</strong><strong>b</strong> and <strong>ab</strong> are one
-// document and write the same bytes.
+// document and write the same bytes. An atom is never empty and never joins.
 export function mergeRuns(runs) {
-  const kept = runs.filter((r) => r.text !== "");
+  const kept = runs.filter((r) => r.atom || r.text !== "");
   const out = [];
   for (let i = 0; i < kept.length;) {
     let j = i + 1;
-    while (j < kept.length && sameMarks(kept[j], kept[i])) j++;
+    while (!kept[i].atom && j < kept.length && !kept[j].atom && sameMarks(kept[j], kept[i])) j++;
     const text = j - i > 1 ? kept.slice(i, j).map((r) => r.text).join("") : kept[i].text;
     out.push({ ...kept[i], text });
     i = j;
@@ -287,7 +346,9 @@ function lower(lines, off, single) {
       bold: r.bold && !off.has("bold"),
       italic: r.italic && !off.has("italic"),
       href: off.has("link") ? "" : r.href,
+      ...(r.atom ? { atom: r.atom } : {}),
     }))),
+    ...(l.atom ? { atom: l.atom } : {}),
   }));
   return single ? [joinLines(out, true)] : out;
 }
@@ -299,20 +360,24 @@ function lower(lines, off, single) {
 // vanish on the next read); a paste into the middle of a line does not.
 function joinLines(lines, trim) {
   const runs = [];
-  for (const l of lines) {
+  for (let l of lines) {
+    // A block atom has no place in one line: it becomes its words.
+    if (l.kind === ATOM) l = { runs: l.atom.text ? [{ text: l.atom.text, bold: false, italic: false, href: "" }] : [] };
     if (l.runs.length === 0) continue;
     if (runs.length) runs.push({ text: " ", bold: false, italic: false, href: "" });
     for (const r of l.runs) runs.push({ ...r, text: r.text.replace(/[\r\n]/g, " ") });
   }
   if (trim) {
+    // An atom at either end stops the trim, as in Go: its words are not
+    // the line's whitespace.
     let a = 0;
-    while (a < runs.length) {
+    while (a < runs.length && !runs[a].atom) {
       runs[a] = { ...runs[a], text: trimLeft(runs[a].text) };
       if (runs[a].text !== "") break;
       a++;
     }
     let b = runs.length;
-    while (b > a) {
+    while (b > a && !runs[b - 1].atom) {
       runs[b - 1] = { ...runs[b - 1], text: trimRight(runs[b - 1].text) };
       if (runs[b - 1].text !== "") break;
       b--;
@@ -329,6 +394,22 @@ const TEXT_ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\r": "&#13;" };
 const ATTR_ESC = { ...TEXT_ESC, '"': "&quot;" };
 const escText = (s) => s.replace(/[&<>\r]/g, (c) => TEXT_ESC[c]);
 const escAttr = (s) => s.replace(/[&<>"\r]/g, (c) => ATTR_ESC[c]);
+
+// sortedAttrs is the keys of an atom's attributes that have a value, in name
+// order, which is how both writers write them (html.go's storedAtomHTML has
+// why). Keys are ASCII, so the default sort is Go's byte order.
+export const sortedAttrs = (atom) => Object.keys(atom.attrs).filter((k) => atom.attrs[k] !== "").sort();
+
+// atomTag is an atom's stored tag, a block atom's on a div: its attribute
+// values escaped by escValue and its words by escWords. The Markdown codec
+// writes the same tag with its own escaping.
+export function atomTag(atom, block, escValue, escWords) {
+  const tag = block ? "div" : "span";
+  const attrs = sortedAttrs(atom).map((k) => ` data-${k}="${escValue(atom.attrs[k])}"`).join("");
+  return `<${tag} data-rst-atom="${atom.name}"${attrs}>${escWords(atom.text)}</${tag}>`;
+}
+
+const storedAtom = (atom, block) => atomTag(atom, block, escAttr, escText);
 
 // write is lines' stored form, one block per line, consecutive items of one
 // list kind in one list: exactly writeHTML's bytes.
@@ -360,6 +441,9 @@ function write(lines) {
         blocks.push(out.join(""));
         break;
       }
+      case ATOM:
+        blocks.push(storedAtom(l.atom, true));
+        break;
     }
   }
   return blocks.join("\n");
@@ -374,7 +458,10 @@ function writeRuns(runs) {
     if (href) out.push(`<a href="${escAttr(href)}">`);
     groups(g, (r) => r.bold, (gb, bold) => {
       if (bold) out.push("<strong>");
-      for (const r of gb) out.push(r.italic ? `<em>${escText(r.text)}</em>` : escText(r.text));
+      for (const r of gb) {
+        const s = r.atom ? storedAtom(r.atom, false) : escText(r.text);
+        out.push(r.italic ? `<em>${s}</em>` : s);
+      }
       if (bold) out.push("</strong>");
     });
     if (href) out.push("</a>");
@@ -392,47 +479,78 @@ function groups(items, key, fn) {
   }
 }
 
+// atomOfNode is a declared atom's node as the codec's atom, or null for any
+// other node. The attributes are its declaration's, as strings: an app may
+// insert a number, and the field stores text.
+function atomOfNode(node, atoms) {
+  const a = atoms.get(node.type.name);
+  if (!a || node.isText) return null;
+  const attrs = {};
+  for (const k of a.keys) attrs[k] = String(node.attrs[k] ?? "");
+  return { name: a.name, attrs, text: String(node.attrs.text ?? "") };
+}
+
 // runsOf reads a node's words back into runs. An address linkOK refuses is
 // written as plain words, as the server would store it; the paste mapper and
 // the link popover should never let one in, and this keeps the field honest
-// if one gets in some other way. Inline atoms are the atom codec's (Task 8).
-function runsOf(node) {
+// if one gets in some other way. An inline atom the field declares is a run
+// of its own; any other leaf (an atom the field does not store) is not.
+function runsOf(node, atoms) {
   const runs = [];
   node.forEach((child) => {
-    if (!child.isText) return;
+    const atom = atomOfNode(child, atoms);
+    if (!child.isText && !(atom && child.isInline)) return;
     const mark = (name) => child.marks.find((m) => m.type.name === name);
     const link = mark("link");
     const href = link && linkOK(link.attrs.href) ? link.attrs.href : "";
-    runs.push({ text: child.text, bold: !!mark("bold"), italic: !!mark("italic"), href });
+    const run = { text: atom ? "" : child.text, bold: !!mark("bold"), italic: !!mark("italic"), href };
+    if (atom) run.atom = atom;
+    runs.push(run);
   });
   // A line of only whitespace reads back as an empty line, so it is written
   // as one: otherwise the field would hold `<p> </p>` and the server `<p></p>`.
   return blank(runs) ? [] : runs;
 }
 
-// linesOf is a document as lines. Block atoms are the atom codec's (Task 8).
-function linesOf(doc) {
-  if (doc.type.inlineContent) return [{ kind: PARAGRAPH, runs: runsOf(doc) }];
+// linesOf is a document as lines.
+function linesOf(doc, atoms) {
+  if (doc.type.inlineContent) return [{ kind: PARAGRAPH, runs: runsOf(doc, atoms) }];
   const lines = [];
   doc.forEach((node) => {
     const kind = kindOf(node);
-    if (isListKind(kind)) node.forEach((item) => lines.push({ kind, runs: runsOf(item) }));
-    else if (kind) lines.push({ kind, runs: runsOf(node) });
+    const atom = kind ? null : atomOfNode(node, atoms);
+    if (isListKind(kind)) node.forEach((item) => lines.push({ kind, runs: runsOf(item, atoms) }));
+    else if (kind) lines.push({ kind, runs: runsOf(node, atoms) });
+    else if (atom) lines.push({ kind: ATOM, runs: [], atom });
   });
   return lines;
 }
 
-// inlineNodes builds a line's text nodes. A mark the schema does not have is
-// left off, the words kept, as lowering would.
+// atomNode builds a declared atom's node, or null when the schema has no such
+// node: its attributes, and its words on `text`, where the editor keeps them.
+function atomNode(schema, atom, inline, marks) {
+  const type = schema.nodes[atom.name];
+  if (!type || type.isInline !== inline) return null;
+  return type.create({ ...atom.attrs, text: atom.text }, null, marks);
+}
+
+// inlineNodes builds a line's text and atom nodes. A mark the schema does not
+// have is left off, the words kept, as lowering would; so is an atom the
+// schema does not have.
 function inlineNodes(schema, runs) {
   const { link, bold, italic } = schema.marks;
-  return runs.filter((r) => r.text !== "").map((r) => {
+  const out = [];
+  for (const r of runs) {
+    if (!r.atom && r.text === "") continue;
     const marks = [];
     if (r.href && link) marks.push(link.create({ href: r.href }));
     if (r.bold && bold) marks.push(bold.create());
     if (r.italic && italic) marks.push(italic.create());
-    return schema.text(r.text, marks);
-  });
+    const node = r.atom && atomNode(schema, r.atom, true, marks);
+    if (node) out.push(node);
+    else if (r.atom ? r.atom.text : r.text) out.push(schema.text(r.atom ? r.atom.text : r.text, marks));
+  }
+  return out;
 }
 
 // lineNodes builds a document's top-level nodes, consecutive items of one
@@ -446,6 +564,13 @@ function lineNodes(schema, lines) {
     items = null;
   };
   for (const l of lines) {
+    if (l.kind === ATOM) {
+      endList();
+      listKind = "";
+      const text = l.atom.text ? [schema.text(l.atom.text)] : [];
+      nodes.push(atomNode(schema, l.atom, false, null) || schema.nodes.paragraph.create(null, text));
+      continue;
+    }
     const content = inlineNodes(schema, l.runs);
     if (isListKind(l.kind)) {
       if (l.kind !== listKind) endList();
@@ -481,20 +606,48 @@ function offSet(off) {
   return set;
 }
 
+// ATOM_WORD is what an atom's name and attribute keys must be, as Go's
+// atomWord: lowercase, because the HTML parser lowercases attribute names.
+export const ATOM_WORD = /^[a-z][a-z0-9-]*$/;
+// The editor's own node names, and the attribute keys the stored form and
+// the node keep for themselves, as Go's reservedAtomNames and
+// reservedAtomAttrs.
+export const RESERVED_ATOM_NAMES = new Set(["doc", "paragraph", "heading", "subheading", "text"]);
+export const RESERVED_ATOM_ATTRS = new Set(["rst-atom", "text"]);
+
+// atomDefs reads a field's atoms, {name: {block?, attrs: [keys]}}, into the
+// Map the readers take, throwing on a name or key the stored form cannot
+// carry, as Go's Check refuses it: an atom one side reads and the other does
+// not would show one document and store another.
+export function atomDefs(defs) {
+  const out = new Map();
+  for (const [name, def] of Object.entries(defs || {})) {
+    if (!ATOM_WORD.test(name) || RESERVED_ATOM_NAMES.has(name)) throw new Error(`rte: atom name ${JSON.stringify(name)} is not [a-z][a-z0-9-]* or is the editor's own`);
+    const keys = [...(def.attrs || [])];
+    for (const k of keys) {
+      if (!ATOM_WORD.test(k) || RESERVED_ATOM_ATTRS.has(k) || keys.indexOf(k) !== keys.lastIndexOf(k)) {
+        throw new Error(`rte: atom ${name}: attribute ${JSON.stringify(k)} is not [a-z][a-z0-9-]*, is reserved or is repeated`);
+      }
+    }
+    out.set(name, { name, block: !!def.block, keys });
+  }
+  return out;
+}
+
 // defineCodec makes the codec for one stored format out of its reader and
-// its two writers: read(stored, single) gives lines, write(lines) a stored
-// value, writeLine(runs) a single-line field's stored value. The rest
+// its two writers: read(stored, single, atoms) gives lines, write(lines) a
+// stored value, writeLine(runs) a single-line field's stored value. The rest
 // (lowering, building the document, paste) is the model's and is shared, so
 // the HTML and Markdown codecs cannot lower or paste differently, just as the
 // Go side shares doc.go.
 export function defineCodec({ read, write: writeLines, writeLine }) {
-  const make = (off) => ({
+  const make = (off, atoms) => ({
     // toDoc reads a stored value into a document, lowered to what the
     // field allows. A single-line schema (an inline doc) gets the
     // single-line rules: one line, joined and trimmed.
     toDoc(schema, stored) {
       const single = schema.nodes.doc.inlineContent;
-      const lines = lower(read(stored, single), off, single);
+      const lines = lower(read(stored, single, atoms), off, single);
       if (single) return schema.nodes.doc.create(null, inlineNodes(schema, lines[0].runs));
       const nodes = lineNodes(schema, lines);
       // The schema needs a line, and one empty paragraph is what "" means.
@@ -507,7 +660,7 @@ export function defineCodec({ read, write: writeLines, writeLine }) {
     // drawn.
     toStored(doc) {
       const single = doc.type.inlineContent;
-      const lines = lower(linesOf(doc), off, single);
+      const lines = lower(linesOf(doc, atoms), off, single);
       return single ? writeLine(lines[0].runs) : writeLines(lines);
     },
 
@@ -543,12 +696,20 @@ export function defineCodec({ read, write: writeLines, writeLine }) {
     // editor and the parity page both get their codec this way, so they
     // cannot lower differently.
     withOff(names) {
-      return make(offSet(names));
+      return make(offSet(names), atoms);
+    },
+
+    // withAtoms is the codec for a field that declares exactly these atoms
+    // (atomDefs has the shape), keeping its refused features. Only declared
+    // atoms are read as atoms, and only their declared attributes kept, as
+    // Go's Field.Atoms does.
+    withAtoms(defs) {
+      return make(off, atomDefs(defs));
     },
   });
-  return make(new Set());
+  return make(new Set(), new Map());
 }
 
 // The HTML reader takes no notice of single: an HTML value says where its
 // lines are, and lowering joins them.
-export const htmlCodec = defineCodec({ read: (stored) => parse(stored), write, writeLine: writeRuns });
+export const htmlCodec = defineCodec({ read: (stored, _single, atoms) => parse(stored, atoms), write, writeLine: writeRuns });

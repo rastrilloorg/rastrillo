@@ -1,6 +1,7 @@
 package rte
 
 import (
+	"slices"
 	"strings"
 	"unicode"
 
@@ -82,7 +83,7 @@ func parseHTML(s string, f Field) []line {
 		// A frameset document has no body and so no words.
 		return nil
 	}
-	r := &reader{}
+	r := &reader{atoms: f.atoms()}
 	r.walk(body, scope{})
 	r.flush(false, kParagraph)
 	return r.doc
@@ -143,6 +144,9 @@ type reader struct {
 	cur  []run
 	open bool
 	kind lineKind
+	// atoms are the field's, by name. Only the tree path sets them: the
+	// token path reads an atom's tag as any other (parseHTMLTokens has why).
+	atoms map[string]*Atom
 }
 
 // role is what an element does to the lines around it.
@@ -254,12 +258,77 @@ func (r *reader) walk(n *html.Node, sc scope) {
 }
 
 func (r *reader) element(n *html.Node, sc scope) {
+	if a := r.atomOf(n); a != nil {
+		r.atom(a, n, sc)
+		return
+	}
 	f := r.enter(n.Data, n.Namespace != "", func() (string, bool) { return nodeAttr(n, "href") }, sc)
 	if f.role == roleDrop || f.role == roleBreak {
 		return
 	}
 	r.walk(n, f.sc)
 	r.leave(f)
+}
+
+// atomOf is the declared atom an element stores, or nil. Only an HTML span
+// or div is one, and only by a name the field declares: anything else with a
+// data-rst-atom is read as the markup it is, which keeps its words.
+func (r *reader) atomOf(n *html.Node) *Atom {
+	if len(r.atoms) == 0 || n.Namespace != "" || n.Data != "span" && n.Data != "div" {
+		return nil
+	}
+	name, ok := nodeAttr(n, "data-rst-atom")
+	if !ok {
+		return nil
+	}
+	return r.atoms[name]
+}
+
+// atom reads a declared atom's element whole: nothing inside it is markup to
+// the document. Its declared attributes are kept and every other one goes.
+//
+// An inline atom is a span among the words, wearing the marks around it. A
+// block atom is a div alone on its line: outside every line and list, so
+// that what owns the line is the atom and not a heading or an item it sits
+// in. One in any other place, or spelt with the other tag, becomes its words
+// where it stands, which is what an atom the field did not declare becomes.
+func (r *reader) atom(a *Atom, n *html.Node, sc scope) {
+	node := &atomNode{name: a.Name, attrs: make(map[string]string, len(a.Attrs)), text: atomWords(n)}
+	for _, k := range a.Attrs {
+		node.attrs[k], _ = nodeAttr(n, "data-"+k)
+	}
+	switch {
+	case !a.Block && n.Data == "span":
+		if !r.open {
+			r.open, r.kind, r.cur = true, sc.kind, nil
+		}
+		r.cur = append(r.cur, run{atom: node, bold: sc.bold, italic: sc.italic, href: sc.href})
+	case a.Block && n.Data == "div" && !sc.inLine && sc.list == kParagraph:
+		r.flush(false, sc.kind)
+		r.doc = append(r.doc, line{kind: kAtom, atom: node})
+	default:
+		r.add(node.text, sc)
+	}
+}
+
+// atomWords is an atom's words: the text inside its element, at any depth,
+// less the elements whose content is never words (dropped). Markup inside
+// is not kept, so the atom's words are text and nothing else.
+func atomWords(n *html.Node) string {
+	var b strings.Builder
+	var walk func(*html.Node)
+	walk = func(n *html.Node) {
+		for c := n.FirstChild; c != nil; c = c.NextSibling {
+			switch {
+			case c.Type == html.TextNode:
+				b.WriteString(c.Data)
+			case c.Type == html.ElementNode && !dropped[c.Data]:
+				walk(c)
+			}
+		}
+	}
+	walk(n)
+	return b.String()
 }
 
 func (r *reader) text(s string, sc scope) {
@@ -365,6 +434,12 @@ var stopAt = map[string]bool{"svg": true, "math": true, "noscript": true, "frame
 // by the nearest end tag of the same name (template, head), which the name
 // count reproduces. A stopAt tag is the first token at which that stops
 // being true, and both tokenizers see it as a tag for the same reason.
+//
+// Atoms are not read here: their tags are spans and divs like any other,
+// so an atom keeps its words and stops being an atom. Reading them would mean
+// collecting an element's words from the token stream, with every rule above
+// applied a second time inside it, for input no editor writes; failing to
+// words is the safe side, since it never puts markup on the page.
 //
 // The browser has no depth limit, so this path has no shared fixture.
 // TestHTMLTokenPathMatchesTreePath holds it to the tree path on every shared
@@ -542,25 +617,32 @@ func nodeAttr(n *html.Node, key string) (string, bool) {
 // writeHTML is a document's stored form, one block per line:
 //
 //	<p>…</p>  <h2>…</h2>  <h3>…</h3>  <ul>\n<li>…</li>\n</ul>  <ol>\n<li>…</li>\n</ol>
+//	<div data-rst-atom="name" …>…</div>
 //
 // with consecutive items of one list kind in one list. The JS codec writes the
 // same bytes; this is the shape both are held to.
-func writeHTML(doc []line) string {
+//
+// draw writes an atom (block: one that owns its line); nil writes the stored
+// tag. Render passes the app's renderers here, and nothing else does.
+func writeHTML(doc []line, draw func(a *atomNode, block bool) string) string {
 	// A field nobody filled in is stored empty, not as "<p></p>", so an
 	// untouched optional field reads as empty to the app.
 	if len(doc) == 0 || len(doc) == 1 && doc[0].kind == kParagraph && len(mergeRuns(doc[0].runs)) == 0 {
 		return ""
+	}
+	if draw == nil {
+		draw = storedAtomHTML
 	}
 	blocks := make([]string, 0, len(doc))
 	for i := 0; i < len(doc); i++ {
 		l := doc[i]
 		switch l.kind {
 		case kParagraph:
-			blocks = append(blocks, "<p>"+writeRunsHTML(l.runs)+"</p>")
+			blocks = append(blocks, "<p>"+writeRunsHTML(l.runs, draw)+"</p>")
 		case kHeading:
-			blocks = append(blocks, "<h2>"+writeRunsHTML(l.runs)+"</h2>")
+			blocks = append(blocks, "<h2>"+writeRunsHTML(l.runs, draw)+"</h2>")
 		case kSubheading:
-			blocks = append(blocks, "<h3>"+writeRunsHTML(l.runs)+"</h3>")
+			blocks = append(blocks, "<h3>"+writeRunsHTML(l.runs, draw)+"</h3>")
 		case kBullet, kNumber:
 			tag := "ul"
 			if l.kind == kNumber {
@@ -569,27 +651,63 @@ func writeHTML(doc []line) string {
 			var b strings.Builder
 			b.WriteString("<" + tag + ">\n")
 			for ; i < len(doc) && doc[i].kind == l.kind; i++ {
-				b.WriteString("<li>" + writeRunsHTML(doc[i].runs) + "</li>\n")
+				b.WriteString("<li>" + writeRunsHTML(doc[i].runs, draw) + "</li>\n")
 			}
 			i--
 			b.WriteString("</" + tag + ">")
 			blocks = append(blocks, b.String())
+		case kAtom:
+			blocks = append(blocks, draw(l.atom, true))
 		}
-		// kAtom lines are written by Task 8.
 	}
 	return strings.Join(blocks, "\n")
 }
 
-// writeRunsHTML is one line's inline content, nesting marks link outside bold
-// outside italic. Fixing the order is what lets equal documents write equal
-// bytes, whatever order the input nested its tags in.
-func writeRunsHTML(runs []run) string {
+// storedAtomHTML is an atom's stored tag. Its attributes are written in name
+// order, whatever order they were declared or read in, and only those with a
+// value, since a missing one reads back as "": so equal atoms write equal
+// bytes on both sides, and the JS codec, whose atoms always carry every
+// attribute, cannot disagree about an empty one.
+func storedAtomHTML(a *atomNode, block bool) string {
+	tag := "span"
+	if block {
+		tag = "div"
+	}
 	var b strings.Builder
-	writeLinks(&b, mergeRuns(runs))
+	b.WriteString("<" + tag + ` data-rst-atom="` + a.name + `"`)
+	for _, k := range sortedAttrs(a) {
+		b.WriteString(" data-" + k + `="` + attrEscaper.Replace(a.attrs[k]) + `"`)
+	}
+	b.WriteString(">" + textEscaper.Replace(a.text) + "</" + tag + ">")
 	return b.String()
 }
 
-func writeLinks(b *strings.Builder, runs []run) {
+// sortedAttrs is the keys of an atom's attributes that have a value, in name
+// order: the order both writers write them in.
+func sortedAttrs(a *atomNode) []string {
+	keys := make([]string, 0, len(a.attrs))
+	for k, v := range a.attrs {
+		if v != "" {
+			keys = append(keys, k)
+		}
+	}
+	slices.Sort(keys)
+	return keys
+}
+
+// writeRunsHTML is one line's inline content, nesting marks link outside bold
+// outside italic. Fixing the order is what lets equal documents write equal
+// bytes, whatever order the input nested its tags in. draw is as writeHTML's.
+func writeRunsHTML(runs []run, draw func(a *atomNode, block bool) string) string {
+	if draw == nil {
+		draw = storedAtomHTML
+	}
+	var b strings.Builder
+	writeLinks(&b, mergeRuns(runs), draw)
+	return b.String()
+}
+
+func writeLinks(b *strings.Builder, runs []run, draw func(*atomNode, bool) string) {
 	for len(runs) > 0 {
 		n := 1
 		for n < len(runs) && runs[n].href == runs[0].href {
@@ -597,16 +715,16 @@ func writeLinks(b *strings.Builder, runs []run) {
 		}
 		if h := runs[0].href; h != "" {
 			b.WriteString(`<a href="` + attrEscaper.Replace(h) + `">`)
-			writeBold(b, runs[:n])
+			writeBold(b, runs[:n], draw)
 			b.WriteString("</a>")
 		} else {
-			writeBold(b, runs[:n])
+			writeBold(b, runs[:n], draw)
 		}
 		runs = runs[n:]
 	}
 }
 
-func writeBold(b *strings.Builder, runs []run) {
+func writeBold(b *strings.Builder, runs []run, draw func(*atomNode, bool) string) {
 	for len(runs) > 0 {
 		n := 1
 		for n < len(runs) && runs[n].bold == runs[0].bold {
@@ -614,21 +732,25 @@ func writeBold(b *strings.Builder, runs []run) {
 		}
 		if runs[0].bold {
 			b.WriteString("<strong>")
-			writeItalic(b, runs[:n])
+			writeItalic(b, runs[:n], draw)
 			b.WriteString("</strong>")
 		} else {
-			writeItalic(b, runs[:n])
+			writeItalic(b, runs[:n], draw)
 		}
 		runs = runs[n:]
 	}
 }
 
-func writeItalic(b *strings.Builder, runs []run) {
+func writeItalic(b *strings.Builder, runs []run, draw func(*atomNode, bool) string) {
 	for _, r := range runs {
+		s := textEscaper.Replace(r.text)
+		if r.atom != nil {
+			s = draw(r.atom, false)
+		}
 		if r.italic {
-			b.WriteString("<em>" + textEscaper.Replace(r.text) + "</em>")
+			b.WriteString("<em>" + s + "</em>")
 		} else {
-			b.WriteString(textEscaper.Replace(r.text))
+			b.WriteString(s)
 		}
 	}
 }

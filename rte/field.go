@@ -1,7 +1,10 @@
 package rte
 
 import (
+	"fmt"
 	"html/template"
+	"maps"
+	"slices"
 	"strings"
 )
 
@@ -49,10 +52,125 @@ var features = []struct {
 // field has no lines to change, so it refuses them all.
 const lineFeatures = Heading | Subheading | Bullets | Numbers
 
-// Atom is an app's own piece of content inside a document. Task 8 gives it
-// its fields; it is declared now so Field's shape does not change under the
-// code written against it in between.
-type Atom struct{}
+// Atom is an app's own piece of content inside a document: a mention, a
+// variable chip, a card. The app declares it once here and once in the
+// browser (registerAtom in rte-field.js) under the same Name, and the editor
+// then moves it around whole.
+//
+// It is stored as one tag in either format:
+//
+//	<span data-rst-atom="name" data-k="v">text</span>   inline, among the words
+//	<div data-rst-atom="name" data-k="v">text</div>     block, a line of its own
+//
+// Only declared atoms and their declared Attrs survive a save. An atom the
+// field does not declare is kept as its words, and an attribute it does not
+// declare goes. Both readers know the shape only for declared atoms, so an
+// app taking an atom away costs its old values nothing but the atom.
+//
+// Render is trusted app code, like the app's templates, and may write any
+// markup. What it is given is not trusted: the attrs and text come from
+// stored content, which anyone who can post the form controls, and they
+// arrive as stored, unescaped. Render must build its output with
+// html/template, or escape every value itself.
+type Atom struct {
+	Name  string   // [a-z][a-z0-9-]*
+	Block bool     // owns a line; false = flows with words
+	Attrs []string // the data-* keys it keeps, without "data-"; [a-z][a-z0-9-]*
+	// Render draws the atom on a page: trusted app code, given untrusted
+	// attrs. nil draws the stored tag.
+	Render func(attrs map[string]string, text string) template.HTML
+	// Text is what Field.Text says for the atom. nil = text, its words.
+	Text func(attrs map[string]string, text string) string
+}
+
+// reservedAtomNames are the editor's own node names: an atom is a node of the
+// browser's schema under its own name, so it cannot take one of these.
+var reservedAtomNames = map[string]bool{"doc": true, "paragraph": true, "heading": true, "subheading": true, "text": true}
+
+// reservedAtomAttrs: data-rst-atom carries the name, and the browser keeps
+// the atom's words on its node under "text".
+var reservedAtomAttrs = map[string]bool{"rst-atom": true, "text": true}
+
+// atomWord reports a name or attribute key as the stored form can carry it:
+// lowercase because the HTML parser lowercases attribute names, and with no
+// character an attribute name or a quoted value would need escaped.
+func atomWord(s string) bool {
+	if s == "" || s[0] < 'a' || s[0] > 'z' {
+		return false
+	}
+	for i := 1; i < len(s); i++ {
+		if c := s[i]; !('a' <= c && c <= 'z' || '0' <= c && c <= '9' || c == '-') {
+			return false
+		}
+	}
+	return true
+}
+
+func (a Atom) check() error {
+	if !atomWord(a.Name) || reservedAtomNames[a.Name] {
+		return fmt.Errorf("rte: atom name %q is not [a-z][a-z0-9-]* or is the editor's own", a.Name)
+	}
+	seen := map[string]bool{}
+	for _, k := range a.Attrs {
+		if !atomWord(k) || reservedAtomAttrs[k] || seen[k] {
+			return fmt.Errorf("rte: atom %s: attribute %q is not [a-z][a-z0-9-]*, is reserved or is repeated", a.Name, k)
+		}
+		seen[k] = true
+	}
+	return nil
+}
+
+// atoms is the field's atoms by name. A declaration Check refuses is left
+// out, and so is a name declared again: the page is told the same set
+// (AtomNames), so the browser and the server agree on what is an atom even
+// when the declaration is wrong. The codecs then read its markup as words,
+// which is the way it fails.
+func (f Field) atoms() map[string]*Atom {
+	if len(f.Atoms) == 0 {
+		return nil
+	}
+	m := make(map[string]*Atom, len(f.Atoms))
+	for i := range f.Atoms {
+		a := &f.Atoms[i]
+		if _, dup := m[a.Name]; !dup && a.check() == nil {
+			m[a.Name] = a
+		}
+	}
+	return m
+}
+
+// AtomNames is the field's atoms by name, space-separated in declaration
+// order, for the page's data-rst-rte-atoms: the browser builds exactly these
+// from what the app's module registered.
+func (f Field) AtomNames() string {
+	m := f.atoms()
+	var names []string
+	for _, a := range f.Atoms {
+		if m[a.Name] != nil && !slices.Contains(names, a.Name) {
+			names = append(names, a.Name)
+		}
+	}
+	return strings.Join(names, " ")
+}
+
+// Check reports the first atom declaration the stored form cannot carry: a
+// name or attribute outside [a-z][a-z0-9-]*, a name the editor uses itself,
+// a reserved or repeated attribute, a name declared twice. Such an atom is
+// not an atom anywhere (its markup reads as words), so a page that draws the
+// field checks first and fails loudly instead (ui's rte-field does).
+func (f Field) Check() error {
+	seen := map[string]bool{}
+	for _, a := range f.Atoms {
+		if err := a.check(); err != nil {
+			return err
+		}
+		if seen[a.Name] {
+			return fmt.Errorf("rte: atom %s is declared twice", a.Name)
+		}
+		seen[a.Name] = true
+	}
+	return nil
+}
 
 // Field is what one field allows and how it is stored. The zero value is the
 // full editor storing HTML.
@@ -73,24 +191,51 @@ func (f Field) Normalize(stored string) string {
 // Render is the stored value as HTML for a page. It rebuilds the markup from
 // the document every time and never returns the stored bytes, so a value that
 // reached storage some other way (an old row, a direct database write) still
-// cannot put its own markup on the page.
+// cannot put its own markup on the page. Atoms are drawn by their Render (the
+// one markup this does not write itself; Atom has the trust rule), or as
+// stored when they have none.
 func (f Field) Render(stored string) template.HTML {
 	doc := f.read(stored)
-	if f.Single {
-		return template.HTML(writeRunsHTML(lineRuns(doc)))
+	atoms := f.atoms()
+	// The attrs map is the renderer's own copy, so an app that changes it
+	// changes nothing stored.
+	draw := func(a *atomNode, block bool) string {
+		decl := atoms[a.name]
+		if decl == nil || decl.Render == nil {
+			return storedAtomHTML(a, block)
+		}
+		return string(decl.Render(maps.Clone(a.attrs), a.text))
 	}
-	return template.HTML(writeHTML(doc))
+	if f.Single {
+		return template.HTML(writeRunsHTML(lineRuns(doc), draw))
+	}
+	return template.HTML(writeHTML(doc, draw))
 }
 
 // Text is the value as plain text, for previews and search: one line per
-// line, no markup.
+// line, no markup. An atom reads as its Text says, or as its words.
 func (f Field) Text(stored string) string {
 	doc := f.read(stored)
+	atoms := f.atoms()
+	say := func(a *atomNode) string {
+		if decl := atoms[a.name]; decl != nil && decl.Text != nil {
+			return decl.Text(maps.Clone(a.attrs), a.text)
+		}
+		return a.text
+	}
 	lines := make([]string, len(doc))
 	for i, l := range doc {
+		if l.kind == kAtom {
+			lines[i] = say(l.atom)
+			continue
+		}
 		var b strings.Builder
 		for _, r := range l.runs {
-			b.WriteString(r.text)
+			if r.atom != nil {
+				b.WriteString(say(r.atom))
+			} else {
+				b.WriteString(r.text)
+			}
 		}
 		lines[i] = b.String()
 	}
@@ -157,9 +302,9 @@ func (f Field) write(doc []line) string {
 		return writeMarkdown(doc)
 	}
 	if f.Single {
-		return writeRunsHTML(lineRuns(doc))
+		return writeRunsHTML(lineRuns(doc), nil)
 	}
-	return writeHTML(doc)
+	return writeHTML(doc, nil)
 }
 
 // lineRuns is the runs of a single-line field's one line. lower leaves at

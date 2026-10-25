@@ -36,11 +36,23 @@ func parseMarkdown(s string, f Field) []line {
 	// lone CR as a newline too.
 	s = strings.ReplaceAll(s, "\r\n", "\n")
 	s = strings.ReplaceAll(s, "\r", "\n")
+	atoms := f.atoms()
 	var doc []line
 	items := 0 // items so far in the numbered list the last line is in
 	for _, raw := range strings.Split(s, "\n") {
 		if strings.Trim(raw, htmlSpace) == "" {
 			continue
+		}
+		// A block atom is a line holding its tag and nothing else. A
+		// single-line field has no lines for one to own; parseInline makes
+		// it its words there.
+		if !f.Single && len(atoms) > 0 {
+			rs := []rune(strings.Trim(raw, htmlSpace))
+			if node, tag, end := mdAtomAt(rs, 0, atoms); node != nil && end == len(rs) && tag == "div" && atoms[node.name].Block {
+				doc = append(doc, line{kind: kAtom, atom: node})
+				items = 0
+				continue
+			}
 		}
 		kind, content := kParagraph, raw
 		if !f.Single {
@@ -51,7 +63,7 @@ func parseMarkdown(s string, f Field) []line {
 		} else {
 			items = 0
 		}
-		doc = append(doc, line{kind: kind, runs: parseInline(content)})
+		doc = append(doc, line{kind: kind, runs: parseInline(content, atoms)})
 	}
 	return doc
 }
@@ -118,6 +130,7 @@ const (
 	mdLinkStart        // a [ that became a link
 	mdLinkEnd          // the ](address) that closed it
 	mdRaw              // rs[from:to] as typed: an image
+	mdAtom             // an inline atom
 )
 
 type mdItem struct {
@@ -134,6 +147,7 @@ type mdItem struct {
 	closeB, closeI    int    // and closes, before it
 	href              string // mdLinkStart: "" when linkOK refused it
 	from, to          int    // mdRaw
+	atom              *atomNode
 }
 
 type mdBracketRef struct {
@@ -156,6 +170,10 @@ type mdParser struct {
 // and `[words](<address>)`; and a backslash before any ASCII punctuation.
 // What does not match stays as the characters typed.
 //
+// atoms are the field's. An atom's tag is the one piece of HTML read as
+// markup, and only in the writer's exact shape (mdAtomAt) and only for a name
+// in atoms: everything else that looks like HTML is literal, below.
+//
 // Three things CommonMark gives meaning to are outside the model, and are
 // read whole as the characters typed, with nothing inside them read as
 // emphasis or a link: a code span, an image, and an HTML tag, comment or
@@ -168,7 +186,7 @@ type mdParser struct {
 // the writer's own adjacent marks need its rules to read back: without the
 // rule of 3, the `*` that opens italic in **a*b*c** would close against the
 // `**` instead.
-func parseInline(s string) []run {
+func parseInline(s string, atoms map[string]*Atom) []run {
 	rs := []rune(s)
 	p := &mdParser{rs: rs, top: -1}
 	sc := newMDScan(rs)
@@ -235,6 +253,18 @@ func parseInline(s string) []run {
 			text.WriteString(string(rs[i:end]))
 			i = end
 		case c == '<':
+			if node, tag, end := mdAtomAt(rs, i, atoms); node != nil {
+				if tag == "span" && !atoms[node.name].Block {
+					flush()
+					p.items = append(p.items, mdItem{kind: mdAtom, atom: node})
+				} else {
+					// A block atom inside a line, or an atom spelt with
+					// the other tag: its words, as in an HTML value.
+					text.WriteString(node.text)
+				}
+				i = end
+				continue
+			}
 			end := sc.htmlEnd(i)
 			if end < 0 {
 				end = i + 1
@@ -591,6 +621,156 @@ func (s *mdScan) tagEnd(i int) int {
 	}
 }
 
+// mdAtomAt reads the atom tag that starts with the < at rs[i]: the node, the
+// tag ("span" or "div") and the index after the closing tag, or a nil node.
+// It is the writer's shape and nothing looser:
+//
+//	<span data-rst-atom="name" data-k="v">text</span>   (or div)
+//
+// attributes as name="value" in double quotes, names [a-z][a-z0-9-]*, in any
+// order, the first of a name counting as in HTML; spaces or tabs between
+// them; text up to the next <, which must start the closing tag. An atom is
+// only a name in atoms; attributes it does not declare are read and dropped.
+// Anything else (single quotes, a tag inside, an undeclared name) is not an
+// atom, and the caller reads it as the literal it was.
+//
+// Inside the value and the text only &amp; &lt; &gt; &quot; &#13; and &#10;
+// are character references, the ones mdAtomEscaper writes; any other & is
+// itself. HTML's full table is not needed to read what the writer wrote, and
+// a hand-written &copy; staying "&copy;" changes no word.
+//
+// It reads forward only and stops at the first < or " that ends a part, so
+// a line of unclosed tags costs one pass.
+func mdAtomAt(rs []rune, i int, atoms map[string]*Atom) (*atomNode, string, int) {
+	if len(atoms) == 0 {
+		return nil, "", 0
+	}
+	n := len(rs)
+	has := func(p int, s string) bool {
+		for _, c := range s {
+			if p >= n || rs[p] != c {
+				return false
+			}
+			p++
+		}
+		return true
+	}
+	tag := ""
+	switch {
+	case has(i, "<span"):
+		tag = "span"
+	case has(i, "<div"):
+		tag = "div"
+	default:
+		return nil, "", 0
+	}
+	p := i + 1 + len(tag)
+	attrs := map[string]string{}
+	for {
+		q := p
+		for q < n && (rs[q] == ' ' || rs[q] == '\t') {
+			q++
+		}
+		if q < n && rs[q] == '>' {
+			p = q + 1
+			break
+		}
+		if q == p || q >= n || rs[q] < 'a' || rs[q] > 'z' {
+			return nil, "", 0
+		}
+		start := q
+		for q < n && ('a' <= rs[q] && rs[q] <= 'z' || '0' <= rs[q] && rs[q] <= '9' || rs[q] == '-') {
+			q++
+		}
+		name := string(rs[start:q])
+		if !has(q, `="`) {
+			return nil, "", 0
+		}
+		q += 2
+		vstart := q
+		for q < n && rs[q] != '"' {
+			q++
+		}
+		if q >= n {
+			return nil, "", 0
+		}
+		if _, seen := attrs[name]; !seen {
+			attrs[name] = mdAtomUnescape(rs[vstart:q])
+		}
+		p = q + 1
+	}
+	tstart := p
+	for p < n && rs[p] != '<' {
+		p++
+	}
+	if !has(p, "</"+tag+">") {
+		return nil, "", 0
+	}
+	name, named := attrs["data-rst-atom"]
+	a := atoms[name]
+	if !named || a == nil {
+		return nil, "", 0
+	}
+	node := &atomNode{name: a.Name, attrs: make(map[string]string, len(a.Attrs)), text: mdAtomUnescape(rs[tstart:p])}
+	for _, k := range a.Attrs {
+		node.attrs[k] = attrs["data-"+k]
+	}
+	return node, tag, p + len(tag) + 3
+}
+
+// mdAtomRefs are the character references an atom tag's value and text may
+// hold in Markdown, and what each stands for.
+var mdAtomRefs = []struct{ ref, char string }{
+	{"&amp;", "&"}, {"&lt;", "<"}, {"&gt;", ">"}, {"&quot;", `"`}, {"&#13;", "\r"}, {"&#10;", "\n"},
+}
+
+func mdAtomUnescape(rs []rune) string {
+	s := string(rs)
+	if !strings.Contains(s, "&") {
+		return s
+	}
+	var b strings.Builder
+	for i := 0; i < len(s); {
+		if s[i] == '&' {
+			found := false
+			for _, r := range mdAtomRefs {
+				if strings.HasPrefix(s[i:], r.ref) {
+					b.WriteString(r.char)
+					i += len(r.ref)
+					found = true
+					break
+				}
+			}
+			if found {
+				continue
+			}
+		}
+		b.WriteByte(s[i])
+		i++
+	}
+	return b.String()
+}
+
+// mdAtomEscaper escapes an atom tag's value and text in Markdown: what would
+// end the value or the text, and the line breaks a Markdown line cannot hold.
+var mdAtomEscaper = strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;", `"`, "&quot;", "\r", "&#13;", "\n", "&#10;")
+
+// mdAtomTag is an atom's tag as the Markdown writer spells it: the HTML
+// writer's shape, attributes in name order, escaped by mdAtomEscaper.
+func mdAtomTag(a *atomNode, block bool) string {
+	tag := "span"
+	if block {
+		tag = "div"
+	}
+	var b strings.Builder
+	b.WriteString("<" + tag + ` data-rst-atom="` + a.name + `"`)
+	for _, k := range sortedAttrs(a) {
+		b.WriteString(" data-" + k + `="` + mdAtomEscaper.Replace(a.attrs[k]) + `"`)
+	}
+	b.WriteString(">" + mdAtomEscaper.Replace(a.text) + "</" + tag + ">")
+	return b.String()
+}
+
 // linkDest reads `(address)` or `(<address>)` starting at rs[p], returning
 // the address with its escapes undone and the index after the `)`.
 //
@@ -758,6 +938,8 @@ func (p *mdParser) runs() []run {
 			emit(it.text)
 		case mdRaw:
 			emit(string(p.rs[it.from:it.to]))
+		case mdAtom:
+			out = append(out, run{atom: it.atom, bold: bold > 0, italic: italic > 0, href: href})
 		case mdDelim:
 			bold -= it.closeB
 			italic -= it.closeI
@@ -777,8 +959,9 @@ func (p *mdParser) runs() []run {
 
 // writeMarkdown is a document's stored Markdown: `## ` heading, `### `
 // subheading, `- ` bullet, `N. ` numbered from 1 in each list, a paragraph
-// bare; a blank line between blocks and none between the items of one list.
-// Empty lines are not written: Markdown has no spelling for one.
+// bare, a block atom as its tag alone on its line; a blank line between
+// blocks and none between the items of one list. Empty lines are not
+// written: Markdown has no spelling for one.
 func writeMarkdown(doc []line) string {
 	lines := mdLines(doc)
 	var b strings.Builder
@@ -804,6 +987,9 @@ func writeMarkdown(doc []line) string {
 			}
 			n++
 			b.WriteString(strconv.Itoa(n) + ". ")
+		case kAtom:
+			b.WriteString(mdAtomTag(l.atom, true))
+			continue
 		}
 		out, _ := spellInline(l.runs, true)
 		b.WriteString(out)
@@ -814,15 +1000,22 @@ func writeMarkdown(doc []line) string {
 // mdLines is the lines the writer writes. A newline inside a line's words
 // (bare text read as HTML can hold one) would start a new line on the next
 // read, so the line is split there now, the rest becoming paragraphs; and
-// lines with no words go, since they cannot be spelt. Atom lines are Task 8's.
+// lines with no words go, since they cannot be spelt. A block atom's line is
+// kept as it is, and an inline atom is never split: the tag escapes its own
+// line breaks.
 func mdLines(doc []line) []line {
 	var out []line
 	for _, l := range doc {
 		if l.kind == kAtom {
+			out = append(out, l)
 			continue
 		}
 		cur := line{kind: l.kind}
 		for _, r := range l.runs {
+			if r.atom != nil {
+				cur.runs = append(cur.runs, r)
+				continue
+			}
 			pieces := strings.Split(strings.ReplaceAll(strings.ReplaceAll(r.text, "\r\n", "\n"), "\r", "\n"), "\n")
 			for i, piece := range pieces {
 				if i > 0 {
@@ -837,7 +1030,7 @@ func mdLines(doc []line) []line {
 	}
 	kept := out[:0]
 	for _, l := range out {
-		if l.runs = mergeRuns(l.runs); !blank(l.runs) {
+		if l.runs = mergeRuns(l.runs); l.kind == kAtom || !blank(l.runs) {
 			kept = append(kept, l)
 		}
 	}
@@ -950,8 +1143,12 @@ func unmarkEdges(rs []run, has func(run) bool, clear func(*run), alike func(a, b
 //
 // Only marks are ever given up, never words, and only on the rare line
 // that needs it (TestMarkdownWriterRoundTrip counts them).
+//
+// Each spelling is read back knowing the atoms the line holds, which are the
+// field's: the reader only ever produced declared ones.
 func spellInline(runs []run, lineStart bool) (string, []run) {
 	want := mdShape(runs)
+	atoms := runAtoms(want)
 	for step := 1; ; step++ {
 		r := want
 		switch step {
@@ -961,10 +1158,33 @@ func spellInline(runs []run, lineStart bool) (string, []run) {
 			r = withoutMarks(want, true, true)
 		}
 		out := spellRuns(r, step == 2, lineStart)
-		if step == 4 || runsEqual(parseInline(out), r) {
+		if step == 4 || runsEqual(parseInline(out, atoms), r) {
 			return out, r
 		}
 	}
+}
+
+// runAtoms declares the inline atoms runs hold, with the attributes each
+// carries (an atomNode has every attribute its declaration names), so a
+// spelling of the runs can be read back as the field would read it.
+func runAtoms(runs []run) map[string]*Atom {
+	var atoms map[string]*Atom
+	for _, r := range runs {
+		if r.atom == nil {
+			continue
+		}
+		if atoms == nil {
+			atoms = map[string]*Atom{}
+		}
+		if atoms[r.atom.name] == nil {
+			a := &Atom{Name: r.atom.name}
+			for k := range r.atom.attrs {
+				a.Attrs = append(a.Attrs, k)
+			}
+			atoms[a.Name] = a
+		}
+	}
+	return atoms
 }
 
 func withoutMarks(runs []run, bold, italic bool) []run {
@@ -982,7 +1202,8 @@ func runsEqual(a, b []run) bool {
 		return false
 	}
 	for i := range a {
-		if a[i].text != b[i].text || a[i].bold != b[i].bold || a[i].italic != b[i].italic || a[i].href != b[i].href {
+		if a[i].text != b[i].text || a[i].bold != b[i].bold || a[i].italic != b[i].italic || a[i].href != b[i].href ||
+			!sameAtom(a[i].atom, b[i].atom) {
 			return false
 		}
 	}
@@ -1034,6 +1255,9 @@ func spellRuns(runs []run, underscore, lineStart bool) string {
 			}
 			for _, r := range group[:m] {
 				t := mdTextEscaper.Replace(r.text)
+				if r.atom != nil {
+					t = mdAtomTag(r.atom, false)
+				}
 				if r.italic {
 					italics = append(italics, [2]int{len(pieces), len(pieces) + 2})
 					add("*")
@@ -1041,7 +1265,7 @@ func spellRuns(runs []run, underscore, lineStart bool) string {
 					add("*")
 					continue
 				}
-				if lineStart && len(pieces) == 0 {
+				if lineStart && len(pieces) == 0 && r.atom == nil {
 					t = escapeLineStart(t)
 				}
 				add(t)

@@ -15,13 +15,14 @@
 // Characters are walked as code points, as Go walks runes, so a character
 // outside the BMP is one character on both sides.
 
-import { SPACE, blank, defineCodec, linkOK, mergeRuns } from "./rte-html.js";
+import { SPACE, atomTag, blank, defineCodec, linkOK, mergeRuns } from "./rte-html.js";
 
 const PARAGRAPH = "paragraph";
 const HEADING = "heading";
 const SUBHEADING = "subheading";
 const BULLET = "bullet";
 const NUMBER = "number";
+const ATOM = "atom";
 
 // allSpace: nothing but HTML whitespace, Go's strings.Trim(s, htmlSpace) == "".
 const allSpace = (s) => {
@@ -53,8 +54,9 @@ const asciiPunct = (c) => c.length === 1 && PUNCT.includes(c);
 
 // parseMarkdown reads a stored value into lines: one line per line that is
 // not blank, a marker read only at its very start, none for a single-line
-// field. markdown.go's parseMarkdown has why.
-function parseMarkdown(stored, single) {
+// field, and a block atom a line holding its tag and nothing else.
+// markdown.go's parseMarkdown has why. atoms is the field's (atomDefs).
+function parseMarkdown(stored, single, atoms) {
   let s = String(stored ?? "");
   // Go turns invalid UTF-8 into U+FFFD; a lone surrogate is a JS string's
   // equivalent, and the form would send it as U+FFFD. NUL goes, as in Go.
@@ -64,11 +66,20 @@ function parseMarkdown(stored, single) {
   let items = 0;
   for (const raw of s.split("\n")) {
     if (allSpace(raw)) continue;
+    if (!single && atoms.size) {
+      const rs = Array.from(trimRightSpace(trimLeftSpace(raw)));
+      const found = atomAt(rs, 0, atoms);
+      if (found && found.end === rs.length && found.tag === "div" && atoms.get(found.atom.name).block) {
+        doc.push({ kind: ATOM, runs: [], atom: found.atom });
+        items = 0;
+        continue;
+      }
+    }
     let kind = PARAGRAPH;
     let content = raw;
     if (!single) [kind, content] = lineKind(raw, items);
     items = kind === NUMBER ? items + 1 : 0;
-    doc.push({ kind, runs: parseInline(content) });
+    doc.push({ kind, runs: parseInline(content, atoms) });
   }
   return doc;
 }
@@ -99,12 +110,15 @@ const BRACKET = 2;
 const LINK_START = 3;
 const LINK_END = 4;
 const RAW = 5; // rs[from:to] as typed: an image
+const ATOM_ITEM = 6; // an inline atom
 
 // parseInline is Go's: CommonMark's delimiter algorithm cut down to `*`/`_`
 // emphasis, `[words](address)` and backslash escapes. What does not match
 // stays as the characters typed, and a code span, an image, and an HTML
-// tag, comment or autolink are read whole as the characters typed.
-function parseInline(s) {
+// tag, comment or autolink are read whole as the characters typed. A
+// declared atom's tag, in the writer's exact shape, is the one piece of HTML
+// read as markup (atomAt).
+function parseInline(s, atoms) {
   const rs = Array.from(s);
   const p = { items: [], top: -1 };
   const sc = new Scan(rs);
@@ -113,6 +127,7 @@ function parseInline(s) {
   // each, so closing a link does not walk every [ still open.
   let dead = 0;
   let text = "";
+  let found = null;
   const flush = () => {
     if (text !== "") {
       p.items.push({ kind: TEXT, text });
@@ -156,6 +171,16 @@ function parseInline(s) {
       if (end < 0) end = j;
       text += rs.slice(i, end).join("");
       i = end;
+    } else if (c === "<" && atoms.size && (found = atomAt(rs, i, atoms))) {
+      if (found.tag === "span" && !atoms.get(found.atom.name).block) {
+        flush();
+        p.items.push({ kind: ATOM_ITEM, atom: found.atom });
+      } else {
+        // A block atom inside a line, or an atom spelt with the other tag:
+        // its words, as in an HTML value.
+        text += found.atom.text;
+      }
+      i = found.end;
     } else if (c === "<") {
       let end = sc.htmlEnd(i);
       if (end < 0) end = i + 1;
@@ -397,6 +422,82 @@ class Scan {
   }
 }
 
+const isAtomWordChar = (c) => (c >= "a" && c <= "z") || (c >= "0" && c <= "9") || c === "-";
+
+// atomAt is Go's mdAtomAt: the declared atom tag, in the writer's exact
+// shape, that starts with the < at rs[i], as {atom, tag, end}, or null.
+// Double-quoted name="value" attributes in any order, the first of a name
+// counting; text up to the next <, which must start the closing tag; only
+// the references atomUnescape knows.
+function atomAt(rs, i, atoms) {
+  const n = rs.length;
+  const has = (p, s) => {
+    for (const c of s) {
+      if (p >= n || rs[p] !== c) return false;
+      p++;
+    }
+    return true;
+  };
+  let tag;
+  if (has(i, "<span")) tag = "span";
+  else if (has(i, "<div")) tag = "div";
+  else return null;
+  let p = i + 1 + tag.length;
+  const attrs = new Map();
+  for (;;) {
+    let q = p;
+    while (q < n && (rs[q] === " " || rs[q] === "\t")) q++;
+    if (q < n && rs[q] === ">") {
+      p = q + 1;
+      break;
+    }
+    if (q === p || q >= n || !(rs[q] >= "a" && rs[q] <= "z")) return null;
+    const start = q;
+    while (q < n && isAtomWordChar(rs[q])) q++;
+    const name = rs.slice(start, q).join("");
+    if (!has(q, '="')) return null;
+    q += 2;
+    const vstart = q;
+    while (q < n && rs[q] !== '"') q++;
+    if (q >= n) return null;
+    if (!attrs.has(name)) attrs.set(name, atomUnescape(rs.slice(vstart, q).join("")));
+    p = q + 1;
+  }
+  const tstart = p;
+  while (p < n && rs[p] !== "<") p++;
+  if (!has(p, `</${tag}>`)) return null;
+  const a = attrs.has("data-rst-atom") ? atoms.get(attrs.get("data-rst-atom")) : null;
+  if (!a) return null;
+  const kept = {};
+  for (const k of a.keys) kept[k] = attrs.get(`data-${k}`) ?? "";
+  return { atom: { name: a.name, attrs: kept, text: atomUnescape(rs.slice(tstart, p).join("")) }, tag, end: p + tag.length + 3 };
+}
+
+// The references an atom tag's value and words may hold, as Go's
+// mdAtomRefs; any other & is itself.
+const ATOM_REFS = [["&amp;", "&"], ["&lt;", "<"], ["&gt;", ">"], ["&quot;", '"'], ["&#13;", "\r"], ["&#10;", "\n"]];
+
+function atomUnescape(s) {
+  if (!s.includes("&")) return s;
+  let out = "";
+  for (let i = 0; i < s.length;) {
+    const ref = s[i] === "&" ? ATOM_REFS.find(([r]) => s.startsWith(r, i)) : null;
+    if (ref) {
+      out += ref[1];
+      i += ref[0].length;
+    } else {
+      out += s[i];
+      i++;
+    }
+  }
+  return out;
+}
+
+// escAtom is Go's mdAtomEscaper: what would end a value or the words, and
+// the line breaks a Markdown line cannot hold.
+const ATOM_ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "\r": "&#13;", "\n": "&#10;" };
+const escAtom = (s) => s.replace(/[&<>"\r\n]/g, (c) => ATOM_ESC[c]);
+
 // linkDest reads `(address)` or `(<address>)` at rs[p]: {href, end} or null.
 // Balanced parentheses in a bare address, nesting capped at 32, as in Go.
 function linkDest(rs, p) {
@@ -522,6 +623,9 @@ function runsOfItems(items, rs) {
       case RAW:
         emit(rs.slice(it.from, it.to).join(""));
         break;
+      case ATOM_ITEM:
+        out.push({ text: "", bold: bold > 0, italic: italic > 0, href, atom: it.atom });
+        break;
       case DELIM:
         bold -= it.closeB;
         italic -= it.closeI;
@@ -570,6 +674,9 @@ function writeMarkdown(lines) {
         n++;
         out.push(`${n}. `);
         break;
+      case ATOM:
+        out.push(atomTag(l.atom, true, escAtom, escAtom));
+        return;
     }
     out.push(spellInline(l.runs, true).out);
   });
@@ -577,12 +684,21 @@ function writeMarkdown(lines) {
 }
 
 // mdLines: a newline inside a line's words starts a paragraph, and lines
-// with no words go.
+// with no words go. A block atom's line is kept, and an inline atom is never
+// split.
 function mdLines(lines) {
   const out = [];
   for (const l of lines) {
+    if (l.kind === ATOM) {
+      out.push(l);
+      continue;
+    }
     let cur = { kind: l.kind, runs: [] };
     for (const r of l.runs) {
+      if (r.atom) {
+        cur.runs.push(r);
+        continue;
+      }
       r.text.replaceAll("\r\n", "\n").replaceAll("\r", "\n").split("\n").forEach((piece, i) => {
         if (i > 0) {
           out.push(cur);
@@ -593,7 +709,9 @@ function mdLines(lines) {
     }
     out.push(cur);
   }
-  return out.map((l) => ({ kind: l.kind, runs: mergeRuns(l.runs) })).filter((l) => !blank(l.runs));
+  return out
+    .map((l) => (l.kind === ATOM ? l : { kind: l.kind, runs: mergeRuns(l.runs) }))
+    .filter((l) => l.kind === ATOM || !blank(l.runs));
 }
 
 // mdShape is Go's: marks move off the spaces at their ends, and a link on
@@ -662,14 +780,32 @@ function unmarkEdges(rs, mark, alike) {
 // first that reads back exactly. Only marks are ever given up, never words.
 function spellInline(runs, lineStart) {
   const want = mdShape(runs);
+  const atoms = runAtoms(want);
   for (let step = 1; ; step++) {
     let r = want;
     if (step === 3) r = withoutMarks(want, false, true);
     if (step === 4) r = withoutMarks(want, true, true);
     const out = spellRuns(r, step === 2, lineStart);
-    if (step === 4 || runsEqual(parseInline(out), r)) return { out, runs: r };
+    if (step === 4 || runsEqual(parseInline(out, atoms), r)) return { out, runs: r };
   }
 }
+
+// runAtoms is Go's: the inline atoms runs hold, declared with the
+// attributes each carries, so a spelling reads back as the field reads it.
+function runAtoms(runs) {
+  const atoms = new Map();
+  for (const r of runs) {
+    if (r.atom && !atoms.has(r.atom.name)) atoms.set(r.atom.name, { name: r.atom.name, block: false, keys: Object.keys(r.atom.attrs) });
+  }
+  return atoms;
+}
+
+const sameAtom = (a, b) => {
+  if (!a || !b) return a === b;
+  const ka = Object.keys(a.attrs);
+  return a.name === b.name && a.text === b.text && ka.length === Object.keys(b.attrs).length &&
+    ka.every((k) => Object.prototype.hasOwnProperty.call(b.attrs, k) && a.attrs[k] === b.attrs[k]);
+};
 
 function withoutMarks(runs, bold, italic) {
   return mergeRuns(runs.map((r) => ({ ...r, bold: r.bold && !bold, italic: r.italic && !italic })));
@@ -678,7 +814,8 @@ function withoutMarks(runs, bold, italic) {
 function runsEqual(a, b) {
   if (a.length !== b.length) return false;
   for (let i = 0; i < a.length; i++) {
-    if (a[i].text !== b[i].text || a[i].bold !== b[i].bold || a[i].italic !== b[i].italic || a[i].href !== b[i].href) {
+    if (a[i].text !== b[i].text || a[i].bold !== b[i].bold || a[i].italic !== b[i].italic || a[i].href !== b[i].href ||
+      !sameAtom(a[i].atom, b[i].atom)) {
       return false;
     }
   }
@@ -711,13 +848,13 @@ function spellRuns(runs, underscore, lineStart) {
       const bold = group[g].bold;
       if (bold) pieces.push("**");
       for (const r of group.slice(g, m)) {
-        let t = escText(r.text);
+        let t = r.atom ? atomTag(r.atom, false, escAtom, escAtom) : escText(r.text);
         if (r.italic) {
           italics.push([pieces.length, pieces.length + 2]);
           pieces.push("*", t, "*");
           continue;
         }
-        if (lineStart && pieces.length === 0) t = escapeLineStart(t);
+        if (lineStart && pieces.length === 0 && !r.atom) t = escapeLineStart(t);
         pieces.push(t);
       }
       if (bold) pieces.push("**");

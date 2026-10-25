@@ -1,6 +1,9 @@
 package rte
 
-import "strings"
+import (
+	"maps"
+	"strings"
+)
 
 // The document model is the one rte-schema.js enforces: a flat list of lines,
 // each one kind, no nesting. Lists are not a node here. Consecutive items of
@@ -15,7 +18,7 @@ const (
 	kSubheading
 	kBullet
 	kNumber
-	kAtom // a block atom owning the line (Task 8)
+	kAtom // a block atom owning the line; line.atom says which
 )
 
 // run is words carrying one set of marks. Marks are flags, not nesting:
@@ -25,25 +28,32 @@ type run struct {
 	text         string
 	bold, italic bool
 	href         string // "" for no link; otherwise an address linkOK passed
-	atom         *atomNode
+	// atom, when set, makes the run an inline atom instead of words: text
+	// is then "", and the marks are the ones it wears.
+	atom *atomNode
 }
 
 type line struct {
 	kind lineKind
 	runs []run
-	//lint:ignore U1000 the atom codec (Task 8) fills it; declared now so the model the Markdown codec is built on does not change shape under it
-	atom *atomNode
+	atom *atomNode // the block atom of a kAtom line
 }
 
-// atomNode is an app atom as stored. The atom codec (Task 8) reads and writes
-// it; until then nothing does, and each directive below goes when it lands.
+// atomNode is an app atom as stored: a declared name, a value for every
+// attribute its declaration names ("" for one the stored tag did not have),
+// and its words.
 type atomNode struct {
-	//lint:ignore U1000 read and written by the atom codec (Task 8)
-	name string
-	//lint:ignore U1000 read and written by the atom codec (Task 8)
+	name  string
 	attrs map[string]string
-	//lint:ignore U1000 read and written by the atom codec (Task 8)
-	text string
+	text  string
+}
+
+// sameAtom reports two atoms that store the same bytes.
+func sameAtom(a, b *atomNode) bool {
+	if a == nil || b == nil {
+		return a == b
+	}
+	return a.name == b.name && a.text == b.text && maps.Equal(a.attrs, b.attrs)
 }
 
 // htmlSpace is HTML's whitespace, the set its parser and renderer collapse
@@ -145,7 +155,15 @@ var lineBreaks = strings.NewReplacer("\r", " ", "\n", " ")
 func joinLines(doc []line) line {
 	var runs []run
 	for _, l := range doc {
-		if l.kind == kAtom || len(l.runs) == 0 {
+		if l.kind == kAtom {
+			// A block atom has no place in one line, and turning a
+			// feature off never loses words: it becomes its words.
+			l.runs = nil
+			if l.atom.text != "" {
+				l.runs = []run{{text: l.atom.text}}
+			}
+		}
+		if len(l.runs) == 0 {
 			continue
 		}
 		if len(runs) > 0 {

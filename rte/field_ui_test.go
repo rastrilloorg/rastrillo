@@ -14,10 +14,10 @@ import (
 // TestRTEFieldModuleUI holds rte-field.js, the entry module, to what ui's
 // browser tests cannot reach through the real partial: a field the partial
 // never draws (a placeholder, a format or feature name the script does not
-// know), what a refused feature can and cannot put on the screen, and the
-// renaming that keeps pasted styles out of the CSP's way. ui's
-// rte_browser_test.go runs the partial itself, under the real CSP, through a
-// form to the server.
+// know, an atom nobody registered), what a refused feature can and cannot put
+// on the screen, and the renaming that keeps pasted styles out of the CSP's
+// way. ui's rte_browser_test.go runs the partial itself, under the real CSP,
+// through a form to the server.
 func TestRTEFieldModuleUI(t *testing.T) {
 	ctx := newRTEBrowser(t)
 	ts := serveTestPage(t)
@@ -52,7 +52,10 @@ func TestRTEFieldModuleUI(t *testing.T) {
 	})
 
 	t.Run("markup the script cannot read is left as it was", func(t *testing.T) {
-		for _, id := range []string{"bad", "typo"} {
+		// ghost declares an atom no module registered: an editor without
+		// it would read the atom as its words and the next save would store
+		// them in its place, so the field stays the textarea instead.
+		for _, id := range []string{"bad", "typo", "ghost"} {
 			f := p.attrs("#"+id, "hidden", "required", "data-rte-failed")
 			if f["hidden"] != nil || f["data-rte-failed"] == nil {
 				t.Errorf("#%s: hidden=%s data-rte-failed=%s, want the plain textarea, marked failed", id, attr(f, "hidden"), attr(f, "data-rte-failed"))
@@ -75,7 +78,10 @@ func TestRTEFieldModuleUI(t *testing.T) {
 		var errs []string
 		p.eval(`window.__errors`, &errs)
 		joined := strings.Join(errs, "\n")
-		for _, want := range []string{`unknown format "rtf"`, `unknown feature "bolt"`} {
+		if got := p.value("ghost"); got != `<p><span data-rst-atom="ghost">kept</span></p>` {
+			t.Errorf("#ghost's value changed to %q", got)
+		}
+		for _, want := range []string{`unknown format "rtf"`, `unknown feature "bolt"`, `atom "ghost" is not registered`} {
 			if !strings.Contains(joined, want) {
 				t.Errorf("no console error says %s; got:\n%s", want, joined)
 			}

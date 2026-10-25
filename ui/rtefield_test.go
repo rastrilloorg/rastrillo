@@ -227,6 +227,25 @@ func TestRTEFieldRefusesAMissingEditor(t *testing.T) {
 	}
 }
 
+// TestRTEFieldNamesItsAtoms: the page tells the script which atoms the field
+// declares, so the editor builds exactly the ones the server keeps; and a
+// declaration the stored form cannot carry is an Execute error, not a field
+// that quietly stores its atoms as words.
+func TestRTEFieldNamesItsAtoms(t *testing.T) {
+	ed := rte.Field{Atoms: []rte.Atom{{Name: "mention", Attrs: []string{"id"}}, {Name: "card", Block: true}}}
+	got := render(t, "rte-field", map[string]any{"Name": "body", "Label": "Body", "Editor": ed})
+	if !strings.Contains(got, `data-rst-rte-atoms="mention card"`) {
+		t.Errorf("atoms not named:\n%s", got)
+	}
+	for _, bad := range []rte.Atom{{Name: "Mention"}, {Name: "x", Attrs: []string{"text"}}} {
+		var buf strings.Builder
+		err := parseAll(t).ExecuteTemplate(&buf, "rte-field", map[string]any{"Name": "body", "Label": "Body", "Editor": rte.Field{Atoms: []rte.Atom{bad}}})
+		if err == nil {
+			t.Errorf("atom %+v: rendered without error:\n%s", bad, buf.String())
+		}
+	}
+}
+
 // missing stands for a key the caller never set.
 type missing struct{}
 

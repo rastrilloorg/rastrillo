@@ -19,7 +19,7 @@ import { mountAll } from "./rte-editor.js";
 import { makeSchema } from "./rte-schema.js";
 import { toggleMarkCmd } from "./rte-commands.js";
 import { linkPlugin, openLinkPopover } from "./rte-links.js";
-import { htmlCodec, linkOK } from "./rte-html.js";
+import { ATOM_WORD, RESERVED_ATOM_ATTRS, RESERVED_ATOM_NAMES, htmlCodec, linkOK } from "./rte-html.js";
 import { markdownCodec } from "./rte-markdown.js";
 import { pasteParts, plainParts } from "./rte-paste.js";
 
@@ -36,17 +36,101 @@ const CODECS = { html: htmlCodec, markdown: markdownCodec };
 const OFF_NODE = { heading: "heading", subheading: "subheading", bullets: "bullet_list", numbers: "ordered_list" };
 const OFF_MARK = { bold: "bold", italic: "italic", link: "link" };
 
-// The registered atoms, by name. No field can declare one yet (the partial
-// draws data-rst-rte-atoms empty), so nothing reads this until one can; the
-// registry exists now so an app's atom module has its import to call.
-const atoms = new Map();
+// ---- atoms -----------------------------------------------------------------
+//
+// An app's atom is declared twice under one name: rte.Atom in Go, which the
+// server reads, writes and renders by, and registerAtom here, which the
+// editor draws by. A field lists the names it declares in
+// data-rst-rte-atoms, and only those become nodes of its schema and atoms to
+// its codec.
+//
+// The registry is kept on the page's global object, not in this module. An
+// app's module imports this file by its plain name while the page links it by
+// its content-hashed one (rte.Assets), and to the browser those are two
+// modules with two of everything at module level; a Map here would hold the
+// app's atoms in a copy no editor reads. Both copies mount (mountAll mounts a
+// field once), and both read this one registry.
+const REGISTRY = Symbol.for("rastrillo.rte.atoms");
+const atoms = (globalThis[REGISTRY] ||= new Map());
 
 // registerAtom declares an app's atom under the name its fields list in
-// data-rst-rte-atoms: {inline?: spec, block?: spec, nodeView?, plugins?}, the
-// spec as makeSchema takes it. Call it from a module the page loads; editors
-// mount after every module has run.
-export function registerAtom(name, { inline, block, nodeView, plugins } = {}) {
-  atoms.set(name, { inline, block, nodeView, plugins });
+// data-rst-rte-atoms, the name its rte.Atom has:
+//
+//   registerAtom("mention", {
+//     spec: { attrs: { id: {} }, toDOM, parseDOM, text, draggable },
+//     block: false,   // true: owns a line, as rte.Atom's Block
+//     nodeView,       // a ProseMirror node view for it, optional
+//     plugins,        // ProseMirror plugins it needs (a menu), optional
+//   });
+//
+// spec is makeSchema's atom spec. Its attrs are the data-* keys the atom
+// keeps, without "data-", and must be the keys rte.Atom's Attrs names; the
+// node also has "text", the atom's words. Every part of spec is optional:
+// toDOM draws the stored tag, parseDOM reads it back, text is the words. An
+// app's own parseDOM returns the words as `text` beside the attrs. Whatever
+// it returns, only the declared attrs and text are kept, as strings, so a
+// paste out of another page cannot hang anything else on the atom.
+//
+// A spec's toDOM is app code drawing untrusted values: the attrs came from
+// stored content. ProseMirror sets them as attributes and text, never as
+// markup, which is safe; a node view that writes innerHTML is not.
+//
+// Call it from a module the page loads; editors mount after every module has
+// run. A bad name or key throws, as Go's Field.Check refuses it.
+export function registerAtom(name, { spec = {}, block = false, nodeView = null, plugins = [] } = {}) {
+  if (!ATOM_WORD.test(name) || RESERVED_ATOM_NAMES.has(name)) throw new Error(`rte: atom name ${JSON.stringify(name)} is not [a-z][a-z0-9-]* or is the editor's own`);
+  for (const k of Object.keys(spec.attrs || {})) {
+    if (!ATOM_WORD.test(k) || RESERVED_ATOM_ATTRS.has(k)) throw new Error(`rte: atom ${name}: attribute ${JSON.stringify(k)} is not [a-z][a-z0-9-]* or is reserved`);
+  }
+  atoms.set(name, { spec, block: !!block, nodeView, plugins: plugins || [] });
+}
+
+// declaredAtoms is the registered atoms a field names. A name nobody
+// registered throws, failing the mount so the field stays the textarea: an
+// editor without the atom would read it as its words, and the next save
+// would store them in its place.
+function declaredAtoms(names) {
+  return names.map((name) => {
+    const a = atoms.get(name);
+    if (!a) throw new Error(`rte: atom ${JSON.stringify(name)} is not registered (registerAtom)`);
+    return { name, keys: Object.keys(a.spec.attrs || {}), ...a };
+  });
+}
+
+// atomSpec is the schema spec for a declared atom: the app's spec with the
+// stored shape filled in where it gave none, its attrs defaulting to "", and
+// its parse rules held to the declared attrs.
+function atomSpec({ name, keys, block, spec }) {
+  const tag = block ? "div" : "span";
+  const attrs = { text: { default: "" } };
+  for (const k of keys) attrs[k] = { default: spec.attrs[k] && spec.attrs[k].default !== undefined ? spec.attrs[k].default : "" };
+  const stored = (node) => {
+    const dom = { "data-rst-atom": name };
+    for (const k of keys) if (node.attrs[k] !== "" && node.attrs[k] != null) dom[`data-${k}`] = String(node.attrs[k]);
+    return [tag, dom, String(node.attrs.text ?? "")];
+  };
+  const readStored = (el) => {
+    const got = { text: el.textContent || "" };
+    for (const k of keys) got[k] = el.getAttribute(`data-${k}`) ?? "";
+    return got;
+  };
+  const rules = spec.parseDOM || [{ tag: `${tag}[data-rst-atom="${name}"]`, getAttrs: readStored }];
+  return {
+    ...spec,
+    attrs,
+    toDOM: spec.toDOM || stored,
+    text: spec.text || ((node) => String(node.attrs.text ?? "")),
+    parseDOM: rules.map((rule) => ({
+      ...rule,
+      getAttrs: (el) => {
+        const got = rule.getAttrs ? rule.getAttrs(el) : null;
+        if (got === false) return false;
+        const kept = { text: String((got && got.text) ?? "") };
+        for (const k of keys) kept[k] = String((got && got[k]) ?? attrs[k].default);
+        return kept;
+      },
+    })),
+  };
 }
 
 // validateLink is the link popover's and the paste reader's rule: the address
@@ -67,8 +151,14 @@ function validateLink(typed) {
 // So they refuse what the codec refuses. A link keeps only an address
 // validateLink accepts, otherwise its words come in plain; and a line's
 // `only` condition, which no stored format holds, is not read at all.
-function schemaFor(single, off) {
-  const base = single ? makeSchema({ single: true, marks: true }) : makeSchema();
+//
+// An atom is a node of it only when the field declares it, and its parse
+// rules keep only its declared attrs (atomSpec), as the codec does.
+function schemaFor(single, off, declared = []) {
+  const inlineAtoms = {};
+  const blockAtoms = {};
+  for (const a of declared) (a.block ? blockAtoms : inlineAtoms)[a.name] = atomSpec(a);
+  const base = makeSchema({ single, marks: true, inlineAtoms, blockAtoms });
   let { nodes, marks } = base.spec;
   for (const name of off) {
     if (OFF_NODE[name]) nodes = nodes.remove(OFF_NODE[name]);
@@ -266,19 +356,38 @@ const joinLists = () => new Plugin({
 // before the editor's handler runs, and a drop) see the same renamed HTML.
 const quietPaste = () => new Plugin({ props: { transformPastedHTML: quietStyles } });
 
+// fieldSetup is a field's schema and codec from what its markup says: its
+// stored format by name, whether it is one line, the features it refuses and
+// the atoms it declares, by the names rte.Field gives them. optionsFor reads
+// those off the textarea; the codec parity tests call this directly, so they
+// hold the same schema and codec the editor gets.
+export function fieldSetup({ format, single = false, off = [], atoms: names = [] }) {
+  const base = CODECS[format];
+  if (!base) throw new Error(`rte: unknown format ${JSON.stringify(format ?? "")}`);
+  const declared = declaredAtoms(names);
+  const defs = {};
+  for (const a of declared) defs[a.name] = { block: a.block, attrs: a.keys };
+  // withOff takes an array and refuses an unknown name, so a misspelt
+  // feature fails the mount instead of being quietly allowed.
+  const codec = base.withOff(off).withAtoms(defs);
+  return { schema: schemaFor(single, off, declared), codec, declared };
+}
+
 // optionsFor reads one field's mount options off the page. Anything wrong
 // with the markup throws, and mountAll leaves that field the plain textarea
 // it was, marked data-rte-failed.
 export function optionsFor(field) {
   const d = field.dataset;
-  const base = CODECS[d.rstRteFormat];
-  if (!base) throw new Error(`rte: unknown format ${JSON.stringify(d.rstRteFormat ?? "")} on #${field.id}`);
-  // withOff takes an array and refuses an unknown name, so a misspelt
-  // feature fails the mount instead of being quietly allowed.
-  const off = (d.rstRteOff || "").split(/\s+/).filter(Boolean);
-  const codec = base.withOff(off);
+  const split = (v) => (v || "").split(/\s+/).filter(Boolean);
+  const off = split(d.rstRteOff);
   const single = field.hasAttribute("data-rst-rte-single");
-  const schema = schemaFor(single, off);
+  let setup;
+  try {
+    setup = fieldSetup({ format: d.rstRteFormat, single, off, atoms: split(d.rstRteAtoms) });
+  } catch (err) {
+    throw new Error(`${err.message} on #${field.id}`);
+  }
+  const { schema, codec, declared } = setup;
 
   if (field.placeholder && !d.placeholder) d.placeholder = field.placeholder;
 
@@ -302,6 +411,11 @@ export function optionsFor(field) {
   // come in as plugins, which run ahead of its own keys: Mod-b, Mod-i and
   // Mod-k behave as in any other field, and the link button has a popover.
   const plugins = [quietPaste(), joinLists()];
+  const nodeViews = {};
+  for (const a of declared) {
+    plugins.push(...a.plugins);
+    if (a.nodeView) nodeViews[a.name] = a.nodeView;
+  }
   if (single) {
     const keys = { "Mod-b": toggleMarkCmd("bold"), "Mod-i": toggleMarkCmd("italic") };
     if (links) {
@@ -318,6 +432,7 @@ export function optionsFor(field) {
     toolbar: beside(field, "data-rst-rte-toolbar"),
     links,
     plugins,
+    nodeViews,
     paste: { parts: clipboardParts },
   };
 }
@@ -345,8 +460,13 @@ function mount() {
 // the app's later modules. A module imported after DOMContentLoaded has gone
 // cannot know it has, so load is listened for too; mountAll skips a field it
 // has already mounted or put back, so the second call does nothing.
-if (document.readyState === "complete") mount();
-else {
-  document.addEventListener("DOMContentLoaded", mount, { once: true });
-  window.addEventListener("load", mount, { once: true });
+//
+// Where there is no page (a test importing this file under Node for
+// fieldSetup) there is nothing to mount.
+if (typeof document !== "undefined") {
+  if (document.readyState === "complete") mount();
+  else {
+    document.addEventListener("DOMContentLoaded", mount, { once: true });
+    window.addEventListener("load", mount, { once: true });
+  }
 }

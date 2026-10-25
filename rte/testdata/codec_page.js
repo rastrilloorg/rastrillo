@@ -37,6 +37,25 @@ async function run() {
     return { name: fx.name, got, again };
   };
 
+  // atoms.json's HTML cases, in a field declaring the test atoms
+  // (test-atom.js), through the schema and codec the editor itself builds
+  // for such a field (rte-field.js's fieldSetup).
+  await import("./test-atom.js");
+  const { fieldSetup } = await import("../static/rte-field.js");
+  const atomFixtures = (await (await fetch("/testdata/codec/atoms.json")).json()).filter((fx) => fx.format === "html");
+  window.__atomResults = atomFixtures.map((fx) => {
+    try {
+      const { schema, codec } = fieldSetup({ format: "html", single: !!fx.single, off: fx.off || [], atoms: ["tag", "card"] });
+      const doc = codec.toDoc(schema, fx.in);
+      doc.check();
+      const got = codec.toStored(doc);
+      const again = codec.toStored(codec.toDoc(schema, got));
+      return { name: fx.name, got, again };
+    } catch (e) {
+      return { name: fx.name, error: String((e && e.stack) || e) };
+    }
+  });
+
   window.__linkOK = linkOK;
   // __parts stores what a paste of `parts` becomes in an empty field.
   window.__parts = (single, off, parts) => {

@@ -23,6 +23,10 @@ type mdFixture struct {
 	// so a misreading on the first pass (asterisks inside a code span taken
 	// for bold) would pass them; this does not.
 	Text *string `json:"text,omitempty"`
+	// Atoms, where given, names the test atoms (atom_test.go's testAtoms)
+	// the case's field declares. atoms.json's Markdown cases go to the JS
+	// codec with it; markdown.json's have none.
+	Atoms []string `json:"atoms,omitempty"`
 }
 
 type fxLine struct {

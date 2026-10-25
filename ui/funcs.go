@@ -713,13 +713,17 @@ type paginationItem struct {
 // and an empty data-rst-rte-format, so the script would mount over a
 // field whose stored format nobody chose. The zero rte.Field is the full
 // editor storing HTML, so naming it costs the caller nothing.
+//
+// An Editor whose atom declarations Check refuses is an error too: the field
+// would treat those atoms as words on both sides, and an app finds that out
+// from its first render rather than from a save that quietly stored words.
 func rteEditor(v any) (rte.Field, error) {
 	switch e := v.(type) {
 	case rte.Field:
-		return e, nil
+		return e, e.Check()
 	case *rte.Field:
 		if e != nil {
-			return *e, nil
+			return *e, e.Check()
 		}
 	}
 	if v == nil {
