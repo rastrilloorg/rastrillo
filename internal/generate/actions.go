@@ -278,17 +278,27 @@ func mainSubColumns(r rastrillo.Resource) (main column, sub column, hasSub bool)
 
 // fieldsMapLiteral renders a map[string]string literal of r's
 // columns off record v, keyed by declared name: show.html's Fields
-// and the Edit half of form.html's. In show, a money column reads the
-// <field>Text local displayStmts formatted; a form shows money through
-// formView.Money instead, so withMoney false leaves it out.
-func fieldsMapLiteral(r rastrillo.Resource, v string, withMoney bool) string {
+// (show true) and the Edit half of form.html's. In show, a money
+// column reads the <field>Text local displayStmts formatted; a form
+// shows money through formView.Money instead, so a form leaves it out.
+//
+// A richtext column is never handed over as stored. Show gets its
+// words (the editor's Text), since detail-list prints a string. The
+// form gets what the field would store now (the editor's Normalize):
+// the editor mounts over it, and an old row's markup, a style
+// attribute say, would otherwise reach the page and trip the CSP.
+func fieldsMapLiteral(r rastrillo.Resource, v string, show bool) string {
 	var b strings.Builder
 	b.WriteString("map[string]string{\n")
 	for _, c := range columns(r) {
 		switch {
+		case c.Kind == rastrillo.RichText && show:
+			fmt.Fprintf(&b, "%q: %s.Text(%s.%s),\n", c.Name, editorExpr(r, c.Name), v, c.Name)
+		case c.Kind == rastrillo.RichText:
+			fmt.Fprintf(&b, "%q: %s.Normalize(%s.%s),\n", c.Name, editorExpr(r, c.Name), v, c.Name)
 		case c.Kind != rastrillo.Money:
 			fmt.Fprintf(&b, "%q: %s.%s,\n", c.Name, v, c.Name)
-		case withMoney:
+		case show:
 			fmt.Fprintf(&b, "%q: %sText,\n", c.Name, lowerFirst(c.Name))
 		}
 	}
@@ -343,6 +353,24 @@ func refuseStmts(r rastrillo.Resource, what string) string {
 // package ops_<name> at <module>/gen/ops/<name> (opsgen's Emit).
 func opsImport(r rastrillo.Resource, module string) (alias, path string) {
 	return "ops_" + r.Name, module + "/gen/ops/" + r.Name
+}
+
+// editorExpr is richtext field name's rte.Field as an action names
+// it: the var the operations package declares (shape.Editors), read
+// through the action's import of that package.
+func editorExpr(r rastrillo.Resource, name string) string {
+	alias, _ := opsImport(r, "")
+	return alias + "." + shape.EditorVar(r, name)
+}
+
+// rteImport is the import line an action that declares formView adds
+// when r has richtext fields: formView's Editor method returns an
+// rte.Field.
+func rteImport(r rastrillo.Resource) string {
+	if len(shape.Editors(r)) == 0 {
+		return ""
+	}
+	return "\t\"amadan.net/rastrillo/rastrillo/rte\"\n"
 }
 
 // actionImportLines renders the module import lines every generated
@@ -471,6 +499,12 @@ type showView struct {
 // every field's entry to Tf, and a missing one is a nil map that
 // interpolates nothing. Money, for a resource with money fields, is
 // each one's input across both groups: text, locale, currency and seed.
+//
+// With richtext fields it gains an Editor method, which form.html
+// calls for each one's rte-field: the operations package's var for the
+// field, so the page and the server read one rte.Field. A method, not
+// a field, so no view literal can leave it out and hand rte-field the
+// zero rte.Field (the full editor storing HTML) by accident.
 func formViewType(r rastrillo.Resource) string {
 	money := ""
 	if r.HasMoney() {
@@ -486,7 +520,29 @@ type formView struct {
 ` + money + `	BasicsAction   string
 	AdvancedAction string
 }
-`
+` + editorMethod(r)
+}
+
+// editorMethod is formView's Editor method, or "" for a resource with
+// no richtext field.
+func editorMethod(r rastrillo.Resource) string {
+	eds := shape.Editors(r)
+	if len(eds) == 0 {
+		return ""
+	}
+	var b strings.Builder
+	b.WriteString(`
+// Editor is the rte.Field form.html hands rte-field for the richtext
+// field name: the one the operations normalise through. An unknown name
+// stops the render rather than draw an editor in a format nobody chose.
+func (formView) Editor(name string) (rte.Field, error) {
+	switch name {
+`)
+	for _, e := range eds {
+		fmt.Fprintf(&b, "case %q:\nreturn %s, nil\n", e.Field, editorExpr(r, e.Field))
+	}
+	fmt.Fprintf(&b, "}\nreturn rte.Field{}, fmt.Errorf(\"%s: %%q is not a richtext field\", name)\n}\n", r.Name)
+	return b.String()
 }
 
 // currencyImport is the import line an action that formats amounts
@@ -585,10 +641,10 @@ const pageSize = 10
 	b.WriteString("total, rows := res.Total, res.Items\n")
 
 	b.WriteString("\nitems := make([]listRow, 0, len(rows))\nfor _, n := range rows {\n")
-	mainExpr := displayStmts(&b, "n", main, "n.ID")
+	mainExpr := displayStmts(&b, r, "n", main, "n.ID")
 	subExpr := `""`
 	if hasSub {
-		subExpr = displayStmts(&b, "n", sub, "n.ID")
+		subExpr = displayStmts(&b, r, "n", sub, "n.ID")
 	}
 	fmt.Fprintf(&b, `items = append(items, listRow{
 		Href: fmt.Sprintf(%q, n.ID),
@@ -795,6 +851,7 @@ func actionIndexPOST(r rastrillo.Resource, module string) string {
 	b.WriteString("\t\"fmt\"\n")
 	b.WriteString("\t\"net/http\"\n\n")
 	b.WriteString(actionImportLines(r, len(order) > 0, len(order) > 0, true))
+	b.WriteString(rteImport(r))
 	fmt.Fprintf(&b, "\t%s %q\n", ops, path)
 	b.WriteString(")\n")
 
@@ -848,13 +905,21 @@ const mergeParseErrors = "for k, v := range p.Errors() {\nerrs[k] = v\n}\n"
 
 func actionNewGET(r rastrillo.Resource, module string) string {
 	money := moneyFields(formFields(r))
+	// formView's Editor method names the operations package's editors
+	// and formats its refusal with fmt.
+	editors := len(shape.Editors(r)) > 0
 	var b strings.Builder
 	b.WriteString("import (\n")
-	if len(money) > 0 {
+	if len(money) > 0 || editors {
 		b.WriteString("\t\"fmt\"\n")
 	}
 	b.WriteString("\t\"net/http\"\n\n")
 	b.WriteString(actionImportLines(r, r.HasMoney(), false, true))
+	b.WriteString(rteImport(r))
+	if editors {
+		ops, path := opsImport(r, module)
+		fmt.Fprintf(&b, "\t%s %q\n", ops, path)
+	}
 	b.WriteString(")\n")
 
 	fmt.Fprintf(&b, "\n// Handle is GET %s/new.\n", r.Route)
@@ -917,7 +982,7 @@ func actionShowGET(r rastrillo.Resource, module string) string {
 
 	title := "n." + main.Name
 	for _, c := range columns(r) {
-		if e := displayStmts(&b, "n", c, "id"); c.Name == main.Name {
+		if e := displayStmts(&b, r, "n", c, "id"); c.Name == main.Name {
 			title = e
 		}
 	}
@@ -949,6 +1014,7 @@ func actionEditGET(r rastrillo.Resource, module string) string {
 	b.WriteString("\t\"fmt\"\n")
 	b.WriteString("\t\"net/http\"\n\n")
 	b.WriteString(actionImportLines(r, r.HasMoney(), len(money) > 0, true))
+	b.WriteString(rteImport(r))
 	fmt.Fprintf(&b, "\t%s %q\n", ops, path)
 	b.WriteString(")\n")
 
@@ -1035,6 +1101,10 @@ func updatePOST(r rastrillo.Resource, module string, group, other []rastrillo.Fi
 	// re-parse makes of a record that moved.
 	retries := len(money) > 0
 	b.WriteString(actionImportLines(r, needsForm, len(group) > 0 || groupHasValidation, groupHasValidation))
+	if groupHasValidation {
+		// Only a group that can be refused declares formView.
+		b.WriteString(rteImport(r))
+	}
 	fmt.Fprintf(&b, "\t%s %q\n", ops, path)
 	b.WriteString(")\n")
 
@@ -1166,8 +1236,15 @@ func parseCall(r rastrillo.Resource, fields []rastrillo.Field, edit bool) string
 			continue
 		}
 		parts := []string{fmt.Sprintf("Name: %q", f.Name)}
-		if f.Kind == rastrillo.Textarea {
+		switch f.Kind {
+		case rastrillo.Textarea:
 			parts = append(parts, "Kind: form.Textarea")
+		case rastrillo.RichText:
+			// A textarea, untrimmed, whose value is what the editor
+			// would store: the echo on a refused save and the Required
+			// check both see the normalised value, and a scriptless
+			// POST parses like one from the editor.
+			parts = append(parts, "Kind: form.Textarea", "Normalize: "+editorExpr(r, f.Name)+".Normalize")
 		}
 		b.WriteString("form.Field{" + strings.Join(parts, ", ") + "},\n")
 	}
@@ -1214,7 +1291,7 @@ func actionDeleteGET(r rastrillo.Resource, module string) string {
 	b.WriteString("func Handle(ctx *rastrillo.Ctx, w http.ResponseWriter, r *http.Request) {\n")
 	b.WriteString(getStmts(r, ops))
 
-	title := displayStmts(&b, "n", main, "id")
+	title := displayStmts(&b, r, "n", main, "id")
 	fmt.Fprintf(&b, `
 view.Render(ctx, w, %q, http.StatusOK, confirmView{
 	%sTitle:      %s,

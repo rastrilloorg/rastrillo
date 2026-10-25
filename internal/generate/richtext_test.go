@@ -1,0 +1,306 @@
+package generate
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"amadan.net/rastrillo/rastrillo"
+	"amadan.net/rastrillo/rastrillo/internal/generate/opsgen"
+)
+
+// richTextResource has one rich-text field in each place a field can
+// be: Summary a list column, Body a Markdown form field, and Notes an
+// HTML field in the Advanced group, so the edit-advanced action and
+// both formats are generated.
+func richTextResource() rastrillo.Resource {
+	return rastrillo.Resource{
+		Name:  "articles",
+		Route: "/articles",
+		Store: rastrillo.Exclusive,
+		List: rastrillo.List{
+			Columns: []rastrillo.Column{
+				{Field: "Title", Kind: rastrillo.Text},
+				{Field: "Summary", Kind: rastrillo.RichText},
+			},
+			Search: true,
+		},
+		Form: rastrillo.Form{
+			Basics: []rastrillo.Field{
+				{Name: "Title", Kind: rastrillo.Text, Required: true},
+				{Name: "Summary", Kind: rastrillo.RichText},
+				{Name: "Body", Kind: rastrillo.RichText, Format: "markdown", Required: true},
+			},
+			Advanced: []rastrillo.Field{
+				{Name: "Notes", Kind: rastrillo.RichText},
+			},
+		},
+	}
+}
+
+// emitRichText runs the operation and action emitters for r and
+// returns every emitted Go file's text by its path under gen/.
+func emitRichText(t *testing.T, r rastrillo.Resource) map[string]string {
+	t.Helper()
+	root := newActionsAppRoot(t)
+	genDir := filepath.Join(root, "gen")
+	if _, _, err := opsgen.Emit(root, genDir, r); err != nil {
+		t.Fatalf("opsgen.Emit: %v", err)
+	}
+	if _, _, err := EmitActions(root, genDir, r); err != nil {
+		t.Fatalf("EmitActions: %v", err)
+	}
+	out := map[string]string{}
+	err := filepath.WalkDir(genDir, func(p string, d os.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		b, err := os.ReadFile(p)
+		if err != nil {
+			return err
+		}
+		rel, _ := filepath.Rel(genDir, p)
+		out[filepath.ToSlash(rel)] = string(b)
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return out
+}
+
+func wantIn(t *testing.T, files map[string]string, path string, parts ...string) {
+	t.Helper()
+	src, ok := files[path]
+	if !ok {
+		t.Fatalf("%s was not emitted", path)
+	}
+	// Whitespace runs collapse, so the parts need not match gofmt's
+	// column alignment.
+	flat := strings.Join(strings.Fields(src), " ")
+	for _, p := range parts {
+		if !strings.Contains(flat, strings.Join(strings.Fields(p), " ")) {
+			t.Errorf("%s lacks %q:\n%s", path, p, src)
+		}
+	}
+}
+
+// editorMethodGo is formView's Editor method for richTextResource: each
+// case is the operations package's var, and an unknown name is an error.
+const editorMethodGo = `func (formView) Editor(name string) (rte.Field, error) {
+	switch name {
+	case "Summary":
+		return ops_articles.ArticleSummaryEditor, nil
+	case "Body":
+		return ops_articles.ArticleBodyEditor, nil
+	case "Notes":
+		return ops_articles.ArticleNotesEditor, nil
+	}
+	return rte.Field{}, fmt.Errorf("articles: %q is not a richtext field", name)
+}`
+
+// One rte.Field per rich-text column, declared once in the operations
+// package: Create and Update normalise through it, the form actions
+// parse with it, and the form template hands it to rte-field. There is
+// no second place the field's format is written down.
+func TestRichTextColumnGeneratesEditor(t *testing.T) {
+	r := richTextResource()
+	files := emitRichText(t, r)
+
+	wantIn(t, files, "ops/articles/types.go",
+		`"amadan.net/rastrillo/rastrillo/rte"`,
+		`var ArticleSummaryEditor = rte.Field{}`,
+		`var ArticleBodyEditor = rte.Field{Format: rte.Markdown}`,
+		`var ArticleNotesEditor = rte.Field{}`,
+		// Required asks for words, not markup: "<p></p>" is not a body.
+		`if strings.TrimSpace(ArticleBodyEditor.Text(in.Body.Value)) == "" {`,
+	)
+	for path, src := range files {
+		if n := strings.Count(src, "rte.Field{"); path != "ops/articles/types.go" && n > 0 && !strings.Contains(src, "return rte.Field{}, fmt.Errorf(") {
+			t.Errorf("%s spells an rte.Field of its own:\n%s", path, src)
+		}
+	}
+	if n := strings.Count(files["ops/articles/types.go"], "rte.Field{"); n != 3 {
+		t.Errorf("types.go has %d rte.Field values, want the three editors:\n%s", n, files["ops/articles/types.go"])
+	}
+	wantIn(t, files, "ops/articles/create.go",
+		`Body: ArticleBodyEditor.Normalize(in.Body.Value),`,
+		`Notes: ArticleNotesEditor.Normalize(in.Notes.Value),`)
+	wantIn(t, files, "ops/articles/update.go",
+		`arg.Body = ArticleBodyEditor.Normalize(in.Body.Value)`)
+
+	wantIn(t, files, "actions/articles/index_post/index.POST.go",
+		`form.Field{Name: "Body", Kind: form.Textarea, Normalize: ops_articles.ArticleBodyEditor.Normalize},`,
+		editorMethodGo)
+	wantIn(t, files, "actions/articles/id/edit_advanced_post/edit-advanced.POST.go",
+		`form.Field{Name: "Notes", Kind: form.Textarea, Normalize: ops_articles.ArticleNotesEditor.Normalize},`)
+	for _, p := range []string{
+		"actions/articles/new_get/new.GET.go",
+		"actions/articles/id/edit_get/edit.GET.go",
+		"actions/articles/id/edit_basics_post/edit-basics.POST.go",
+	} {
+		wantIn(t, files, p, editorMethodGo)
+	}
+	// The editor is handed what the field would store, never the
+	// stored bytes, so an old row's style attribute never reaches the
+	// page as markup the CSP then refuses.
+	wantIn(t, files, "actions/articles/id/edit_get/edit.GET.go",
+		`"Body": ops_articles.ArticleBodyEditor.Normalize(n.Body),`)
+	// A page that shows the value as text shows its words, not tags.
+	wantIn(t, files, "actions/articles/id/index_get/index.GET.go",
+		`"Body": ops_articles.ArticleBodyEditor.Text(n.Body),`)
+	wantIn(t, files, "actions/articles/index_get/index.GET.go",
+		`Sub: ops_articles.ArticleSummaryEditor.Text(n.Summary),`)
+
+	form := string(formHTML(r))
+	for _, want := range []string{
+		`{{template "rte-field" dict "L" $L "Name" "Body" "Label" (T $L "resource.articles.field.body") "Value" .Fields.Body "Editor" (.Editor "Body") "Error" (Tf $L (index .Errors "Body") (index .ErrorArgs "Body")) "Required" true}}`,
+		`{{template "rte-field" dict "L" $L "Name" "Notes" `,
+	} {
+		if !strings.Contains(form, want) {
+			t.Errorf("form.html lacks %q:\n%s", want, form)
+		}
+	}
+	if strings.Contains(form, `"field-textarea"`) {
+		t.Errorf("form.html draws a rich-text field as a plain textarea:\n%s", form)
+	}
+}
+
+// A rich-text column stores markup, so a LIKE over it would match tag
+// and attribute names: a search for "strong" would find every post with
+// bold in it. It is left out of the search clause.
+func TestRichTextIsNotSearched(t *testing.T) {
+	q := string(queriesSQL(richTextResource()))
+	if strings.Contains(q, "summary LIKE") {
+		t.Errorf("queries.sql searches the rich-text column:\n%s", q)
+	}
+	if !strings.Contains(q, "title LIKE") {
+		t.Errorf("queries.sql no longer searches the text column:\n%s", q)
+	}
+	if got := sqlColumnType(rastrillo.RichText); got != "TEXT NOT NULL DEFAULT ''" {
+		t.Errorf("sqlColumnType(RichText) = %q", got)
+	}
+}
+
+// richTextTOML is richTextResource as a manifest, for the generated app.
+const richTextTOML = `name  = "articles"
+route = "/articles"
+store = "exclusive"
+
+[list]
+columns = [{ field = "Title" }, { field = "Summary", kind = "richtext" }]
+search  = true
+
+[form]
+basics   = [{ name = "Title", required = true }, { name = "Summary", kind = "richtext" }, { name = "Body", kind = "richtext", format = "markdown", required = true }]
+advanced = [{ name = "Notes", kind = "richtext" }]
+`
+
+// richTextJournalsTOML is a mergeable store with a rich-text field, so
+// the event store's update path is generated and built too.
+const richTextJournalsTOML = `name  = "journals"
+route = "/journals"
+store = "mergeable"
+
+[list]
+columns = [{ field = "Title" }]
+
+[form]
+basics = [{ name = "Title", required = true }, { name = "Entry", kind = "richtext", required = true }]
+`
+
+const richTextFlows = `
+func stored(t *testing.T, db *sql.DB, q string) string {
+	t.Helper()
+	var v string
+	if err := db.QueryRow(q).Scan(&v); err != nil {
+		t.Fatalf("%s: %v", q, err)
+	}
+	return v
+}
+
+func TestFlows(t *testing.T) {
+	h, db := start(t, append(append([]string(nil), articlesstore.Migrations...), journalsstore.Migrations...), nil)
+
+	t.Run("new form", func(t *testing.T) {
+		want(t, do(t, h, "GET", "/articles/new", nil), 200,
+			` + "`" + `name="Body"` + "`" + `, ` + "`" + `data-rst-rte-format="markdown"` + "`" + `,
+			` + "`" + `name="Summary"` + "`" + `, ` + "`" + `data-rst-rte-format="html"` + "`" + `)
+	})
+
+	t.Run("hostile create", func(t *testing.T) {
+		form := url.Values{
+			"Title":   {"T"},
+			"Summary": {` + "`" + `<p onclick="x()">Hi <b>there</b></p><script>alert(1)</script>` + "`" + `},
+			"Body":    {"# Head\n\n**bold**"},
+		}
+		want(t, do(t, h, "POST", "/articles", form), 303)
+		if got := stored(t, db, "SELECT summary FROM articles"); got != "<p>Hi <strong>there</strong></p>" {
+			t.Errorf("summary stored %q", got)
+		}
+		// A Markdown "#" is the field's heading, which it writes as "##".
+		if got := stored(t, db, "SELECT body FROM articles"); got != "## Head\n\n**bold**" {
+			t.Errorf("body stored %q", got)
+		}
+	})
+
+	t.Run("markup with no words is not a required body", func(t *testing.T) {
+		want(t, do(t, h, "POST", "/journals", url.Values{"Title": {"T"}, "Entry": {"<p></p><p> </p>"}}), 400, "Entry is required")
+	})
+
+	t.Run("edit shows what would be stored", func(t *testing.T) {
+		exec(t, db, ` + "`" + `UPDATE articles SET summary = '<p style="color:red">old</p>'` + "`" + `)
+		body := want(t, do(t, h, "GET", "/articles/1/edit", nil), 200, "&lt;p&gt;old&lt;/p&gt;")
+		if strings.Contains(body, "style") {
+			t.Errorf("the edit form carries the stored style attribute:\n%s", body)
+		}
+	})
+
+	t.Run("show reads as words", func(t *testing.T) {
+		body := want(t, do(t, h, "GET", "/articles/1", nil), 200, "Head")
+		if strings.Contains(body, "**bold**") || strings.Contains(body, "&lt;p&gt;") {
+			t.Errorf("the show page shows stored markup:\n%s", body)
+		}
+	})
+
+	t.Run("edit advanced", func(t *testing.T) {
+		want(t, do(t, h, "POST", "/articles/1/edit-advanced", url.Values{"Notes": {"<p>n<iframe></iframe></p>"}}), 303)
+		if got := stored(t, db, "SELECT notes FROM articles"); got != "<p>n</p>" {
+			t.Errorf("notes stored %q", got)
+		}
+	})
+
+	t.Run("mergeable", func(t *testing.T) {
+		want(t, do(t, h, "POST", "/journals", url.Values{"Title": {"J"}, "Entry": {"<p onclick=x>a</p>"}}), 303)
+		want(t, do(t, h, "POST", "/journals/1/edit-basics", url.Values{"Title": {"J"}, "Entry": {"<h2 style=x>b</h2>"}}), 303)
+		// A mergeable store keeps each change as an event, so the
+		// events are what must hold only normalised values.
+		events := stored(t, db, "SELECT group_concat(payload, ' ') FROM eventlog")
+		if !strings.Contains(events, "h2") || strings.Contains(events, "style") || strings.Contains(events, "onclick") {
+			t.Errorf("the events hold %s", events)
+		}
+	})
+}
+`
+
+// A generated app with rich-text fields builds, renders its forms
+// through ui.Pages' own function map (rteEditor included), and stores
+// only normalised values whichever way they arrive.
+func TestRichTextGeneratedAppFlows(t *testing.T) {
+	if testing.Short() {
+		t.Skip("builds a generated app")
+	}
+	app := scratchApp(t, map[string]string{"manifest/articles.toml": richTextTOML, "manifest/journals.toml": richTextJournalsTOML})
+	mustGenerate(t, app)
+	writeSteps(t, app, true, "\n\tarticlesstore \"scratch/gen/store/articles\"\n\tjournalsstore \"scratch/gen/store/journals\"\n", richTextFlows)
+	out, err := runSteps(app, "TestFlows", "DB="+filepath.Join(app, "articles.db"))
+	if err != nil {
+		t.Fatalf("the rich-text flows failed: %v\n%s", err, out)
+	}
+	for _, flow := range []string{"new_form", "hostile_create", "markup_with_no_words_is_not_a_required_body", "edit_shows_what_would_be_stored", "show_reads_as_words", "edit_advanced", "mergeable"} {
+		if !strings.Contains(out, "--- PASS: TestFlows/"+flow+" ") {
+			t.Errorf("flow %s did not run:\n%s", flow, out)
+		}
+	}
+}

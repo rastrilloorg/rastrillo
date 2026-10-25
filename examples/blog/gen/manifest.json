@@ -23,7 +23,7 @@
         },
         {
           "name": "Body",
-          "kind": "textarea",
+          "kind": "richtext",
           "required": false
         }
       ],

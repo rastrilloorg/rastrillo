@@ -24,9 +24,10 @@ import (
 // migrations.go and the operations are all rendered from it so they
 // cannot describe different tables.
 type Column struct {
-	Name string // declared name, e.g. "MaxPerOrder"
-	SQL  string // SQLName(Name), e.g. "max_per_order"
-	Kind rastrillo.Kind
+	Name   string // declared name, e.g. "MaxPerOrder"
+	SQL    string // SQLName(Name), e.g. "max_per_order"
+	Kind   rastrillo.Kind
+	Format string // a RichText column's storage format: "" (HTML) or "markdown"
 }
 
 // Columns returns r's data columns (excluding id/created_at/updated_at,
@@ -37,24 +38,61 @@ type Column struct {
 func Columns(r rastrillo.Resource) []Column {
 	var cols []Column
 	seen := map[string]bool{}
-	add := func(name string, kind rastrillo.Kind) {
+	add := func(name string, kind rastrillo.Kind, format string) {
 		sql := SQLName(name)
 		if seen[sql] {
 			return
 		}
 		seen[sql] = true
-		cols = append(cols, Column{Name: name, SQL: sql, Kind: kind})
+		cols = append(cols, Column{Name: name, SQL: sql, Kind: kind, Format: format})
 	}
 	for _, c := range r.List.Columns {
-		add(c.Field, c.Kind)
+		add(c.Field, c.Kind, c.Format)
 	}
 	for _, f := range r.Form.Basics {
-		add(f.Name, f.Kind)
+		add(f.Name, f.Kind, f.Format)
 	}
 	for _, f := range r.Form.Advanced {
-		add(f.Name, f.Kind)
+		add(f.Name, f.Kind, f.Format)
 	}
 	return cols
+}
+
+// Editor is one RichText column's rte.Field as the generated
+// operations package declares it.
+type Editor struct {
+	Field string // the column's declared name, e.g. "Body"
+	Var   string // the package-level var, e.g. "PostBodyEditor"
+	Value string // its Go value, e.g. "rte.Field{Format: rte.Markdown}"
+}
+
+// Editors is r's RichText columns' editors, in Columns order. The
+// operations package declares each Var once, and everything else (the
+// operations' own writes, the form actions' parse, the form template's
+// Editor, the pages that show the value) names that Var, so a field's
+// format is written down in exactly one place in the generated code.
+// Validate has already made a column's two declarations agree, so
+// reading the first is reading both.
+func Editors(r rastrillo.Resource) []Editor {
+	var out []Editor
+	for _, c := range Columns(r) {
+		if c.Kind != rastrillo.RichText {
+			continue
+		}
+		value := "rte.Field{}"
+		if c.Format == rastrillo.FormatMarkdown {
+			value = "rte.Field{Format: rte.Markdown}"
+		}
+		out = append(out, Editor{Field: c.Name, Var: EditorVar(r, c.Name), Value: value})
+	}
+	return out
+}
+
+// EditorVar is the name of field's editor var in r's operations
+// package: the singular resource name, the field, then Editor, so it
+// reads as what it is (PostBodyEditor) beside the package's Post type.
+func EditorVar(r rastrillo.Resource, field string) string {
+	return SingularPascal(r.Name) + field + "Editor"
 }
 
 // SQLName converts a declared identifier (PascalCase or camelCase, per
@@ -101,8 +139,10 @@ func Scoped(r rastrillo.Resource) bool {
 }
 
 // SearchColumns returns r's List columns eligible for the search LIKE
-// clause: text/textarea kinds only (a money column has nothing to
-// substring-match).
+// clause: text/textarea kinds only. A money column has nothing to
+// substring-match, and a richtext column stores markup, so a LIKE over
+// it would match tag and attribute names: "strong" would find every
+// row with bold in it.
 func SearchColumns(r rastrillo.Resource) []Column {
 	var cols []Column
 	for _, c := range r.List.Columns {

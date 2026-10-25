@@ -30,6 +30,9 @@ func typesGo(r resource) string {
 		std = append(std, "strings")
 	}
 	mod = append(mod, "op")
+	if len(r.Editors) > 0 {
+		mod = append(mod, "rte")
+	}
 	b.WriteString(imports(std, mod, &r))
 
 	// The result type.
@@ -109,6 +112,7 @@ type ListArgs struct {
 	}
 	b.WriteString(")\n\n")
 
+	b.WriteString(editors(r))
 	b.WriteString(validators(r))
 	if money {
 		b.WriteString(moneyHelpers(r))
@@ -130,6 +134,32 @@ func inputType(f field) string {
 	return "op.Opt[string]"
 }
 
+// editors declares each richtext field's rte.Field, the one value that
+// says what the field allows and how it is stored. It is here, in the
+// file that stays when a hand-written create.go or update.go replaces
+// the generated one, because everything reads it: both operations
+// normalise through it, the form actions parse with it, the form
+// template hands it to rte-field, and a page that shows the value reads
+// it with Render or Text. Change the field here and all of them follow.
+func editors(r resource) string {
+	var b strings.Builder
+	for _, e := range r.Editors {
+		b.WriteString(comment(fmt.Sprintf("%s is what %s allows and how it is stored. Create and Update store what its Normalize returns, the form parses with it and hands it to rte-field, and a page shows the stored value through its Render.", e.Var, e.Field)))
+		fmt.Fprintf(&b, "var %s = %s\n\n", e.Var, e.Value)
+	}
+	return b.String()
+}
+
+// required is the emptiness test behind f's required check. A richtext
+// value is markup, so it asks the editor for the words: "<p></p>" is
+// not a body.
+func required(f field) string {
+	if f.Editor != "" {
+		return fmt.Sprintf("strings.TrimSpace(%s.Text(in.%s.Value)) == \"\"", f.Editor, f.Name)
+	}
+	return fmt.Sprintf("strings.TrimSpace(in.%s.Value) == \"\"", f.Name)
+}
+
 // validators renders ValidateCreate and ValidateUpdate. The required
 // message is the English form.Parse gives a text field today, computed
 // here and emitted as a literal, so both doors say the same words.
@@ -142,14 +172,14 @@ func ValidateCreate(in CreateInput) map[string]string {
 	errs := map[string]string{}
 `)
 	for _, f := range r.Fields {
-		required := fmt.Sprintf("%s is required", f.Human)
+		msg := fmt.Sprintf("%s is required", f.Human)
 		switch {
 		case f.Optional:
 			fmt.Fprintf(&b, "if in.%[1]s.Set && !in.%[1]s.Null {\nif msg := checkMoney(in.%[1]s.Value); msg != \"\" {\nerrs[%[1]q] = msg\n}\n}\n", f.Name)
 		case f.Money:
-			fmt.Fprintf(&b, "if !in.%[1]s.Set {\nerrs[%[1]q] = %[2]q\n} else if msg := checkMoney(in.%[1]s.Value); msg != \"\" {\nerrs[%[1]q] = msg\n}\n", f.Name, required)
+			fmt.Fprintf(&b, "if !in.%[1]s.Set {\nerrs[%[1]q] = %[2]q\n} else if msg := checkMoney(in.%[1]s.Value); msg != \"\" {\nerrs[%[1]q] = msg\n}\n", f.Name, msg)
 		case f.Required:
-			fmt.Fprintf(&b, "if strings.TrimSpace(in.%[1]s.Value) == \"\" {\nerrs[%[1]q] = %[2]q\n}\n", f.Name, required)
+			fmt.Fprintf(&b, "if %s {\nerrs[%q] = %q\n}\n", required(f), f.Name, msg)
 		}
 	}
 	b.WriteString("return errs\n}\n\n")
@@ -165,7 +195,7 @@ func ValidateUpdate(in UpdateInput) map[string]string {
 		case f.Money:
 			fmt.Fprintf(&b, "if in.%[1]s.Set {\nif msg := checkMoney(in.%[1]s.Value); msg != \"\" {\nerrs[%[1]q] = msg\n}\n}\n", f.Name)
 		case f.Required:
-			fmt.Fprintf(&b, "if in.%[1]s.Set && strings.TrimSpace(in.%[1]s.Value) == \"\" {\nerrs[%[1]q] = %[2]q\n}\n", f.Name, fmt.Sprintf("%s is required", f.Human))
+			fmt.Fprintf(&b, "if in.%s.Set && %s {\nerrs[%q] = %q\n}\n", f.Name, required(f), f.Name, fmt.Sprintf("%s is required", f.Human))
 		}
 	}
 	b.WriteString("return errs\n}\n\n")

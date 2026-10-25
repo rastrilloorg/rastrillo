@@ -37,7 +37,18 @@ const (
 	Text     Kind = "text"
 	Textarea Kind = "textarea"
 	Money    Kind = "money"
+
+	// RichText is formatted text written in rte's editor: headings,
+	// lists, bold, italic and links. It is stored as HTML, or as
+	// Markdown when the field's Format says so, and every write is
+	// normalised through one generated rte.Field, so a scriptless or
+	// hand-made POST stores what the editor would have.
+	RichText Kind = "richtext"
 )
+
+// FormatMarkdown is the one Format value besides the default: a
+// richtext field stored as Markdown rather than HTML.
+const FormatMarkdown = "markdown"
 
 // StoreKind categorizes how a resource's data is stored and synchronized.
 type StoreKind string
@@ -184,6 +195,10 @@ type List struct {
 type Column struct {
 	Field string `json:"field" toml:"field"`
 	Kind  Kind   `json:"kind" toml:"kind"` // zero value means Text
+	// Format is how a RichText column is stored: "" for HTML or
+	// FormatMarkdown. Only RichText takes one. omitempty keeps every
+	// manifest without a format byte-identical in gen/manifest.json.
+	Format string `json:"format,omitempty" toml:"format"`
 }
 
 // Form describes the form views for creating and editing a resource.
@@ -197,6 +212,8 @@ type Field struct {
 	Name     string `json:"name" toml:"name"`
 	Kind     Kind   `json:"kind" toml:"kind"` // zero value means Text
 	Required bool   `json:"required" toml:"required"`
+	// Format is as Column's: "" (HTML) or FormatMarkdown, RichText only.
+	Format string `json:"format,omitempty" toml:"format"`
 }
 
 // Validate checks the resource declaration for consistency and validity.
@@ -269,19 +286,22 @@ func (r *Resource) Validate() error {
 	}
 
 	for _, col := range r.List.Columns {
-		if col.Kind != Text && col.Kind != Textarea && col.Kind != Money {
-			return fmt.Errorf("kind: unknown value %q", col.Kind)
+		if err := checkKind(col.Field, col.Kind, col.Format); err != nil {
+			return err
 		}
 	}
 	for _, fld := range r.Form.Basics {
-		if fld.Kind != Text && fld.Kind != Textarea && fld.Kind != Money {
-			return fmt.Errorf("kind: unknown value %q", fld.Kind)
+		if err := checkKind(fld.Name, fld.Kind, fld.Format); err != nil {
+			return err
 		}
 	}
 	for _, fld := range r.Form.Advanced {
-		if fld.Kind != Text && fld.Kind != Textarea && fld.Kind != Money {
-			return fmt.Errorf("kind: unknown value %q", fld.Kind)
+		if err := checkKind(fld.Name, fld.Kind, fld.Format); err != nil {
+			return err
 		}
+	}
+	if err := r.checkRichTextDeclarations(); err != nil {
+		return err
 	}
 
 	if len(r.List.Columns) == 0 && len(r.Form.Basics) == 0 && len(r.Form.Advanced) == 0 {
@@ -436,6 +456,65 @@ func (r *Resource) Validate() error {
 	return r.validateMoney()
 }
 
+// checkKind refuses a kind Validate does not know, and a format on
+// anything but richtext: format means nothing to the other kinds, so
+// one there is a mistake (most likely a kind left as textarea), and
+// naming the field beats letting the format quietly do nothing.
+func checkKind(name string, kind Kind, format string) error {
+	switch kind {
+	case Text, Textarea, Money, RichText:
+	default:
+		return fmt.Errorf("kind: unknown value %q", kind)
+	}
+	if format == "" {
+		return nil
+	}
+	if kind != RichText {
+		return fmt.Errorf(msgFormatNotRichText, name)
+	}
+	if format != FormatMarkdown {
+		return fmt.Errorf("format: unknown value %q", format)
+	}
+	return nil
+}
+
+// checkRichTextDeclarations refuses a field declared both as a list
+// column and as a form field where only one of them says richtext, or
+// the two name different formats. The generator takes the first
+// declaration as the column, so the store and the form would disagree
+// about what the column holds, and the form would refer to an editor
+// the operations never declared.
+func (r *Resource) checkRichTextDeclarations() error {
+	type decl struct {
+		kind   Kind
+		format string
+	}
+	first := map[string]decl{}
+	check := func(name string, d decl) error {
+		key := identSQLName(name)
+		prev, ok := first[key]
+		if !ok {
+			first[key] = d
+			return nil
+		}
+		if (prev.kind == RichText || d.kind == RichText) && prev != d {
+			return fmt.Errorf(msgRichTextTwoWays, name)
+		}
+		return nil
+	}
+	for _, c := range r.List.Columns {
+		if err := check(c.Field, decl{c.Kind, c.Format}); err != nil {
+			return err
+		}
+	}
+	for _, f := range append(append([]Field(nil), r.Form.Basics...), r.Form.Advanced...) {
+		if err := check(f.Name, decl{f.Kind, f.Format}); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // Drafts for the copy review (copy-review/final): a filter on money,
 // and a declared field whose name the generator already makes for
 // something else.
@@ -447,6 +526,10 @@ const (
 	// Not yet reviewed: drafted for the JSON API's copy review
 	// (docs/superpowers/plans/2026-10-05-json-api-copy.md, Task 11).
 	msgFilterParam = "filter: %q would be the query parameter %q, which API lists use for search and paging; rename the field"
+	// Not yet reviewed: drafted for the rich-text editor's copy review
+	// (docs/superpowers/plans/2026-10-20-rte-editor.md, Task 10).
+	msgFormatNotRichText = `format: %q is not a richtext field; set kind = "richtext", or remove format`
+	msgRichTextTwoWays   = `kind: %q is declared as a list column and a form field with different kinds or formats; declare it the same way in both`
 	// Not yet reviewed: drafted for the JSON API's copy review (Task 14).
 	msgOpsNameTaken = "name: %q would be the Go name %q, which every generated operations package already declares; rename the resource"
 )

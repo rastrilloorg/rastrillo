@@ -69,6 +69,7 @@ import (
 	"strings"
 
 	"amadan.net/rastrillo/rastrillo"
+	"amadan.net/rastrillo/rastrillo/internal/generate/shape"
 	"amadan.net/rastrillo/rastrillo/internal/tmplmigrate"
 )
 
@@ -79,6 +80,14 @@ const contractL = "       L  *ui.Localizer, required: set by the action from the
 // contractMoney is Appendix C.6's gen.template.contract_money_seed, the
 // line form.html carries for formView.Money in a resource with money.
 const contractMoney = "       Money  map[string]form.MoneyInput, required for money fields: the text, the locale it is written in, the currency, and the seed (the text the server rendered, sent back so an unchanged edit is recognised), per field\n"
+
+// contractEditor is the line form.html carries for the view's Editor
+// method in a resource with richtext fields.
+const contractEditor = "       Editor          method, required for richtext fields:\n" +
+	"                       (.Editor \"Name\") is the field's rte.Field from\n" +
+	"                       the operations package, the one the server\n" +
+	"                       normalises through; an unknown name is an\n" +
+	"                       error\n"
 
 // migrated is an emitter's text after the template codemod, so the
 // generator and migrate-templates share one implementation of the
@@ -150,7 +159,8 @@ func resourceKey(name, suffix string) string {
 // fieldPartial names the ui partial that renders k's field: Textarea
 // gets the multi-line control, Money gets field-money (the currency
 // beside the label and the locale, currency and seed it posts back),
-// Text gets field-text. Every Kind Validate accepts has an entry;
+// RichText gets rte-field (a textarea the editor mounts over), Text
+// gets field-text. Every Kind Validate accepts has an entry;
 // an unrecognized Kind means Validate's accepted set and this emitter
 // have drifted, so it panics rather than silently guessing — the same
 // discipline store.go's kindSQLType uses for the same reason.
@@ -162,6 +172,8 @@ func fieldPartial(k rastrillo.Kind) string {
 		return "field-money"
 	case rastrillo.Textarea:
 		return "field-textarea"
+	case rastrillo.RichText:
+		return "rte-field"
 	default:
 		panic(fmt.Sprintf("generate: unknown Kind %q", k))
 	}
@@ -169,10 +181,11 @@ func fieldPartial(k rastrillo.Kind) string {
 
 // fieldMono reports whether k's value is Mono in a detail-list: Money
 // is a formatted figure, not prose, so it renders monospace like any
-// other machine-ish value. Same unrecognized-Kind panic as fieldPartial.
+// other machine-ish value; rich text is prose, shown as its words.
+// Same unrecognized-Kind panic as fieldPartial.
 func fieldMono(k rastrillo.Kind) bool {
 	switch k {
-	case rastrillo.Text, rastrillo.Textarea:
+	case rastrillo.Text, rastrillo.Textarea, rastrillo.RichText:
 		return false
 	case rastrillo.Money:
 		return true
@@ -389,15 +402,26 @@ func showHTML(r rastrillo.Resource) []byte {
 // draws it (seeded from the record, or the person's own text echoed
 // with the locale it was read in), and the partial posts the locale,
 // currency and seed back beside it.
+//
+// A richtext field's Editor comes from the view's Editor method, which
+// hands back the operations package's rte.Field for the field: the
+// same value the server normalises through, so the toolbar offers
+// exactly what the server keeps. A method rather than a map in the
+// data, because rte-field must never get a zero rte.Field by accident
+// (it would mean the full editor storing HTML, whatever the manifest
+// said), and a misspelt name is a render error, not a guess.
 func formField(r rastrillo.Resource, f rastrillo.Field) string {
 	required := ""
 	if f.Required {
 		required = " \"Required\" true"
 	}
 	value := ".Fields." + f.Name
-	if f.Kind == rastrillo.Money {
+	switch f.Kind {
+	case rastrillo.Money:
 		m := fmt.Sprintf("(index .Money %q)", f.Name)
 		value = m + ".Value \"Locale\" " + m + ".Locale \"Currency\" " + m + ".Currency \"Seed\" " + m + ".Seed"
+	case rastrillo.RichText:
+		value += fmt.Sprintf(" \"Editor\" (.Editor %q)", f.Name)
 	}
 	return fmt.Sprintf("{{template %q dict \"Name\" %q \"Label\" (T %q) \"Value\" %s \"Error\" (Tf (index .Errors %q) (index .ErrorArgs %q))%s}}\n",
 		fieldPartial(f.Kind), f.Name, resourceKey(r.Name, "field."+sqlName(f.Name)), value, f.Name, f.Name, required)
@@ -434,6 +458,9 @@ func formHTML(r rastrillo.Resource) []byte {
 	b.WriteString("                       for New\n")
 	if r.HasMoney() {
 		b.WriteString(contractMoney)
+	}
+	if len(shape.Editors(r)) > 0 {
+		b.WriteString(contractEditor)
 	}
 	b.WriteString("       Errors          map[string]string, optional: a validation\n")
 	b.WriteString("                       message or catalog key per field name, set\n")

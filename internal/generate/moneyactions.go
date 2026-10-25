@@ -145,9 +145,13 @@ func clearable(p *form.Parsed, name, code string) op.Nullable[op.Money] {
 `
 
 // displayStmts formats c's amount off record v into <field>Text, and
-// returns the expression that reads it; a non-money column is read as
-// it is. idExpr names the row in a failure.
-func displayStmts(b *strings.Builder, v string, c column, idExpr string) string {
+// returns the expression that reads it; a richtext column is read as
+// its editor's Text (its words, not its markup), and any other column
+// as it is. idExpr names the row in a failure.
+func displayStmts(b *strings.Builder, r rastrillo.Resource, v string, c column, idExpr string) string {
+	if c.Kind == rastrillo.RichText {
+		return editorExpr(r, c.Name) + ".Text(" + v + "." + c.Name + ")"
+	}
 	if c.Kind != rastrillo.Money {
 		return v + "." + c.Name
 	}

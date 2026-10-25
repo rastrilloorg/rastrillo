@@ -128,8 +128,9 @@ type column = shape.Column
 func columns(r rastrillo.Resource) []column { return shape.Columns(r) }
 
 // kindSQLType is the single Kind→SQL map the boundary rule (money
-// stores as an integer, never a float) lives behind: text/textarea
-// collapse to the same TEXT column, money's amount column is INTEGER
+// stores as an integer, never a float) lives behind: text, textarea
+// and richtext collapse to the same TEXT column (so switching a
+// textarea to richtext needs no migration), money's amount column is INTEGER
 // (columnDefs adds its currency beside it). Every Kind
 // Validate accepts has an entry here; an unrecognized Kind means
 // Validate's own set of accepted kinds and this map have drifted, which
@@ -138,6 +139,7 @@ func columns(r rastrillo.Resource) []column { return shape.Columns(r) }
 var kindSQLType = map[rastrillo.Kind]string{
 	rastrillo.Text:     "TEXT NOT NULL DEFAULT ''",
 	rastrillo.Textarea: "TEXT NOT NULL DEFAULT ''",
+	rastrillo.RichText: "TEXT NOT NULL DEFAULT ''",
 	rastrillo.Money:    "INTEGER",
 }
 

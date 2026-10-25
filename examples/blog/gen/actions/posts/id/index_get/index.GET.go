@@ -9,6 +9,7 @@ import (
 	"amadan.net/rastrillo/rastrillo/ui"
 	"amadan.net/rastrillo/rastrillo/view"
 
+	ops_posts "blog/gen/ops/posts"
 	"blog/internal/blog"
 )
 
@@ -36,10 +37,12 @@ func Handle(ctx *rastrillo.Ctx, w http.ResponseWriter, r *http.Request) {
 	}
 
 	view.Render(ctx, w, "post", http.StatusOK, blog.PostView{
-		Localized:  ui.ForRequest(r),
-		Head:       blog.Head{Title: post.Title},
-		Title:      post.Title,
-		Date:       blog.PublishedLine(post.CreatedAt),
-		Paragraphs: blog.Paragraphs(post.Body),
+		Localized: ui.ForRequest(r),
+		Head:      blog.Head{Title: post.Title},
+		Title:     post.Title,
+		Date:      blog.PublishedLine(post.CreatedAt),
+		// The editor the admin form writes with renders it: one
+		// rte.Field reads what it stored.
+		Body: ops_posts.PostBodyEditor.Render(post.Body),
 	})
 }

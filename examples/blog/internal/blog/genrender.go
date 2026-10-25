@@ -28,6 +28,7 @@ import (
 	"strings"
 
 	"amadan.net/rastrillo/rastrillo"
+	"amadan.net/rastrillo/rastrillo/rte"
 	"amadan.net/rastrillo/rastrillo/ui"
 )
 
@@ -98,6 +99,11 @@ type postFormView struct {
 	Errors         map[string]string
 	BasicsAction   string
 	AdvancedAction string
+	// editor is the generated formView's own Editor method, carried
+	// over so the ejected form.html calls (.Editor "Body") exactly as
+	// the generated one does, and reads the operations package's
+	// PostBodyEditor without this app naming its format a second time.
+	editor func(string) (rte.Field, error)
 
 	Published     bool
 	StatusTone    string
@@ -106,6 +112,15 @@ type postFormView struct {
 	UnpublishHref string
 	DeleteHref    string
 	ViewHref      string
+}
+
+// Editor is the rte.Field for the richtext field name, as the
+// generated formView answers it.
+func (v postFormView) Editor(name string) (rte.Field, error) {
+	if v.editor == nil {
+		return rte.Field{}, fmt.Errorf("posts/form: the view has no Editor method, so %q has no editor", name)
+	}
+	return v.editor(name)
 }
 
 // formStripData builds the ejected form template's data value from
@@ -140,12 +155,13 @@ func formStripData(ctx *rastrillo.Ctx, data any, loc ui.Localized) any {
 		Errors:         stringMapField(v, "Errors"),
 		BasicsAction:   stringField(v, "BasicsAction"),
 		AdvancedAction: stringField(v, "AdvancedAction"),
+		editor:         editorMethod(v),
 	}
 	if out.IsNew {
-		out.Head = Head{Title: "New post"}
+		out.Head = Head{Title: "New post", Editor: true}
 		return out
 	}
-	out.Head = Head{Title: out.Fields["Title"]}
+	out.Head = Head{Title: out.Fields["Title"], Editor: true}
 
 	id, ok := idFromBasicsAction(out.BasicsAction)
 	if !ok || ctx == nil {
@@ -188,6 +204,20 @@ func idFromBasicsAction(action string) (int64, bool) {
 		return 0, false
 	}
 	return id, true
+}
+
+// editorMethod reads the generated formView's Editor method, nil when
+// the value has none (a hand-built test view, say).
+func editorMethod(v reflect.Value) func(string) (rte.Field, error) {
+	if !v.IsValid() {
+		return nil
+	}
+	m := v.MethodByName("Editor")
+	if !m.IsValid() {
+		return nil
+	}
+	f, _ := m.Interface().(func(string) (rte.Field, error))
+	return f
 }
 
 // boolField, stringField and stringMapField read one named field off

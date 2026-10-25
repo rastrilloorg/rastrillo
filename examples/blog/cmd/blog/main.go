@@ -43,6 +43,13 @@ func main() {
 		Locales:       genlocales.Locales,
 		DefaultLocale: genlocales.DefaultLocale,
 		Router: func(db *sql.DB) (*http.ServeMux, error) {
+			// Bodies stored before the editor were plain text; this
+			// rewrites them as HTML, once, before anything reads one
+			// (see its doc comment). Here for the same reason as Boot:
+			// Router runs after the schema is applied.
+			if err := blog.UpgradePlainBodies(context.Background(), db); err != nil {
+				return nil, err
+			}
 			// Boot runs here because Router is called after OpenDB has
 			// applied Migrations, the schema Boot upgrades and checks;
 			// its error stops the start rather than serve that data.
@@ -87,6 +94,11 @@ func main() {
 			// the stdlib mux prefers it and no ordering care is
 			// needed.
 			mux.Handle("GET /static/", blog.Assets.Handler())
+			// The rich-text editor's stylesheet and module, served
+			// from the rastrillo module (blog.RTEAssets) as pow is in
+			// examples/notes, under the paths the layout's rteAsset
+			// hrefs name.
+			mux.Handle("GET /rte/", http.StripPrefix("/rte/", blog.RTEAssets.Handler()))
 
 			// app.Middleware puts the request's localizer on the
 			// context (ui.Pages.Middleware); Router must return a

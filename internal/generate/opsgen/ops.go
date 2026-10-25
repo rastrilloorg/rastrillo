@@ -129,7 +129,8 @@ func getGo(r resource) string {
 }
 
 // createGo renders create.go. Text is trimmed, a textarea is stored as
-// sent, and money is settled against the manifest's currency.
+// sent, a richtext field as its editor normalises it, and money is
+// settled against the manifest's currency.
 func createGo(r resource) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "package %s\n\n", r.Pkg)
@@ -183,10 +184,8 @@ if in.%[2]s.Set && !in.%[2]s.Null {
 		switch {
 		case f.Money:
 			fmt.Fprintf(&b, "%[1]sMinor: %[2]sMinor,\n%[1]sCurrency: %[2]sCurrency,\n", f.Name, local)
-		case f.Textarea:
-			fmt.Fprintf(&b, "%[1]s: in.%[1]s.Value,\n", f.Name)
 		default:
-			fmt.Fprintf(&b, "%[1]s: strings.TrimSpace(in.%[1]s.Value),\n", f.Name)
+			fmt.Fprintf(&b, "%s: %s,\n", f.Name, stored(f, "in."+f.Name+".Value"))
 		}
 	}
 	fmt.Fprintf(&b, `Now: %[2]s,
@@ -318,10 +317,8 @@ func update(ctx context.Context, rc *rastrillo.Ctx, id int64, in UpdateInput) er
 `, f.Name)
 		case f.Money:
 			fmt.Fprintf(&b, "if in.%[1]s.Set {\nif arg.%[1]sMinor, arg.%[1]sCurrency, err = settle(%[1]q, in.%[1]s.Value, row.%[1]sCurrency); err != nil {\nreturn err\n}\n}\n", f.Name)
-		case f.Textarea:
-			fmt.Fprintf(&b, "if in.%[1]s.Set {\narg.%[1]s = in.%[1]s.Value\n}\n", f.Name)
 		default:
-			fmt.Fprintf(&b, "if in.%[1]s.Set {\narg.%[1]s = strings.TrimSpace(in.%[1]s.Value)\n}\n", f.Name)
+			fmt.Fprintf(&b, "if in.%[1]s.Set {\narg.%[1]s = %[2]s\n}\n", f.Name, stored(f, "in."+f.Name+".Value"))
 		}
 	}
 	fmt.Fprintf(&b, `n, err := store.Update%s(ctx, arg)
@@ -373,10 +370,8 @@ if err != nil {
 	}
 }
 `, f.Name, r.Singular)
-		case f.Textarea:
-			fmt.Fprintf(&b, "if in.%[1]s.Set {\nv := in.%[1]s.Value\narg.%[1]s = &v\n}\n", f.Name)
 		default:
-			fmt.Fprintf(&b, "if in.%[1]s.Set {\nv := strings.TrimSpace(in.%[1]s.Value)\narg.%[1]s = &v\n}\n", f.Name)
+			fmt.Fprintf(&b, "if in.%[1]s.Set {\nv := %[2]s\narg.%[1]s = &v\n}\n", f.Name, stored(f, "in."+f.Name+".Value"))
 		}
 	}
 	fmt.Fprintf(&b, "n, err := %s.New(rc.DB).Update%s(ctx, rc.Actor.String(), arg)\n", r.Alias, r.Singular)

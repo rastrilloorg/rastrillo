@@ -19,6 +19,7 @@ import (
 
 	"amadan.net/rastrillo/rastrillo"
 	"amadan.net/rastrillo/rastrillo/locales"
+	"amadan.net/rastrillo/rastrillo/rte"
 	"amadan.net/rastrillo/rastrillo/ui"
 )
 
@@ -34,6 +35,14 @@ const PageSize = 10
 // so the URL a layout renders is always one the handler serves
 // immutable.
 var Assets = rastrillo.NewAssets(blogassets.StaticFS)
+
+// RTEAssets fingerprints rte's stylesheet and scripts, served from the
+// rastrillo module rather than copied into static/, so the editor's
+// script and the server's codec are always the same version. One
+// instance shared by the "rteAsset" template func and the /rte/ mount,
+// as Assets is. The module's own imports are relative and unhashed;
+// the handler serves those too, revalidated by ETag.
+var RTEAssets = rastrillo.NewAssets(rte.Assets())
 
 // App is this app's one template set and its render seam: a single
 // ui.Pages built once at NewApp, in every locale cfg offers (tickets'
@@ -148,7 +157,7 @@ func NewApp(cfg locales.Config) (*App, error) {
 		Pages:   pages,
 		Locale:  cfg,
 		Catalog: genlocales.BaseCatalog,
-		Funcs:   template.FuncMap{"asset": Assets.Path},
+		Funcs:   template.FuncMap{"asset": Assets.Path, "rteAsset": RTEAssets.Path},
 	})
 	if err != nil {
 		return nil, err
@@ -267,8 +276,14 @@ func Offset(page int) int { return (page - 1) * PageSize }
 // renders empty and returns no error. dict stays in the templates, where
 // it belongs — for the literal argument lists that call a partial.
 
-// Head carries what the layout's <head> needs.
-type Head struct{ Title string }
+// Head carries what the layout's <head> needs. Editor is set on the
+// screens that draw a rich-text field, and only there does the layout
+// load the editor's stylesheet and script: every other screen stays
+// free of JavaScript.
+type Head struct {
+	Title  string
+	Editor bool
+}
 
 // Row is one list-row-action's data, formatted in Go.
 type Row struct {
@@ -315,12 +330,16 @@ type HomeView struct {
 
 // PostView is GET /posts/{id}; see HomeView's doc comment on the
 // embedded ui.Localized.
+//
+// Body is the post as HTML: the post's editor Render (gen/ops/posts'
+// PostBodyEditor), which rebuilds the markup from the stored document
+// every time, so nothing stored reaches the page as it was stored.
 type PostView struct {
 	ui.Localized
-	Head       Head
-	Title      string
-	Date       string
-	Paragraphs []string
+	Head  Head
+	Title string
+	Date  string
+	Body  template.HTML
 }
 
 // AdminListView is GET /admin/posts; see HomeView's doc comment on the
@@ -448,8 +467,8 @@ func EditForm(p Post) AdminFormView {
 
 // ── Formatting, all of it in Go ────────────────────────────────────────
 //
-// The app registers no template funcs of its own: ui.Funcs() is the whole
-// FuncMap. Every date, every meta line, every page item is computed here,
+// The app's own template funcs are only the asset paths (asset,
+// rteAsset); the rest is ui.Funcs(). Every date, every meta line, every page item is computed here,
 // where a test reaches it directly.
 
 // FormatDate renders a timestamp the way the screens read it.
@@ -500,21 +519,6 @@ func AdminRows(posts []Post) []Row {
 		rows = append(rows, row)
 	}
 	return rows
-}
-
-// Paragraphs splits a plain-text body on blank lines. Bodies are
-// author-supplied plain text and stay that way: each paragraph is
-// rendered as an ordinary {{.}} value, escaped by html/template, never
-// template.HTML.
-func Paragraphs(body string) []string {
-	body = strings.ReplaceAll(body, "\r\n", "\n")
-	var out []string
-	for _, chunk := range strings.Split(body, "\n\n") {
-		if s := strings.TrimSpace(chunk); s != "" {
-			out = append(out, s)
-		}
-	}
-	return out
 }
 
 // BuildPagination builds the page strip for a list of total items at a
