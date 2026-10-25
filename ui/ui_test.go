@@ -1376,16 +1376,18 @@ var srcAttr = regexp.MustCompile(`\bsrc="([^"]*)"`)
 // the page, still counts, and every other check applies to the whole
 // output.
 //
-// Which attribute a value belongs to is decided by tokenizing the HTML,
-// not by matching text: a paragraph that merely says data-x="https://y",
-// or a title attribute that contains it, is not a data attribute.
+// The check fails closed by construction: it runs on the raw source, with
+// only the genuine data-* attribute values blanked out (see
+// withoutDataValues), never on a normalised reading of it. A reading that
+// drops a duplicate attribute, or stops at malformed markup, would hide
+// exactly the things this test exists to find.
 func reachesOutside(src string) []string {
 	var found []string
-	if outsideData(src, "http://") {
-		found = append(found, "http://")
-	}
-	if outsideData(src, "https://") {
-		found = append(found, "https://")
+	checked := withoutDataValues(src)
+	for _, bad := range []string{"http://", "https://"} {
+		if strings.Contains(checked, bad) {
+			found = append(found, bad)
+		}
 	}
 	for _, bad := range []string{
 		"//cdn", "<script", "<iframe", "<link ", "url(", "xlink:href", "@import",
@@ -1397,28 +1399,107 @@ func reachesOutside(src string) []string {
 	return found
 }
 
-// outsideData reports whether needle appears anywhere in src except in the
-// value of an attribute whose name starts with data-: in text, comments,
-// tag names, attribute names, and the values of every other attribute.
-func outsideData(src, needle string) bool {
+// withoutDataValues is src with the value of every data-* attribute taken
+// out and everything else kept byte for byte. The tokenizer only says
+// where each tag starts and ends; the attributes are found in the tag's
+// own raw text, so a duplicated attribute, odd quoting or a data-looking
+// word in text or in another attribute's value stay visible.
+//
+// If the tokenizer stops before the end of the input for any reason but a
+// clean EOF, or the pieces it hands back do not add up to the input, what
+// it did not examine is kept whole, so it is checked in full.
+func withoutDataValues(src string) string {
 	z := xhtml.NewTokenizer(strings.NewReader(src))
+	var out, seen strings.Builder
 	for {
-		if z.Next() == xhtml.ErrorToken {
-			return false
+		tt := z.Next()
+		if tt == xhtml.ErrorToken {
+			break
 		}
-		tok := z.Token()
-		if strings.Contains(tok.Data, needle) {
-			return true
+		raw := string(z.Raw()) // copied: the tokenizer reuses its buffer
+		seen.WriteString(raw)
+		if tt == xhtml.StartTagToken || tt == xhtml.SelfClosingTagToken {
+			raw = blankDataValues(raw)
 		}
-		for _, a := range tok.Attr {
-			if strings.Contains(a.Key, needle) {
-				return true
-			}
-			if !strings.HasPrefix(a.Key, "data-") && strings.Contains(a.Val, needle) {
-				return true
-			}
-		}
+		out.WriteString(raw)
 	}
+	n := seen.Len()
+	if n > len(src) || seen.String() != src[:n] {
+		return src
+	}
+	out.WriteString(src[n:])
+	return out.String()
+}
+
+// blankDataValues takes the value out of each data-* attribute in one
+// start tag's raw text, reading the attributes the way the HTML syntax
+// does: a name, then optionally "=" and a double-quoted, single-quoted or
+// unquoted value. Anything it cannot read as that is left as it was.
+func blankDataValues(tag string) string {
+	isSpace := func(c byte) bool { return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f' }
+	var out strings.Builder
+	i := 0
+	// The tag name, "<p".
+	for i < len(tag) && !isSpace(tag[i]) && tag[i] != '>' && tag[i] != '/' {
+		i++
+	}
+	out.WriteString(tag[:i])
+	for i < len(tag) {
+		// Whitespace and slashes between attributes.
+		start := i
+		for i < len(tag) && (isSpace(tag[i]) || tag[i] == '/') {
+			i++
+		}
+		out.WriteString(tag[start:i])
+		if i >= len(tag) || tag[i] == '>' {
+			break
+		}
+		// The name runs to whitespace, "=", "/" or ">" (a leading "=" is
+		// part of the name, as in the spec).
+		start = i
+		i++
+		for i < len(tag) && !isSpace(tag[i]) && tag[i] != '=' && tag[i] != '/' && tag[i] != '>' {
+			i++
+		}
+		name := tag[start:i]
+		out.WriteString(name)
+		j := i
+		for j < len(tag) && isSpace(tag[j]) {
+			j++
+		}
+		if j >= len(tag) || tag[j] != '=' {
+			continue // no value
+		}
+		j++
+		for j < len(tag) && isSpace(tag[j]) {
+			j++
+		}
+		vstart := j
+		switch {
+		case j < len(tag) && (tag[j] == '"' || tag[j] == '\''):
+			q := tag[j]
+			j++
+			for j < len(tag) && tag[j] != q {
+				j++
+			}
+			if j < len(tag) {
+				j++ // the closing quote
+			}
+		default:
+			for j < len(tag) && !isSpace(tag[j]) && tag[j] != '>' {
+				j++
+			}
+		}
+		if strings.HasPrefix(strings.ToLower(name), "data-") {
+			out.WriteString(tag[i:vstart]) // the "=" and any spaces
+			// the value itself is dropped
+		} else {
+			out.WriteString(tag[i:j])
+		}
+		i = j
+	}
+	out.WriteString(tag[i:])
+	return out.String()
 }
 
 // The data-* exemption is exactly that wide: a scheme in a data value
@@ -1440,6 +1521,16 @@ func TestSelfContainedCheckExemptsOnlyDataAttributeSchemes(t *testing.T) {
 		{"a data- lookalike that is not an attribute name", `<p aria-data-x="https://y">x</p>`, []string{"https://"}},
 		{"inside a textarea", `<textarea data-a="ok">see https://y</textarea>`, []string{"https://"}},
 		{"data value, single-quoted", `<p data-a='Start with https://'>x</p>`, nil},
+		{"data value, unquoted", `<p data-a=https://y class=c>x</p>`, nil},
+		{"data value on a self-closing tag", `<br data-a="https://y"/>`, nil},
+		{"two data values and a boolean attribute", `<p hidden data-a="https://y" data-b='http://z'>x</p>`, nil},
+		// What a normalised reading of the markup would have missed.
+		{"duplicate attribute the tokenizer drops", `<p title="ok" title="https://x">x</p>`, []string{"https://"}},
+		{"duplicate data attribute, then a real one", `<p data-a="ok" title="https://x" data-a="y">x</p>`, []string{"https://"}},
+		{"unfinished tag", `<p title="https://x"`, []string{"https://"}},
+		{"unfinished tag after a data value", `<p data-a="ok" title="https://x`, []string{"https://"}},
+		{"unterminated data value hides nothing after it", `<p data-a="ok>https://x`, []string{"https://"}},
+		{"text after a clean tag", `<p data-a="ok"></p>see http://x`, []string{"http://"}},
 		{"script in a data value still fails", `<p data-a="<script>">x</p>`, []string{"<script"}},
 		{"url( in a data value still fails", `<p data-a="url(x)">x</p>`, []string{"url("}},
 	} {
