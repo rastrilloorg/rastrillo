@@ -10,6 +10,26 @@ backwards from commits is a guess wearing a date.
 
 ## Unreleased
 
+**Added: `rte-field`, a rich-text editor field that stores HTML or Markdown; mount `rte.Assets()` to use it**
+
+Use it for long text that people format, such as a post. People get a toolbar for headings, lists, bold, italic and links. The editor mounts over a real `<textarea>`, so the form still works without scripts, and the server rewrites every value it receives to the field's rules before it is stored. See [rte](/docs/reference/rte).
+
+To switch an existing `textarea` field to it:
+
+1. In the manifest, change the field's `kind` to `richtext`, run `rastrillo generate` and commit `gen/`. The column type doesn't change.
+2. Convert the values already stored, once, before the app serves them. They are plain text, and read as HTML a `<` in them can lose words. [Switching a plain-text column](/docs/reference/rte#switching-a-plain-text-column) shows how.
+3. Mount `rte.Assets()`, and link `rte.css` and `rte-field.js` from your layout. See [Mounting the assets](/docs/reference/rte#mounting-the-assets).
+4. If you copied the generated form template into `templates/`, replace its `field-textarea` call for the field with the `rte-field` call `rastrillo generate` now writes.
+
+What changed:
+
+- New package `rte`. `rte.Field` says what one field allows and whether it stores HTML or Markdown. Its `NormalizeFor` and `Normalize` rewrite a value before it is stored, `Render` draws it as HTML, and `Text` gives its words. `rte.Atom` adds an app's own content, such as a mention. `rte.Assets` is the editor's files.
+- New partial `rte-field`, and template function `rteEditor`, which `ui.Funcs` and `ui.Pages` include. If you build your own `FuncMap` without `ui.Funcs`, add `rteEditor`.
+- `form.Field` gains `Normalize`, which rewrites a `Text` or `Textarea` value before it is stored, echoed and checked.
+- New manifest field kind `richtext`, with an optional `format = "markdown"`. In Go: `rastrillo.RichText`, `rastrillo.FormatMarkdown`, and a `Format` field on `Column` and `Field`.
+- Seven new icon slugs for the toolbar: `bold`, `italic`, `link`, `heading-2`, `heading-3`, `list` and `list-ordered`.
+- The editor is ProseMirror, vendored at pinned versions that the gate checks. It is the first third-party JavaScript Rastrillo ships. Reading HTML adds one Go dependency, `golang.org/x/net`.
+
 **A JSON API for every app, and agents that act for a person (breaking
 upgrade for generated apps and for code that reads `Actor`).** A
 manifest resource can now be served as JSON at `/api/v1`. A person

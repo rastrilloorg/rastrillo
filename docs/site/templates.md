@@ -127,6 +127,8 @@ error-page    form-error       pagination
 switch beside it, Light, Dark and System; see
 [Themes](/docs/reference/ui#themes).
 
+`rte-field` is the rich-text field. It needs `rte`'s files mounted and linked from your layout; see [rte](/docs/reference/rte).
+
 Each partial's file carries its data contract in a comment above the
 `{{define}}`, and `ui_test.go`'s `TestAllPartialsAreDefined` is the
 authoritative list.

@@ -341,7 +341,7 @@
         {
           "slug": "reference/rte",
           "label": "rte",
-          "blurb": "PLACEHOLDER: replaced by the approved blurb (nav.reference_rte.blurb) after copy review."
+          "blurb": "A rich-text editor for form fields, storing HTML or Markdown."
         },
         {
           "slug": "reference/scope",

@@ -1,20 +1,8 @@
 # examples/blog — a whole app, built from stock parts
 
-A single-user blog: a public reading side (index, one post per page) and
-an admin section for writing, editing, publishing and deleting. Eleven
-actions on rastrillo's filesystem router — most of `admin/posts/`
-manifest-generated or ejected from what generation produced, a few
-still hand — one SQLite table, the partials this app itself uses (of
-the larger set `ui` now ships — see `ui`'s package doc for the full,
-current list) each in its intended role, and **no JavaScript** — no
-`<script>` tag anywhere, no off-origin reference on any page. The look
-is `static/tokens.css` unedited plus about fifty app-owned lines in
-`static/blog.css`.
+A single-user blog: a public reading side (index, one post per page) and an admin section for writing, editing, publishing and deleting. Eleven actions on rastrillo's filesystem router — most of `admin/posts/` manifest-generated or ejected from what generation produced, a few still hand — one SQLite table, the partials this app itself uses (of the larger set `ui` now ships — see `ui`'s package doc for the full, current list) each in its intended role, and one script: the post editor, `rte`'s `rte-field.js`, on the new and edit screens only. No other page has a `<script>` tag, and no page refers to another origin. The look is `static/tokens.css` unedited plus about fifty app-owned lines in `static/blog.css`.
 
-`examples/helloworld` proves the framework's plumbing (scaffold,
-generate, serve, deploy). This proves its *shape*: that an app assembled
-from stock parts, with no JavaScript and almost no hand-written CSS, is a
-thing a person would ship.
+`examples/helloworld` proves the framework's plumbing (scaffold, generate, serve, deploy). This proves its *shape*: that an app assembled from stock parts, with no JavaScript of its own and almost no hand-written CSS, is a thing a person would ship.
 
 ## Running it
 
@@ -82,6 +70,7 @@ the original finding and its resolution.
   `SetPublished`/`Delete`. The generated store's own `Create`/`Update`
   queries still do the writing the manifest's own actions call; this
   file exists for the reads and writes a manifest field can't cover.
+  It also holds `UpgradePlainBodies`, which `cmd/blog/main.go` runs at every start. It rewrites bodies saved before the editor, which are plain text, as HTML, and does so only once per database.
 - `internal/blog/view.go` — the template tree, `Render`, `Fail`, and
   every hand view model. One base tree (ui's partials + the layout)
   cloned once per screen at startup. `pages` is keyed bare (`"index"`,

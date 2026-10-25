@@ -27,6 +27,8 @@ type Field struct {
 	Required bool
 	Location *time.Location // Date and DateTime only; nil means time.UTC
 
+	Normalize func(string) string // Text and Textarea only
+
 	// Money only.
 	Currency   string // the ISO 4217 code the amount is stored in; empty for cents
 	Negative   bool   // allow an amount below zero
@@ -36,6 +38,8 @@ type Field struct {
 	Stored     *int64 // the record's amount, on an edit form
 }
 ```
+
+`Normalize` rewrites a `Text` or `Textarea` value before it is stored, echoed or checked against `Required`. A `Text` value is trimmed first. A rich-text field passes its `rte.Field`'s `NormalizeFor(r, name)`; see [Reading a form](/docs/reference/rte#reading-a-form). Other kinds ignore it.
 
 `Kind` is how the submitted text is read. The zero value is `Text`, so a
 plain `form.Field{Name: "Title"}` does the common thing.

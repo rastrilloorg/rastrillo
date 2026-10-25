@@ -49,8 +49,7 @@ own template tree instead of [`ui.Pages`](#pages). It holds twenty-four:
 `rteEditor`, `localizer`, `withL`, `strong`, and the locale functions `T`,
 `Tf`, `Tbdi`, `number`, `displayValue`, `dateWords`, `money` and `actor`. Add your
 own on top; do not drop any. `rowMenuItems` checks `row-menu`'s items
-and stops the render on one it cannot show. `rteEditor` does the same
-for `rte-field`'s `Editor`.
+and stops the render on one it cannot show. `rteEditor` does the same for `rte-field`: it stops the render when `Editor` is missing, isn't an `rte.Field`, or declares an atom `Check` refuses.
 
 `opt` reads an optional key off a partial's data, whether it is a map or
 a struct, and gives nil when it is missing. `Tbdi` is `Tf` for a

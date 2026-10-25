@@ -526,7 +526,7 @@ const (
 	// Not yet reviewed: drafted for the JSON API's copy review
 	// (docs/superpowers/plans/2026-10-05-json-api-copy.md, Task 11).
 	msgFilterParam = "filter: %q would be the query parameter %q, which API lists use for search and paging; rename the field"
-	// Not yet reviewed: drafted for the rich-text editor's copy review
+	// Reviewed in the rich-text editor's copy review
 	// (docs/superpowers/plans/2026-10-20-rte-editor.md, Task 10).
 	msgFormatNotRichText = `format: %q is not a richtext field; set kind = "richtext", or remove format`
 	msgRichTextTwoWays   = `kind: %q is declared as a list column and a form field with different kinds or formats; declare it the same way in both`
