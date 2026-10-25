@@ -372,17 +372,42 @@ export function pasteParts(root, opts) {
 // plainParts is the same job for a paste carrying no markup at all. The text
 // still has to arrive as LINES: a newline inside one text node is not a line
 // break in a contenteditable.
+//
+// It does not share finish()'s trims. Those clean up after markup, whose
+// indentation leaves spaces at both ends of every line; plain text has no
+// markup, so its spaces are the words' own. Trimmed, " world" pasted after
+// "Hello" made "Helloworld", and a pasted space inserted nothing. Only the
+// blank lines are tidied as finish() tidies them: a run of them is one, and
+// none at either end.
 export function plainParts(text, opts) {
   const single = !!(opts && opts.single);
-  const lines = String(text || "")
+  const rows = String(text || "")
     .replace(/\r\n?/g, "\n")
     .replace(JUNK, "")
-    .split("\n")
-    // An empty line, or one holding only whitespace, is a blank line.
-    .map((s) => isBlank(s)
-      ? { blank: true, kind: "", runs: [] }
-      : { kind: "", runs: [{ text: s.replace(/[\t\u00A0]/g, " "), bold: false, italic: false, link: "" }] });
-  return { parts: finish(lines, single), dropped: { images: 0, tables: 0 } };
+    .replace(/[\t\u00A0]/g, " ")
+    .split("\n");
+  const dropped = { remote: 0, tables: 0 };
+  const run = (s) => ({ text: s, bold: false, italic: false, link: "" });
+  // One line, even one of nothing but spaces, goes in as it came: a paste
+  // into the middle of a line is joined to the words either side.
+  if (rows.length === 1) return { parts: rows[0] ? [run(rows[0])] : [], dropped };
+  // Several: a line holding only whitespace is a blank line, null here.
+  const kept = [];
+  for (const s of rows) {
+    if (!isBlank(s)) kept.push(s);
+    else if (kept.length && kept[kept.length - 1] !== null) kept.push(null);
+  }
+  while (kept.length && kept[kept.length - 1] === null) kept.pop();
+  if (single) {
+    const words = kept.filter((s) => s !== null).join(" ");
+    return { parts: words ? [run(words)] : [], dropped };
+  }
+  const parts = [];
+  kept.forEach((s, i) => {
+    if (i) parts.push({ text: "\n" });
+    if (s !== null) parts.push(run(s));
+  });
+  return { parts, dropped };
 }
 
 // finish tidies the lines and flattens them back into runs.

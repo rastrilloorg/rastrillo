@@ -73,6 +73,14 @@ What keeps it liftable, unchanged from titogo:
    four from every paste, which turned the Persian می‌روم into میروم and
    the emoji 👩‍💻 into 👩💻. It now removes only the controls, U+FEFF and
    U+E000, whose comment says why each is never something a person wrote.
+9. **A plain-text paste keeps its spaces.** `static/rte-paste.js`'s
+   `plainParts` no longer runs through `finish`, whose trims clean up after
+   markup indentation. Titogo's trimmed every line of plain text too, so
+   " world" pasted after "Hello" stored "Helloworld" and a pasted space
+   inserted nothing. One line now goes in exactly as it came; several keep
+   their own spaces, with blank lines tidied as before. `plainParts` also
+   reports `dropped` as `{remote, tables}`, the shape `pasteParts` reports,
+   where titogo's said `{images, tables}`. HTML pastes are unchanged.
 
 Later changes to this package (the storage codecs, the form partial and its
 template registration, attribute spelling checked against Rastrillo's `rst-`

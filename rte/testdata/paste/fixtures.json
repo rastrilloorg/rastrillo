@@ -219,5 +219,29 @@
     "why": "The same placeholders arriving as markup.",
     "html": "<p>\ufeffDoors<span>\ue000</span> at 6</p>",
     "want": "Doors at 6"
+  },
+  {
+    "name": "plain text keeps the space it starts with",
+    "why": "A selection of \" world\" out of \"Hello world\", pasted after Hello, must not make Helloworld. A plain-text paste has no markup indentation to clean up, so its spaces are the words' own.",
+    "text": " world",
+    "want": " world"
+  },
+  {
+    "name": "plain text keeps the space it ends with",
+    "why": "The same at the other end: \"Hello \" pasted before world.",
+    "text": "Hello ",
+    "want": "Hello "
+  },
+  {
+    "name": "plain text of only spaces is pasted",
+    "why": "Copying one space and pasting it puts a space in; it is not an empty clipboard.",
+    "text": " ",
+    "want": " "
+  },
+  {
+    "name": "plain lines keep their own spaces; whitespace-only lines are blank",
+    "why": "Only a line with no words is a blank line. Lines with words keep their spaces, indentation included.",
+    "text": "  a \n   \n b",
+    "want": "  a \n\n b"
   }
 ]

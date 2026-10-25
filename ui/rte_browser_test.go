@@ -553,6 +553,12 @@ func TestRTEFieldPasteIntoTheMiddle(t *testing.T) {
 			"<p>aمی\u200cروم 👩\u200d💻b</p>", []string{"P:aمی\u200cروم 👩\u200d💻b"}},
 		{"joiners as markup", false, "ab", 1, clip{text: "x", html: "<p>می\u200cروم <b>👩\u200d💻</b></p>"},
 			"<p>aمی\u200cروم <strong>👩\u200d💻</strong>b</p>", []string{"P:aمی\u200cروم 👩\u200d💻b"}},
+		// A plain-text paste keeps its spaces: " world" after Hello is not
+		// Helloworld, and one space is a space.
+		{"a space-led word after a word", false, "Hello", 0, clip{text: " world"},
+			"<p>Hello world</p>", []string{"P:Hello world"}},
+		{"one space between two words", false, "ab", 1, clip{text: " "},
+			"<p>a b</p>", []string{"P:a b"}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			rteOpen(t, rig, fields)
