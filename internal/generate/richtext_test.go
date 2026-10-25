@@ -178,8 +178,9 @@ func TestRichTextColumnGeneratesEditor(t *testing.T) {
 		`var ArticleSummaryEditor = rte.Field{}`,
 		`var ArticleBodyEditor = rte.Field{Format: rte.Markdown}`,
 		`var ArticleNotesEditor = rte.Field{}`,
-		// Required asks for words, not markup: "<p></p>" is not a body.
-		`if strings.TrimSpace(ArticleBodyEditor.Text(in.Body.Value)) == "" {`,
+		// Required asks what Normalize would store: "<p></p>" is not a
+		// body, and neither is a lone direction mark.
+		`if ArticleBodyEditor.Normalize(in.Body.Value) == "" {`,
 	)
 	for path, src := range files {
 		if stray := strayEditors(path, src, richTextVars()); stray != 0 {
@@ -260,7 +261,9 @@ advanced = [{ name = "Notes", kind = "richtext" }]
 `
 
 // richTextJournalsTOML is a mergeable store with a rich-text field, so
-// the event store's update path is generated and built too.
+// the event store's update path is generated and built too. Its only
+// required field is the rich-text one, so the build also proves the
+// operations import nothing that check no longer needs.
 const richTextJournalsTOML = `name  = "journals"
 route = "/journals"
 store = "mergeable"
@@ -269,7 +272,7 @@ store = "mergeable"
 columns = [{ field = "Title" }]
 
 [form]
-basics = [{ name = "Title", required = true }, { name = "Entry", kind = "richtext", required = true }]
+basics = [{ name = "Title" }, { name = "Entry", kind = "richtext", required = true }]
 `
 
 const richTextFlows = `
@@ -323,6 +326,23 @@ func TestFlows(t *testing.T) {
 		want(t, do(t, h, "POST", "/journals", url.Values{"Title": {"T"}, "Entry": {"<p></p><p> </p>"}, "Entry.rte": {"1"}}), 400, "Entry is required")
 	})
 
+	t.Run("operation required is what normalize stores", func(t *testing.T) {
+		// The operation's own check, reached without a form (as the API
+		// door reaches it): a value Normalize stores as "" is not a body,
+		// though Text gives it a direction mark or a soft hyphen.
+		check := func(v string) map[string]string {
+			return ops_journals.ValidateCreate(ops_journals.CreateInput{Title: op.Some("J"), Entry: op.Some(v)})
+		}
+		for _, v := range []string{"<p></p>", "<p>\u200e</p>", "<p>&shy;</p>", "<p>\u00a0\u200b</p>"} {
+			if errs := check(v); errs["Entry"] != "Entry is required" {
+				t.Errorf("Entry %q, which Normalize stores as %q, passed Required: %v", v, ops_journals.JournalEntryEditor.Normalize(v), errs)
+			}
+		}
+		if errs := check("<p>\u200ea</p>"); len(errs) != 0 {
+			t.Errorf("a word after a direction mark failed: %v", errs)
+		}
+	})
+
 	t.Run("edit shows what would be stored", func(t *testing.T) {
 		exec(t, db, ` + "`" + `UPDATE articles SET summary = '<p style="color:red">old</p>'` + "`" + `)
 		// The editor's copy is the normalised value; the textarea, for a
@@ -369,12 +389,12 @@ func TestRichTextGeneratedAppFlows(t *testing.T) {
 	}
 	app := scratchApp(t, map[string]string{"manifest/articles.toml": richTextTOML, "manifest/journals.toml": richTextJournalsTOML})
 	mustGenerate(t, app)
-	writeSteps(t, app, true, "\n\tarticlesstore \"scratch/gen/store/articles\"\n\tjournalsstore \"scratch/gen/store/journals\"\n", richTextFlows)
+	writeSteps(t, app, true, "\n\t\"amadan.net/rastrillo/rastrillo/op\"\n\tops_journals \"scratch/gen/ops/journals\"\n\tarticlesstore \"scratch/gen/store/articles\"\n\tjournalsstore \"scratch/gen/store/journals\"\n", richTextFlows)
 	out, err := runSteps(app, "TestFlows", "DB="+filepath.Join(app, "articles.db"))
 	if err != nil {
 		t.Fatalf("the rich-text flows failed: %v\n%s", err, out)
 	}
-	for _, flow := range []string{"new_form", "hostile_create", "scriptless_create", "markup_with_no_words_is_not_a_required_body", "edit_shows_what_would_be_stored", "show_reads_as_words", "edit_advanced", "mergeable"} {
+	for _, flow := range []string{"new_form", "hostile_create", "scriptless_create", "markup_with_no_words_is_not_a_required_body", "operation_required_is_what_normalize_stores", "edit_shows_what_would_be_stored", "show_reads_as_words", "edit_advanced", "mergeable"} {
 		if !strings.Contains(out, "--- PASS: TestFlows/"+flow+" ") {
 			t.Errorf("flow %s did not run:\n%s", flow, out)
 		}

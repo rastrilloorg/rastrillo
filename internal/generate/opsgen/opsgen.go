@@ -175,11 +175,12 @@ func (r resource) trimsText() bool {
 	return false
 }
 
-// requiredText reports whether any text field is required, which is
-// the one check ValidateCreate makes with strings.
+// requiredText reports whether any plain text field is required, which
+// is the one check ValidateCreate makes with strings. A required richtext
+// field asks its editor instead (required in types.go).
 func (r resource) requiredText() bool {
 	for _, f := range r.Fields {
-		if !f.Money && f.Required {
+		if !f.Money && f.Required && f.Editor == "" {
 			return true
 		}
 	}

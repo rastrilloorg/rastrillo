@@ -151,11 +151,15 @@ func editors(r resource) string {
 }
 
 // required is the emptiness test behind f's required check. A richtext
-// value is markup, so it asks the editor for the words: "<p></p>" is
-// not a body.
+// value is markup, so it asks the editor what it would store: Create and
+// Update store Normalize's answer, and Normalize stores "" for exactly the
+// values with nothing to show ("<p></p>", a lone direction mark) and keeps
+// one holding only an atom. Asking Text instead disagreed both ways: an
+// atom whose words are empty failed, and a format character, which
+// TrimSpace leaves, passed and was then stored as "".
 func required(f field) string {
 	if f.Editor != "" {
-		return fmt.Sprintf("strings.TrimSpace(%s.Text(in.%s.Value)) == \"\"", f.Editor, f.Name)
+		return fmt.Sprintf("%s.Normalize(in.%s.Value) == \"\"", f.Editor, f.Name)
 	}
 	return fmt.Sprintf("strings.TrimSpace(in.%s.Value) == \"\"", f.Name)
 }
