@@ -108,3 +108,47 @@ export function headingLevel(name) {
 export function headingKindAt(level) {
   return level <= 2 ? HEADING : SUBHEADING;
 }
+
+// DROPPED are the elements whose whole subtree is never words, in any
+// namespace (SVG has its own script and style): html.go's `dropped`, which
+// has why each is here and why object is not. The HTML codec's reader skips
+// them; removeDropped and wordsOf hold every other reader of markup to the
+// same list.
+export const DROPPED = new Set(["script", "style", "template", "iframe", "noscript", "head"]);
+
+const ELEMENT_NODE = 1;
+const TEXT_NODE = 3;
+
+// removeDropped takes every DROPPED element out of a parsed tree, in place,
+// before ProseMirror's schema parser reads it. That parser is the way in for
+// a clipboard or a drag in ProseMirror's own shape (data-pm-slice), which
+// skips the paste mapper, and it ignores only script, style and a few more:
+// an iframe's raw text came through as words, and so did whatever an atom's
+// parse rule read off its element's textContent. Words that reach the
+// document are stored, because the server keeps text, so the only safe place
+// to drop them is before the parse.
+export function removeDropped(root) {
+  for (let c = root.firstChild; c;) {
+    const next = c.nextSibling;
+    if (c.nodeType === ELEMENT_NODE) {
+      if (DROPPED.has(c.localName)) root.removeChild(c);
+      else removeDropped(c);
+    }
+    c = next;
+  }
+}
+
+// wordsOf is an element's text at any depth, less DROPPED subtrees: an atom's
+// words as the codecs read them (Go's atomWords). textContent would take a
+// script's source along.
+export function wordsOf(el) {
+  let out = "";
+  const walk = (node) => {
+    for (let c = node.firstChild; c; c = c.nextSibling) {
+      if (c.nodeType === TEXT_NODE) out += c.data;
+      else if (c.nodeType === ELEMENT_NODE && !DROPPED.has(c.localName)) walk(c);
+    }
+  };
+  walk(el);
+  return out;
+}

@@ -19,6 +19,7 @@
 
 import { Fragment, Slice } from "./prosemirror/prosemirror.js";
 import { KIND_NODE, LINE_KINDS, isListKind, kindOf } from "./rte-schema.js";
+import { DROPPED, wordsOf } from "./rte-dom.js";
 
 const PARAGRAPH = "paragraph";
 const HEADING = "heading";
@@ -69,11 +70,6 @@ export function linkOK(href) {
   const scheme = s.slice(start, colon).replace(/[A-Z]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 32));
   return scheme === "https" || scheme === "http" || scheme === "mailto";
 }
-
-// DROPPED are the elements whose whole subtree goes, in any namespace (SVG
-// has its own script and style). html.go's `dropped` has why each is here
-// and why object is not.
-const DROPPED = new Set(["script", "style", "template", "iframe", "noscript", "head"]);
 
 const INLINE = 0;
 const DROP = 1;
@@ -211,7 +207,7 @@ class Reader {
   atom(a, el, sc) {
     const attrs = {};
     for (const k of a.keys) attrs[k] = el.getAttribute(`data-${k}`) ?? "";
-    const node = { name: a.name, attrs, text: atomWords(el) };
+    const node = { name: a.name, attrs, text: wordsOf(el) };
     if (!a.block && el.localName === "span") {
       if (!this.open) {
         this.open = true;
@@ -262,20 +258,6 @@ class Reader {
     this.open = false;
     this.cur = [];
   }
-}
-
-// atomWords is an atom's words: its text at any depth, less the elements
-// whose content is never words, as Go's atomWords.
-function atomWords(el) {
-  let out = "";
-  const walk = (node) => {
-    for (let c = node.firstChild; c; c = c.nextSibling) {
-      if (c.nodeType === Node.TEXT_NODE) out += c.data;
-      else if (c.nodeType === Node.ELEMENT_NODE && !DROPPED.has(c.localName)) walk(c);
-    }
-  };
-  walk(el);
-  return out;
 }
 
 // parse reads a stored value into lines, by html.go's tree-path rules. Go's

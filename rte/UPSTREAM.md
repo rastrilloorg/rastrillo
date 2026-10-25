@@ -59,6 +59,15 @@ What keeps it liftable, unchanged from titogo:
    `static/prosemirror/README.md` now describes how the script really runs
    esbuild (`go tool` from a go.mod in the module cache; the old text said
    `go run`).
+7. **A clipboard or drag in ProseMirror's own shape drops what is never
+   words.** `static/rte-editor.js`'s `clipboardParser` calls
+   `removeDropped` (new in `static/rte-dom.js`, with `DROPPED` and
+   `wordsOf`) before ProseMirror's schema parser reads the HTML. Titogo's
+   copy parsed it as it came: ProseMirror's parser walks into an iframe's
+   raw text, so `<iframe>x</iframe>` arrived as the words "x", and that
+   parser is what reads any HTML carrying `data-pm-slice`, which skips the
+   paste mapper. `DROPPED` is the list the HTML codec's reader already used,
+   moved to `rte-dom.js` so both read one list.
 
 Later changes to this package (the storage codecs, the form partial and its
 template registration, attribute spelling checked against Rastrillo's `rst-`

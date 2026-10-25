@@ -24,6 +24,7 @@ import {
 } from "./rte-commands.js";
 import { linkPlugin, openLinkPopover, linkOverSelection } from "./rte-links.js";
 import { dropPlugin } from "./rte-drop.js";
+import { removeDropped } from "./rte-dom.js";
 
 // The toolbar's data-cmd values, and what each runs and reports as pressed.
 // The names are the ones contenteditable toolbars have always used, so an
@@ -168,9 +169,13 @@ export function mountEditor(field, {
 
   // A copy's HTML is shaped for the apps it is pasted into (rte-clipboard.js),
   // and unfolded back into ProseMirror's own shape before a paste is parsed.
+  // ProseMirror reads a drop through this parser too. Content that is never
+  // words (removeDropped) goes first, so neither the schema's rules nor an
+  // atom's parseDOM can read it into the document.
   const parser = SchemaParser.fromSchema(schema);
   const clipboardParser = {
     parseSlice: (dom, options) => {
+      removeDropped(dom);
       unfoldClipboard(dom);
       return parser.parseSlice(dom, options);
     },

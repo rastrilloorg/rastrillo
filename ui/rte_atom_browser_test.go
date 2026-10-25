@@ -4,6 +4,7 @@ package ui_test
 
 import (
 	"bytes"
+	"encoding/json"
 	"html/template"
 	"strings"
 	"testing"
@@ -160,5 +161,61 @@ func TestRTEFieldAtomRegisteredLate(t *testing.T) {
 	got := rteSubmit(t, rig, saves)
 	if raw := strings.ReplaceAll(got.Raw["body"], "\r\n", "\n"); raw != want || got.Stored["body"] != want {
 		t.Errorf("posted %q, stored %q, want %q", raw, got.Stored["body"], want)
+	}
+}
+
+// TestRTEFieldNativeClipboardDropsUnreadContent: a clipboard or a drag in
+// ProseMirror's own shape (data-pm-slice) is read by the schema's parse rules
+// rather than the paste mapper. Those rules must not read what the server's
+// reader drops (script, style, template, iframe, noscript): ProseMirror's own
+// parser walks into an iframe's raw text, and an atom's words were the
+// element's whole textContent, script included. Either way the dropped
+// content became ordinary words, which the server then keeps.
+func TestRTEFieldNativeClipboardDropsUnreadContent(t *testing.T) {
+	tag := rte.Atom{Name: "tag", Attrs: []string{"id"}, Render: renderTag}
+	fields := []rteField{
+		{Name: "body", Label: "Body", Editor: rte.Field{Atoms: []rte.Atom{tag}}},
+		{Name: "notes", Label: "Notes", Editor: rte.Field{Format: rte.Markdown, Atoms: []rte.Atom{tag}}},
+	}
+	rig, saves := rteRigWith(t, fields, rteExtras{modules: []string{"/testdata/test-atom.js"}})
+	const clip = `<p data-pm-slice="1 1 []">a<iframe>hidden frame content</iframe>` +
+		`<span data-rst-atom="tag" data-id="7">seven<script>SECRET()</script></span>` +
+		`<noscript>NOSCRIPT</noscript><template>TEMPLATE</template>b</p>`
+	want := map[string]string{
+		"body":  `<p>a<span data-rst-atom="tag" data-id="7">seven</span>b</p>`,
+		"notes": `a<span data-rst-atom="tag" data-id="7">seven</span>b`,
+	}
+	for _, how := range []string{"paste", "drop"} {
+		t.Run(how, func(t *testing.T) {
+			rteOpen(t, rig, fields)
+			for _, f := range fields {
+				args, _ := json.Marshal([]string{f.Name + "-editor", how, clip})
+				rig.Run(chromedp.Click("#"+f.Name+"-editor", chromedp.ByQuery), chromedp.Evaluate(`((id, how, html) => {
+					const ed = document.getElementById(id);
+					const dt = new DataTransfer();
+					dt.setData("text/plain", "ab");
+					dt.setData("text/html", html);
+					if (how === "paste") {
+						ed.dispatchEvent(new ClipboardEvent("paste", {clipboardData: dt, bubbles: true, cancelable: true}));
+					} else {
+						const r = ed.firstElementChild.getBoundingClientRect();
+						ed.dispatchEvent(new DragEvent("drop", {dataTransfer: dt, clientX: r.left + 2, clientY: r.top + r.height / 2, bubbles: true, cancelable: true}));
+					}
+					return true;
+				})(...`+string(args)+`)`, new(bool)))
+				waitValue(t, rig, f.Name, want[f.Name])
+				var shown string
+				rig.Run(chromedp.Evaluate(`document.getElementById("`+f.Name+`-editor").textContent`, &shown))
+				if shown != "asevenb" {
+					t.Errorf("%s: the editor shows %q, want only asevenb", f.Name, shown)
+				}
+			}
+			got := rteSubmit(t, rig, saves)
+			for _, f := range fields {
+				if raw := strings.ReplaceAll(got.Raw[f.Name], "\r\n", "\n"); raw != want[f.Name] || got.Stored[f.Name] != want[f.Name] {
+					t.Errorf("%s: posted %q, stored %q, want %q", f.Name, raw, got.Stored[f.Name], want[f.Name])
+				}
+			}
+		})
 	}
 }

@@ -22,6 +22,7 @@ import { linkPlugin, openLinkPopover } from "./rte-links.js";
 import { ATOM_WORD, RESERVED_ATOM_ATTRS, RESERVED_ATOM_NAMES, htmlCodec, linkOK } from "./rte-html.js";
 import { markdownCodec } from "./rte-markdown.js";
 import { pasteParts, plainParts } from "./rte-paste.js";
+import { wordsOf } from "./rte-dom.js";
 
 // The stored formats, by the name rte.Field.FormatName gives them. A format
 // not listed here fails the mount, and mountAll puts the textarea back: a
@@ -115,8 +116,10 @@ function atomSpec({ name, keys, block, spec }) {
     for (const k of keys) if (node.attrs[k] !== "" && node.attrs[k] != null) dom[`data-${k}`] = String(node.attrs[k]);
     return [tag, dom, String(node.attrs.text ?? "")];
   };
+  // The words as the codecs read them: textContent would keep a script's
+  // source or a style sheet as the atom's words (wordsOf).
   const readStored = (el) => {
-    const got = { text: el.textContent || "" };
+    const got = { text: wordsOf(el) };
     for (const k of keys) got[k] = el.getAttribute(`data-${k}`) ?? "";
     return got;
   };
