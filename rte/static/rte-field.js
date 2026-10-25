@@ -247,12 +247,19 @@ function restoreText(field) {
 //
 // The wrapper is installed before the mark exists, so a failure part-way
 // leaves either nothing or a mark that teardown will remove.
+//
+// Teardown runs once. A later destroy() on the same handle does nothing: the
+// editor's document is the one it had when it went, and writing its words
+// again would replace whatever has been typed into the textarea since.
 function markSubmissions(handle) {
   const field = handle.field;
   const html = field.dataset.rstRteValue !== undefined;
   let mark = null;
+  let gone = false;
   const destroy = handle.destroy;
   handle.destroy = function () {
+    if (gone) return;
+    gone = true;
     const doc = this.view.state.doc;
     const words = html ? doc.textBetween(0, doc.content.size, "\n") : null;
     if (mark) mark.remove();

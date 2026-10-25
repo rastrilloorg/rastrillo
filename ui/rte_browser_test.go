@@ -467,6 +467,30 @@ func TestRTEFieldTeardownPostsText(t *testing.T) {
 	}
 }
 
+// TestRTEFieldTeardownRunsOnce: teardown happens once per editor. A second
+// destroy() on the same handle must not write the old document's words over
+// what has been typed into the textarea since.
+func TestRTEFieldTeardownRunsOnce(t *testing.T) {
+	fields := []rteField{{Name: "body", Label: "Body", Editor: rte.Field{}, Value: "<p>old <strong>words</strong></p>"}}
+	rig, saves := rteRig(t, fields)
+	rteOpen(t, rig, fields)
+	rig.Run(chromedp.Evaluate(`window.__handle = document.getElementById("body-editor").rteEditor; window.__handle.destroy(); true`, nil))
+	rig.Run(chromedp.Evaluate(`document.getElementById("body").select()`, nil), chromedp.Focus("#body", chromedp.ByQuery), typeText("x<y"))
+	var after struct {
+		Value string
+		Marks int
+	}
+	rig.Run(chromedp.Evaluate(`(() => { window.__handle.destroy();
+		return {Value: document.getElementById("body").value, Marks: document.querySelectorAll('[name="body.rte"]').length}; })()`, &after))
+	if after.Value != "x<y" || after.Marks != 0 {
+		t.Errorf("after a second destroy the textarea holds %q with %d marks, want %q and none", after.Value, after.Marks, "x<y")
+	}
+	got := rteSubmit(t, rig, saves)
+	if got.Marked["body"] || got.Stored["body"] != "<p>x&lt;y</p>" {
+		t.Errorf("stored %q (marked %v), want %q unmarked (posted %q)", got.Stored["body"], got.Marked["body"], "<p>x&lt;y</p>", got.Raw["body"])
+	}
+}
+
 // TestRTEFieldMarksItsSubmissions: the mounted editor posts the mark beside
 // its value, so what it writes is read as HTML: formatting is kept, and a
 // "<" typed in the editor is the escaped character, not a tag.

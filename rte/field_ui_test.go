@@ -95,7 +95,13 @@ func TestRTEFieldModuleUI(t *testing.T) {
 		var warnings, errs []string
 		p.eval(`window.__warnings`, &warnings)
 		p.eval(`window.__errors`, &errs)
-		if n := len(warnings); n != 1 || !strings.Contains(warnings[0], "#ghost waits for atom ghost") {
+		var ghost []string
+		for _, w := range warnings {
+			if strings.Contains(w, "#ghost") {
+				ghost = append(ghost, w)
+			}
+		}
+		if n := len(ghost); n != 1 || !strings.Contains(ghost[0], "#ghost waits for atom ghost") {
 			t.Errorf("want one warning naming the missing atom, got %q", warnings)
 		}
 		if strings.Contains(strings.Join(errs, "\n"), "ghost") {
@@ -115,6 +121,33 @@ func TestRTEFieldModuleUI(t *testing.T) {
 		p.eval(`document.querySelectorAll('#ghost-editor [data-rst-atom="ghost"]').length`, &atomsShown)
 		if got := p.value("ghost"); atomsShown != 1 || got != `<p><span data-rst-atom="ghost">kept</span></p>` {
 			t.Errorf("mounted late, the editor shows %d ghost atoms and the field holds %q", atomsShown, got)
+		}
+	})
+
+	// boom's atom draws itself with a node view that throws, so its mount
+	// fails inside the editor's construction, after the script took the
+	// field's value from data-rst-rte-value. The field must come back as
+	// the partial drew it: the words in the textarea, and no editor mark, so
+	// the form posts plain text, which the server reads as typed.
+	t.Run("a mount that fails part-way leaves plain text and no mark", func(t *testing.T) {
+		p.eval(`window.__registerAtom("boom", { nodeView: () => { throw new Error("boom view"); } }), true`, new(bool))
+		f := p.attrs("#boom", "hidden", "data-rte-failed")
+		if f["hidden"] != nil || f["data-rte-failed"] == nil {
+			t.Errorf("#boom: hidden=%s data-rte-failed=%s, want the plain textarea, marked failed", attr(f, "hidden"), attr(f, "data-rte-failed"))
+		}
+		var posted struct {
+			Value string
+			Marks int
+		}
+		p.eval(`(() => { const d = new FormData(document.getElementById("form"));
+			return {Value: d.get("boom"), Marks: d.getAll("boom.rte").length + document.querySelectorAll('[name="boom.rte"]').length}; })()`, &posted)
+		if posted.Value != "a < b w" || posted.Marks != 0 {
+			t.Errorf("after the failed mount the form posts %q with %d marks, want %q and none", posted.Value, posted.Marks, "a < b w")
+		}
+		var errs []string
+		p.eval(`window.__errors`, &errs)
+		if !strings.Contains(strings.Join(errs, "\n"), "boom view") {
+			t.Errorf("the failed mount was not reported; errors:\n%s", strings.Join(errs, "\n"))
 		}
 	})
 
