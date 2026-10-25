@@ -3,6 +3,7 @@ package generate
 import (
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -100,6 +101,50 @@ const editorMethodGo = `func (formView) Editor(name string) (rte.Field, error) {
 	return rte.Field{}, fmt.Errorf("articles: %q is not a richtext field", name)
 }`
 
+// editorVarLine is an operations package's declaration of one editor.
+var editorVarLine = regexp.MustCompile(`(?m)^var [A-Z][A-Za-z0-9]*Editor = rte\.Field\{[^\n]*\}$`)
+
+// editorRefusal is the one rte.Field literal an action may hold: the zero
+// value formView's Editor returns beside its error for an unknown name.
+const editorRefusal = "return rte.Field{}, fmt.Errorf("
+
+// strayEditors counts the rte.Field literals in a generated file beyond the
+// ones it is allowed: each editor's own var in ops/<name>/types.go, and one
+// refusal in an action's Editor method. Anything else would be a second
+// place a field's configuration is written down.
+func strayEditors(path, src string) int {
+	if strings.HasPrefix(path, "ops/") && strings.HasSuffix(path, "/types.go") {
+		src = editorVarLine.ReplaceAllString(src, "")
+	}
+	if strings.HasPrefix(path, "actions/") {
+		src = strings.Replace(src, editorRefusal, "", 1)
+	}
+	return strings.Count(src, "rte.Field{")
+}
+
+// The guard above must catch a duplicate wherever it hides, including in a
+// file that also holds the permitted refusal.
+func TestRichTextStrayEditorGuard(t *testing.T) {
+	files := emitRichText(t, richTextResource())
+	for path, extra := range map[string]string{
+		"actions/articles/new_get/new.GET.go":       "\nvar again = rte.Field{Format: rte.Markdown}\n",
+		"actions/articles/index_post/index.POST.go": "\nfunc other() (rte.Field, error) { return rte.Field{}, fmt.Errorf(\"x\") }\n",
+		"ops/articles/types.go":                     "\nvar ArticleBodyEditorAgain = []any{rte.Field{}}\n",
+		"ops/articles/create.go":                    "\nvar x = rte.Field{}\n",
+	} {
+		src, ok := files[path]
+		if !ok {
+			t.Fatalf("%s was not emitted", path)
+		}
+		if strayEditors(path, src) != 0 {
+			t.Fatalf("%s is stray before the duplicate is added", path)
+		}
+		if strayEditors(path, src+extra) != 1 {
+			t.Errorf("%s: a duplicated rte.Field went unnoticed", path)
+		}
+	}
+}
+
 // One rte.Field per rich-text column, declared once in the operations
 // package: Create and Update normalise through it, the form actions
 // parse with it, and the form template hands it to rte-field. There is
@@ -117,12 +162,9 @@ func TestRichTextColumnGeneratesEditor(t *testing.T) {
 		`if strings.TrimSpace(ArticleBodyEditor.Text(in.Body.Value)) == "" {`,
 	)
 	for path, src := range files {
-		if n := strings.Count(src, "rte.Field{"); path != "ops/articles/types.go" && n > 0 && !strings.Contains(src, "return rte.Field{}, fmt.Errorf(") {
-			t.Errorf("%s spells an rte.Field of its own:\n%s", path, src)
+		if stray := strayEditors(path, src); stray != 0 {
+			t.Errorf("%s spells %d rte.Field values of its own:\n%s", path, stray, src)
 		}
-	}
-	if n := strings.Count(files["ops/articles/types.go"], "rte.Field{"); n != 3 {
-		t.Errorf("types.go has %d rte.Field values, want the three editors:\n%s", n, files["ops/articles/types.go"])
 	}
 	wantIn(t, files, "ops/articles/create.go",
 		`Body: ArticleBodyEditor.Normalize(in.Body.Value),`,
@@ -131,10 +173,10 @@ func TestRichTextColumnGeneratesEditor(t *testing.T) {
 		`arg.Body = ArticleBodyEditor.Normalize(in.Body.Value)`)
 
 	wantIn(t, files, "actions/articles/index_post/index.POST.go",
-		`form.Field{Name: "Body", Kind: form.Textarea, Normalize: ops_articles.ArticleBodyEditor.Normalize},`,
+		`form.Field{Name: "Body", Kind: form.Textarea, Normalize: ops_articles.ArticleBodyEditor.NormalizeFor(r, "Body")},`,
 		editorMethodGo)
 	wantIn(t, files, "actions/articles/id/edit_advanced_post/edit-advanced.POST.go",
-		`form.Field{Name: "Notes", Kind: form.Textarea, Normalize: ops_articles.ArticleNotesEditor.Normalize},`)
+		`form.Field{Name: "Notes", Kind: form.Textarea, Normalize: ops_articles.ArticleNotesEditor.NormalizeFor(r, "Notes")},`)
 	for _, p := range []string{
 		"actions/articles/new_get/new.GET.go",
 		"actions/articles/id/edit_get/edit.GET.go",
@@ -234,6 +276,9 @@ func TestFlows(t *testing.T) {
 			"Title":   {"T"},
 			"Summary": {` + "`" + `<p onclick="x()">Hi <b>there</b></p><script>alert(1)</script>` + "`" + `},
 			"Body":    {"# Head\n\n**bold**"},
+			// What the mounted editor posts beside an HTML field: its
+			// value is read as HTML (and still normalised).
+			"Summary.rte": {"1"},
 		}
 		want(t, do(t, h, "POST", "/articles", form), 303)
 		if got := stored(t, db, "SELECT summary FROM articles"); got != "<p>Hi <strong>there</strong></p>" {
@@ -245,13 +290,24 @@ func TestFlows(t *testing.T) {
 		}
 	})
 
+	t.Run("scriptless create", func(t *testing.T) {
+		// Typed into the bare textarea: no mark, so plain text, every
+		// character kept.
+		want(t, do(t, h, "POST", "/articles", url.Values{"Title": {"S"}, "Summary": {"x<y\r\nuse <b> for bold"}, "Body": {"b"}}), 303)
+		if got := stored(t, db, "SELECT summary FROM articles WHERE title = 'S'"); got != "<p>x&lt;y</p>\n<p>use &lt;b&gt; for bold</p>" {
+			t.Errorf("summary stored %q", got)
+		}
+	})
+
 	t.Run("markup with no words is not a required body", func(t *testing.T) {
-		want(t, do(t, h, "POST", "/journals", url.Values{"Title": {"T"}, "Entry": {"<p></p><p> </p>"}}), 400, "Entry is required")
+		want(t, do(t, h, "POST", "/journals", url.Values{"Title": {"T"}, "Entry": {"<p></p><p> </p>"}, "Entry.rte": {"1"}}), 400, "Entry is required")
 	})
 
 	t.Run("edit shows what would be stored", func(t *testing.T) {
 		exec(t, db, ` + "`" + `UPDATE articles SET summary = '<p style="color:red">old</p>'` + "`" + `)
-		body := want(t, do(t, h, "GET", "/articles/1/edit", nil), 200, "&lt;p&gt;old&lt;/p&gt;")
+		// The editor's copy is the normalised value; the textarea, for a
+		// person without the editor, holds its words.
+		body := want(t, do(t, h, "GET", "/articles/1/edit", nil), 200, ` + "`" + `data-rst-rte-value="&lt;p&gt;old&lt;/p&gt;">old</textarea>` + "`" + `)
 		if strings.Contains(body, "style") {
 			t.Errorf("the edit form carries the stored style attribute:\n%s", body)
 		}
@@ -265,15 +321,15 @@ func TestFlows(t *testing.T) {
 	})
 
 	t.Run("edit advanced", func(t *testing.T) {
-		want(t, do(t, h, "POST", "/articles/1/edit-advanced", url.Values{"Notes": {"<p>n<iframe></iframe></p>"}}), 303)
-		if got := stored(t, db, "SELECT notes FROM articles"); got != "<p>n</p>" {
+		want(t, do(t, h, "POST", "/articles/1/edit-advanced", url.Values{"Notes": {"<p>n<iframe></iframe></p>"}, "Notes.rte": {"1"}}), 303)
+		if got := stored(t, db, "SELECT notes FROM articles WHERE id = 1"); got != "<p>n</p>" {
 			t.Errorf("notes stored %q", got)
 		}
 	})
 
 	t.Run("mergeable", func(t *testing.T) {
-		want(t, do(t, h, "POST", "/journals", url.Values{"Title": {"J"}, "Entry": {"<p onclick=x>a</p>"}}), 303)
-		want(t, do(t, h, "POST", "/journals/1/edit-basics", url.Values{"Title": {"J"}, "Entry": {"<h2 style=x>b</h2>"}}), 303)
+		want(t, do(t, h, "POST", "/journals", url.Values{"Title": {"J"}, "Entry": {"<p onclick=x>a</p>"}, "Entry.rte": {"1"}}), 303)
+		want(t, do(t, h, "POST", "/journals/1/edit-basics", url.Values{"Title": {"J"}, "Entry": {"<h2 style=x>b</h2>"}, "Entry.rte": {"1"}}), 303)
 		// A mergeable store keeps each change as an event, so the
 		// events are what must hold only normalised values.
 		events := stored(t, db, "SELECT group_concat(payload, ' ') FROM eventlog")
@@ -298,7 +354,7 @@ func TestRichTextGeneratedAppFlows(t *testing.T) {
 	if err != nil {
 		t.Fatalf("the rich-text flows failed: %v\n%s", err, out)
 	}
-	for _, flow := range []string{"new_form", "hostile_create", "markup_with_no_words_is_not_a_required_body", "edit_shows_what_would_be_stored", "show_reads_as_words", "edit_advanced", "mergeable"} {
+	for _, flow := range []string{"new_form", "hostile_create", "scriptless_create", "markup_with_no_words_is_not_a_required_body", "edit_shows_what_would_be_stored", "show_reads_as_words", "edit_advanced", "mergeable"} {
 		if !strings.Contains(out, "--- PASS: TestFlows/"+flow+" ") {
 			t.Errorf("flow %s did not run:\n%s", flow, out)
 		}

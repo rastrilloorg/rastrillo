@@ -1242,9 +1242,10 @@ func parseCall(r rastrillo.Resource, fields []rastrillo.Field, edit bool) string
 		case rastrillo.RichText:
 			// A textarea, untrimmed, whose value is what the editor
 			// would store: the echo on a refused save and the Required
-			// check both see the normalised value, and a scriptless
-			// POST parses like one from the editor.
-			parts = append(parts, "Kind: form.Textarea", "Normalize: "+editorExpr(r, f.Name)+".Normalize")
+			// check both see the normalised value. NormalizeFor reads
+			// the request for the editor's mark, so text typed without
+			// the editor is read as text and keeps every character.
+			parts = append(parts, "Kind: form.Textarea", fmt.Sprintf("Normalize: %s.NormalizeFor(r, %q)", editorExpr(r, f.Name), f.Name))
 		}
 		b.WriteString("form.Field{" + strings.Join(parts, ", ") + "},\n")
 	}

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"html/template"
 	"maps"
+	"net/http"
 	"slices"
 	"strings"
 )
@@ -202,6 +203,52 @@ type Field struct {
 func (f Field) Normalize(stored string) string {
 	return f.write(f.read(stored))
 }
+
+// EditorMark is the suffix of the hidden input rte-field.js adds beside a
+// field it has mounted: a field named Body posts Body.rte=1 as well when the
+// editor wrote it. A dot cannot appear in a manifest field name, so the input
+// never collides with a field (money inputs use the same spelling for
+// Price.locale). rte-field.js spells it too; TestEditorMarkMatchesTheScript
+// keeps the two in step.
+const EditorMark = ".rte"
+
+// NormalizeFor is Normalize for the value r posts as field name, read the way
+// it was written. It is what a form handler passes as form.Field.Normalize:
+//
+//	form.Field{Name: "Body", Kind: form.Textarea, Normalize: body.NormalizeFor(r, "Body")}
+//
+// In an HTML field, a value the mounted editor wrote arrives with the
+// EditorMark input beside it and is HTML. One without it was typed into the
+// bare textarea, with script off or before the editor loaded, and is plain
+// text: a person typing "x<y" or "use <b> for bold" there means those
+// characters, and read as HTML they would lose words. So unmarked text is
+// escaped first, and the HTML reader's bare-text rule makes each line a
+// paragraph with every character kept. rte-field draws an HTML field's
+// textarea with the value's Text for the same reason, so a scriptless edit
+// saves the words it showed (its formatting is not kept: plain text has none).
+//
+// The mark only chooses how to read the value. Both readings end in
+// Normalize, so a forged mark gets nothing a hand-made HTML POST would not:
+// markup outside the field's set is dropped either way.
+//
+// A Markdown field needs no mark: its textarea holds the Markdown itself, and
+// the reader keeps unsupported syntax as the characters typed. A value that
+// arrives some other way (a JSON API, an import) has no form to carry the
+// mark; call Normalize, which reads an HTML field's value as HTML.
+func (f Field) NormalizeFor(r *http.Request, name string) func(string) string {
+	return func(v string) string {
+		if f.Format == HTML && r.PostFormValue(name+EditorMark) == "" {
+			v = typedEscaper.Replace(v)
+		}
+		return f.Normalize(v)
+	}
+}
+
+// typedEscaper makes typed text read back as the same characters through the
+// HTML reader. Unlike the writer's textEscaper it leaves a carriage return
+// alone: a textarea posts its line ends as CRLF, and the reader must see them
+// as line ends, not as characters.
+var typedEscaper = strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;")
 
 // Render is the stored value as HTML for a page. It rebuilds the markup from
 // the document every time and never returns the stored bytes, so a value that

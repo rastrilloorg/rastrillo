@@ -106,9 +106,10 @@ var (
 )
 
 // PostBodyEditor is what Body allows and how it is stored. Create and
-// Update store what its Normalize returns, the form parses with it and
-// hands it to rte-field, and a page shows the stored value through its
-// Render.
+// Update store what its Normalize returns, which reads an API value as
+// the format's own markup; the form parses with its NormalizeFor first,
+// which reads text typed without the editor as text, and hands it to
+// rte-field; a page shows the stored value through its Render.
 var PostBodyEditor = rte.Field{}
 
 // ValidateCreate is Create's checks with no write. A page door whose

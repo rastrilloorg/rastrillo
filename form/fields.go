@@ -93,7 +93,9 @@ type Field struct {
 	// stored in, before it is stored, echoed or checked against Required
 	// (Text after its trim). It is a plain func so that form needs no
 	// import of what supplies it: a rich-text field passes its rte.Field's
-	// Normalize, which is what makes a scriptless or hand-made POST store
+	// NormalizeFor(r, name), which reads the request for the editor's mark
+	// (text typed without the editor is plain text, and keeps every
+	// character) and is what makes a scriptless or hand-made POST store
 	// what the editor would have. Required then sees the normalised text,
 	// so a body that is only markup with no words fails it. Other kinds
 	// ignore it.

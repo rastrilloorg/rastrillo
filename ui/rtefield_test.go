@@ -46,8 +46,14 @@ func TestRTEFieldFullToolbar(t *testing.T) {
 	if strings.Contains(got, `</textarea><script>`) || strings.Contains(got, "<script") {
 		t.Errorf("value escaped out of the textarea:\n%s", got)
 	}
-	if !strings.Contains(got, `&lt;p&gt;5 &lt; 6 &amp; &#34;ok&#34;&lt;/p&gt;&lt;/textarea&gt;&lt;script&gt;</textarea>`) {
-		t.Errorf("value not escaped inside the textarea:\n%s", got)
+	// An HTML field's textarea holds the value's words, which is what a
+	// scriptless edit shows and posts back; the markup rides on
+	// data-rst-rte-value for the editor (TestRTEFieldHTMLValue).
+	if !strings.Contains(got, `>5 &lt; 6 &amp; &#34;ok&#34;</textarea>`) {
+		t.Errorf("value's text not escaped inside the textarea:\n%s", got)
+	}
+	if !strings.Contains(got, `data-rst-rte-value="&lt;p&gt;5 &lt; 6 &amp; &#34;ok&#34;&lt;/p&gt;&lt;/textarea&gt;&lt;script&gt;"`) {
+		t.Errorf("value not escaped in data-rst-rte-value:\n%s", got)
 	}
 	// Only bold and italic are toggles.
 	if n := strings.Count(got, `aria-pressed`); n != 2 {
@@ -63,6 +69,35 @@ func TestRTEFieldFullToolbar(t *testing.T) {
 	}
 	if n := strings.Count(got, `<svg`); n != 7 {
 		t.Errorf("%d icons, want 7:\n%s", n, got)
+	}
+}
+
+// An HTML field's textarea is what a person without the editor reads and
+// posts back, and the server reads an unmarked post as plain text
+// (rte.Field.NormalizeFor). So the textarea holds the value's words, never
+// its markup: posting it unchanged keeps every word. The editor reads the
+// value itself from data-rst-rte-value. A Markdown field's textarea holds
+// the Markdown, which is both, and carries no data-rst-rte-value.
+func TestRTEFieldHTMLValue(t *testing.T) {
+	got := render(t, "rte-field", map[string]any{
+		"Name": "body", "Label": "Body", "Editor": rte.Field{},
+		"Value": "<h2>Intro</h2>\n<p>use &lt;b&gt; for <strong>bold</strong></p>",
+	})
+	if !strings.Contains(got, `>Intro
+use &lt;b&gt; for bold</textarea>`) {
+		t.Errorf("textarea does not hold the value's words:\n%s", got)
+	}
+	if !strings.Contains(got, `data-rst-rte-value="&lt;h2&gt;Intro&lt;/h2&gt;
+&lt;p&gt;use &amp;lt;b&amp;gt; for &lt;strong&gt;bold&lt;/strong&gt;&lt;/p&gt;"`) {
+		t.Errorf("data-rst-rte-value does not hold the value:\n%s", got)
+	}
+	empty := render(t, "rte-field", map[string]any{"Name": "body", "Label": "Body", "Editor": rte.Field{}})
+	if !strings.Contains(empty, `data-rst-rte-value=""`) || !strings.Contains(empty, `></textarea>`) {
+		t.Errorf("an empty HTML field lacks its empty value:\n%s", empty)
+	}
+	md := render(t, "rte-field", map[string]any{"Name": "body", "Label": "Body", "Editor": rte.Field{Format: rte.Markdown}, "Value": "**hi**"})
+	if strings.Contains(md, "data-rst-rte-value") {
+		t.Errorf("a Markdown field carries data-rst-rte-value:\n%s", md)
 	}
 }
 

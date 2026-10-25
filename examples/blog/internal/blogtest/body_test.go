@@ -3,6 +3,7 @@ package blogtest
 import (
 	"database/sql"
 	"fmt"
+	"html"
 	"io"
 	"log/slog"
 	"net/http"
@@ -39,7 +40,9 @@ func TestPostBodyIsNormalisedOnSave(t *testing.T) {
 	app, db := newApp(t)
 	hostile := `<p onclick=x>Hi</p><script>x</script>`
 
-	rec := post(t, app, "/admin/posts", url.Values{"Title": {"T"}, "Body": {hostile}})
+	// The editor's mark claims the value is the editor's HTML, which a
+	// hand-made POST can forge; it is normalised all the same.
+	rec := post(t, app, "/admin/posts", url.Values{"Title": {"T"}, "Body": {hostile}, "Body.rte": {"1"}})
 	wantStatus(t, rec, http.StatusSeeOther)
 	var id int64
 	if _, err := fmt.Sscanf(rec.Header().Get("Location"), "/admin/posts/%d", &id); err != nil {
@@ -49,7 +52,7 @@ func TestPostBodyIsNormalisedOnSave(t *testing.T) {
 		t.Errorf("create stored %q, want %q", got, "<p>Hi</p>")
 	}
 
-	rec = post(t, app, fmt.Sprintf("/admin/posts/%d/edit-basics", id), url.Values{"Title": {"T"}, "Body": {`<h2 style="color:red">Again</h2><iframe src="/"></iframe>`}})
+	rec = post(t, app, fmt.Sprintf("/admin/posts/%d/edit-basics", id), url.Values{"Title": {"T"}, "Body": {`<h2 style="color:red">Again</h2><iframe src="/"></iframe>`}, "Body.rte": {"1"}})
 	wantStatus(t, rec, http.StatusSeeOther)
 	if got := storedBody(t, db, id); got != "<h2>Again</h2>" {
 		t.Errorf("update stored %q, want %q", got, "<h2>Again</h2>")
@@ -60,11 +63,65 @@ func TestPostBodyIsNormalisedOnSave(t *testing.T) {
 // what was posted.
 func TestARefusedSaveEchoesTheNormalisedBody(t *testing.T) {
 	app, _ := newApp(t)
-	rec := post(t, app, "/admin/posts", url.Values{"Title": {""}, "Body": {`<p onclick="x()">Kept</p>`}})
+	rec := post(t, app, "/admin/posts", url.Values{"Title": {""}, "Body": {`<p onclick="x()">Kept</p>`}, "Body.rte": {"1"}})
 	wantStatus(t, rec, http.StatusBadRequest)
 	body := rec.Body.String()
-	wantContains(t, body, "&lt;p&gt;Kept&lt;/p&gt;")
+	wantContains(t, body, `data-rst-rte-value="&lt;p&gt;Kept&lt;/p&gt;">Kept</textarea>`)
 	wantNotContains(t, body, "onclick")
+}
+
+// Without script the body is the bare textarea, and what a person types
+// there is text: the form posts no editor mark, so the server escapes it
+// before normalising, and "x<y" and "use <b> for bold" keep every
+// character, each line a paragraph.
+func TestScriptlessCreateKeepsEveryWord(t *testing.T) {
+	app, db := newApp(t)
+	rec := post(t, app, "/admin/posts", url.Values{"Title": {"T"}, "Body": {"x<y\r\nuse <b> for bold"}})
+	wantStatus(t, rec, http.StatusSeeOther)
+	var id int64
+	fmt.Sscanf(rec.Header().Get("Location"), "/admin/posts/%d", &id)
+	if got, want := storedBody(t, db, id), "<p>x&lt;y</p>\n<p>use &lt;b&gt; for bold</p>"; got != want {
+		t.Errorf("stored %q, want %q", got, want)
+	}
+}
+
+// A scriptless edit shows the body's words in the textarea, not its
+// markup, so posting them back unchanged keeps every word and never
+// escapes the markup into the text. The formatting does not survive a
+// scriptless save: plain text has none.
+func TestScriptlessEditKeepsEveryWord(t *testing.T) {
+	app, db := newApp(t)
+	id := seed(t, db, "T", "<p>x&lt;y</p>\n<p>use &lt;b&gt; for <strong>bold</strong></p>", false)
+
+	body := get(t, app, fmt.Sprintf("/admin/posts/%d/edit", id)).Body.String()
+	m := regexp.MustCompile(`(?s)<textarea[^>]*name="Body"[^>]*>(.*?)</textarea>`).FindStringSubmatch(body)
+	if m == nil {
+		t.Fatalf("no Body textarea:\n%s", body)
+	}
+	shown := html.UnescapeString(m[1])
+	if shown != "x<y\nuse <b> for bold" {
+		t.Fatalf("the textarea shows %q", shown)
+	}
+	for i := 0; i < 2; i++ {
+		rec := post(t, app, fmt.Sprintf("/admin/posts/%d/edit-basics", id), url.Values{"Title": {"T"}, "Body": {strings.ReplaceAll(shown, "\n", "\r\n")}})
+		wantStatus(t, rec, http.StatusSeeOther)
+		if got, want := storedBody(t, db, id), "<p>x&lt;y</p>\n<p>use &lt;b&gt; for bold</p>"; got != want {
+			t.Errorf("save %d stored %q, want %q", i+1, got, want)
+		}
+	}
+}
+
+// The mounted editor posts its mark beside the body, so what it wrote is
+// HTML and its formatting is kept.
+func TestEditorSubmissionKeepsFormatting(t *testing.T) {
+	app, db := newApp(t)
+	rec := post(t, app, "/admin/posts", url.Values{"Title": {"T"}, "Body": {"<h2>Intro</h2><p>x&lt;y and <strong>bold</strong></p>"}, "Body.rte": {"1"}})
+	wantStatus(t, rec, http.StatusSeeOther)
+	var id int64
+	fmt.Sscanf(rec.Header().Get("Location"), "/admin/posts/%d", &id)
+	if got, want := storedBody(t, db, id), "<h2>Intro</h2>\n<p>x&lt;y and <strong>bold</strong></p>"; got != want {
+		t.Errorf("stored %q, want %q", got, want)
+	}
 }
 
 // A body stored as plain text, before the editor, reads as HTML now:
@@ -108,7 +165,7 @@ func TestEditFormGetsTheNormalisedBody(t *testing.T) {
 	id := seed(t, db, "Styled", `<p style="color:red" onclick="x()">Hi</p>`, false)
 
 	body := get(t, app, fmt.Sprintf("/admin/posts/%d/edit", id)).Body.String()
-	wantContains(t, body, "&lt;p&gt;Hi&lt;/p&gt;</textarea>")
+	wantContains(t, body, `data-rst-rte-value="&lt;p&gt;Hi&lt;/p&gt;">Hi</textarea>`)
 	wantNotContains(t, body, "color:red")
 	wantNotContains(t, body, "onclick")
 }
@@ -238,7 +295,7 @@ func TestPlainTextBodiesFromBeforeTheEditorKeepEveryWord(t *testing.T) {
 	// A body saved through the editor after the upgrade is HTML
 	// already, and a later start leaves it alone.
 	h, _, closeApp := bootAt(t, path)
-	rec := post(t, h, fmt.Sprintf("/admin/posts/%d/edit-basics", ids["x<y"]), url.Values{"Title": {"Old"}, "Body": {"<p>a &lt; b</p>"}})
+	rec := post(t, h, fmt.Sprintf("/admin/posts/%d/edit-basics", ids["x<y"]), url.Values{"Title": {"Old"}, "Body": {"<p>a &lt; b</p>"}, "Body.rte": {"1"}})
 	wantStatus(t, rec, http.StatusSeeOther)
 	closeApp()
 	_, db, closeApp := bootAt(t, path)

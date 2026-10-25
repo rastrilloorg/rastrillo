@@ -13,8 +13,15 @@
                  nil or mistyped Editor an Execute error, because a
                  guessed format would reinterpret what is already
                  stored; and an Editor whose atoms Check refuses
-       Value     string, optional — the stored value, escaped as text
-                 inside the textarea
+       Value     string, optional — the stored value. In an HTML field
+                 the textarea holds its words (Editor.Text) and
+                 data-rst-rte-value holds the value itself, which the
+                 editor reads when it mounts: a person without the
+                 editor sees text, not markup, and the server reads
+                 their unmarked post as text (rte.Field.NormalizeFor),
+                 so posting it unchanged keeps every word (formatting
+                 is not kept: plain text has none). A Markdown field's
+                 textarea holds the Markdown, which is both.
        Rows      int, optional — as field-textarea
        Required  bool, optional — required attribute + visible *
        Hint      string, optional — muted guidance under the control
@@ -67,7 +74,7 @@
     {{- end}}
   </div>
   <div data-rst-rte-popover="{{.Name}}" data-rte-owned hidden></div>
-  <textarea rst-textarea id="{{.Name}}" name="{{.Name}}"{{if .Rows}} rows="{{.Rows}}"{{end}}{{if .Required}} required{{end}}{{if .Error}} aria-invalid="true"{{end}}{{if or .Hint .Error}} aria-describedby="{{if .Hint}}{{.Name}}-hint{{end}}{{if and .Hint .Error}} {{end}}{{if .Error}}{{.Name}}-error{{end}}"{{end}} data-rst-rte data-rst-rte-format="{{$ed.FormatName}}"{{if $ed.Single}} data-rst-rte-single{{end}} data-rst-rte-off="{{$ed.OffNames}}" data-rst-rte-atoms="{{$ed.AtomNames}}" data-rst-rte-link-label="{{T $L "rastrillo.ui.rte_link_label"}}" data-rst-rte-link-hint="{{T $L "rastrillo.ui.rte_link_hint"}}" data-rst-rte-link-add="{{T $L "rastrillo.ui.rte_link_add"}}" data-rst-rte-link-cancel="{{T $L "rastrillo.ui.rte_link_cancel"}}" data-rst-rte-link-remove="{{T $L "rastrillo.ui.rte_link_remove"}}" data-rst-rte-link-invalid="{{T $L "rastrillo.ui.rte_link_invalid"}}">{{if .Value}}{{.Value}}{{end}}</textarea>
+  <textarea rst-textarea id="{{.Name}}" name="{{.Name}}"{{if .Rows}} rows="{{.Rows}}"{{end}}{{if .Required}} required{{end}}{{if .Error}} aria-invalid="true"{{end}}{{if or .Hint .Error}} aria-describedby="{{if .Hint}}{{.Name}}-hint{{end}}{{if and .Hint .Error}} {{end}}{{if .Error}}{{.Name}}-error{{end}}"{{end}} data-rst-rte data-rst-rte-format="{{$ed.FormatName}}"{{if $ed.Single}} data-rst-rte-single{{end}} data-rst-rte-off="{{$ed.OffNames}}" data-rst-rte-atoms="{{$ed.AtomNames}}" data-rst-rte-link-label="{{T $L "rastrillo.ui.rte_link_label"}}" data-rst-rte-link-hint="{{T $L "rastrillo.ui.rte_link_hint"}}" data-rst-rte-link-add="{{T $L "rastrillo.ui.rte_link_add"}}" data-rst-rte-link-cancel="{{T $L "rastrillo.ui.rte_link_cancel"}}" data-rst-rte-link-remove="{{T $L "rastrillo.ui.rte_link_remove"}}" data-rst-rte-link-invalid="{{T $L "rastrillo.ui.rte_link_invalid"}}"{{if eq $ed.FormatName "html"}} data-rst-rte-value="{{.Value}}">{{with .Value}}{{$ed.Text .}}{{end}}{{else}}>{{if .Value}}{{.Value}}{{end}}{{end}}</textarea>
   {{- if .Hint}}
   <small rst-field-hint id="{{.Name}}-hint">{{.Hint}}</small>
   {{- end}}

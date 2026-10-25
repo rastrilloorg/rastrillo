@@ -194,6 +194,57 @@ function schemaFor(single, off, declared = []) {
   return new Schema({ nodes, marks });
 }
 
+// EDITOR_MARK is the suffix of the hidden input a mounted field posts beside
+// its own value (rte.EditorMark in Go; TestEditorMarkMatchesTheScript keeps
+// the two in step). A field named Body posts Body.rte=1. The server reads an
+// HTML field's value as HTML only when the mark is there; without it the
+// value was typed into the bare textarea and is plain text, so "x<y" keeps its
+// "y". The mark only chooses the reading: the server normalises both, so a
+// forged one gains nothing.
+const EDITOR_MARK = ".rte";
+
+// typedHTML is plain text as HTML that reads back as the same characters:
+// what a person typed into the bare textarea before the editor mounted (a
+// field waiting for an atom module), kept rather than replaced.
+const typedHTML = (text) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+// The textarea's own text, kept while an editor is built over it, so a mount
+// that fails can put it back (onFieldError).
+const typedText = new WeakMap();
+
+// takeValue hands the editor an HTML field's value. The partial draws the
+// textarea with the value's words, for a person without the editor, and the
+// value itself on data-rst-rte-value; the editor starts from the latter. If
+// someone has already typed into the textarea, their text is what they mean
+// to keep, so it is read as text instead. Last in optionsFor, after
+// everything that can refuse the field.
+function takeValue(field) {
+  const value = field.dataset.rstRteValue;
+  if (value === undefined) return;
+  typedText.set(field, field.value);
+  field.value = field.value === field.defaultValue ? value : typedHTML(field.value);
+}
+
+// restoreText puts a field whose mount failed back to the text it held, so it
+// posts unmarked text again, which the server reads as typed.
+function restoreText(field) {
+  if (typedText.has(field)) field.value = typedText.get(field);
+}
+
+// markSubmissions adds the hidden EDITOR_MARK input beside a mounted field, in
+// the same form, so the server reads what the editor writes as HTML.
+function markSubmissions(field) {
+  const doc = field.ownerDocument;
+  const name = field.name + EDITOR_MARK;
+  const mark = doc.createElement("input");
+  mark.type = "hidden";
+  mark.name = name;
+  mark.value = "1";
+  const owner = field.getAttribute("form");
+  if (owner) mark.setAttribute("form", owner);
+  field.after(mark);
+}
+
 // beside finds the field's toolbar or popover: the partial draws them next to
 // the textarea, keyed by its name, so two forms on one page each find their
 // own. A page that draws them elsewhere is searched as a whole.
@@ -432,6 +483,7 @@ export function optionsFor(field) {
     plugins.push(keymap(keys));
   }
 
+  takeValue(field);
   return {
     schema,
     codec,
@@ -483,7 +535,13 @@ function mount() {
     }
     field.dataset.rteWaiting = missing;
   }
-  mountAll("textarea[data-rst-rte]:not([data-rte-waiting])", optionsFor, { afterMount: labelEditor });
+  mountAll("textarea[data-rst-rte]:not([data-rte-waiting])", optionsFor, {
+    afterMount: (handle) => {
+      labelEditor(handle);
+      markSubmissions(handle.field);
+    },
+    onFieldError: restoreText,
+  });
 }
 
 // Not readyState === "loading": module scripts run while it is

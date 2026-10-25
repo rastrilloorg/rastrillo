@@ -36,7 +36,7 @@ func Handle(ctx *rastrillo.Ctx, w http.ResponseWriter, r *http.Request) {
 
 	p := form.Parse(r,
 		form.Field{Name: "Title"},
-		form.Field{Name: "Body", Kind: form.Textarea, Normalize: ops_posts.PostBodyEditor.Normalize},
+		form.Field{Name: "Body", Kind: form.Textarea, Normalize: ops_posts.PostBodyEditor.NormalizeFor(r, "Body")},
 	)
 	in := ops_posts.UpdateInput{
 		Title: present(r, "Title", p.String("Title")),

@@ -47,9 +47,11 @@ type rteField struct {
 }
 
 // rteSave is what one submission reached the server as: the raw posted
-// value and what form.Parse stored after the field's Normalize.
+// value, whether the editor's mark came with it, and what form.Parse stored
+// after the field's NormalizeFor.
 type rteSave struct {
 	Raw, Stored map[string]string
+	Marked      map[string]bool
 }
 
 // rtePageTmpl is a page as an app's layout draws one: the stylesheet and the
@@ -114,13 +116,14 @@ func rteRigWith(t *testing.T, fields []rteField, extras rteExtras) (*harness.Rig
 		mux.HandleFunc("POST /save", func(w http.ResponseWriter, r *http.Request) {
 			var specs []form.Field
 			for _, f := range fields {
-				specs = append(specs, form.Field{Name: f.Name, Kind: form.Textarea, Normalize: f.Editor.Normalize})
+				specs = append(specs, form.Field{Name: f.Name, Kind: form.Textarea, Normalize: f.Editor.NormalizeFor(r, f.Name)})
 			}
 			p := form.Parse(r, specs...)
-			s := rteSave{Raw: map[string]string{}, Stored: map[string]string{}}
+			s := rteSave{Raw: map[string]string{}, Stored: map[string]string{}, Marked: map[string]bool{}}
 			for _, f := range fields {
 				s.Raw[f.Name] = r.PostFormValue(f.Name)
 				s.Stored[f.Name] = p.String(f.Name)
+				s.Marked[f.Name] = r.PostFormValue(f.Name+rte.EditorMark) == "1"
 			}
 			saves <- s
 			http.Redirect(w, r, "/saved", http.StatusSeeOther)
@@ -385,9 +388,53 @@ func TestRTEFieldWithoutScript(t *testing.T) {
 	if !toolbarHidden {
 		t.Error("with script off the toolbar is showing, or an editor is")
 	}
-	rig.Run(chromedp.Click("#body", chromedp.ByQuery), typeText("one"), press('\r', 0), typeText("two"))
+	// What a person types into the bare textarea is text: the "<" in
+	// "x<y" and the "<b>" they wrote are characters, kept, and each line
+	// is a paragraph. Read as HTML they would lose words.
+	rig.Run(chromedp.Click("#body", chromedp.ByQuery), typeText("one x<y"), press('\r', 0), typeText("use <b> for bold"))
 	got := rteSubmit(t, rig, saves)
-	if want := "<p>one</p>\n<p>two</p>"; got.Stored["body"] != want {
+	if got.Marked["body"] {
+		t.Error("a scriptless submission carries the editor's mark")
+	}
+	if want := "<p>one x&lt;y</p>\n<p>use &lt;b&gt; for bold</p>"; got.Stored["body"] != want {
+		t.Errorf("stored %q, want %q (posted %q)", got.Stored["body"], want, got.Raw["body"])
+	}
+}
+
+// TestRTEFieldWithoutScriptEdits: a stored value with formatting shows as
+// its words in the bare textarea, and posting it unchanged keeps every word
+// (the formatting is not kept: plain text has none).
+func TestRTEFieldWithoutScriptEdits(t *testing.T) {
+	fields := []rteField{{Name: "body", Label: "Body", Editor: rte.Field{},
+		Value: "<h2>Intro</h2>\n<p>x&lt;y and <strong>bold</strong></p>"}}
+	rig, saves := rteRig(t, fields)
+	rig.Run(emulation.SetScriptExecutionDisabled(true), chromedp.Navigate(rig.Origin+"/"), chromedp.WaitVisible("#body", chromedp.ByQuery))
+	var shown string
+	rig.Run(chromedp.Evaluate(`document.getElementById("body").value`, &shown))
+	if want := "Intro\nx<y and bold"; shown != want {
+		t.Errorf("the textarea shows %q, want %q", shown, want)
+	}
+	got := rteSubmit(t, rig, saves)
+	if want := "<p>Intro</p>\n<p>x&lt;y and bold</p>"; got.Stored["body"] != want {
+		t.Errorf("stored %q, want %q (posted %q)", got.Stored["body"], want, got.Raw["body"])
+	}
+}
+
+// TestRTEFieldMarksItsSubmissions: the mounted editor posts the mark beside
+// its value, so what it writes is read as HTML: formatting is kept, and a
+// "<" typed in the editor is the escaped character, not a tag.
+func TestRTEFieldMarksItsSubmissions(t *testing.T) {
+	fields := []rteField{{Name: "body", Label: "Body", Editor: rte.Field{}, Value: "<p>x&lt;y</p>"}}
+	rig, saves := rteRig(t, fields)
+	rteOpen(t, rig, fields)
+	mod := modifier(t, rig)
+	rig.Run(chromedp.Click("#body-editor", chromedp.ByQuery), press([]rune(kb.End)[0], 0), typeText(" "),
+		press('b', mod), typeText("bold"), press('b', mod), typeText(" a<b"))
+	got := rteSubmit(t, rig, saves)
+	if !got.Marked["body"] {
+		t.Errorf("the editor's submission has no mark (posted %q)", got.Raw["body"])
+	}
+	if want := "<p>x&lt;y <strong>bold</strong> a&lt;b</p>"; got.Stored["body"] != want {
 		t.Errorf("stored %q, want %q (posted %q)", got.Stored["body"], want, got.Raw["body"])
 	}
 }

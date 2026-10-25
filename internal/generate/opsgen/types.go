@@ -144,7 +144,7 @@ func inputType(f field) string {
 func editors(r resource) string {
 	var b strings.Builder
 	for _, e := range r.Editors {
-		b.WriteString(comment(fmt.Sprintf("%s is what %s allows and how it is stored. Create and Update store what its Normalize returns, the form parses with it and hands it to rte-field, and a page shows the stored value through its Render.", e.Var, e.Field)))
+		b.WriteString(comment(fmt.Sprintf("%s is what %s allows and how it is stored. Create and Update store what its Normalize returns, which reads an API value as the format's own markup; the form parses with its NormalizeFor first, which reads text typed without the editor as text, and hands it to rte-field; a page shows the stored value through its Render.", e.Var, e.Field)))
 		fmt.Fprintf(&b, "var %s = %s\n\n", e.Var, e.Value)
 	}
 	return b.String()
