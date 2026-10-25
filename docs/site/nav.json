@@ -339,6 +339,11 @@
           "blurb": "The root package: entrypoints, Options, Ctx, locales, assets, icons, agents, manifest types."
         },
         {
+          "slug": "reference/rte",
+          "label": "rte",
+          "blurb": "PLACEHOLDER: replaced by the approved blurb (nav.reference_rte.blurb) after copy review."
+        },
+        {
           "slug": "reference/scope",
           "label": "scope",
           "blurb": "Owner-filtered GORM scopes: the one seam every owned query goes through."

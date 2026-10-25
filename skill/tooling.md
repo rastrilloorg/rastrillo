@@ -25,7 +25,7 @@ pre-move path) is frozen at v0.23.0 and its pin test cannot see it: a
 current doctor exits 5 and prints the migration. docs/site/cli.md
 
 Manifests: a `manifest/*.toml` resource generates CRUD screens — field
-kinds text, textarea, money; no relations; `scope = "user"`
+kinds text, textarea, richtext, money; no relations; `scope = "user"`
 owner-filters by session subject. `gen.Router` takes `gen.Boot`'s
 result: Boot upgrades and checks money. A hand-written action file at a
 generated path (carrying `//go:build rastrillo_actions`) takes that one

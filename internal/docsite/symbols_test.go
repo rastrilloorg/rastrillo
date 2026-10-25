@@ -71,6 +71,7 @@ var referencePages = map[string]string{
 	"apitoken":      "reference/apitoken",
 	"currency":      "reference/currency",
 	"locales":       "reference/locales",
+	"rte":           "reference/rte",
 	".":             "reference/rastrillo",
 
 	// Its own gofmt block: a key this long would realign every line above.

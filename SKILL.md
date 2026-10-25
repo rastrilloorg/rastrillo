@@ -29,7 +29,7 @@ Read the topic before you start work it covers, not after the source:
 | add a page or route, a flow, a test, or meet a perf/budget failure | `skill/screens.md` |
 | call a `ui` partial: its keys, at a glance | `skill/partials.md` |
 | style a page, format numbers, add a locale, a menu, a picture grid | `skill/design.md` |
-| take money, dates, URLs or uploads in a form, or protect a public form | `skill/forms.md` |
+| take money, dates, URLs, formatted text or uploads in a form, or protect a public form | `skill/forms.md` |
 | choose GORM or SQL, store files, write a migration, add teams or roles | `skill/data.md` |
 | run work in the background, poll for progress, schedule | `skill/background.md` |
 | use the CLI beyond `new`, manifests, doctor, pins, native or PWA | `skill/tooling.md` |
@@ -48,7 +48,7 @@ never hand-write any of it. The scaffolded `AGENTS.md` is the source of
 truth for that app's code; this file stays the framework's.
 
 **Reach for a manifest before hand-writing.** A `manifest/*.toml`
-resource generates CRUD screens (field kinds text, textarea, money;
+resource generates CRUD screens (field kinds text, textarea, richtext, money;
 `scope = "user"` owner-filters by session subject), correct by
 construction; run `rastrillo generate`, commit `gen/` and `api/v1.json`, and pass
 `gen.Boot`'s result to `gen.Router`. docs/site/manifests.md

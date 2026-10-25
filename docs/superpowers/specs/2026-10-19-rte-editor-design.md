@@ -140,6 +140,18 @@ rte/
 ui gets an `rte-field` partial, registered through `ui.Templates()` /
 `ui.Funcs()` (`UPSTREAM.md` change 3).
 
+**The editor's mark.** When `rte-field.js` mounts over a field named `Body`
+it adds a hidden input `Body.rte` (`rte.EditorMark`; a dot cannot appear in a
+manifest field name, so it never collides, as `Price.locale` does not), and
+removes it again if the editor is torn down. The mark says only how the
+server reads the value: `rte.Field.NormalizeFor(r, name)`, which is what a
+form handler passes as `form.Field.Normalize`, reads a marked HTML field's
+value as HTML and an unmarked one as plain text (escaped, then each line a
+paragraph). Both readings end in `Normalize`, so a forged mark gets nothing
+a hand-made HTML POST would not. A Markdown field ignores the mark. A value
+that arrives without a form (an API, an import) goes through `Normalize`,
+which reads an HTML field's value as HTML.
+
 ### The document model
 
 There is one model, the one `rte-schema.js` already enforces. It is a flat list
@@ -226,7 +238,7 @@ builder decides which fits `form`'s closed switch better.
 ### The page side
 
 ```
-{{template "rte-field" (dict "Name" "Body" "Label" "Body" "Value" .Body "Field" .BodyField)}}
+{{template "rte-field" (dict "L" $L "Name" "Body" "Label" "Body" "Value" .Body "Editor" .BodyEditor)}}
 ```
 
 This renders a `<textarea>` carrying `data-rst-rte`, the format, the allowed
@@ -235,9 +247,24 @@ attributes, as `select.js`'s `data-rst-select-filter`, so `tokens.css` needs
 no new selectors and apps need not re-vendor it). Next to it is the
 toolbar markup with `hidden` and `inert`, which the script reveals. The app
 mounts the assets once and links `rte-field.js` as a module, as it does
-`pow.js`. Without the script, the textarea is the field: people type HTML or
-Markdown, and the server normalises it. This is the one place the Markdown
-option is clearly better for people, and the docs should say so.
+`pow.js`.
+
+Without the script, the textarea is the field, and people type plain text
+into it, never markup. In an HTML field the textarea holds the stored
+value's words (`Editor.Text`), and the stored HTML rides in
+`data-rst-rte-value` for the editor to read when it mounts. A post without
+the editor's mark is read as plain text (see "The editor's mark" above), so
+every character typed is kept: "x<y" or "use <b> for bold" mean those
+characters. The words survive a scriptless edit; their formatting does not,
+because plain text has none. In a Markdown field the textarea holds the
+Markdown, which people read and type as it is, so a scriptless edit keeps
+the formatting too. This is the one place the Markdown option is clearly
+better for people, and the docs say so.
+
+A consequence for an app switching an existing plain-text column to an HTML
+field: the old values are plain text, and read as HTML a `<` in them would
+lose words. Escape them and normalise them once, before first use
+(`examples/blog`'s `UpgradePlainBodies`).
 
 ### Extending it (atoms)
 

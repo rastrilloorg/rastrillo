@@ -35,6 +35,29 @@ halves need distinct `Name`s. docs/site/forms.md
 keys too). Link a stored one only through `{{with safeHref .Site}}`,
 show it with `displayURL`; never `<input type="url">`.
 
+**Formatted text (`rte`):** `rte-field`, a textarea the editor mounts
+over. `ed := rte.Field{}` is the full editor storing HTML;
+`rte.Field{Format: rte.Markdown, Off: rte.Heading|rte.Subheading}`
+narrows it (toolbar hides them, server lowers them). Mount once, as
+pow: `a := rastrillo.NewAssets(rte.Assets())`, `mux.Handle("GET
+/rte/", http.StripPrefix("/rte/", a.Handler()))`; layout links
+`/rte` + `a.Path("rte.css")` and `<script type="module">` of
+`a.Path("rte-field.js")`. Parse with `form.Field{Name: "Body", Kind:
+form.Textarea, Normalize: ed.NormalizeFor(r, "Body")}`, never
+`ed.Normalize` on a form post: an HTML field reads a post without the
+editor's hidden `Body.rte` mark as plain text (scriptless people type
+text, not HTML; words kept, formatting not). Non-form writes (API,
+import): `ed.Normalize`. Draw `rte-field` with `"Editor" ed` (required)
+and the stored `Value`; show with `ed.Render(stored)` (template.HTML,
+rebuilt, never the stored bytes), `ed.Text` for previews and search.
+Own FuncMap without `ui.Funcs`: add `rteEditor`. Plain-text rows
+already stored become HTML once: `ed.Normalize(html.EscapeString(v))`.
+Atoms: `rte.Atom` in `Field.Atoms` plus `registerAtom` from
+rte-field.js under the same Name; `Render` is trusted, its attrs are
+not (build with html/template). No pictures yet. In Markdown empty lines
+collapse and one newline is a new line. Manifest `kind = "richtext"`
+(`format = "markdown"`) generates all but the mount and layout tags.
+
 **After a mutation:** `flash.Set(w, "notice", "...")`, then 303. The
 scaffold does not show flashes until you wire it: in `render.go`'s
 `render`, `if f, ok := flash.Take(w, r); ok { page["Flash"] =
