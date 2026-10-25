@@ -108,7 +108,7 @@ body := p.String("Body")
 
 `body` is then ready to store. `form.Parse` checks `Required` against this rewritten value, not the raw post.
 
-`NormalizeFor` reads a value the way it was written. When the editor mounts over a field, it adds a hidden input beside it: `Body.rte` for a field named `Body`. `EditorMark` is that suffix. A value posted with the mark came from the editor, and is read as HTML. A value posted without it was typed into the plain textarea, with scripts off or before the editor loaded, and is read as plain text. Every character is kept, and each line becomes a paragraph.
+`NormalizeFor` reads a value the way it was written. When the editor mounts over a field, it adds a hidden input beside it: `Body.rte` for a field named `Body`. `EditorMark` is that suffix. In an HTML field, a value posted with the mark came from the editor, and is read as HTML. A value posted without it was typed into the plain textarea, with scripts off or before the editor loaded, and is read as plain text. Every character is kept, and each line becomes a paragraph. A Markdown field ignores the mark, because its value is Markdown either way.
 
 So without scripts, people type plain text. In an HTML field the textarea shows the stored words without their markup. Their words are saved, but the formatting is not. In a Markdown field the textarea shows the Markdown itself, which people can read and edit, formatting included. If many of your users browse without scripts, choose Markdown.
 
@@ -145,7 +145,7 @@ Three things work differently from HTML:
 
 - A single newline starts a new line. CommonMark would join the two lines into one paragraph.
 - Markdown can't store an empty line, so several empty lines in a row become one paragraph break.
-- Bold and italic can't start or end with a space, so the space moves outside the mark. On the rare line where bold and italic touch with no space between them, a mark can be dropped. The words are always kept.
+- Bold and italic can't start or end with a space, so the space moves outside the mark. Inside a word, a few mixes of bold and italic have no Markdown spelling. If a person makes one, the editor takes the italic off that line straight away, and the bold too if it must, so the screen shows what will be saved. The words are always kept.
 
 ## Links
 
@@ -170,7 +170,9 @@ type Atom struct {
 func (f Field) Check() error
 ```
 
-Add each `Atom` to the field's `Atoms`. `Block` gives it a line of its own; otherwise it sits among the words. `Attrs` lists the data attributes it keeps. A save keeps only the atoms the field declares, with their declared attributes. Any other atom is kept as its words.
+Add each `Atom` to the field's `Atoms`. `Block` gives it a line of its own; otherwise it sits among the words. `Attrs` lists the data attributes it keeps. A save keeps only the atoms the field declares, with their declared attributes. What happens to any other atom depends on the format. An HTML field keeps its words. A Markdown field keeps its tag as the characters typed, so your pages and `Text` show the tag itself.
+
+Removing a declaration leaves stored values alone until each one is saved again. That save stores the words in an HTML field, or the tag as plain characters in a Markdown field. Declaring the atom again won't turn either back into an atom, though values nobody saved in between come back as atoms. So before you remove a declaration, rewrite the stored values to hold what you want instead.
 
 `Render` draws the atom on a page, and `Text` gives its words to `Field.Text`. Leave either nil for the default: the stored tag, or the atom's words.
 
