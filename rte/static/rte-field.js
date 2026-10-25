@@ -232,13 +232,37 @@ function restoreText(field) {
 }
 
 // markSubmissions adds the hidden EDITOR_MARK input beside a mounted field, in
-// the same form, so the server reads what the editor writes as HTML.
-function markSubmissions(field) {
-  const doc = field.ownerDocument;
-  const name = field.name + EDITOR_MARK;
-  const mark = doc.createElement("input");
+// the same form, so the server reads what the editor writes as HTML, and ties
+// the mark to the editor's life: whatever tears the editor down (an app's
+// destroy, or mountAll undoing a mount that failed after this ran) takes the
+// mark away with it, so the bare textarea posts unmarked again.
+//
+// Teardown also decides what the textarea is left holding. The editor keeps
+// it synced with its stored form, which for an HTML field is markup; posted
+// unmarked, the server would escape that markup into literal tags. So an HTML
+// field is left with the document's words, one line per line, exactly as the
+// partial draws it for a page without the editor: a person editing it and
+// submitting keeps every character, as on that page (and, as there, the
+// formatting is gone). A Markdown field keeps its Markdown, which is both.
+//
+// The wrapper is installed before the mark exists, so a failure part-way
+// leaves either nothing or a mark that teardown will remove.
+function markSubmissions(handle) {
+  const field = handle.field;
+  const html = field.dataset.rstRteValue !== undefined;
+  let mark = null;
+  const destroy = handle.destroy;
+  handle.destroy = function () {
+    const doc = this.view.state.doc;
+    const words = html ? doc.textBetween(0, doc.content.size, "\n") : null;
+    if (mark) mark.remove();
+    mark = null;
+    destroy.call(this);
+    if (html) field.value = words;
+  };
+  mark = field.ownerDocument.createElement("input");
   mark.type = "hidden";
-  mark.name = name;
+  mark.name = field.name + EDITOR_MARK;
   mark.value = "1";
   const owner = field.getAttribute("form");
   if (owner) mark.setAttribute("form", owner);
@@ -538,7 +562,7 @@ function mount() {
   mountAll("textarea[data-rst-rte]:not([data-rte-waiting])", optionsFor, {
     afterMount: (handle) => {
       labelEditor(handle);
-      markSubmissions(handle.field);
+      markSubmissions(handle);
     },
     onFieldError: restoreText,
   });

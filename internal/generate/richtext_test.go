@@ -9,6 +9,7 @@ import (
 
 	"amadan.net/rastrillo/rastrillo"
 	"amadan.net/rastrillo/rastrillo/internal/generate/opsgen"
+	"amadan.net/rastrillo/rastrillo/internal/generate/shape"
 )
 
 // richTextResource has one rich-text field in each place a field can
@@ -101,25 +102,38 @@ const editorMethodGo = `func (formView) Editor(name string) (rte.Field, error) {
 	return rte.Field{}, fmt.Errorf("articles: %q is not a richtext field", name)
 }`
 
-// editorVarLine is an operations package's declaration of one editor.
-var editorVarLine = regexp.MustCompile(`(?m)^var [A-Z][A-Za-z0-9]*Editor = rte\.Field\{[^\n]*\}$`)
-
 // editorRefusal is the one rte.Field literal an action may hold: the zero
 // value formView's Editor returns beside its error for an unknown name.
 const editorRefusal = "return rte.Field{}, fmt.Errorf("
 
 // strayEditors counts the rte.Field literals in a generated file beyond the
-// ones it is allowed: each editor's own var in ops/<name>/types.go, and one
-// refusal in an action's Editor method. Anything else would be a second
-// place a field's configuration is written down.
-func strayEditors(path, src string) int {
+// ones it is allowed: in ops/<name>/types.go, one declaration of each of
+// vars (the editors shape.Editors names, each once); in an action, one
+// refusal in its Editor method. Anything else, including a second
+// declaration of an expected var or an editor under another name, would be
+// a second place a field's configuration is written down.
+func strayEditors(path, src string, vars []string) int {
 	if strings.HasPrefix(path, "ops/") && strings.HasSuffix(path, "/types.go") {
-		src = editorVarLine.ReplaceAllString(src, "")
+		for _, v := range vars {
+			line := regexp.MustCompile(`(?m)^var ` + regexp.QuoteMeta(v) + ` = rte\.Field\{[^\n]*\}$`)
+			if loc := line.FindStringIndex(src); loc != nil {
+				src = src[:loc[0]] + src[loc[1]:]
+			}
+		}
 	}
 	if strings.HasPrefix(path, "actions/") {
 		src = strings.Replace(src, editorRefusal, "", 1)
 	}
 	return strings.Count(src, "rte.Field{")
+}
+
+// richTextVars is richTextResource's editors, by var name.
+func richTextVars() []string {
+	var out []string
+	for _, e := range shape.Editors(richTextResource()) {
+		out = append(out, e.Var)
+	}
+	return out
 }
 
 // The guard above must catch a duplicate wherever it hides, including in a
@@ -129,19 +143,25 @@ func TestRichTextStrayEditorGuard(t *testing.T) {
 	for path, extra := range map[string]string{
 		"actions/articles/new_get/new.GET.go":       "\nvar again = rte.Field{Format: rte.Markdown}\n",
 		"actions/articles/index_post/index.POST.go": "\nfunc other() (rte.Field, error) { return rte.Field{}, fmt.Errorf(\"x\") }\n",
-		"ops/articles/types.go":                     "\nvar ArticleBodyEditorAgain = []any{rte.Field{}}\n",
+		"ops/articles/types.go":                     "\nvar AnotherBodyEditor = rte.Field{Format: rte.Markdown}\n",
 		"ops/articles/create.go":                    "\nvar x = rte.Field{}\n",
 	} {
 		src, ok := files[path]
 		if !ok {
 			t.Fatalf("%s was not emitted", path)
 		}
-		if strayEditors(path, src) != 0 {
+		if strayEditors(path, src, richTextVars()) != 0 {
 			t.Fatalf("%s is stray before the duplicate is added", path)
 		}
-		if strayEditors(path, src+extra) != 1 {
+		if strayEditors(path, src+extra, richTextVars()) != 1 {
 			t.Errorf("%s: a duplicated rte.Field went unnoticed", path)
 		}
+	}
+	// An expected editor declared twice is one too many.
+	types := files["ops/articles/types.go"]
+	again := types + "\nvar ArticleBodyEditor = rte.Field{}\n"
+	if strayEditors("ops/articles/types.go", again, richTextVars()) != 1 {
+		t.Error("a second declaration of an expected editor went unnoticed")
 	}
 }
 
@@ -162,7 +182,7 @@ func TestRichTextColumnGeneratesEditor(t *testing.T) {
 		`if strings.TrimSpace(ArticleBodyEditor.Text(in.Body.Value)) == "" {`,
 	)
 	for path, src := range files {
-		if stray := strayEditors(path, src); stray != 0 {
+		if stray := strayEditors(path, src, richTextVars()); stray != 0 {
 			t.Errorf("%s spells %d rte.Field values of its own:\n%s", path, stray, src)
 		}
 	}

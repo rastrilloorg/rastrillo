@@ -420,6 +420,53 @@ func TestRTEFieldWithoutScriptEdits(t *testing.T) {
 	}
 }
 
+// TestRTEFieldTeardownPostsText: an editor torn down (handle.destroy) takes
+// its submission mark with it and leaves the textarea holding the document's
+// words, not its markup, so the bare textarea posts plain text as it does on
+// a page without the editor. Posting it unchanged keeps the words and no
+// literal tags; editing it to "x<y" keeps every character.
+func TestRTEFieldTeardownPostsText(t *testing.T) {
+	fields := []rteField{{Name: "body", Label: "Body", Editor: rte.Field{}, Value: "<h2>Intro</h2>\n<ul>\n<li>a &lt; b</li>\n</ul>"}}
+	rig, saves := rteRig(t, fields)
+	for _, c := range []struct {
+		name, edit, want string
+	}{
+		{"unchanged", "", "<p>Intro</p>\n<p>a &lt; b more bold</p>"},
+		{"edited", "x<y", "<p>x&lt;y</p>"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			rteOpen(t, rig, fields)
+			mod := modifier(t, rig)
+			rig.Run(chromedp.Click("#body-editor", chromedp.ByQuery), press([]rune(kb.End)[0], 0), typeText(" more "),
+				press('b', mod), typeText("bold"), press('b', mod))
+			var after struct {
+				Marks  int
+				Value  string
+				Hidden bool
+			}
+			rig.Run(chromedp.Evaluate(`(() => { document.getElementById("body-editor").rteEditor.destroy();
+				const f = document.getElementById("body");
+				return {Marks: document.querySelectorAll('[name="body.rte"]').length, Value: f.value, Hidden: f.hidden}; })()`, &after))
+			if after.Marks != 0 {
+				t.Errorf("%d submission marks left after teardown", after.Marks)
+			}
+			if after.Hidden || after.Value != "Intro\na < b more bold" {
+				t.Errorf("after teardown the textarea is hidden=%v holding %q, want the words", after.Hidden, after.Value)
+			}
+			if c.edit != "" {
+				rig.Run(chromedp.Evaluate(`document.getElementById("body").select()`, nil), chromedp.Focus("#body", chromedp.ByQuery), typeText(c.edit))
+			}
+			got := rteSubmit(t, rig, saves)
+			if got.Marked["body"] {
+				t.Error("the bare textarea's submission carries the editor's mark")
+			}
+			if got.Stored["body"] != c.want {
+				t.Errorf("stored %q, want %q (posted %q)", got.Stored["body"], c.want, got.Raw["body"])
+			}
+		})
+	}
+}
+
 // TestRTEFieldMarksItsSubmissions: the mounted editor posts the mark beside
 // its value, so what it writes is read as HTML: formatting is kept, and a
 // "<" typed in the editor is the escaped character, not a tag.
