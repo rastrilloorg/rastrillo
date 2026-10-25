@@ -37,7 +37,7 @@ the meantime. This list is their union. **Built:**
   no template edit.
 
   Those slugs are rastrillo's own vocabulary, not a vendor's, and that is
-  load-bearing rather than pedantic: five of the eleven differ from
+  load-bearing rather than pedantic: five of the nineteen differ from
   Lucide's canonical names (`kebab` is Lucide's `ellipsis-vertical`, and
   v1 renamed `check-circle`, `alert-triangle`, `x-circle` and
   `help-circle`), so even the Lucide set carries a translation table.
