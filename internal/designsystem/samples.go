@@ -600,13 +600,12 @@ func families() []family {
 					},
 				},
 				{
-					// Unenhanced for now: the page loads no script, so
-					// the editor is not mounted and the textarea shows
-					// as it is without one. The toolbar is drawn
-					// hidden, so only the field itself appears. Editor
-					// is bound, because an rte.Field is a struct an
-					// app has in hand, never a value it writes out at
-					// the call site.
+					// Enhanced: the preview loads rte-field.js as a
+					// module (previewScripts), so the editor mounts
+					// over the textarea and the toolbar shows what each
+					// Editor allows. Editor is bound, because an
+					// rte.Field is a struct an app has in hand, never a
+					// value it writes out at the call site.
 					Name:  "rte-field",
 					Blurb: "Use for long text that people format, such as posts, pages and descriptions. Pass Editor to choose what the field allows and whether it stores HTML or Markdown.",
 					Wrap:  wrapForm,

@@ -164,6 +164,11 @@ func Render(mount string) (map[string][]byte, error) {
 		out[hashedNames()[name]] = body
 		out[name] = body
 	}
+	// rte's files once each, unhashed, in a directory named for all of
+	// them (rteDir says why), for rte-field's preview to load.
+	for name, body := range rteFiles() {
+		out[rteDir()+"/"+name] = body
+	}
 
 	for _, theme := range ui.ThemeNames() {
 		for _, locale := range rastrillo.BaseLocales() {

@@ -1,14 +1,18 @@
 package designsystem
 
 import (
+	"crypto/sha256"
 	"embed"
+	"encoding/hex"
 	"fmt"
 	"io/fs"
+	"sort"
 	"strings"
 	"sync"
 	"testing/fstest"
 
 	"amadan.net/rastrillo/rastrillo"
+	"amadan.net/rastrillo/rastrillo/rte"
 	"amadan.net/rastrillo/rastrillo/ui"
 )
 
@@ -109,4 +113,67 @@ func assetFunc(mount, theme string) func(string) string {
 		}
 		return assetURL(mount, name)
 	}
+}
+
+// rteFiles is rte.Assets(), every file by its path inside the tree: the
+// editor's modules, the vendored ProseMirror bundle under prosemirror/,
+// and rte.css. The modules import one another by relative name
+// ("./prosemirror/prosemirror.js"), so they cannot each take a hashed
+// name the way the root assets do: a renamed file is one its siblings
+// no longer find. They are written as they are instead, under rteDir.
+var rteFiles = sync.OnceValue(func() map[string][]byte {
+	out := map[string][]byte{}
+	err := fs.WalkDir(rte.Assets(), ".", func(p string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		body, err := fs.ReadFile(rte.Assets(), p)
+		if err != nil {
+			return err
+		}
+		out[p] = body
+		return nil
+	})
+	if err != nil {
+		panic("designsystem: reading rte.Assets(): " + err.Error())
+	}
+	return out
+})
+
+// rteDir is the directory rteFiles are written under: rte/ and the
+// first 12 hex of a sha256 over every file's path and bytes. It is one
+// hashed name for the whole tree at once, for the reason hashedNames
+// gives: the static edge caches assets, and a release that changes any
+// module gets a new directory, rather than a page of new markup booting
+// yesterday's cached editor. Twelve hex is plenty for a directory that
+// changes once a release; the root assets' sixteen are rastrillo.Assets'
+// spelling, and this directory is not one of its names.
+var rteDir = sync.OnceValue(func() string {
+	files := rteFiles()
+	names := make([]string, 0, len(files))
+	for name := range files {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	h := sha256.New()
+	for _, name := range names {
+		// The path, a separator no path holds, then the content's own
+		// hash: one unambiguous record per file, so two different trees
+		// cannot write the same stream.
+		sum := sha256.Sum256(files[name])
+		h.Write([]byte(name))
+		h.Write([]byte{0})
+		h.Write(sum[:])
+	}
+	return "rte/" + hex.EncodeToString(h.Sum(nil))[:12]
+})
+
+// rteURL is the address a preview links one of rte's files by. Like
+// assetURL, a name the tree does not ship panics, rather than render a
+// preview whose editor never arrives.
+func rteURL(mount, name string) string {
+	if _, ok := rteFiles()[name]; !ok {
+		panic(fmt.Sprintf("designsystem: no rte file %q in the tree", name))
+	}
+	return mount + "/" + rteDir() + "/" + name
 }

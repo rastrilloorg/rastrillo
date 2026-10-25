@@ -1711,16 +1711,21 @@ func heightOf(id string) int {
 var previewScripts = []struct {
 	asset string
 	hooks []string
+	// module is an ES module out of rte's directory (rteURL), linked as
+	// type="module", which defers it as defer does a classic script.
+	// style is that directory's stylesheet the module's markup needs.
+	module bool
+	style  string
 }{
-	{"rastrillo.js", []string{"data-poll", "rst-dropdown", "rst-row-menu", "rst-switch"}},
-	{"busy.js", []string{"data-busy"}},
+	{asset: "rastrillo.js", hooks: []string{"data-poll", "rst-dropdown", "rst-row-menu", "rst-switch"}},
+	{asset: "busy.js", hooks: []string{"data-busy"}},
 	// light.js is here for the same reason as the shim: a preview whose
 	// buttons never catch a sheen and whose cards never breathe says the
 	// depth design is still, which is the one thing the file exists to
 	// disprove. The hooks are the families it writes on (C16).
-	{"light.js", []string{"rst-btn", "rst-box", "rst-card", "rst-stats", "rst-list", "rst-switch"}},
-	{"anchor.js", []string{"rst-dropdown"}},
-	{"select.js", []string{"data-rst-select"}},
+	{asset: "light.js", hooks: []string{"rst-btn", "rst-box", "rst-card", "rst-stats", "rst-list", "rst-switch"}},
+	{asset: "anchor.js", hooks: []string{"rst-dropdown"}},
+	{asset: "select.js", hooks: []string{"data-rst-select"}},
 	// calendar.js comes FIRST, and the order is load-bearing here in a
 	// way it is not on an ordinary page. datetime.js scans the moment it
 	// runs, and loaded before calendar.js it finds no factory: every
@@ -1728,8 +1733,13 @@ var previewScripts = []struct {
 	// falls back to the browser's own picker, the control this overlay
 	// exists to replace. Same hooks, because calendar.js draws
 	// nothing on its own and a frame needs the pair or neither.
-	{"calendar.js", []string{"data-rst-date", "data-rst-time", "data-rst-range"}},
-	{"datetime.js", []string{"data-rst-date", "data-rst-time", "data-rst-range"}},
+	{asset: "calendar.js", hooks: []string{"data-rst-date", "data-rst-time", "data-rst-range"}},
+	{asset: "datetime.js", hooks: []string{"data-rst-date", "data-rst-time", "data-rst-range"}},
+	// rte-field shows mounted, toolbar and all, as an app's page shows
+	// it: a bare textarea would say the field is a textarea. The entry
+	// point is a module importing its siblings by relative name, which
+	// is why rte's files sit unhashed under one hashed directory.
+	{asset: "rte-field.js", hooks: []string{"data-rst-rte"}, module: true, style: "rte.css"},
 }
 
 // previewDocStyled builds the document one example is previewed in,
@@ -1788,10 +1798,18 @@ func previewDocStyled(mount, theme, locale, title, style, body string) string {
 	b.WriteString("</style>\n")
 	for _, s := range previewScripts {
 		for _, hook := range s.hooks {
-			if strings.Contains(body, hook) {
-				b.WriteString(`<script defer src="` + assetURL(mount, s.asset) + `"></script>` + "\n")
-				break
+			if !strings.Contains(body, hook) {
+				continue
 			}
+			if s.module {
+				if s.style != "" {
+					b.WriteString(`<link rel="stylesheet" href="` + rteURL(mount, s.style) + `">` + "\n")
+				}
+				b.WriteString(`<script type="module" src="` + rteURL(mount, s.asset) + `"></script>` + "\n")
+			} else {
+				b.WriteString(`<script defer src="` + assetURL(mount, s.asset) + `"></script>` + "\n")
+			}
+			break
 		}
 	}
 	b.WriteString("</head>\n<body>\n")
