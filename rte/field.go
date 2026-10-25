@@ -121,6 +121,21 @@ func (f Field) Allows(name string) bool {
 	return false
 }
 
+// OffNames is the features this field does not offer, as the names Allows
+// takes, space-separated in toolbar order ("" for the full editor). The page
+// hands it to the script so the editor refuses exactly what the server will
+// lower away; it asks Allows rather than reading Off so a single-line field's
+// refused line features are listed too.
+func (f Field) OffNames() string {
+	var off []string
+	for _, ft := range features {
+		if !f.Allows(ft.name) {
+			off = append(off, ft.name)
+		}
+	}
+	return strings.Join(off, " ")
+}
+
 // read parses a stored value into the field's document, already lowered to
 // what the field allows.
 func (f Field) read(stored string) []line {

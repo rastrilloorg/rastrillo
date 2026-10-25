@@ -1,6 +1,9 @@
 package rte
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestTextJoinsLines(t *testing.T) {
 	stored := `<h2>T</h2><p>a <strong>b</strong> &amp; <a href="https://example.com">c</a></p>` +
@@ -57,5 +60,35 @@ func TestFieldFormatName(t *testing.T) {
 	}
 	if got := (Field{Format: Markdown}).FormatName(); got != "markdown" {
 		t.Errorf("Markdown FormatName = %q, want markdown", got)
+	}
+}
+
+// OffNames is what the page tells the script this field refuses, so it
+// has to agree with Allows for every feature, in toolbar order.
+func TestOffNames(t *testing.T) {
+	for _, c := range []struct {
+		f    Field
+		want string
+	}{
+		{Field{}, ""},
+		{Field{Off: Heading | Numbers}, "heading numbers"},
+		{Field{Off: Link | Bold | Italic}, "bold italic link"},
+		{Field{Off: Heading | Subheading | Bullets | Numbers | Bold | Italic | Link},
+			"heading subheading bullets numbers bold italic link"},
+		// A title refuses the line features whether or not Off says so,
+		// the same as Allows: the script must not be told otherwise.
+		{Field{Single: true}, "heading subheading bullets numbers"},
+		{Field{Single: true, Off: Bold}, "heading subheading bullets numbers bold"},
+	} {
+		if got := c.f.OffNames(); got != c.want {
+			t.Errorf("%+v OffNames = %q, want %q", c.f, got, c.want)
+		}
+		// The two must never disagree.
+		for _, n := range []string{"heading", "subheading", "bullets", "numbers", "bold", "italic", "link"} {
+			listed := strings.Contains(" "+c.f.OffNames()+" ", " "+n+" ")
+			if listed == c.f.Allows(n) {
+				t.Errorf("%+v: %q listed in OffNames = %v but Allows = %v", c.f, n, listed, c.f.Allows(n))
+			}
+		}
 	}
 }
