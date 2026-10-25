@@ -634,7 +634,11 @@ export function atomDefs(defs) {
 // (lowering, building the document, paste) is the model's and is shared, so
 // the HTML and Markdown codecs cannot lower or paste differently, just as the
 // Go side shares doc.go.
-export function defineCodec({ read, write: writeLines, writeLine }) {
+//
+// kept(runs, single), given only for a format that cannot spell every
+// arrangement of marks (Markdown), is what a line's runs read back as once
+// stored, character for character; the codec then has unkept, below.
+export function defineCodec({ read, write: writeLines, writeLine, kept = null }) {
   const make = (off, atoms) => ({
     // toDoc reads a stored value into a document, lowered to what the
     // field allows. A single-line schema (an inline doc) gets the
@@ -685,6 +689,52 @@ export function defineCodec({ read, write: writeLines, writeLine }) {
       return new Slice(Fragment.from(nodes), open(nodes[0]), open(nodes[nodes.length - 1]));
     },
 
+    // unkept is where doc shows bold or italic that its stored form will
+    // not have: [{from, to, mark}], one character each, for the editor to
+    // take off the screen (rte-editor.js's keptMarks) so the person sees
+    // what will be saved. Characters that are whitespace are left alone:
+    // the writer moves marks off the spaces at a mark's edges, which shows
+    // as nothing, and unmarking the space typed after a bold word would
+    // turn bold off for the next word too.
+    ...(kept ? {
+      unkept(doc) {
+        const out = [];
+        const single = doc.type.inlineContent;
+        const line = (node, start) => {
+          const runs = runsOf(node, atoms);
+          if (!runs.length) return;
+          // One entry per character of the line, or per atom, in order:
+          // runsOf skips nothing that has text, so this lines up with the
+          // node's own children below.
+          const back = [];
+          for (const r of kept(runs, single)) {
+            if (r.atom) back.push(r);
+            else for (let i = 0; i < r.text.length; i++) back.push(r);
+          }
+          let u = 0;
+          const check = (pos, has, want) => {
+            for (const mark of ["bold", "italic"]) {
+              if (want && has(mark) && !want[mark]) out.push({ from: pos, to: pos + 1, mark });
+            }
+          };
+          node.forEach((child, offset) => {
+            const pos = start + offset;
+            const has = (name) => child.marks.some((m) => m.type.name === name);
+            if (child.isText) {
+              for (let i = 0; i < child.text.length; i++, u++) {
+                if (!SPACE.includes(child.text[i])) check(pos + i, has, back[u]);
+              }
+            } else if (child.isInline && atomOfNode(child, atoms)) {
+              check(pos, has, back[u++]);
+            }
+          });
+        };
+        if (single) line(doc, 0);
+        else doc.descendants((node, pos) => (node.isTextblock ? (line(node, pos + 1), false) : true));
+        return out;
+      },
+    } : {}),
+
     // withOff is the codec for a field that refuses exactly the features
     // named in `off` (see offSet), lowering the way Go's lower does. The
     // editor and the parity page both get their codec this way, so they
@@ -706,4 +756,5 @@ export function defineCodec({ read, write: writeLines, writeLine }) {
 
 // The HTML reader takes no notice of single: an HTML value says where its
 // lines are, and lowering joins them.
+// HTML spells every arrangement of marks, so it has no `kept`.
 export const htmlCodec = defineCodec({ read: (stored, _single, atoms) => parse(stored, atoms), write, writeLine: writeRuns });

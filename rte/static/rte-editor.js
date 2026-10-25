@@ -49,7 +49,8 @@ const ownedByDefault = (el) => !!(el && el.closest && el.closest("[data-rte-owne
 // Options:
 //   schema, codec        the document shape and how it is stored (codec:
 //                        {toDoc(schema, stored), toStored(doc),
-//                        partsToSlice(schema, parts)})
+//                        partsToSlice(schema, parts), and unkept(doc) for
+//                        a format that cannot store every mark: keptMarks})
 //   single               a one-line field: Enter does nothing, no marks
 //   toolbar              an element holding [data-cmd] buttons, or null
 //   words                the app's strings, for the parts of rte that speak
@@ -145,7 +146,7 @@ export function mountEditor(field, {
     view: () => ({ update: (view) => pressButtons(toolbar, view.state) }),
   });
 
-  const state = EditorState.create({
+  let state = EditorState.create({
     schema,
     doc: codec.toDoc(schema, field.value),
     plugins: [
@@ -163,9 +164,17 @@ export function mountEditor(field, {
       // onto --rte-drop-color. rte-drop.js draws the line for a drag that
       // owns a line, in the same class.
       dropCursor({ color: false, width: 2, class: "rte-dropcursor" }),
+      ...(codec.unkept ? [keptMarks(codec)] : []),
       toolbarPlugin,
     ],
   });
+  // A stored value can hold marks its own format cannot write back (a
+  // hand-edited one, say); they come off before anyone sees them, outside
+  // history, so the first save is not a surprise either.
+  if (codec.unkept) {
+    const fix = unkeptTr(state, codec);
+    if (fix) state = state.apply(fix.setMeta("addToHistory", false));
+  }
 
   // A copy's HTML is shaped for the apps it is pasted into (rte-clipboard.js),
   // and unfolded back into ProseMirror's own shape before a paste is parsed.
@@ -360,6 +369,35 @@ export function mountEditor(field, {
   // editor a node view or a menu belongs to.
   root.rteEditor = handle;
   return handle;
+}
+
+// keptMarks keeps the screen to what is stored, for a codec that cannot
+// store every arrangement of marks (codec.unkept: Markdown cannot spell bold
+// and italic every way they can sit inside one word). After any change that
+// leaves a mark on screen that the stored value will not have, it takes that
+// mark off the same characters. It is appended to the change, so one undo
+// takes back both, and taking a mark off moves nothing, so the selection
+// stays where it was.
+//
+// The alternative, leaving the screen alone, is what this replaced: the
+// person saw italic, the field stored none, and the italic was gone the next
+// time the page opened.
+export function keptMarks(codec) {
+  return new Plugin({
+    appendTransaction(trs, _old, state) {
+      return trs.some((tr) => tr.docChanged) ? unkeptTr(state, codec) : null;
+    },
+  });
+}
+
+// unkeptTr is the transaction taking codec.unkept's marks off state's
+// document, or null when there are none.
+function unkeptTr(state, codec) {
+  const ranges = codec.unkept(state.doc);
+  if (!ranges.length) return null;
+  const tr = state.tr;
+  for (const { from, to, mark } of ranges) tr.removeMark(from, to, state.schema.marks[mark]);
+  return tr;
 }
 
 // The codec each mounted view stores through, for insertParts.

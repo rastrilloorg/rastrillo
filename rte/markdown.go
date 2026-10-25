@@ -1136,13 +1136,21 @@ func unmarkEdges(rs []run, has func(run) bool, clear func(*run), alike func(a, b
 //  1. italic as `*` everywhere, the spelling the brief and Task 7 expect;
 //  2. italic as `_` wherever no word character touches it from outside,
 //     which keeps it from merging with a neighbouring `**`;
-//  3. the line without italic;
-//  4. the line without bold or italic, which cannot misread: every
+//  3. and 4. the same two with bold closed and opened again around every
+//     run, so each run carries its own delimiters. Inside a word only `*`
+//     can mark, and a lone `*` between two letters both opens and closes:
+//     bold a9é with italic on a and é, spelt ***a*9*é***, reads back with
+//     the 9 italic. Spelt ***a*****9*****é***, every delimiter run is long
+//     enough for the rule of 3 to pair it as written;
+//  5. the line without italic;
+//  6. the line without bold or italic, which cannot misread: every
 //     literal `*` and `_` is escaped, so only links remain, and a link
 //     always has words.
 //
 // Only marks are ever given up, never words, and only on the rare line
-// that needs it (TestMarkdownWriterRoundTrip counts them).
+// that needs it (TestMarkdownWriterRoundTrip counts them). The editor
+// takes the same marks off the screen when that happens (rte-editor.js's
+// keptMarks), so what it shows is what is stored.
 //
 // Each spelling is read back knowing the atoms the line holds, which are the
 // field's: the reader only ever produced declared ones.
@@ -1152,13 +1160,13 @@ func spellInline(runs []run, lineStart bool) (string, []run) {
 	for step := 1; ; step++ {
 		r := want
 		switch step {
-		case 3:
+		case 5:
 			r = withoutMarks(want, false, true)
-		case 4:
+		case 6:
 			r = withoutMarks(want, true, true)
 		}
-		out := spellRuns(r, step == 2, lineStart)
-		if step == 4 || runsEqual(parseInline(out, atoms), r) {
+		out := spellRuns(r, step == 2 || step == 4, step == 3 || step == 4, lineStart)
+		if step == 6 || runsEqual(parseInline(out, atoms), r) {
 			return out, r
 		}
 	}
@@ -1221,9 +1229,11 @@ var mdTextEscaper = strings.NewReplacer(
 var mdDestEscaper = strings.NewReplacer(`\`, `\\`, "<", `\<`, ">", `\>`)
 
 // spellRuns writes runs that mdShape has shaped, nesting link outside bold
-// outside italic. underscore spells italic as `_` where it may (spellInline).
-// lineStart escapes what would read as a line marker at the start.
-func spellRuns(runs []run, underscore, lineStart bool) string {
+// outside italic. underscore spells italic as `_` where it may, and split
+// gives every bold run its own `**` pair rather than one pair around a
+// stretch of them (spellInline). lineStart escapes what would read as a
+// line marker at the start.
+func spellRuns(runs []run, underscore, split, lineStart bool) string {
 	// pieces are the output in order; italics holds each italic pair's two
 	// piece indexes, so its spelling can be chosen once its neighbours are.
 	var pieces []string
@@ -1246,7 +1256,7 @@ func spellRuns(runs []run, underscore, lineStart bool) string {
 		}
 		for len(group) > 0 {
 			m := 1
-			for m < len(group) && group[m].bold == group[0].bold {
+			for !split && m < len(group) && group[m].bold == group[0].bold {
 				m++
 			}
 			bold := group[0].bold

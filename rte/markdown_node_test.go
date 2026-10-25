@@ -188,3 +188,24 @@ func runMarkdownNode(t *testing.T, cases []byte, n int) {
 		t.Fatalf("harness ran %d cases, sent %d", got.Ran, n)
 	}
 }
+
+// TestMarkdownEditorShowsWhatItStoresNode runs marks_node.mjs: for seeded
+// random documents dense in marks inside words, the document the editor
+// shows (after keptMarks) is the one its stored Markdown reads back as,
+// every non-space character carrying the same marks; and keptMarks takes an
+// unspellable mark off the screen in the change that made it, keeping the
+// selection and undoing with it. Before keptMarks the writer dropped such a
+// mark from storage only, so the screen showed italic the field never had.
+func TestMarkdownEditorShowsWhatItStoresNode(t *testing.T) {
+	t.Parallel()
+	out := nodetest.Run(t, nodetest.Cmd{Args: []string{"marks_node.mjs"}})
+	var got struct {
+		Docs int `json:"docs"`
+	}
+	if err := json.Unmarshal(out, &got); err != nil {
+		t.Fatalf("harness returned unparseable results: %v\n%s", err, out)
+	}
+	if got.Docs != 20000 {
+		t.Fatalf("harness checked %d documents, want 20000", got.Docs)
+	}
+}

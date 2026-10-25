@@ -131,5 +131,7 @@
   {"name": "doc: a bang before a link is escaped, or it would read as an image", "doc": [{"kind": "paragraph", "runs": [{"text": "wow!"}, {"text": "a", "href": "https://example.com"}]}], "out": "wow\\![a](https://example.com)"},
   {"name": "doc: marks in a heading", "doc": [{"kind": "heading", "runs": [{"text": "T", "bold": true}]}], "out": "## **T**"},
   {"name": "doc: a literal star in bold", "doc": [{"kind": "paragraph", "runs": [{"text": "*", "bold": true}]}], "out": "**\\***"},
-  {"name": "doc: italic, then both, then bold", "doc": [{"kind": "paragraph", "runs": [{"text": "a", "italic": true}, {"text": "b", "bold": true, "italic": true}, {"text": "c", "bold": true}]}], "out": "_a_***b*c**"}
+  {"name": "doc: italic, then both, then bold", "doc": [{"kind": "paragraph", "runs": [{"text": "a", "italic": true}, {"text": "b", "bold": true, "italic": true}, {"text": "c", "bold": true}]}], "out": "_a_***b*c**"},
+  {"name": "doc: italic inside one word of bold keeps both marks", "doc": [{"kind": "paragraph", "runs": [{"text": "a", "bold": true, "italic": true}, {"text": "9", "bold": true}, {"text": "é", "bold": true, "italic": true}]}], "out": "***a*****9*****é***"},
+  {"name": "doc: italic no spelling reads back is dropped from the whole line", "doc": [{"kind": "paragraph", "runs": [{"text": "x", "italic": true}, {"text": " "}, {"text": "a9b", "bold": true}, {"text": "9", "bold": true, "italic": true}, {"text": "abé", "italic": true}, {"text": "a"}]}], "out": "x **a9b9**abéa"}
 ]

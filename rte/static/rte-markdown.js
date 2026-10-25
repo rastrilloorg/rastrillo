@@ -778,15 +778,16 @@ function unmarkEdges(rs, mark, alike) {
 
 // spellInline is Go's: try each spelling in turn, read it back, keep the
 // first that reads back exactly. Only marks are ever given up, never words.
+// `runs` is what a reader gets back, which keptMarks holds the screen to.
 function spellInline(runs, lineStart) {
   const want = mdShape(runs);
   const atoms = runAtoms(want);
   for (let step = 1; ; step++) {
     let r = want;
-    if (step === 3) r = withoutMarks(want, false, true);
-    if (step === 4) r = withoutMarks(want, true, true);
-    const out = spellRuns(r, step === 2, lineStart);
-    if (step === 4 || runsEqual(parseInline(out, atoms), r)) return { out, runs: r };
+    if (step === 5) r = withoutMarks(want, false, true);
+    if (step === 6) r = withoutMarks(want, true, true);
+    const out = spellRuns(r, step === 2 || step === 4, step === 3 || step === 4, lineStart);
+    if (step === 6 || runsEqual(parseInline(out, atoms), r)) return { out, runs: r };
   }
 }
 
@@ -826,8 +827,10 @@ const escText = (s) => s.replace(/[\\*_[\]<>`]/g, (c) => "\\" + c);
 const escDest = (s) => s.replace(/[\\<>]/g, (c) => "\\" + c);
 
 // spellRuns writes shaped runs, link outside bold outside italic. underscore
-// spells italic as `_` where no word character touches it from outside.
-function spellRuns(runs, underscore, lineStart) {
+// spells italic as `_` where no word character touches it from outside, and
+// split gives every bold run its own `**` pair (markdown.go's spellInline has
+// why).
+function spellRuns(runs, underscore, split, lineStart) {
   const pieces = [];
   const italics = [];
   for (let i = 0; i < runs.length;) {
@@ -844,7 +847,7 @@ function spellRuns(runs, underscore, lineStart) {
     }
     for (let g = 0; g < group.length;) {
       let m = g + 1;
-      while (m < group.length && group[m].bold === group[g].bold) m++;
+      while (!split && m < group.length && group[m].bold === group[g].bold) m++;
       const bold = group[g].bold;
       if (bold) pieces.push("**");
       for (const r of group.slice(g, m)) {
@@ -898,8 +901,43 @@ function escapeLineStart(t) {
 // mdDest: angle brackets when the address holds a space or a parenthesis.
 const mdDest = (href) => (/[ ()]/.test(href) ? `<${escDest(href)}>` : escDest(href));
 
+// keptRuns is what one line's runs read back as once stored, with the
+// line's own text: split where mdLines splits it, each piece spelt as
+// writeMarkdown spells it (or, for a single-line field, as writeLine does,
+// newlines read as the spaces joinLines makes them). A separator is an
+// unmarked run of itself, so the result lines up with the line character
+// for character, which is how defineCodec's unkept lays it over the screen.
+function keptRuns(runs, single) {
+  if (single) return spellInline(runs.map((r) => (r.atom ? r : { ...r, text: r.text.replace(/[\r\n]/g, " ") })), false).runs;
+  const out = [];
+  let cur = [];
+  const end = () => {
+    // A piece with no words is not written at all; its characters are
+    // whitespace, which unkept leaves alone, so they stand as they are.
+    for (const r of blank(cur) ? cur : spellInline(cur, true).runs) out.push(r);
+    cur = [];
+  };
+  for (const r of runs) {
+    if (r.atom) {
+      cur.push(r);
+      continue;
+    }
+    r.text.split(/(\r\n|\r|\n)/).forEach((bit, i) => {
+      if (i % 2) {
+        end();
+        out.push({ text: bit, bold: false, italic: false, href: "" });
+      } else if (bit) {
+        cur.push({ ...r, text: bit });
+      }
+    });
+  }
+  end();
+  return out;
+}
+
 export const markdownCodec = defineCodec({
   read: parseMarkdown,
   write: writeMarkdown,
   writeLine: (runs) => spellInline(runs, false).out,
+  kept: keptRuns,
 });

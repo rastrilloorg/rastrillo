@@ -87,6 +87,14 @@ What keeps it liftable, unchanged from titogo:
     once the native reset has run; teardown removes the listener. Titogo's
     ignored a reset, so the editor kept showing the edits while the
     textarea went back to its default, and a submit saved neither.
+11. **The editor shows only the marks its codec stores.** A codec may
+    report `unkept(doc)`, the marks on screen its stored form will not
+    have, and `static/rte-editor.js` then mounts `keptMarks`, which takes
+    them off the screen in the same transaction as the change that made
+    them. Titogo's codecs store every mark, so its editor has no such hook;
+    Rastrillo's Markdown codec cannot spell every arrangement of bold and
+    italic inside one word, and without it the screen kept italic that the
+    field never stored.
 
 Later changes to this package (the storage codecs, the form partial and its
 template registration, attribute spelling checked against Rastrillo's `rst-`
