@@ -82,8 +82,11 @@ func TestAssetsServesFilesAndOneStylesheet(t *testing.T) {
 		t.Errorf("after a seek rte.css reads %q", tail)
 	}
 
-	// Built once: two calls share the bytes.
-	if &builtCSS()[0] != &builtCSS()[0] {
+	// Built once: two calls share the bytes. Two variables, not one
+	// expression twice, which staticcheck reads as comparing a thing with
+	// itself (SA4000).
+	first, second := builtCSS(), builtCSS()
+	if &first[0] != &second[0] {
 		t.Error("rte.css is rebuilt on every call")
 	}
 }

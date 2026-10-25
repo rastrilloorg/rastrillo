@@ -21,6 +21,13 @@ console.error = (...args) => {
   window.__errors.push(args.map(String).join(" "));
   logged(...args);
 };
+// What it said about the fields left waiting for an atom.
+window.__warnings = [];
+const warned = console.warn;
+console.warn = (...args) => {
+  window.__warnings.push(args.map(String).join(" "));
+  warned(...args);
+};
 
 document.addEventListener("DOMContentLoaded", () => {
   document.body.dataset.ready = "1";

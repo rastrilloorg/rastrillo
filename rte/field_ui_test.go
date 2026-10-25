@@ -14,7 +14,7 @@ import (
 // TestRTEFieldModuleUI holds rte-field.js, the entry module, to what ui's
 // browser tests cannot reach through the real partial: a field the partial
 // never draws (a placeholder, a format or feature name the script does not
-// know, an atom nobody registered), what a refused feature can and cannot put
+// know, an atom nobody has registered yet), what a refused feature can and cannot put
 // on the screen, and the renaming that keeps pasted styles out of the CSP's
 // way. ui's rte_browser_test.go runs the partial itself, under the real CSP,
 // through a form to the server.
@@ -52,10 +52,7 @@ func TestRTEFieldModuleUI(t *testing.T) {
 	})
 
 	t.Run("markup the script cannot read is left as it was", func(t *testing.T) {
-		// ghost declares an atom no module registered: an editor without
-		// it would read the atom as its words and the next save would store
-		// them in its place, so the field stays the textarea instead.
-		for _, id := range []string{"bad", "typo", "ghost"} {
+		for _, id := range []string{"bad", "typo"} {
 			f := p.attrs("#"+id, "hidden", "required", "data-rte-failed")
 			if f["hidden"] != nil || f["data-rte-failed"] == nil {
 				t.Errorf("#%s: hidden=%s data-rte-failed=%s, want the plain textarea, marked failed", id, attr(f, "hidden"), attr(f, "data-rte-failed"))
@@ -78,13 +75,46 @@ func TestRTEFieldModuleUI(t *testing.T) {
 		var errs []string
 		p.eval(`window.__errors`, &errs)
 		joined := strings.Join(errs, "\n")
-		if got := p.value("ghost"); got != `<p><span data-rst-atom="ghost">kept</span></p>` {
-			t.Errorf("#ghost's value changed to %q", got)
-		}
-		for _, want := range []string{`unknown format "rtf"`, `unknown feature "bolt"`, `atom "ghost" is not registered`} {
+		for _, want := range []string{`unknown format "rtf"`, `unknown feature "bolt"`} {
 			if !strings.Contains(joined, want) {
 				t.Errorf("no console error says %s; got:\n%s", want, joined)
 			}
+		}
+	})
+
+	// ghost declares an atom no module has registered. An editor without it
+	// would read the atom as its words and the next save would store them in
+	// its place, so the field waits as the textarea: not failed, since a
+	// module registering the atom later must still get its editor.
+	t.Run("a field waits for its atom", func(t *testing.T) {
+		f := p.attrs("#ghost", "hidden", "data-rte-failed", "data-rte-waiting")
+		if f["hidden"] != nil || f["data-rte-failed"] != nil || attr(f, "data-rte-waiting") != "ghost" {
+			t.Errorf("#ghost: hidden=%s data-rte-failed=%s data-rte-waiting=%s, want a visible textarea waiting for ghost",
+				attr(f, "hidden"), attr(f, "data-rte-failed"), attr(f, "data-rte-waiting"))
+		}
+		var warnings, errs []string
+		p.eval(`window.__warnings`, &warnings)
+		p.eval(`window.__errors`, &errs)
+		if n := len(warnings); n != 1 || !strings.Contains(warnings[0], "#ghost waits for atom ghost") {
+			t.Errorf("want one warning naming the missing atom, got %q", warnings)
+		}
+		if strings.Contains(strings.Join(errs, "\n"), "ghost") {
+			t.Errorf("waiting for an atom is reported as an error: %q", errs)
+		}
+
+		p.eval(`window.__registerAtom("ghost", {}), true`, new(bool))
+		var editors int
+		p.eval(`document.querySelectorAll("#ghost-editor").length`, &editors)
+		if editors != 1 {
+			t.Fatalf("registering ghost mounted %d editors, want 1", editors)
+		}
+		if f := p.attrs("#ghost", "data-rte-waiting"); f["data-rte-waiting"] != nil {
+			t.Errorf("#ghost still says it waits: %s", attr(f, "data-rte-waiting"))
+		}
+		var atomsShown int
+		p.eval(`document.querySelectorAll('#ghost-editor [data-rst-atom="ghost"]').length`, &atomsShown)
+		if got := p.value("ghost"); atomsShown != 1 || got != `<p><span data-rst-atom="ghost">kept</span></p>` {
+			t.Errorf("mounted late, the editor shows %d ghost atoms and the field holds %q", atomsShown, got)
 		}
 	})
 

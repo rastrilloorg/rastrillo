@@ -8,7 +8,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/chromedp/cdproto/runtime"
 	"github.com/chromedp/chromedp"
+	"github.com/chromedp/chromedp/kb"
 
 	"amadan.net/rastrillo/rastrillo/rte"
 )
@@ -110,5 +112,53 @@ func TestRTEFieldAtom(t *testing.T) {
 		if got.Stored[f.Name] != want[f.Name] {
 			t.Errorf("%s: an untouched save stored %q, want %q", f.Name, got.Stored[f.Name], want[f.Name])
 		}
+	}
+}
+
+// TestRTEFieldAtomRegisteredLate: an app's atom module that arrives after the
+// page has loaded (a dynamic import, a module added by script) still gets its
+// editor. Until every atom a field declares is registered the field waits as
+// the plain textarea, usable and holding its value; then registerAtom mounts
+// it, and the atom works as if it had been there from the start.
+func TestRTEFieldAtomRegisteredLate(t *testing.T) {
+	tag := rte.Atom{Name: "tag", Attrs: []string{"id"}, Render: renderTag}
+	fields := []rteField{
+		{Name: "body", Label: "Body", Value: `<p><span data-rst-atom="tag" data-id="1">one</span></p>`, Editor: rte.Field{Atoms: []rte.Atom{tag}}},
+		{Name: "plain", Label: "Plain", Editor: rte.Field{}},
+	}
+	rig, saves := rteRigWith(t, fields, rteExtras{
+		html: `<button type="button" data-test-insert-tag="body">Tag in Body</button>`,
+	})
+	// The field without atoms mounts as ever; the one waiting for tag does
+	// not, and is not failed either.
+	rteOpen(t, rig, fields[1:])
+	var state struct {
+		Ready, Waiting, Failed string
+		Hidden, Editor         bool
+	}
+	rig.Run(chromedp.Evaluate(`(() => { const f = document.getElementById("body");
+		return {Ready: document.readyState, Waiting: f.dataset.rteWaiting || "", Failed: f.dataset.rteFailed || "",
+			Hidden: f.hidden, Editor: !!document.getElementById("body-editor")}; })()`, &state))
+	if state.Ready != "complete" || state.Waiting != "tag" || state.Failed != "" || state.Hidden || state.Editor {
+		t.Fatalf("before its atom is registered the field is %+v; want the page loaded and the field a visible textarea waiting for tag", state)
+	}
+
+	var imported bool
+	rig.Run(chromedp.Evaluate(`import("/testdata/test-atom.js").then(() => true)`, &imported,
+		func(p *runtime.EvaluateParams) *runtime.EvaluateParams { return p.WithAwaitPromise(true) }))
+	rig.Run(chromedp.WaitReady("#body-editor", chromedp.ByQuery))
+	var chips int
+	rig.Run(chromedp.Evaluate(`document.querySelectorAll("#body-editor .test-atom-tag").length`, &chips))
+	if chips != 1 {
+		t.Errorf("once tag is registered the editor shows %d chips, want the stored one", chips)
+	}
+
+	rig.Run(chromedp.Click("#body-editor", chromedp.ByQuery), press([]rune(kb.End)[0], 0), typeText(" and "),
+		chromedp.Click(`[data-test-insert-tag="body"]`, chromedp.ByQuery))
+	want := `<p><span data-rst-atom="tag" data-id="1">one</span> and <span data-rst-atom="tag" data-id="7">seven</span></p>`
+	waitValue(t, rig, "body", want)
+	got := rteSubmit(t, rig, saves)
+	if raw := strings.ReplaceAll(got.Raw["body"], "\r\n", "\n"); raw != want || got.Stored["body"] != want {
+		t.Errorf("posted %q, stored %q, want %q", raw, got.Stored["body"], want)
 	}
 }

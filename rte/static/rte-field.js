@@ -49,9 +49,11 @@ const OFF_MARK = { bold: "bold", italic: "italic", link: "link" };
 // its content-hashed one (rte.Assets), and to the browser those are two
 // modules with two of everything at module level; a Map here would hold the
 // app's atoms in a copy no editor reads. Both copies mount (mountAll mounts a
-// field once), and both read this one registry.
+// field once), and both read this one registry. `mounting` is shared for the
+// same reason: it says the page has reached its first mount, in either copy.
 const REGISTRY = Symbol.for("rastrillo.rte.atoms");
-const atoms = (globalThis[REGISTRY] ||= new Map());
+const shared = (globalThis[REGISTRY] ||= { atoms: new Map(), mounting: false });
+const atoms = shared.atoms;
 
 // registerAtom declares an app's atom under the name its fields list in
 // data-rst-rte-atoms, the name its rte.Atom has:
@@ -75,20 +77,24 @@ const atoms = (globalThis[REGISTRY] ||= new Map());
 // stored content. ProseMirror sets them as attributes and text, never as
 // markup, which is safe; a node view that writes innerHTML is not.
 //
-// Call it from a module the page loads; editors mount after every module has
-// run. A bad name or key throws, as Go's Field.Check refuses it.
+// Call it from a module the page loads, at any time. Registered before the
+// page's first mount (DOMContentLoaded), it is simply there when editors are
+// built. Registered later (a module imported after load), it mounts the
+// fields that were waiting for it, once every atom they declare is in (see
+// mount). A bad name or key throws, as Go's Field.Check refuses it.
 export function registerAtom(name, { spec = {}, block = false, nodeView = null, plugins = [] } = {}) {
   if (!ATOM_WORD.test(name) || RESERVED_ATOM_NAMES.has(name)) throw new Error(`rte: atom name ${JSON.stringify(name)} is not [a-z][a-z0-9-]* or is the editor's own`);
   for (const k of Object.keys(spec.attrs || {})) {
     if (!ATOM_WORD.test(k) || RESERVED_ATOM_ATTRS.has(k)) throw new Error(`rte: atom ${name}: attribute ${JSON.stringify(k)} is not [a-z][a-z0-9-]* or is reserved`);
   }
   atoms.set(name, { spec, block: !!block, nodeView, plugins: plugins || [] });
+  if (shared.mounting && typeof document !== "undefined") mount();
 }
 
 // declaredAtoms is the registered atoms a field names. A name nobody
-// registered throws, failing the mount so the field stays the textarea: an
-// editor without the atom would read it as its words, and the next save
-// would store them in its place.
+// registered throws: an editor without the atom would read it as its words,
+// and the next save would store them in its place. mount never asks for a
+// field still waiting on one, so on a page this is a guard, not the route.
 function declaredAtoms(names) {
   return names.map((name) => {
     const a = atoms.get(name);
@@ -376,9 +382,10 @@ export function fieldSetup({ format, single = false, off = [], atoms: names = []
 // optionsFor reads one field's mount options off the page. Anything wrong
 // with the markup throws, and mountAll leaves that field the plain textarea
 // it was, marked data-rte-failed.
+const split = (v) => (v || "").split(/\s+/).filter(Boolean);
+
 export function optionsFor(field) {
   const d = field.dataset;
-  const split = (v) => (v || "").split(/\s+/).filter(Boolean);
   const off = split(d.rstRteOff);
   const single = field.hasAttribute("data-rst-rte-single");
   let setup;
@@ -451,8 +458,32 @@ function labelEditor(handle) {
   if (labels.length) root.setAttribute("aria-labelledby", labels.map((l) => l.id).join(" "));
 }
 
+// mount mounts every field that can be mounted now. A field declaring an
+// atom no module has registered yet waits instead, as the plain textarea it
+// is (usable, posting its value), marked data-rte-waiting with the missing
+// names. It is not failed: mountAll never retries a failed field, and an
+// app's module may yet register the atom, which calls this again (an
+// atom module imported after the page loaded runs after the first mount).
+// If the atom never comes the field stays the textarea. That is said once,
+// with console.warn rather than console.error: nothing is broken and nothing
+// is lost, only the editor is missing, and the page's own error watchers
+// (Rastrillo's harness fails a test on any console error) should not hear a
+// slow module as a failure.
 function mount() {
-  mountAll("textarea[data-rst-rte]", optionsFor, { afterMount: labelEditor });
+  shared.mounting = true;
+  for (const field of document.querySelectorAll("textarea[data-rst-rte]")) {
+    if (field.dataset.rteWired || field.dataset.rteFailed) continue;
+    const missing = split(field.dataset.rstRteAtoms).filter((name) => !atoms.has(name)).join(" ");
+    if (!missing) {
+      delete field.dataset.rteWaiting;
+      continue;
+    }
+    if (field.dataset.rteWaiting === undefined) {
+      console.warn(`rte: #${field.id} waits for atom ${missing} (registerAtom); until then it is a plain textarea`);
+    }
+    field.dataset.rteWaiting = missing;
+  }
+  mountAll("textarea[data-rst-rte]:not([data-rte-waiting])", optionsFor, { afterMount: labelEditor });
 }
 
 // Not readyState === "loading": module scripts run while it is

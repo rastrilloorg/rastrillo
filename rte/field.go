@@ -83,9 +83,24 @@ type Atom struct {
 	Text func(attrs map[string]string, text string) string
 }
 
-// reservedAtomNames are the editor's own node names: an atom is a node of the
-// browser's schema under its own name, so it cannot take one of these.
-var reservedAtomNames = map[string]bool{"doc": true, "paragraph": true, "heading": true, "subheading": true, "text": true}
+// reservedAtomNames are every name rte-schema.js gives a node, a group or a
+// mark. An atom is a node of the browser's schema under its own name, and
+// ProseMirror reads a content expression's names as nodes before groups: an
+// atom called "line" or "inline" would stand in for the group every line or
+// every word belongs to, and the schema would hold nothing else. The
+// underscored ones cannot pass atomWord anyway; they are listed so this list
+// is the schema's list. rte-html.js keeps the same list
+// (RESERVED_ATOM_NAMES), and TestAtomReservedNamesNode holds the two to each
+// other and to the schema.
+var reservedAtomNames = map[string]bool{
+	// nodes
+	"doc": true, "paragraph": true, "heading": true, "subheading": true,
+	"bullet_list": true, "ordered_list": true, "list_item": true, "text": true,
+	// groups
+	"line": true, "inline": true,
+	// marks
+	"link": true, "bold": true, "italic": true,
+}
 
 // reservedAtomAttrs: data-rst-atom carries the name, and the browser keeps
 // the atom's words on its node under "text".

@@ -10,6 +10,8 @@ import (
 	"time"
 
 	"golang.org/x/net/html"
+
+	"amadan.net/rastrillo/rastrillo/nodetest"
 )
 
 // testAtoms are the atoms testdata/test-atom.js registers in the browser,
@@ -186,6 +188,10 @@ func TestAtomNames(t *testing.T) {
 	for _, bad := range []Atom{
 		{Name: ""}, {Name: "Tag"}, {Name: "1tag"}, {Name: "a_b"}, {Name: "a b"},
 		{Name: "paragraph"}, {Name: "heading"}, {Name: "subheading"}, {Name: "doc"}, {Name: "text"},
+		// The schema's groups and marks: an atom named after one would
+		// stand in for it in the browser's schema.
+		{Name: "line"}, {Name: "inline"}, {Name: "line", Block: true}, {Name: "inline", Block: true},
+		{Name: "link"}, {Name: "bold"}, {Name: "italic"},
 		{Name: "x", Attrs: []string{"Id"}}, {Name: "x", Attrs: []string{""}},
 		{Name: "x", Attrs: []string{"text"}}, {Name: "x", Attrs: []string{"rst-atom"}},
 		{Name: "x", Attrs: []string{"id", "id"}},
@@ -348,5 +354,46 @@ func TestAtomNormalizeIsLinear(t *testing.T) {
 				<-done
 			}
 		}
+	}
+}
+
+// TestAtomReservedNamesNode holds the JS side's reserved names to Go's and to
+// the schema: every name rte-schema.js gives a node, a group or a mark, with
+// atoms of both kinds in it, must be refused by Go and by JS, and the two
+// lists must be the same list. atom_node.mjs also has registerAtom and the
+// codec refuse line and inline, as inline and as block atoms.
+func TestAtomReservedNamesNode(t *testing.T) {
+	t.Parallel()
+	raw := nodetest.Run(t, nodetest.Cmd{Args: []string{"atom_node.mjs"}})
+	var got struct {
+		Reserved   []string          `json:"reserved"`
+		SchemaUses []string          `json:"schemaUses"`
+		Accepted   map[string]string `json:"accepted"`
+	}
+	if err := json.Unmarshal(raw, &got); err != nil {
+		t.Fatalf("harness returned unparseable results: %v\n%s", err, raw)
+	}
+	js := map[string]bool{}
+	for _, n := range got.Reserved {
+		js[n] = true
+		if !reservedAtomNames[n] {
+			t.Errorf("JS reserves %q and Go does not", n)
+		}
+	}
+	for n := range reservedAtomNames {
+		if !js[n] {
+			t.Errorf("Go reserves %q and JS does not", n)
+		}
+	}
+	if len(got.SchemaUses) == 0 {
+		t.Fatal("the harness found no names in the schema")
+	}
+	for _, n := range got.SchemaUses {
+		if !reservedAtomNames[n] {
+			t.Errorf("rte-schema.js uses %q, which an atom may still take", n)
+		}
+	}
+	for what, err := range got.Accepted {
+		t.Errorf("JS accepted %s: %s", what, err)
 	}
 }

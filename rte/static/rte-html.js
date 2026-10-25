@@ -609,10 +609,22 @@ function offSet(off) {
 // ATOM_WORD is what an atom's name and attribute keys must be, as Go's
 // atomWord: lowercase, because the HTML parser lowercases attribute names.
 export const ATOM_WORD = /^[a-z][a-z0-9-]*$/;
-// The editor's own node names, and the attribute keys the stored form and
-// the node keep for themselves, as Go's reservedAtomNames and
-// reservedAtomAttrs.
-export const RESERVED_ATOM_NAMES = new Set(["doc", "paragraph", "heading", "subheading", "text"]);
+// RESERVED_ATOM_NAMES is every name rte-schema.js gives a node, a group or a
+// mark, as Go's reservedAtomNames: an atom is a schema node under its own
+// name, and ProseMirror reads a content expression's names as nodes before
+// groups, so an atom called "line" or "inline" would take the place of every
+// line or every word. TestAtomReservedNamesNode holds this list to Go's and
+// to the schema.
+export const RESERVED_ATOM_NAMES = new Set([
+  // nodes
+  "doc", "paragraph", "heading", "subheading", "bullet_list", "ordered_list", "list_item", "text",
+  // groups
+  "line", "inline",
+  // marks
+  "link", "bold", "italic",
+]);
+// RESERVED_ATOM_ATTRS are the attribute keys the stored form and the node
+// keep for themselves, as Go's reservedAtomAttrs.
 export const RESERVED_ATOM_ATTRS = new Set(["rst-atom", "text"]);
 
 // atomDefs reads a field's atoms, {name: {block?, attrs: [keys]}}, into the

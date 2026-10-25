@@ -41,7 +41,7 @@
   {"name": "html: a block atom inside a line becomes text", "format": "html",
    "in": "<ul><li>a <div data-rst-atom=\"card\" data-id=\"1\">Card</div> b</li></ul><h2>T <div data-rst-atom=\"card\">C</div></h2>",
    "out": "<ul>\n<li>a Card b</li>\n</ul>\n<h2>T C</h2>"},
-  {"name": "html: a block atom inside a p: the parser closes the p first", "format": "html",
+  {"name": "html: a block atom written inside a p follows the parser's repair (a div closes an open p), so it stands on its own line", "format": "html",
    "in": "<p>a<div data-rst-atom=\"card\" data-id=\"1\">Card</div>b</p>",
    "out": "<p>a</p>\n<div data-rst-atom=\"card\" data-id=\"1\">Card</div>\n<p>b</p>\n<p></p>"},
   {"name": "html: a block atom in a list but no item becomes text", "format": "html",
