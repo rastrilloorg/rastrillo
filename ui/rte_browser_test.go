@@ -353,12 +353,24 @@ func TestRTEFieldRoundTripIsStable(t *testing.T) {
 				fields = append(fields, rteField{Name: fmt.Sprintf("f%d", i), Label: fx.Name, Value: fx.Out, Editor: fixtureEditor(t, c.format, fx)})
 			}
 			rig, saves := rteRig(t, fields)
+			// The editor posts the fixture's bytes: they are the codec's,
+			// and the JS codec is held to it. What is stored is Normalize's,
+			// which is the codec plus one rule: a body with nothing to show
+			// is stored as "", so a field holding only a no-break space
+			// (a character, which the codec keeps) passes Required as
+			// empty. Expecting the codec's bytes there failed f29 after
+			// that rule landed; Normalize may differ from the codec only by
+			// storing "".
 			check := func(when string, got rteSave) {
 				t.Helper()
 				for i, f := range fields {
+					stored := f.Editor.Normalize(f.Value)
+					if stored != f.Value && stored != "" {
+						t.Errorf("%s (%s): Normalize gives %q, neither the fixture's %q nor empty", fxs[i].Name, f.Name, stored, f.Value)
+					}
 					raw := strings.ReplaceAll(got.Raw[f.Name], "\r\n", "\n")
-					if raw != f.Value || got.Stored[f.Name] != f.Value {
-						t.Errorf("%s: %s (%s): posted %q, stored %q, want %q", when, fxs[i].Name, f.Name, raw, got.Stored[f.Name], f.Value)
+					if raw != f.Value || got.Stored[f.Name] != stored {
+						t.Errorf("%s: %s (%s): posted %q, stored %q, want posted %q, stored %q", when, fxs[i].Name, f.Name, raw, got.Stored[f.Name], f.Value, stored)
 					}
 				}
 			}
