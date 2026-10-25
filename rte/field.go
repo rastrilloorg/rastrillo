@@ -200,8 +200,30 @@ type Field struct {
 // Normalize rewrites a submitted value into the field's stored form. Run it
 // on every write: the editor keeps the screen honest, but a scriptless or
 // hostile POST never went through it, and only this makes the two alike.
+//
+// A document with no words and no atoms (empty lines, an empty heading or
+// list item, a mark around nothing) is stored as "". It shows nothing, and
+// form.Field.Normalize's caller checks Required against what this returns:
+// stored as markup, "<p></p>\n<p></p>" would pass Required as a body. A
+// document with any words or any atom is written exactly as before, empty
+// lines and all.
 func (f Field) Normalize(stored string) string {
-	return f.write(f.read(stored))
+	doc := f.read(stored)
+	if wordless(doc) {
+		return ""
+	}
+	return f.write(doc)
+}
+
+// wordless reports a document with nothing on any line: no atom, and no
+// run with more than HTML whitespace.
+func wordless(doc []line) bool {
+	for _, l := range doc {
+		if l.kind == kAtom || !blank(l.runs) {
+			return false
+		}
+	}
+	return true
 }
 
 // EditorMark is the suffix of the hidden input rte-field.js adds beside a

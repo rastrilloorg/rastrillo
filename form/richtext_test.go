@@ -1,0 +1,49 @@
+package form_test
+
+import (
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"strings"
+	"testing"
+
+	"amadan.net/rastrillo/rastrillo/form"
+	"amadan.net/rastrillo/rastrillo/rte"
+)
+
+// Required on a rich-text field means "has words or an atom", end to end:
+// form checks Required against what Normalize returns, and rte's Normalize
+// stores a wordless body as "". An external test package, so form itself
+// still imports nothing of rte's.
+func TestRequiredRichTextNeedsWords(t *testing.T) {
+	atoms := []rte.Atom{{Name: "tag", Attrs: []string{"id"}}}
+	for _, c := range []struct {
+		name   string
+		editor rte.Field
+		body   string
+		marked bool
+		ok     bool
+	}{
+		{"html: two empty paragraphs", rte.Field{}, "<p></p><p></p>", true, false},
+		{"html: whitespace-only lines, typed", rte.Field{}, " \r\n\t\r\n", false, false},
+		{"html: whitespace-only paragraphs", rte.Field{}, "<p> </p>\n<p>\t</p>", true, false},
+		{"markdown: whitespace-only lines", rte.Field{Format: rte.Markdown}, "  \n\t\n", false, false},
+		{"html: words", rte.Field{}, "<p>hi</p><p></p>", true, true},
+		{"markdown: words", rte.Field{Format: rte.Markdown}, "hi", false, true},
+		{"html: an atom alone", rte.Field{Atoms: atoms}, `<p><span data-rst-atom="tag" data-id="7">seven</span></p>`, true, true},
+		{"markdown: an atom alone", rte.Field{Format: rte.Markdown, Atoms: atoms}, `<span data-rst-atom="tag" data-id="7">seven</span>`, false, true},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			v := url.Values{"Body": {c.body}}
+			if c.marked {
+				v.Set("Body"+rte.EditorMark, "1")
+			}
+			r := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(v.Encode()))
+			r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+			p := form.Parse(r, form.Field{Name: "Body", Kind: form.Textarea, Required: true, Normalize: c.editor.NormalizeFor(r, "Body")})
+			if p.OK() != c.ok {
+				t.Errorf("OK = %v, want %v (stored %q, errors %v)", p.OK(), c.ok, p.String("Body"), p.Errors())
+			}
+		})
+	}
+}

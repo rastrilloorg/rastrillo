@@ -96,9 +96,11 @@ type Field struct {
 	// NormalizeFor(r, name), which reads the request for the editor's mark
 	// (text typed without the editor is plain text, and keeps every
 	// character) and is what makes a scriptless or hand-made POST store
-	// what the editor would have. Required then sees the normalised text,
-	// so a body that is only markup with no words fails it. Other kinds
-	// ignore it.
+	// what the editor would have. Required is checked against what
+	// Normalize returns, so Required means "has words" only if Normalize
+	// returns "" for a value with none: rte's does (empty lines, empty
+	// headings and marks around nothing all store as ""), and keeps a
+	// body holding only an atom. Other kinds ignore it.
 	Normalize func(string) string
 }
 

@@ -68,3 +68,66 @@ func TestEditorMarkMatchesTheScript(t *testing.T) {
 		t.Errorf("rte-field.js does not declare %s", want)
 	}
 }
+
+// A body with no words and no atoms is stored as "", whichever way it was
+// written, so form.Parse's Required (checked against what Normalize returns)
+// refuses it. Stored as markup, two empty paragraphs would pass Required as a
+// body. A body holding only an atom has something in it, and a body with
+// words keeps its empty lines byte for byte.
+func TestNormalizeStoresAWordlessBodyEmpty(t *testing.T) {
+	html, md := Field{}, Field{Format: Markdown}
+	for _, c := range []struct {
+		name   string
+		f      Field
+		value  string
+		marked bool
+		want   string
+	}{
+		{"html: two empty paragraphs", html, "<p></p><p></p>", true, ""},
+		{"html: stored spelling of two empty lines", html, "<p></p>\n<p></p>", true, ""},
+		{"html: whitespace-only paragraphs", html, "<p> </p>\n<p>\t</p><p><br></p>", true, ""},
+		{"html: empty heading and list item", html, "<h2></h2><ul><li> </li></ul>", true, ""},
+		{"html: a mark around nothing", html, "<p><strong> </strong></p><p></p>", true, ""},
+		{"html: typed whitespace-only lines", html, " \r\n\t\r\n  ", false, ""},
+		{"markdown: blank lines", md, "\n\n\n", false, ""},
+		{"markdown: whitespace-only lines", md, "  \n\t\n \r\n", true, ""},
+		{"html: words keep their empty lines", html, "<p>a</p><p></p><p></p>", true, "<p>a</p>\n<p></p>\n<p></p>"},
+		{"markdown: words", md, "a\n\n\n\nb", false, "a\n\nb"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			if c.marked {
+				// A marked value is the format's own markup, which is also
+				// what an API write hands Normalize directly.
+				if got := c.f.Normalize(c.value); got != c.want {
+					t.Errorf("Normalize stored %q, want %q", got, c.want)
+				}
+			}
+			form := url.Values{"Body": {c.value}}
+			if c.marked {
+				form.Set("Body"+EditorMark, "1")
+			}
+			r := posted(form)
+			if got := c.f.NormalizeFor(r, "Body")(r.PostFormValue("Body")); got != c.want {
+				t.Errorf("NormalizeFor stored %q, want %q", got, c.want)
+			}
+		})
+	}
+
+	// Only an atom, in either format: kept, so Required passes.
+	for _, c := range []struct {
+		name  string
+		f     Field
+		value string
+	}{
+		{"html: inline atom alone", Field{Atoms: testAtoms}, `<p><span data-rst-atom="tag" data-id="7">seven</span></p>`},
+		{"html: block atom alone", Field{Atoms: testAtoms}, `<div data-rst-atom="card" data-id="1" data-size="s">card</div>`},
+		{"html: atom with no words", Field{Atoms: testAtoms}, `<p><span data-rst-atom="tag" data-id="7"></span></p>`},
+		{"markdown: inline atom alone", Field{Format: Markdown, Atoms: testAtoms}, `<span data-rst-atom="tag" data-id="7">seven</span>`},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			if got := c.f.Normalize(c.value); got == "" || !strings.Contains(got, "data-rst-atom") {
+				t.Errorf("Normalize(%q) = %q, want the atom kept", c.value, got)
+			}
+		})
+	}
+}

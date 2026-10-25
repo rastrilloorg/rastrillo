@@ -1,7 +1,20 @@
-// Package rte is the rich-text editor: ProseMirror, vendored, and the small
-// modules that mount it over a form field. It knows nothing about the app that
-// uses it — the first app to adopt it supplies its own codec and atoms, and
-// the package is shaped to be copied into Rastrillo once proven (UPSTREAM.md).
+// Package rte is Rastrillo's rich-text editor for form fields: ProseMirror,
+// vendored, the small modules that mount it over a <textarea>, and the Go
+// half that the server trusts.
+//
+// A Field says what one field allows (which line kinds and marks, one line
+// or many, the app's atoms) and whether it is stored as HTML or Markdown. The
+// same value drives both halves: ui's rte-field partial draws the textarea
+// and hidden toolbar from it, rte-field.js (served from Assets) mounts the
+// editor over them, and on the server NormalizeFor or Normalize rewrites
+// every submitted value into the field's stored form, Render draws a stored
+// value as HTML and Text gives its words. Each format has a JS codec for the
+// editor and a Go codec for the server, held byte for byte to the same
+// fixtures. docs/site/reference/rte.md is the guide.
+//
+// It began as a copy of another app's editor, and keeps the shared modules
+// close enough for that app to adopt this package; UPSTREAM.md records where
+// it came from and every deliberate difference.
 //
 // Standard library and golang.org/x/net/html only (the codecs need a real
 // HTML5 parser), and its JavaScript imports only its own files.
@@ -21,9 +34,9 @@ import (
 //go:embed static
 var staticFS embed.FS
 
-// Files is every file the editor serves, rooted at static/. An app serves each
-// at a URL of its choosing; the first consumer of this package uses
-// /static/rte/<path>.
+// Files is every file the editor serves, rooted at static/, without rte.css.
+// Most apps serve Assets instead; Files is for one that bundles the modules
+// itself.
 func Files() fs.FS {
 	sub, err := fs.Sub(staticFS, "static")
 	if err != nil {
