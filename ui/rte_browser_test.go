@@ -490,3 +490,55 @@ func TestRTEFieldOneLine(t *testing.T) {
 		t.Errorf("posted %q, stored %q, want %q", got.Raw["title"], got.Stored["title"], want)
 	}
 }
+
+// TestRTEFieldNativePasteKeepsTheFieldsRules: a clipboard in ProseMirror's own
+// shape (data-pm-slice, what a copy out of any ProseMirror editor carries) is
+// parsed by the schema, not the codec. The schema must refuse what the codec
+// refuses, or the editor shows a link, or a line condition, the saved value
+// does not have.
+func TestRTEFieldNativePasteKeepsTheFieldsRules(t *testing.T) {
+	fields := []rteField{{Name: "body", Label: "Body", Editor: rte.Field{}}}
+	rig, saves := rteRig(t, fields)
+	for _, c := range []struct {
+		name, html, want string
+		links            []string // the editor's links, by address
+		only             int      // lines carrying a data-only condition
+	}{
+		{"a refused address is words", `<p data-pm-slice="1 1 []"><a href="/tickets">Tickets</a></p>`,
+			"<p>Tickets</p>", nil, 0},
+		{"a refused address on data-rte-href is words", `<p data-pm-slice="1 1 []"><a href="https://example.com" data-rte-href="javascript:alert(1)">Tickets</a></p>`,
+			"<p>Tickets</p>", nil, 0},
+		{"an allowed address stays a link", `<p data-pm-slice="1 1 []"><a href="https://example.com/t">Tickets</a></p>`,
+			`<p><a href="https://example.com/t">Tickets</a></p>`, []string{"https://example.com/t"}, 0},
+		{"a line condition is not kept", `<p data-pm-slice="0 0 []" data-only="vip">one</p><p data-only="vip">two</p>`,
+			"<p>one</p>\n<p>two</p>", nil, 0},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			rteOpen(t, rig, fields)
+			rig.Run(chromedp.Click("#body-editor", chromedp.ByQuery))
+			args, _ := json.Marshal(c.html)
+			rig.Run(chromedp.Evaluate(`((html) => {
+				const dt = new DataTransfer();
+				dt.setData("text/plain", "Tickets");
+				dt.setData("text/html", html);
+				document.getElementById("body-editor").dispatchEvent(new ClipboardEvent("paste", {clipboardData: dt, bubbles: true, cancelable: true}));
+				return true;
+			})(`+string(args)+`)`, new(bool)))
+			waitValue(t, rig, "body", c.want)
+
+			var shown struct {
+				Links []string
+				Only  int
+			}
+			rig.Run(chromedp.Evaluate(`(() => { const ed = document.getElementById("body-editor");
+				return {Links: [...ed.querySelectorAll("a")].map((a) => a.getAttribute("data-rte-href")), Only: ed.querySelectorAll("[data-only]").length}; })()`, &shown))
+			if strings.Join(shown.Links, " ") != strings.Join(c.links, " ") || shown.Only != c.only {
+				t.Errorf("the editor shows links %q and %d conditioned lines, want %q and %d", shown.Links, shown.Only, c.links, c.only)
+			}
+			got := rteSubmit(t, rig, saves)
+			if raw := strings.ReplaceAll(got.Raw["body"], "\r\n", "\n"); raw != c.want || got.Stored["body"] != c.want {
+				t.Errorf("posted %q, stored %q, want %q", raw, got.Stored["body"], c.want)
+			}
+		})
+	}
+}

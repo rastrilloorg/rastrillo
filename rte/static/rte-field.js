@@ -60,12 +60,40 @@ function validateLink(typed) {
 // schemaFor is the document shape for one field: one line or many, without
 // what it refuses. A single-line field keeps its marks, as Go's Field does,
 // though makeSchema's own default for one line is none.
+//
+// The schema's own parse rules are the second way into a document, beside
+// the codec: ProseMirror reads a clipboard in its own shape (data-pm-slice,
+// what a copy out of any ProseMirror editor carries) and a drop through them.
+// So they refuse what the codec refuses. A link keeps only an address
+// validateLink accepts, otherwise its words come in plain; and a line's
+// `only` condition, which no stored format holds, is not read at all.
 function schemaFor(single, off) {
   const base = single ? makeSchema({ single: true, marks: true }) : makeSchema();
   let { nodes, marks } = base.spec;
   for (const name of off) {
     if (OFF_NODE[name]) nodes = nodes.remove(OFF_NODE[name]);
     if (OFF_MARK[name]) marks = marks.remove(OFF_MARK[name]);
+  }
+  const link = marks.get("link");
+  if (link) {
+    marks = marks.update("link", {
+      ...link,
+      parseDOM: link.parseDOM.map((rule) => ({
+        ...rule,
+        getAttrs: (el) => {
+          const attrs = rule.getAttrs ? rule.getAttrs(el) : null;
+          if (!attrs) return attrs;
+          const href = validateLink(attrs.href);
+          return href ? { ...attrs, href } : false;
+        },
+      })),
+    });
+  }
+  for (const name of ["paragraph", "heading", "subheading", "list_item"]) {
+    const spec = nodes.get(name);
+    if (!spec) continue;
+    // null: the rule matches, with the default attrs ("" for only).
+    nodes = nodes.update(name, { ...spec, parseDOM: spec.parseDOM.map((rule) => ({ ...rule, getAttrs: () => null })) });
   }
   return new Schema({ nodes, marks });
 }
