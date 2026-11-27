@@ -10,6 +10,8 @@ backwards from commits is a guess wearing a date.
 
 ## Unreleased
 
+**Fixed: `field-check` honours `Required`.** The partial dropped the key without a word, so a box that had to be ticked before a form could go, such as an acknowledgement, let the form go unticked. `Required` now puts `required` on the checkbox, and the browser refuses the submission with or without scripts. Your handler still has to refuse an unticked box, because a request need not come from the form.
+
 ## v0.51.0
 
 **Upgrade: add one line to your layout so data tables and charts are styled.** The five shell layouts now link Fiesta's `data.css` on a page that shows a data table or a chart, with `{{range pageComponentStylesheets}}<link rel="stylesheet" href="{{path $ .}}">{{end}}` after the theme's link. An app made with `rastrillo new` has its own copy of its layout. Add the line to it before you use the new partials below, or they are unstyled. Then run `rastrillo doctor -fix` to copy `data.css` into `static/`. Until the file is there, no page links it. `rastrillo doctor` names a layout without the line when one of your pages shows a table or a chart.

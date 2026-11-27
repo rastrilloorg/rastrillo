@@ -19,7 +19,7 @@ Call one as `{{template "name" dict "L" $L "Key" value ...}}`; `L` is the locali
 - **empty-state**: The blank-state card: a heading, one specific sentence, and at most one call to action. Keys: `ActionHref`, `ActionLabel`, `Body`, `Hidden[]`, `PostAction`, `Title`.
 - **error-page**: The whole body of an error response: the status, one honest sentence about what happened, a way back to somewhere real, and (for a 500) the reference an operator can grep for. Keys: `BackHref`, `Body`, `HomeHref`, `Ref`, `Status`, `Title`.
 - **field**: Label + input + optional hint/help/error, the one text-like control. Keys: `Autocomplete`, `Autofocus`, `Error`, `Help`, `Hint`, `ID`, `Inputmode`, `Label`, `Max`, `Maxlength`, `Min`, `Minlength`, `Name`, `Pattern`, `Placeholder`, `Primary`, `QuietError`, `Required`, `Short`, `Type`, `Value`.
-- **field-check**: The one toggle mechanism: a real checkbox skinned as a switch. Keys: `Checked`, `Disabled`, `Label`, `Name`, `Value`.
+- **field-check**: The one toggle mechanism: a real checkbox skinned as a switch. Keys: `Checked`, `Disabled`, `Label`, `Name`, `Required`, `Value`.
 - **field-date**: One labelled date input. Keys: `Error`, `Hint`, `Label`, `Max`, `Min`, `Name`, `Plain`, `Required`, `Value`.
 - **field-daterange**: A start and an end as one labelled group: a fieldset for the pair, two of the singular date partials inside a rst-field-row, and the data-rst-range marker that tells datetime.js the two inputs belong together. Keys: `End`, `Kind`, `LegendHidden`, `Legend`, `Seed`, `Start`.
 - **field-datetime**: One labelled date-and-time input. Keys: `Error`, `Hint`, `Label`, `Max`, `Min`, `Name`, `Plain`, `Required`, `Value`.

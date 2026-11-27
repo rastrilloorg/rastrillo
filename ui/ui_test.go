@@ -1758,6 +1758,19 @@ func TestFieldCheckIsARealCheckbox(t *testing.T) {
 	}
 }
 
+// Required reaches the input: an acknowledgement box ("I've saved these
+// codes") that the partial dropped it from let the form go unticked,
+// and nothing on the page said the key had been ignored.
+func TestFieldCheckRequired(t *testing.T) {
+	got := render(t, "field-check", map[string]any{"Name": "stored", "Label": "Saved", "Required": true})
+	if !strings.Contains(got, `type="checkbox" name="stored" required>`) {
+		t.Errorf("Required not rendered on the checkbox: %s", got)
+	}
+	if got := render(t, "field-check", map[string]any{"Name": "on", "Label": "Enable"}); strings.Contains(got, "required") {
+		t.Errorf("required rendered without being asked for: %s", got)
+	}
+}
+
 // Exactly one tab is aria-current at a time — the accessibility signal,
 // not only the CSS that highlights it.
 func TestSegTabsMarksCurrent(t *testing.T) {
