@@ -10,6 +10,8 @@ backwards from commits is a guess wearing a date.
 
 ## Unreleased
 
+**Added: the sign-in screen can remember Google.** `lastsignin.ProviderGoogle` joins `ProviderOficina` as a supported provider for remembered sign-ins. Previously, `Remember` silently discarded Google records and `?way=google` was ignored. Set `Provider: lastsignin.ProviderGoogle` on your `auth.FederatedDoor`. When your Google sign-in creates its session, call `RememberJar().EndAttempt(w)`, then `RememberJar().Remember(w, lastsignin.Record{Method: lastsignin.MethodFederated, Provider: lastsignin.ProviderGoogle, Address: address})`, before writing the response. `EndAttempt` clears an address typed earlier in that browser, so the email field does not show it again. On its next sign-in visit, that browser gets Google's button alone. If you roll back to an older Rastrillo build, it treats the remembered Google record as invalid and clears it.
+
 **Fixed: `field-check` honours `Required`.** The partial dropped the key without a word, so a box that had to be ticked before a form could go, such as an acknowledgement, let the form go unticked. `Required` now puts `required` on the checkbox, and the browser refuses the submission with or without scripts. Your handler still has to refuse an unticked box, because a request need not come from the form.
 
 ## v0.51.0

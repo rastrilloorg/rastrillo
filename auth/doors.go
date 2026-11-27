@@ -34,8 +34,8 @@ type PasskeyDoor struct {
 // mounted it.
 type FederatedDoor struct {
 	// Provider is the lastsignin provider this door's sign-in is
-	// remembered under (lastsignin.ProviderOficina), and the ?way= that
-	// picks it.
+	// remembered under (lastsignin.ProviderOficina, ProviderGoogle), and
+	// the ?way= that picks it.
 	Provider string
 	// Href is where the button goes, by GET. The screen adds the page's
 	// return_to to it.
@@ -43,8 +43,9 @@ type FederatedDoor struct {
 	// Label is the provider's name, "Oficina ID": the button reads
 	// "Continue with" it, and the chooser's row reads it alone.
 	Label string
-	// Icon is optional: the provider's glyph as inline SVG drawn in
-	// currentColor and marked aria-hidden, which lands as written.
+	// Icon is optional: the provider's glyph as inline SVG marked
+	// aria-hidden, which lands as written. Draw it in currentColor, or
+	// in the provider's own colours where its brand rules need them.
 	Icon template.HTML
 }
 

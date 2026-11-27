@@ -29,7 +29,10 @@ func (j *Jar) EndAttempt(w http.ResponseWriter)
 type Record struct{ Method, Address, Provider string }
 // MethodKeymail, MethodMagicLink, MethodPasskey, MethodFederated,
 // MethodTOTP, MethodPassphrase
-const ProviderOficina = "oficina"
+const (
+	ProviderOficina = "oficina"
+	ProviderGoogle  = "google"
+)
 func Provider(name string) bool
 ```
 
@@ -38,8 +41,12 @@ one it replaces. Keymail, a link, `MethodTOTP` and `MethodPassphrase`
 always carry an address: the last two are the authenticator app and
 the passphrase, whose doors show it filled in. Give a
 passkey or federated record an address only when you have resolved it
-for the person who just signed in; otherwise leave it empty. A federated
-record names its `Provider`, which `Provider` must accept.
+for the person who just signed in; otherwise leave it empty. Set a
+federated record's `Provider` to `ProviderOficina` or `ProviderGoogle`.
+If your app runs a federated sign-in itself, call `EndAttempt` and
+`Remember` when you create the session. Call both before you write the
+response. See [the auth reference](/docs/reference/auth#the-sign-in-screen)
+for an example.
 `AttemptCookie` is optional: leave it empty when your sign-in keeps no
 attempt cookie, and `EndAttempt` does nothing.
 
@@ -51,6 +58,6 @@ out.
 
 The cookie is sealed, HttpOnly, and lasts 400 days, the longest browsers
 allow; each sign-in renews it. Signing out does not delete it. A build
-from before `MethodFederated`, `MethodTOTP` or `MethodPassphrase`, or
-before a passkey record could carry an address, reads those records as
-invalid and clears them.
+from before `MethodFederated`, `MethodTOTP`, `MethodPassphrase` or
+`ProviderGoogle`, or before a passkey record could carry an address,
+reads those records as invalid and clears them.

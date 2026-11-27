@@ -34,7 +34,7 @@ const (
 )
 
 // A federated way is its provider's name, one lastsignin.Provider
-// accepts: ?way=oficina.
+// accepts: ?way=oficina, ?way=google.
 
 // AppProblem is a problem the app found, which auth cannot name: an app
 // that refuses a verified sign-in (Config.Refused) redirects back to the

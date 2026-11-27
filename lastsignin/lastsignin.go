@@ -56,15 +56,20 @@ const (
 	MethodPassphrase = "passphrase"
 )
 
-// ProviderOficina is the one federated provider a record may name:
-// Oficina ID. The set is closed, like the methods, so a record names a
-// door the screen knows how to draw and nothing about the person; a new
-// provider is a new constant here, not a string an app makes up.
-const ProviderOficina = "oficina"
+// The federated providers a record may name: Oficina ID and Google. The
+// set is closed, like the methods, so a record names a door the screen
+// knows how to draw and nothing about the person; a new provider is a
+// new constant here, not a string an app makes up.
+const (
+	ProviderOficina = "oficina"
+	ProviderGoogle  = "google"
+)
 
 // Provider reports whether name is a federated provider a record may
 // carry. A page uses it to check a ?way= it was handed.
-func Provider(name string) bool { return name == ProviderOficina }
+func Provider(name string) bool {
+	return name == ProviderOficina || name == ProviderGoogle
+}
 
 // lifetime is 400 days because that is the longest Max-Age browsers
 // honour (RFC 6265bis clamps anything longer); every sign-in rewrites
@@ -248,9 +253,9 @@ func (j *Jar) Clear(w http.ResponseWriter) {
 }
 
 // validRecord is the shape each method's record must have. A binary
-// from before MethodFederated, or before a passkey could carry an
-// address, reads those records as Invalid and clears them, so rolling
-// back forgets them rather than misreading them.
+// from before MethodFederated or one of its providers, or before a
+// passkey could carry an address, reads those records as Invalid and
+// clears them, so rolling back forgets them rather than misreading them.
 func validRecord(rec Record) bool {
 	switch rec.Method {
 	case MethodKeymail, MethodMagicLink, MethodTOTP, MethodPassphrase:

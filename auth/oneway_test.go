@@ -97,7 +97,8 @@ func TestTheChooserNeverHidesAProblem(t *testing.T) {
 func TestParseWayKnowsOnlyTheClosedSet(t *testing.T) {
 	for value, want := range map[string]SigninWay{
 		"email": WayEmail, "passkey": WayPasskey, "oficina": "oficina",
-		"": "", "google": "", "EMAIL": "", "email ": "",
+		"google": "google", "": "", "github": "", "Google": "",
+		"EMAIL": "", "email ": "",
 	} {
 		if got := ParseWay(value); got != want {
 			t.Errorf("ParseWay(%q) = %q, want %q", value, got, want)

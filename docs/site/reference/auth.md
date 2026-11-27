@@ -318,16 +318,29 @@ on the door they came from. The [signin](/docs/reference/signin)
 package fills all three doors with `Signins.Fill`; `Reauth` is a
 step-up kept apart from `Problem`, so an error does not lose it.
 
-On the one-way screen, set `Federated` for a sign-in another service
-runs, such as Oficina ID: `Provider` is the `lastsignin` provider you
-remember it under, `Href` where its button goes (the screen adds
-`return_to`), `Label` the provider's name, and `Icon` an optional glyph
-drawn in `currentColor`. With nothing remembered, it is the one way in.
-A step-up (`?reauth=1`) never offers it. Remember the sign-in where you
-mint the session, with the address of the account you resolved or none:
-`RememberJar().Remember(w, lastsignin.Record{Method:
-lastsignin.MethodFederated, Provider: lastsignin.ProviderOficina,
-Address: address})`.
+On the one-way screen, set `Federated` for a sign-in run by another
+service, such as Oficina ID or Google. Set `Provider` to the `lastsignin`
+provider you use to remember the sign-in (`lastsignin.ProviderOficina`
+or `lastsignin.ProviderGoogle`). Set `Href` to the button's destination.
+The screen adds `return_to`. Set `Label` to the provider's name.
+For an icon, set `Icon` to inline SVG. The SVG is rendered as supplied.
+Use `currentColor`, or the provider's own colours if its brand rules
+require them. With nothing remembered, the browser gets the service's
+button alone. A step-up (`?reauth=1`) never offers it.
+
+Remember a federated sign-in yourself when you create the session,
+before you write the response. Pass the address of the account you
+resolved, or leave it empty:
+
+```go
+jar := a.RememberJar()
+jar.EndAttempt(w)
+jar.Remember(w, lastsignin.Record{Method: lastsignin.MethodFederated,
+	Provider: lastsignin.ProviderGoogle, Address: address})
+```
+
+`Admit` does not remember federated sign-ins. It remembers the method
+without a provider, and a federated record needs a provider.
 
 Set `AppProblem` for a problem only your app can name, such as a
 refusal from `Refused`: `Text` is shown as the page's problem, and `Ask`

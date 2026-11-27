@@ -51,6 +51,9 @@ func TestRememberThenReadRoundTrips(t *testing.T) {
 		oficina,
 		{Method: MethodFederated, Provider: ProviderOficina,
 			Address: "ada@example.com"},
+		{Method: MethodFederated, Provider: ProviderGoogle},
+		{Method: MethodFederated, Provider: ProviderGoogle,
+			Address: "ada@example.com"},
 	} {
 		w := httptest.NewRecorder()
 		j.Remember(w, rec)
@@ -137,7 +140,9 @@ func TestRememberRefusesARecordItCouldNotReadBack(t *testing.T) {
 		{Method: MethodKeymail, Address: "kay@example.org",
 			Provider: ProviderOficina},
 		{Method: MethodFederated},
-		{Method: MethodFederated, Provider: "google"},
+		{Method: MethodFederated, Provider: "github"},
+		{Method: MethodFederated, Provider: "Google"},
+		{Method: MethodPasskey, Provider: ProviderGoogle},
 		{Method: MethodFederated, Provider: ProviderOficina,
 			Address: "ada\r@example.com"},
 		{Method: MethodMagicLink, Address: "no-at-sign"},
@@ -184,7 +189,7 @@ func TestReadRefusesWhatWasNotSealedForThisOriginAndTime(t *testing.T) {
 		"a passkey with a provider": {O: origin, M: MethodPasskey,
 			P: ProviderOficina, IAT: now, EXP: now + 3600},
 		"an unknown provider": {O: origin, M: MethodFederated,
-			P: "google", IAT: now, EXP: now + 3600},
+			P: "github", IAT: now, EXP: now + 3600},
 		"longer than 400 days": {O: origin, M: MethodPasskey,
 			IAT: now, EXP: now + 401*24*3600},
 	} {
@@ -262,6 +267,25 @@ func TestRemembersTOTPAndPassphrase(t *testing.T) {
 			if len(headers) != 0 {
 				t.Errorf("Remember(%+v) wrote %v", bad, headers)
 			}
+		}
+	}
+}
+
+// The provider set is closed: Oficina ID and Google, spelled exactly,
+// and nothing an app makes up. The names are pinned because each is
+// sealed into 400-day cookies and is the ?way= that picks its door.
+func TestProviderKnowsOnlyTheClosedSet(t *testing.T) {
+	if ProviderOficina != "oficina" || ProviderGoogle != "google" {
+		t.Fatalf("the providers are %q and %q", ProviderOficina,
+			ProviderGoogle)
+	}
+	for name, want := range map[string]bool{
+		"oficina": true, "google": true,
+		"": false, "Google": false, "google ": false, "github": false,
+		MethodFederated: false,
+	} {
+		if got := Provider(name); got != want {
+			t.Errorf("Provider(%q) = %v, want %v", name, got, want)
 		}
 	}
 }

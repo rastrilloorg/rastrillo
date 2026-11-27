@@ -81,8 +81,13 @@ state)` before rendering; make that handler `RenderConfirm` too, as an
 `--auth=signin` app's `signinScreen` is. Mount `POST /signin/forget` →
 `app.auth.Forget`. `SigninOneWay: true` draws one way in per page, with
 "Other ways to sign in" (`?ways=1`, `?way=`); set `state.Federated`
-(`auth.FederatedDoor{Provider, Href, Label}`) for Oficina ID and
-`state.AppProblem` for your refusal text. With passkeys, serve `passkey.JS()` and
+(`auth.FederatedDoor{Provider, Href, Label}`) for Oficina ID or
+Google and `state.AppProblem` for your refusal text. After federated
+sign-in, before writing the response, take `jar :=
+app.auth.RememberJar()` and call `jar.EndAttempt(response)`, then
+`jar.Remember(response, lastsignin.Record{Method:
+lastsignin.MethodFederated, Provider: lastsignin.ProviderGoogle,
+Address: address})`. With passkeys, serve `passkey.JS()` and
 `passkey.ProbeJS()` beside `webauthn.JS()`, set the URLs (`ScriptURL`,
 `ProbeURL`, `ModuleURL`) on `state.Passkey`, render `signin-head` in the
 page's `head-early` block, and wire `passkey.Config.Remember:
