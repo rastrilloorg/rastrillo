@@ -305,3 +305,52 @@ func TestEnterKeepsANextThatJustFitsTheCookie(t *testing.T) {
 		}
 	}
 }
+
+// An app that needs a recent sign-in, such as before an export, asks the
+// root for one through Enter; the root decides how to honour it.
+func TestEnterForwardsMaxAgeToTheRoot(t *testing.T) {
+	cases := map[string]string{
+		"300":                  "300",
+		"1":                    "1",
+		"86400":                "86400",
+		"90000":                "86400", // capped at a day
+		"0300":                 "300",
+		"0":                    "",
+		"-5":                   "",
+		"+5":                   "",
+		"abc":                  "",
+		"1e3":                  "",
+		"5.0":                  "",
+		"":                     "",
+		"99999999999999999999": "86400",
+	}
+	for given, want := range cases {
+		target := handoff.EnterPath + "?next=/export&max_age=" +
+			url.QueryEscape(given)
+		recorder := enter(newHandoff(t), target)
+		location, err := url.Parse(recorder.Header().Get("Location"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		query := location.Query()
+		_, sent := query["max_age"]
+		if got := query.Get("max_age"); got != want || sent != (want != "") {
+			t.Errorf("max_age=%q: root gets %q (sent %v), want %q",
+				given, got, sent, want)
+		}
+		if query.Get("next") != "/export" {
+			t.Errorf("max_age=%q: next = %q", given, query.Get("next"))
+		}
+	}
+}
+
+func TestEnterWithoutMaxAgeSendsNone(t *testing.T) {
+	recorder := enter(newHandoff(t), handoff.EnterPath+"?next=/")
+	location, err := url.Parse(recorder.Header().Get("Location"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, sent := location.Query()["max_age"]; sent {
+		t.Errorf("root gets max_age: %s", location)
+	}
+}

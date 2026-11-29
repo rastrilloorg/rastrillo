@@ -35,6 +35,8 @@ func (r *Receiver) ServeHTTP(w http.ResponseWriter, req *http.Request)
 func (r *Receiver) Suspended(ctx context.Context) (bool, error)
 func (r *Receiver) Origin(ctx context.Context) (string, error)
 func StoredOrigin(ctx context.Context, db *sql.DB) (string, error)
+func (r *Receiver) Plan(ctx context.Context) (Plan, error)
+func StoredPlan(ctx context.Context, db *sql.DB) (Plan, error)
 ```
 
 The receiver takes POST only, with the token as the body. It answers 204 when the snapshot is applied. It answers only on the verifier's audience origin, which is the instance's own host even for a hub tenant. On any other host it answers 404 without reading the body.
@@ -85,6 +87,30 @@ Make the verifier's audience the instance's platform host, `https://` and `carlo
 
 When several processes share the database, only the one that applied the snapshot calls `OnOrigin`.
 
+## Plan
+
+```go
+type Plan struct {
+	Name     string    // "" when the root named none
+	LapsedAt time.Time // zero when it never lapsed or holds a paid plan
+	Until    time.Time // zero when the plan has no deadline
+}
+
+func (p Plan) Effective(now time.Time) Plan
+```
+
+A snapshot can include the account's plan and the time it last stopped holding a paid plan. The receiver stores them with the sequence. A newer snapshot with no plan clears the stored plan. `Plan` returns the current stored plan and lapse time. `StoredPlan` reads the same row without a receiver, for a command or at boot. Before any snapshot, both return the zero `Plan`. Treat that as your free plan.
+
+`Until` is when the plan stops granting, unless a newer snapshot says otherwise. It can be the end of a comp, a paid period or a grace deadline. Enforce `Plan.Effective(now)`, not the stored `Plan`. At or after `Until`, `Effective` returns no plan, with `LapsedAt` set to `Until` or to an earlier `LapsedAt`. Before `Until`, or when `Until` is zero, it returns the plan unchanged. A site still stops granting on time if its next roster never arrives.
+
+To act on a plan change, set `Config.OnPlan` to a `func()`. Read `Receiver.Plan` for the current plan. The receiver calls `OnPlan` after sending the 204, in the process that applied the snapshot, when the snapshot changes the stored plan name, lapse time or deadline. A retry, an older snapshot, or a snapshot with the same plan does not call it. `OnPlan` runs before `OnOrigin`. Keep it short.
+
+`OnPlan` passes no plan because two calls can run out of order: a second snapshot can be applied while the first one's call is still running. `Receiver.Plan` always returns the plan stored last, so read it in each call.
+
+A snapshot with the same sequence as the stored one still updates the members, but keeps the stored plan and origin and calls neither hook.
+
+`Name` is the name the root gives the plan. Your app decides what each name allows and how to use `LapsedAt`.
+
 ## Store
 
 ```go
@@ -122,6 +148,9 @@ type Snapshot struct {
 	State                                  State
 	Members                                []Member
 	Origin                                 string
+	Plan                                   string `json:"plan,omitempty"`
+	LapsedAt                               int64  `json:"lapsed_at,omitzero"`
+	PlanUntil                              int64  `json:"plan_until,omitzero"`
 }
 
 func Sign(key *crypto.Keypair, snapshot Snapshot) (string, error)
@@ -132,6 +161,8 @@ func (v *Verifier) Verify(token string, now time.Time) (Snapshot, error)
 `Sign` is for the root, and for tests. The snapshot is signed under the context `rastrillo/roster/v1`, so an assertion signed by the same key cannot be used as a roster, nor the reverse. `Version` is `1`. A snapshot lives at most 300 seconds, and a token is at most 1 MiB. `Sequence` starts at 1 and rises with every snapshot for one instance. An empty `Members` list is valid.
 
 `Origin` is empty, or `https://` and a lower-case host with no port, path, query or user info. It cannot be the issuer's origin. `Sign` and `Verify` refuse anything else with `ErrClaims`. An empty `Origin` is left out of the token, so a snapshot without one has the same bytes as before. `Verify` refuses fields it does not know, so a receiver older than this field refuses a snapshot that sets it. Upgrade every instance before the root sends an origin.
+
+`Plan` is empty, or a name of 1 to 64 lower-case letters, digits and hyphens, with no hyphen first or last, such as `pro` or `team-2`. `LapsedAt` is Unix seconds, never negative, and at most 300 seconds after `IssuedAt`. 0 means the account never lapsed, or holds a paid plan again. `PlanUntil` is Unix seconds. It is never negative and can be any time in the future. 0 means no deadline. A snapshot with an empty `Plan` must have `PlanUntil` 0. `Sign` and `Verify` refuse anything else with `ErrClaims`. Zero values for `Plan`, `LapsedAt` and `PlanUntil` are left out of the signed token, so old snapshots keep their bytes. A receiver older than this release refuses a snapshot that sets any of these fields. Upgrade every instance before the root sends a plan.
 
 `Verify` checks the signature, issuer, audience and lifetime. It does not compare sequences; the receiver does.
 

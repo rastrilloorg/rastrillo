@@ -49,6 +49,13 @@ type Config struct {
 	// applied and answered (origin.go).
 	OnOrigin func(previous, next string)
 
+	// OnPlan runs after the apply is answered, in the process that
+	// applied it, and before OnOrigin. It runs when an applied snapshot
+	// changes the stored plan name, lapse time or deadline. The stored plan
+	// changed; read Receiver.Plan for the current one. The hook takes no
+	// arguments because calls can run out of order (plan.go).
+	OnPlan func()
+
 	// RecordRolesOnly keeps members' emails and names out of the
 	// receiver's own row, which then holds subjects, roles and grant
 	// IDs only, and keeps the grant IDs through a repair (record.go).
@@ -65,6 +72,7 @@ type Receiver struct {
 	now      func() time.Time
 	logger   *slog.Logger
 	onOrigin func(previous, next string)
+	onPlan   func()
 
 	recordRolesOnly bool
 
@@ -113,6 +121,7 @@ func New(config Config) (*Receiver, error) {
 		now:      config.Now,
 		logger:   config.Logger,
 		onOrigin: config.OnOrigin,
+		onPlan:   config.OnPlan,
 
 		recordRolesOnly: config.RecordRolesOnly,
 	}
@@ -156,10 +165,12 @@ func (receiver *Receiver) ServeHTTP(
 		http.Error(response, "forbidden", http.StatusForbidden)
 		return
 	}
-	previous, err := receiver.apply(request.Context(), snapshot)
+	change, err := receiver.apply(request.Context(), snapshot)
 	receiver.answer(response, err)
 	if err == nil {
-		receiver.announce(response, previous, snapshot.Origin)
+		receiver.announcePlan(response, change)
+		receiver.announce(
+			response, change.previous.Origin, change.recorded.Origin)
 	}
 }
 
@@ -189,33 +200,35 @@ var ErrUnknownRole = errors.New("roster: unknown role")
 // means other processes are busy applying, so the root's retry does better.
 const maxAttempts = 3
 
-// apply returns the origin recorded before snapshot, so the caller can
-// tell whether it changed.
+// applied is the snapshot recorded before an apply and the one it recorded,
+// which may differ from the one sent (a repair, or a reused sequence), so
+// the caller announces what the row now says.
+type applied struct{ previous, recorded Snapshot }
+
 func (receiver *Receiver) apply(
 	parent context.Context, snapshot Snapshot,
-) (previous string, err error) {
+) (change applied, err error) {
 	for _, member := range snapshot.Members {
 		if !receiver.roles[member.Role] {
-			return "", ErrUnknownRole
+			return applied{}, ErrUnknownRole
 		}
 	}
 	receiver.applying.Lock()
 	defer receiver.applying.Unlock()
 	for range maxAttempts {
-		previous, err = receiver.attempt(parent, snapshot)
+		change, err = receiver.attempt(parent, snapshot)
 		if !errors.Is(err, errLeaseLost) {
-			return previous, err
+			return change, err
 		}
 	}
-	return "", errLeaseHeld
+	return applied{}, errLeaseHeld
 }
 
-// attempt applies snapshot under a fresh lease. When snapshot is older than
-// the recorded one, it applies the recorded one instead: that repairs any
-// write a stale apply landed after the newer roster, and answers 409.
+// attempt applies snapshot under a fresh lease, or what target chooses in
+// its place.
 func (receiver *Receiver) attempt(
 	parent context.Context, snapshot Snapshot,
-) (previous string, err error) {
+) (applied, error) {
 	// Detached from the request so a dropped connection cannot stop an
 	// apply halfway; the timeout bounds it instead.
 	ctx, cancel := context.WithTimeout(
@@ -223,26 +236,23 @@ func (receiver *Receiver) attempt(
 	defer cancel()
 	lease, err := receiver.takeLease(ctx)
 	if err != nil {
-		return "", err
+		return applied{}, err
 	}
 	defer receiver.releaseLease(parent, lease)
 	newest, err := receiver.lastApplied(ctx)
 	if err != nil {
-		return "", err
+		return applied{}, err
 	}
-	target, outcome, keepContact := snapshot, error(nil), false
-	if snapshot.Sequence < newest.Sequence {
-		target, outcome = newest.Snapshot, errSequenceMoved
-		keepContact = newest.contactless
-	}
+	target, outcome := chooseTarget(snapshot, newest.Snapshot)
+	keepContact := outcome != nil && newest.contactless
 	target.Members, err = receiver.syncMembers(
 		ctx, target.Members, keepContact)
 	if err != nil {
 		// Even a failed sync may have written over a newer apply.
 		if lost := receiver.confirmLease(parent, lease); lost != nil {
-			return "", lost
+			return applied{}, lost
 		}
-		return "", err
+		return applied{}, err
 	}
 	// A repair from a roles-only row keeps it roles-only, whatever this
 	// receiver's setting: the contact syncMembers filled in is the Store's,
@@ -250,9 +260,26 @@ func (receiver *Receiver) attempt(
 	rolesOnly := receiver.recordRolesOnly || keepContact
 	err = receiver.record(parent, lease, target, rolesOnly)
 	if err != nil {
-		return "", err
+		return applied{}, err
 	}
-	return newest.Origin, outcome
+	return applied{previous: newest.Snapshot, recorded: target}, outcome
+}
+
+// chooseTarget is what an apply records. When snapshot is older than the
+// recorded one, it is the recorded one: that repairs any write a stale
+// apply landed after the newer roster, and answers 409. A snapshot with
+// the recorded sequence still syncs members, but keeps the recorded plan
+// and origin, so two snapshots a root signed under one sequence cannot
+// alternate them.
+func chooseTarget(snapshot, newest Snapshot) (Snapshot, error) {
+	switch {
+	case snapshot.Sequence < newest.Sequence:
+		return newest, errSequenceMoved
+	case snapshot.Sequence == newest.Sequence:
+		snapshot.Plan, snapshot.LapsedAt = newest.Plan, newest.LapsedAt
+		snapshot.PlanUntil, snapshot.Origin = newest.PlanUntil, newest.Origin
+	}
+	return snapshot, nil
 }
 
 // record writes the snapshot last, so a failure before it leaves the old
@@ -270,10 +297,12 @@ func (receiver *Receiver) record(
 	defer cancel()
 	result, err := receiver.db.ExecContext(ctx,
 		`UPDATE roster_state
-		 SET sequence = ?, state = ?, members = ?, origin = ?
+		 SET sequence = ?, state = ?, members = ?, origin = ?,
+		     plan = ?, lapsed_at = ?, plan_until = ?
 		 WHERE id = 1 AND lease_until = ? AND sequence <= ?`,
 		snapshot.Sequence, string(snapshot.State), string(members),
-		snapshot.Origin, lease, snapshot.Sequence)
+		snapshot.Origin, snapshot.Plan, snapshot.LapsedAt,
+		snapshot.PlanUntil, lease, snapshot.Sequence)
 	if err != nil {
 		return err
 	}

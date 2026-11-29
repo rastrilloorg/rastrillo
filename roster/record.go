@@ -40,15 +40,18 @@ func recordedMembers(members []Member, rolesOnly bool) ([]byte, error) {
 	return json.Marshal(stripped)
 }
 
-// lastApplied is the recorded snapshot's sequence, state, members and
-// origin, or sequence 0 and no members before the first.
+// lastApplied is the recorded snapshot's sequence, state, members, origin
+// and plan, or sequence 0 and no members before the first. A repair
+// records it again, so whatever it leaves out a repair would clear.
 func (receiver *Receiver) lastApplied(ctx context.Context) (recorded, error) {
-	var sequence int64
-	var state, members, origin string
+	var applied recorded
+	var members string
 	err := receiver.db.QueryRowContext(ctx,
-		`SELECT sequence, state, members, origin
+		`SELECT sequence, state, members, origin, plan, lapsed_at,
+		        plan_until
 		 FROM roster_state WHERE id = 1`,
-	).Scan(&sequence, &state, &members, &origin)
+	).Scan(&applied.Sequence, &applied.State, &members, &applied.Origin,
+		&applied.Plan, &applied.LapsedAt, &applied.PlanUntil)
 	if errors.Is(err, sql.ErrNoRows) {
 		return recorded{Snapshot: Snapshot{
 			State: Active, Members: []Member{},
@@ -57,9 +60,6 @@ func (receiver *Receiver) lastApplied(ctx context.Context) (recorded, error) {
 	if err != nil {
 		return recorded{}, err
 	}
-	applied := recorded{Snapshot: Snapshot{
-		Sequence: sequence, State: State(state), Origin: origin,
-	}}
 	err = json.Unmarshal([]byte(members), &applied.Members)
 	if err != nil {
 		return recorded{}, err

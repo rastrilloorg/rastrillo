@@ -103,6 +103,8 @@ type fixture struct {
 	log      *bytes.Buffer
 	// onOrigin, when set, is what every process's OnOrigin calls.
 	onOrigin func(previous, next string)
+	// onPlan, when set, is what every process's OnPlan calls.
+	onPlan func()
 	// rolesOnly is RecordRolesOnly for processes made after it is set.
 	rolesOnly bool
 }
@@ -137,6 +139,11 @@ func (fix *fixture) process(t *testing.T) *roster.Receiver {
 		OnOrigin: func(previous, next string) {
 			if fix.onOrigin != nil {
 				fix.onOrigin(previous, next)
+			}
+		},
+		OnPlan: func() {
+			if fix.onPlan != nil {
+				fix.onPlan()
 			}
 		},
 		Logger: slog.New(slog.NewTextHandler(

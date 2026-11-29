@@ -67,7 +67,11 @@ func (h *Handoff) Consume(w http.ResponseWriter, r *http.Request)
 
 `Enter` answers GET and HEAD. It sets a short-lived nonce cookie for this browser and sends it to the root with a 303. `?next=` says where to land afterwards, and only a local path is kept. A `next` that would make the nonce cookie longer than 2048 bytes becomes `/`, because browsers drop a cookie that is too large.
 
+When an action needs a recent sign-in, add `max_age` in seconds to your `/_carlos/enter` link: `/_carlos/enter?next=/export&max_age=600`. `Enter` passes `max_age` to the root's `/assert` only when it contains digits and is not zero. Values over 86400 are sent as 86400. Empty values, zero, signs, decimal points, and letters are ignored. A root that supports `max_age` can force a fresh sign-in if its session's sign-in is older. plaza treats values under 60 as 60.
+
 `Consume` answers POST. It checks the root's signed assertion, that the nonce is this browser's, that the account is not suspended, and that the assertion has not been used before. Then it signs the person in with `Method` `"handoff"`, using the subject returned by `SubjectFor` if it is set, and sends them to `next`. If a check fails or `SubjectFor` returns an error or an empty subject, `Consume` does not spend the assertion.
+
+The assertion always carries `auth_time`, the Unix time of the root sign-in. `Consume` sets the session's `AuthTime` to that value, so `sessions.Fresh` uses the root sign-in time. A root that ignores `max_age` can vouch for an older sign-in, and `Consume` still signs the person in with that older `AuthTime`. Check `sessions.Fresh` before the action that needs a recent sign-in. If it returns false, send the person through `Enter` with `max_age` to ask the root for a fresh sign-in. Check `sessions.Fresh` again after `Consume`.
 
 Both answer only on the instance's own origin. A path-routed request (`basepath.PathRouted`) gets a 404. On any other host, `Enter` sends the browser to the same URL on `Origin` with a 303 and sets no cookie, and `Consume` answers 404 and changes nothing. Hosts are compared as `basepath.SameHost` compares them.
 

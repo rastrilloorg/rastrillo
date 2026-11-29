@@ -71,6 +71,12 @@ type Member struct {
 // Origin is the account's custom origin, or empty for the instance's own
 // host. It is left out of the token when empty, because an older
 // receiver refuses a field it does not know.
+//
+// Plan is the account's plan name. LapsedAt is when the account last
+// stopped holding a paid plan, and PlanUntil when the plan stops granting,
+// in Unix seconds (plan.go). These fields are left out when their values
+// are zero. This uses omitzero, because json
+// v2's omitempty keeps a 0.
 type Snapshot struct {
 	Version   int64    `json:"v"`
 	Issuer    string   `json:"iss"`
@@ -82,6 +88,9 @@ type Snapshot struct {
 	State     State    `json:"state"`
 	Members   []Member `json:"members"`
 	Origin    string   `json:"origin,omitempty"`
+	Plan      string   `json:"plan,omitempty"`
+	LapsedAt  int64    `json:"lapsed_at,omitzero"`
+	PlanUntil int64    `json:"plan_until,omitzero"`
 }
 
 // Sign refuses a snapshot that would not verify, without consulting a clock.
@@ -237,7 +246,9 @@ func validate(snapshot Snapshot) error {
 	if snapshot.State != Active && snapshot.State != Suspended {
 		return ErrClaims
 	}
-	if !validOrigin(snapshot.Origin, snapshot.Issuer) {
+	if !validOrigin(snapshot.Origin, snapshot.Issuer) ||
+		!validPlan(snapshot.Plan) || !validLapse(snapshot) ||
+		!validUntil(snapshot) {
 		return ErrClaims
 	}
 	lifetime := snapshot.ExpiresAt - snapshot.IssuedAt

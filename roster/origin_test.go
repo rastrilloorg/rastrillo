@@ -193,3 +193,46 @@ func TestStoredOriginAtBoot(t *testing.T) {
 		t.Fatalf("after clearing: %q, %v", origin, err)
 	}
 }
+
+// A root that reuses a sequence has signed two rosters under one number.
+// The first origin recorded stands, so they cannot alternate it and
+// restart the app each time, while the members still follow the latest.
+func TestEqualSequenceKeepsOrigin(t *testing.T) {
+	fix := newFixture(t)
+	calls := 0
+	fix.onOrigin = func(string, string) { calls++ }
+	if code := fix.post(fix.tokenWithOrigin(t, 7, customOrigin)); code != 204 {
+		t.Fatalf("status = %d", code)
+	}
+	conflicting := []string{
+		fix.tokenWithOrigin(t, 7, "https://www.example.org"),
+		fix.tokenWithOrigin(t, 7, "https://www.example.org"),
+		fix.token(t, 7, roster.Active, editorC), // no origin
+	}
+	ctx := context.Background()
+	for index, token := range conflicting {
+		if code := fix.post(token); code != 204 {
+			t.Fatalf("conflict %d: status = %d", index, code)
+		}
+		origin, err := fix.receiver.Origin(ctx)
+		if err != nil || origin != customOrigin {
+			t.Fatalf("conflict %d: Origin = %q, %v", index, origin, err)
+		}
+	}
+	if calls != 1 {
+		t.Errorf("OnOrigin ran %d times, want 1", calls)
+	}
+	if _, found := fix.store.members["c"]; !found {
+		t.Errorf("store = %v, want the equal sequence's member c",
+			fix.store.members)
+	}
+	if code := fix.post(fix.tokenWithOrigin(t, 8, "")); code != 204 {
+		t.Fatalf("status = %d", code)
+	}
+	if origin, err := fix.receiver.Origin(ctx); err != nil || origin != "" {
+		t.Errorf("seq 8: Origin = %q, %v, want none", origin, err)
+	}
+	if calls != 2 {
+		t.Errorf("OnOrigin ran %d times, want 2", calls)
+	}
+}

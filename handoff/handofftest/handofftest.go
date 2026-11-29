@@ -61,8 +61,20 @@ func (root *Root) Setup() instance.Setup {
 
 // Assert answers the instance's Enter redirect the way the root would for
 // a signed-in subject. It returns the form to POST back to the instance.
+// The subject signed in at the root just now, so any max_age is met.
 func (root *Root) Assert(
 	t testing.TB, enter *http.Response, subject string,
+) url.Values {
+	t.Helper()
+	return root.AssertAt(t, enter, subject, root.now())
+}
+
+// AssertAt is Assert for a subject who signed in at the root at authTime.
+// The assertion's auth_time is authTime. It ignores max_age, as a root
+// that does not honour it would, so a test can check that the instance
+// still treats the older sign-in as old. authTime must not be after Now.
+func (root *Root) AssertAt(
+	t testing.TB, enter *http.Response, subject string, authTime time.Time,
 ) url.Values {
 	t.Helper()
 	location, err := enter.Location()
@@ -85,7 +97,7 @@ func (root *Root) Assert(
 		Nonce:     query.Get("nonce"),
 		IssuedAt:  now,
 		ExpiresAt: now + int64(lifetime/time.Second),
-		AuthTime:  now,
+		AuthTime:  authTime.Unix(),
 	})
 	if err != nil {
 		t.Fatalf("handofftest: sign assertion: %v", err)
@@ -110,19 +122,46 @@ func (root *Root) RosterOrigin(
 	state roster.State, origin string, members ...roster.Member,
 ) string {
 	t.Helper()
-	now := root.now().Unix()
-	token, err := roster.Sign(root.Key, roster.Snapshot{
-		Version:   1,
-		Issuer:    root.Origin,
-		Audience:  audience,
-		KeyID:     root.KeyID,
-		Sequence:  sequence,
-		IssuedAt:  now,
-		ExpiresAt: now + int64(lifetime/time.Second),
-		State:     state,
-		Members:   members,
-		Origin:    origin,
+	return root.signRoster(t, roster.Snapshot{
+		Audience: audience, Sequence: sequence, State: state,
+		Members: members, Origin: origin,
 	})
+}
+
+// RosterPlan is Roster with the account's plan, when it last stopped
+// holding a paid plan, and when the plan stops granting. A zero lapsedAt
+// means the account never lapsed or holds a paid plan again; a zero until
+// means the plan has no deadline.
+func (root *Root) RosterPlan(
+	t testing.TB, audience string, sequence int64, state roster.State,
+	plan string, lapsedAt, until time.Time, members ...roster.Member,
+) string {
+	t.Helper()
+	snapshot := roster.Snapshot{
+		Audience: audience, Sequence: sequence, State: state,
+		Members: members, Plan: plan,
+	}
+	if !lapsedAt.IsZero() {
+		snapshot.LapsedAt = lapsedAt.Unix()
+	}
+	if !until.IsZero() {
+		snapshot.PlanUntil = until.Unix()
+	}
+	return root.signRoster(t, snapshot)
+}
+
+// signRoster fills in what this root says of every snapshot it signs.
+func (root *Root) signRoster(
+	t testing.TB, snapshot roster.Snapshot,
+) string {
+	t.Helper()
+	now := root.now().Unix()
+	snapshot.Version = 1
+	snapshot.Issuer = root.Origin
+	snapshot.KeyID = root.KeyID
+	snapshot.IssuedAt = now
+	snapshot.ExpiresAt = now + int64(lifetime/time.Second)
+	token, err := roster.Sign(root.Key, snapshot)
 	if err != nil {
 		t.Fatalf("handofftest: sign roster: %v", err)
 	}
