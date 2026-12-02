@@ -108,7 +108,7 @@ doing the same work:
   use `class`. Fiesta 2.0 dropped the class selectors.
   `markupspelling_test.go` checks that Rastrillo's own markup uses
   attributes.
-- **Released:** v0.52.0. `main` regularly runs ahead of the latest tag,
+- **Released:** v0.53.0. `main` regularly runs ahead of the latest tag,
   and §0 of the design-system spec warns that the gap between RELEASED
   and ON MAIN is the one that bites.
 - **Undecided, recorded rather than invented:** whether sign-in screens

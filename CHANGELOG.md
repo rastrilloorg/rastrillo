@@ -8,7 +8,7 @@ This file starts at v0.23.0. Earlier releases are in the git history and their
 tags; nothing has been reconstructed for them, because a changelog written
 backwards from commits is a guess wearing a date.
 
-## Unreleased
+## v0.53.0
 
 **Upgrade: run `rastrillo doctor -fix` after `go get`, or pages are unstyled.** Rastrillo now uses Fiesta 2.0.0. Fiesta 2 replaces `tokens.css` with `core.css` and `extras.css`, and `shell.css` with one file for each shell. Pages are unstyled between `go get` and `doctor -fix`. Upgrade in this order:
 
