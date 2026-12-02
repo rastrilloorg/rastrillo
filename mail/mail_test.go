@@ -4,9 +4,11 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net"
+	"net/textproto"
 	"strings"
 	"testing"
 	"time"
@@ -389,4 +391,114 @@ func fakeRelay(t *testing.T) (<-chan string, string) {
 		got <- seen.String()
 	}()
 	return got, ln.Addr().String()
+}
+
+// scriptedRelay is fakeRelay with a failure to order: it can hang up
+// right after the end of DATA, answer it with 451, hang up on QUIT, or
+// refuse RCPT with 550.
+type scriptedRelay struct {
+	dropAfterData, refuseData, dropOnQuit, refuseRcpt bool
+}
+
+func (script scriptedRelay) start(t *testing.T) (host, port string) {
+	t.Helper()
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { ln.Close() })
+	go func() {
+		conn, err := ln.Accept()
+		if err != nil {
+			return
+		}
+		defer conn.Close()
+		lines := bufio.NewReader(conn)
+		fmt.Fprint(conn, "220 fake ESMTP\r\n")
+		inData := false
+		for {
+			line, err := lines.ReadString('\n')
+			if err != nil {
+				return
+			}
+			if inData {
+				if strings.TrimRight(line, "\r\n") != "." {
+					continue
+				}
+				inData = false
+				if script.dropAfterData {
+					return
+				}
+				if script.refuseData {
+					fmt.Fprint(conn, "451 try again later\r\n")
+					continue
+				}
+				fmt.Fprint(conn, "250 queued\r\n")
+				continue
+			}
+			cmd := strings.ToUpper(strings.TrimRight(line, "\r\n"))
+			switch {
+			case strings.HasPrefix(cmd, "EHLO"):
+				fmt.Fprint(conn, "250-fake\r\n250 8BITMIME\r\n")
+			case strings.HasPrefix(cmd, "RCPT") && script.refuseRcpt:
+				fmt.Fprint(conn, "550 no such user\r\n")
+			case strings.HasPrefix(cmd, "DATA"):
+				inData = true
+				fmt.Fprint(conn, "354 go ahead\r\n")
+			case strings.HasPrefix(cmd, "QUIT"):
+				if script.dropOnQuit {
+					return
+				}
+				fmt.Fprint(conn, "221 bye\r\n")
+				return
+			default:
+				fmt.Fprint(conn, "250 ok\r\n")
+			}
+		}
+	}()
+	host, port, err = net.SplitHostPort(ln.Addr().String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return host, port
+}
+
+func sendVia(t *testing.T, script scriptedRelay) error {
+	t.Helper()
+	host, port := script.start(t)
+	return SMTP(host, port, "app@example.com", "", "").Send(
+		context.Background(), "who@example.com", "s", "b")
+}
+
+func TestSMTPDataCloseFailureMaybeSent(t *testing.T) {
+	err := sendVia(t, scriptedRelay{dropAfterData: true})
+	if !errors.Is(err, ErrMaybeSent) {
+		t.Fatalf("err = %v, want ErrMaybeSent", err)
+	}
+}
+
+// A 451 after the final dot is the relay saying it did not take the
+// message, so the send is retried rather than held as maybe sent.
+func TestSMTPDataRefusal451NotMaybeSent(t *testing.T) {
+	err := sendVia(t, scriptedRelay{refuseData: true})
+	if err == nil || errors.Is(err, ErrMaybeSent) {
+		t.Fatalf("err = %v, want a refusal that is not ErrMaybeSent", err)
+	}
+	var reply *textproto.Error
+	if !errors.As(err, &reply) || reply.Code != 451 {
+		t.Fatalf("err = %v, want the relay's 451", err)
+	}
+}
+
+func TestSMTPQuitFailureIsSent(t *testing.T) {
+	if err := sendVia(t, scriptedRelay{dropOnQuit: true}); err != nil {
+		t.Fatalf("Send = %v, want nil: the relay had answered 250", err)
+	}
+}
+
+func TestSMTPRcptRefusalNotMaybeSent(t *testing.T) {
+	err := sendVia(t, scriptedRelay{refuseRcpt: true})
+	if err == nil || errors.Is(err, ErrMaybeSent) {
+		t.Fatalf("err = %v, want a refusal that is not ErrMaybeSent", err)
+	}
 }

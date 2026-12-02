@@ -142,6 +142,32 @@ sources allow, rather than only adding to them.
 **`NextDue`** — answers the activator's `GET /api/next-due` scheduled-wake
 poll. Unset, the route does not exist.
 
+**`NextDueChanged`** — signal that `NextDue`'s answer may have changed;
+`Serve` then pushes it to the platform. On CARLOS, `Serve` pushes
+`NextDue`'s answer at start, after each signal and once more at
+shutdown, after `Background` has stopped and before the database
+closes. That last push includes what any send still running at
+shutdown left behind. A hibernating instance then wakes for its work
+even when the platform's poll fails. It skips a value the
+platform already has, and stops for good when the platform does not
+take the push. Other failures are logged and tried again on the next
+signal. Elsewhere it pushes nothing. `Serve` and `Handler` refuse
+`NextDueChanged` without `NextDue`. Use a buffered channel that is sent
+to without blocking, such as an outbox's `Changed()`.
+
+```go
+func EarliestDue(dues ...func() time.Time) func() time.Time
+```
+
+`EarliestDue` combines several next due times into one `NextDue`: the
+earliest non-zero time any of them returns, or zero when none has
+anything due.
+
+```go
+opts.NextDue = rastrillo.EarliestDue(box.NextDue, reminders.Next)
+opts.NextDueChanged = box.Changed()
+```
+
 **`Sidecar`** — the app's sidecar pass, run in a loop when the platform
 spawns `<binary> sidecar run`. See [Agents](/docs/agents).
 

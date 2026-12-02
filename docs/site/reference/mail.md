@@ -111,6 +111,16 @@ A 200 that does not name the sent message is `mail.ErrUnconfirmed`.
 The message may have gone, so it is not retried. Check the mail log
 before you send it again.
 
+`mail.ErrMaybeSent` marks any failure after the message may have left:
+a transport error once the request was fully written, or an error
+reading a 200's answer. The SMTP sender returns it when the end of DATA
+gets no answer. A relay that answers the end of DATA with an error
+code, such as `451`, did not take the message, so that error is not
+marked. A failure of `QUIT` after the relay's `250` is ignored. Both
+`ErrMaybeSent` and the underlying error match `errors.Is`. Dial errors
+and errors before the request is written are not marked. Do not retry
+such a send without checking whether it arrived.
+
 Submit encodes the message as SES expects: a Subject or display name
 that is not ASCII is RFC 2047 encoded, and the body is quoted-printable.
 Pass the Subject as plain text. Encoded words you pass are decoded and

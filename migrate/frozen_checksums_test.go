@@ -9,6 +9,7 @@ import (
 	"amadan.net/rastrillo/rastrillo/eventlog"
 	"amadan.net/rastrillo/rastrillo/migrate"
 	"amadan.net/rastrillo/rastrillo/oauth"
+	"amadan.net/rastrillo/rastrillo/outbox"
 	"amadan.net/rastrillo/rastrillo/passkey"
 	"amadan.net/rastrillo/rastrillo/secondfactor"
 	"amadan.net/rastrillo/rastrillo/sessions"
@@ -80,6 +81,8 @@ var frozenChecksums = map[string]string{
 	// column: no deployed ledger holds the earlier value.
 	"signin/0001_init": "54bd5d7a79daf05ac3787b78c9ac8ae7" +
 		"94219746df8e2b9987d58088673957e7",
+	"outbox/0001_init": "8b57ce02e90dedd3efdae6c23a8dd596" +
+		"fb77abeee93a04b6d5173d8fe1f6a87e",
 }
 
 func TestFrameworkMigrationsAreFrozen(t *testing.T) {
@@ -89,6 +92,7 @@ func TestFrameworkMigrationsAreFrozen(t *testing.T) {
 		passkey.Schema, secondfactor.Schema, totp.Schema, apitoken.Schema,
 		oauth.Schema,
 		signin.Schema,
+		outbox.Schema,
 	} {
 		for _, m := range s.All() {
 			seen[m.ID] = true

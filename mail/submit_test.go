@@ -1,12 +1,17 @@
 package mail
 
 import (
+	"bufio"
 	"bytes"
 	"context"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"io"
+	"net"
 	"net/http"
+	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
@@ -304,4 +309,45 @@ func submittedRaw(t *testing.T, from string, message ListMessage) []byte {
 		t.Fatal(err)
 	}
 	return raw
+}
+
+func TestSubmitDropAfterWriteMaybeSent(t *testing.T) {
+	dir, err := os.MkdirTemp("", "mailsock")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { os.RemoveAll(dir) })
+	socket := filepath.Join(dir, "control.sock")
+	listener, err := net.Listen("unix", socket)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { listener.Close() })
+	go func() {
+		conn, err := listener.Accept()
+		if err != nil {
+			return
+		}
+		defer conn.Close()
+		request, err := http.ReadRequest(bufio.NewReader(conn))
+		if err != nil {
+			return
+		}
+		io.Copy(io.Discard, request.Body)
+	}()
+	err = Submit(socket, "token", testFrom).Send(context.Background(),
+		"who@example.com", "Hi", "body")
+	if !errors.Is(err, ErrMaybeSent) {
+		t.Fatalf("err = %v, want ErrMaybeSent", err)
+	}
+}
+
+func TestSubmitDialFailureNotMaybeSent(t *testing.T) {
+	socket := filepath.Join(t.TempDir(), "absent.sock")
+	err := Submit(socket, "token", testFrom).Send(context.Background(),
+		"who@example.com", "Hi", "body")
+	if err == nil || errors.Is(err, ErrMaybeSent) {
+		t.Fatalf("err = %v, want a dial error that is not ErrMaybeSent",
+			err)
+	}
 }

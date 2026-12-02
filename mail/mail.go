@@ -29,6 +29,7 @@ import (
 	"log/slog"
 	"net"
 	"net/smtp"
+	"net/textproto"
 	"os"
 	"strings"
 	"time"
@@ -227,9 +228,21 @@ func (s *smtpSender) deliver(ctx context.Context, to string, msg []byte) error {
 		return err
 	}
 	if err := w.Close(); err != nil {
+		return dataCloseError(err)
+	}
+	_ = c.Quit() // the relay's 250 accepted it; a failed QUIT changes nothing
+	return nil
+}
+
+// dataCloseError passes on a reply code, such as 451, as it is: the
+// relay refused the message, so it did not take it. Only a missing
+// reply leaves delivery in doubt.
+func dataCloseError(err error) error {
+	var reply *textproto.Error
+	if errors.As(err, &reply) {
 		return err
 	}
-	return c.Quit()
+	return fmt.Errorf("%w: %w", ErrMaybeSent, err)
 }
 
 // Logged returns a Sender that writes the message to the log instead of

@@ -13342,9 +13342,9 @@ columns mail/mail.go d88cf09b6e24 1
 columns mail/mail.go dc0f76b3e68b 1
 columns mail/mail.go fee73143e005 1
 columns mail/mail.go ffb1d4f00117 1
-file mail/mail.go - 413 FromEnv sends through CARLOS mail once it is on: the three lines that ask carlosSubmit first
+file mail/mail.go - 426 FromEnv sends through CARLOS mail once it is on: the three lines that ask carlosSubmit first; deliver marks a failed DATA close ErrMaybeSent and ignores QUIT (one line); dataCloseError keeps a relay's reply code out of ErrMaybeSent (twelve lines)
 func mail/mail.go message 68
-func mail/mail.go smtpSender.deliver 54
+func mail/mail.go smtpSender.deliver 55 the failed DATA close is wrapped in ErrMaybeSent (one line)
 names mail/mail.go -/m 1
 names mail/mail.go IsConfigured/d 1
 names mail/mail.go IsConfigured/s 1
@@ -17781,8 +17781,6 @@ names secondfactor/secondfactor_test.go sessionFrom/r 1
 names secondfactor/secondfactor_test.go sessionFrom/w 1
 names secondfactor/secondfactor_test.go withPending/r 1
 columns serve.go 309a8d186ced 1
-columns serve.go 3a4da472b9c6 1
-columns serve.go 3cd9cfb233c9 1
 columns serve.go 4d2967491258 1
 columns serve.go 5b58809d186f 1
 columns serve.go 63263ee6dfa0 1
@@ -17791,14 +17789,12 @@ columns serve.go 72f2e5cb4ec0 1
 columns serve.go 8d078295ca02 1
 columns serve.go a32b7eb0aace 1
 columns serve.go b003745b5f0b 1
-columns serve.go b53910cab1c0 1
 columns serve.go cf0358a0c895 1
 columns serve.go e93098ec142f 1
 columns serve.go eeff5664a139 1
 columns serve.go fe48d8bf59b6 1
 columns serve.go ff53a0259cb6 1
-file serve.go - 730
-func serve.go Handler 52
+file serve.go - 745 Options.NextDueChanged beside NextDue, its refusal in checkStart and the pusher's start in Serve (durable outbox), raised from 730; Serve closes in two steps so the final push follows Background (two lines)
 func serve.go buildHandler 87
 names serve.go buildHandler/h 1
 names serve.go buildHandler/k 1

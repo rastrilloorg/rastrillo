@@ -35,6 +35,24 @@ shadows, a sheen under the pointer); to turn it off delete it and its
 tag and name it in `vendoredIsMine`; doctor then lists it as yours,
 removed on purpose, and `--fix` leaves it alone.
 
+## Durable sends
+
+Must survive a restart, deploy or sleep (an email, a webhook)? Not
+`jobs`: the outbox, guide `docs/site/outbox.md`. Merge `outbox.Schema`
+into `BootSchema`; `box, err := outbox.New(db, outbox.Config{Background:
+group})`; `outbox.Mail(box, sender)` or `outbox.Register(box,
+outbox.Kind[T]{Name, Send})`; `box.Start(ctx)` after migrations;
+`opts.NextDue = box.NextDue`, `opts.NextDueChanged = box.Changed()`
+(combine with `rastrillo.EarliestDue`); mount `box.Operations(authorize)`
+(nil panics) beside the app's descriptors. Enqueue inside
+`box.Transaction(ctx, func(tx) error)`: `q.Enqueue(tx, key, payload,
+outbox.Owner(subject))` — key unique per kind, a repeat returns
+`created == false`; always pass `Owner` when the payload is personal, or
+erasure cannot find it. `Uncertain` is `Hold` (default: a person decides)
+or `Resend`; pick `Resend` only when a repeat is harmless. `Send` returns
+`Permanent`, `Uncertain`, `RetryAfter`, `Pause`, `Skip`, or a plain error
+(backoff). Payload shapes must stay readable across versions.
+
 ## Scheduled work
 
 Hibernation means a `time.Ticker` is not a scheduler. Declare recurring

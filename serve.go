@@ -174,6 +174,13 @@ type Options struct {
 	// never get the poll at all).
 	NextDue func() time.Time
 
+	// NextDueChanged signals that NextDue's answer may have changed;
+	// Serve then pushes it to the platform, once at start and once at
+	// shutdown after Background stops, so a failed poll still wakes the
+	// app in time. Only on CARLOS; NextDue must be set. Give it a
+	// buffered channel sent to without blocking, as outbox.Box.Changed is.
+	NextDueChanged <-chan struct{}
+
 	// Sidecar is the app's sidecar pass — the wake → read since
 	// bookmark → decide → act loop's body (design doc §8). When the
 	// platform spawns `<binary> sidecar run` (it does exactly that when
@@ -377,16 +384,24 @@ func Serve(opts Options) error {
 		logger = slog.Default()
 	}
 
-	handler, closeDB, err := Handler(opts)
+	handler, handles, err := openHandler(opts)
 	if err != nil {
 		return err
 	}
 	// Capture mode is rastrillo generate asking what sets the app builds.
 	// Building the handler built them. Nothing listens, and nothing runs.
 	if path := os.Getenv(tmpl.CaptureEnv); path != "" {
-		return captureAndExit(path, closeDB)
+		return captureAndExit(path, handles.close)
 	}
-	return serveThenClose(opts, handler, closeDB, logger)
+	stopPush, finalPush := startNextDuePush(opts, logger)
+	// After Background, so the push includes what the last sends settled.
+	closeAll := func() error {
+		stopPush()
+		handles.stopWork()
+		finalPush()
+		return handles.closeDB()
+	}
+	return serveThenClose(opts, handler, closeAll, logger)
 }
 
 // Handler is everything Serve builds short of the listener and the
@@ -408,14 +423,23 @@ func Serve(opts Options) error {
 // httptest.NewServer around this.
 func Handler(opts Options) (http.Handler, func() error, error) {
 	checkconfig.Guard("rastrillo.Handler")
-	closeNothing := func() error { return nil }
+	handler, handles, err := openHandler(opts)
+	if err != nil {
+		return nil, func() error { return nil }, err
+	}
+	return handler, handles.close, nil
+}
+
+func openHandler(opts Options) (http.Handler, opened, error) {
 	if (opts.Mux == nil) == (opts.Router == nil) {
-		return nil, closeNothing, errors.New("rastrillo: exactly one of Options.Mux and Options.Router must be set")
+		return nil, opened{}, errors.New("rastrillo: exactly one of " +
+			"Options.Mux and Options.Router must be set")
 	}
 
 	opts, cfg, err := checkStart(opts)
 	if err != nil {
-		return nil, closeNothing, fmt.Errorf("rastrillo: refusing to start: %v", err)
+		return nil, opened{},
+			fmt.Errorf("rastrillo: refusing to start: %v", err)
 	}
 	locales.Install(cfg)
 
@@ -423,54 +447,45 @@ func Handler(opts Options) (http.Handler, func() error, error) {
 	if opts.DBPath != "" {
 		db, err = openDB(opts.DBPath, opts.Migrations, opts.DurableCommits)
 		if err != nil {
-			return nil, closeNothing, fmt.Errorf("rastrillo: open database: %w", err)
+			return nil, opened{},
+				fmt.Errorf("rastrillo: open database: %w", err)
 		}
 	}
-	// One close func for every exit, the error paths included: a Router
-	// may already have started background work on db by the time
+	// Closed on every exit, the error paths included: a Router may
+	// already have started background work on db by the time
 	// buildHandler fails.
-	closeDB := func() error {
-		// Before Background.Stop, so a test harness that tears down with
-		// this func alone ends its streams first; Serve has already
-		// closed the hub when shutdown began, and Close is idempotent.
-		if opts.Live != nil {
-			opts.Live.Close()
-		}
-		if opts.Background != nil {
-			opts.Background.Stop()
-		}
-		if db != nil {
-			return db.Close()
-		}
-		return nil
-	}
+	handles := opened{live: opts.Live, background: opts.Background, db: db}
 
 	opts.Mux, err = buildMux(opts, db)
 	if err != nil {
-		closeDB()
-		return nil, closeNothing, err
+		handles.close()
+		return nil, opened{}, err
 	}
 
 	handler, err := buildHandler(opts)
 	if err != nil {
 		// buildHandler's error sources (NewLocales, the Wrap nil-handler
 		// check) already carry the rastrillo: prefix, so no re-wrap here.
-		closeDB()
-		return nil, closeNothing, err
+		handles.close()
+		return nil, opened{}, err
 	}
-	return handler, closeDB, nil
+	return handler, handles, nil
 }
 
 // checkStart refuses what a deploy can get wrong before the database
 // opens, so a misconfigured deploy changes nothing: a locale set,
 // checked in the serving binary because only it knows which packs are
 // linked; a base path that would serve at the wrong path or answer
-// every request with 404; and Options.CSPAllow. It returns opts with
-// CSP set to the policy in force, and the locale config to install.
+// every request with 404; NextDueChanged without NextDue; and
+// Options.CSPAllow. It returns opts with CSP set to the policy in force,
+// and the locale config to install.
 func checkStart(opts Options) (Options, locales.Config, error) {
 	cfg, err := locales.CheckConfig(opts.DefaultLocale, opts.Locales)
 	if err != nil {
 		return opts, cfg, err
+	}
+	if opts.NextDueChanged != nil && opts.NextDue == nil {
+		return opts, cfg, errChangedWithoutNextDue
 	}
 	if err := opts.BasePath.Validate(); err != nil {
 		return opts, cfg, err

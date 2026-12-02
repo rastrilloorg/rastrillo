@@ -20,11 +20,20 @@ import (
 )
 
 // serveOnSocket runs Serve on a unix socket until it answers, and returns
-// a client for it and the channel Serve's result arrives on. The socket
-// sits in a short directory of its own, because t.TempDir's long names
-// can pass the 108-byte limit on a socket path.
+// a client for it and the channel Serve's result arrives on.
 func serveOnSocket(
 	t *testing.T, mux *http.ServeMux, stop <-chan struct{},
+) (*http.Client, <-chan error) {
+	t.Helper()
+	return serveOptionsOnSocket(t, Options{Mux: mux, Stop: stop})
+}
+
+// serveOptionsOnSocket is serveOnSocket for any Options; it sets Socket
+// and a silent Logger. The socket sits in a short directory of its own,
+// because t.TempDir's long names can pass the 108-byte limit on a
+// socket path.
+func serveOptionsOnSocket(
+	t *testing.T, opts Options,
 ) (*http.Client, <-chan error) {
 	t.Helper()
 	directory, err := os.MkdirTemp("", "stop")
@@ -35,12 +44,9 @@ func serveOnSocket(
 	socket := filepath.Join(directory, "app.sock")
 	served := make(chan error, 1)
 	go func() {
-		served <- Serve(Options{
-			Mux:    mux,
-			Socket: socket,
-			Stop:   stop,
-			Logger: slog.New(slog.NewTextHandler(io.Discard, nil)),
-		})
+		opts.Socket = socket
+		opts.Logger = slog.New(slog.NewTextHandler(io.Discard, nil))
+		served <- Serve(opts)
 	}()
 	client := &http.Client{Transport: &http.Transport{
 		DialContext: func(

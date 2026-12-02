@@ -90,3 +90,6 @@ ends when the server shuts down, not when the group stops.
 
 It reads the code as written, so a renamed `time` import, or a goroutine
 started inside another package, gets past it.
+
+Work that must survive a restart does not belong in a group. Use the
+[outbox](/docs/outbox), which keeps it in the database.

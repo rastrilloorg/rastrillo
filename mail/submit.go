@@ -11,9 +11,11 @@ import (
 	"math"
 	"net"
 	"net/http"
+	"net/http/httptrace"
 	"os"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 )
 
@@ -40,6 +42,13 @@ const (
 var ErrUnconfirmed = errors.New("rastrillo/mail: the platform answered " +
 	"200 without a message id, so the message may or may not have been " +
 	"sent; check the mail log before sending it again")
+
+// ErrMaybeSent marks a send that failed after the message may already
+// have left: the request was fully written, or the end of DATA was
+// sent, and the answer never came. Retrying it could deliver it twice.
+// The error that caused it matches errors.Is too.
+var ErrMaybeSent = errors.New("rastrillo/mail: the send failed after " +
+	"the message may have been delivered")
 
 // The codes the verb answers with, in SubmitError.Code.
 const (
@@ -213,12 +222,33 @@ func (sender *submitSender) post(ctx context.Context, body []byte) error {
 		},
 	}}
 	defer client.CloseIdleConnections()
+	request, written := traceWrite(request)
 	response, err := client.Do(request)
 	if err != nil {
+		if written.Load() {
+			return fmt.Errorf("POST /v1/mail on %s: %w: %w",
+				sender.socket, ErrMaybeSent, err)
+		}
 		return fmt.Errorf("POST /v1/mail on %s: %w", sender.socket, err)
 	}
 	defer response.Body.Close()
 	return submitAnswer(response)
+}
+
+// traceWrite reports through the returned flag whether the request was
+// fully written. A failure after that may still have been acted on, so
+// only those are marked ErrMaybeSent.
+func traceWrite(request *http.Request) (*http.Request, *atomic.Bool) {
+	var written atomic.Bool
+	trace := &httptrace.ClientTrace{
+		WroteRequest: func(info httptrace.WroteRequestInfo) {
+			if info.Err == nil {
+				written.Store(true)
+			}
+		},
+	}
+	ctx := httptrace.WithClientTrace(request.Context(), trace)
+	return request.WithContext(ctx), &written
 }
 
 func (sender *submitSender) bearer() string {
@@ -239,7 +269,11 @@ func submitAnswer(response *http.Response) error {
 	raw, readErr := io.ReadAll(io.LimitReader(response.Body, maxAnswer+1))
 	decodeErr := json.Unmarshal(raw, &answer)
 	if response.StatusCode == http.StatusOK {
-		if readErr != nil || len(raw) > maxAnswer || decodeErr != nil ||
+		if readErr != nil {
+			return fmt.Errorf("%w: %w: %w", ErrUnconfirmed, ErrMaybeSent,
+				readErr)
+		}
+		if len(raw) > maxAnswer || decodeErr != nil ||
 			strings.TrimSpace(answer.MessageID) == "" {
 			return fmt.Errorf("%w: %q", ErrUnconfirmed, raw[:min(len(raw),
 				200)])

@@ -34,7 +34,7 @@ Read the topic before you start work it covers, not after the source:
 | choose a shell, style a page (the look is Fiesta's), format numbers or dates, add a locale, a menu, a picture grid | `skill/design.md` |
 | take money, numbers, dates, URLs or uploads in a form, or protect a public form | `skill/forms.md` |
 | choose GORM or SQL, store files, write a migration, add teams or roles, serve a tenant under `/<slug>` | `skill/data.md` |
-| run work in the background, poll for progress, schedule | `skill/background.md` |
+| background or durable (outbox) work, progress, schedule | `skill/background.md` |
 | update parts of a page when data changes: live regions, forms that swap in place | `skill/live.md` |
 | use the CLI beyond `new`, manifests, doctor, pins, native or PWA | `skill/tooling.md` |
 | serve JSON or MCP, mint tokens, connect an agent with Claude Code, Codex, claude.ai or ChatGPT (OAuth needs sign-in; never put a secret in the URL), write `Authorize`, declare an `op.Define` operation, test parity | `skill/api.md`, `skill/mcp.md`, `skill/operations.md` |

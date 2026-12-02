@@ -84,6 +84,11 @@
           "blurb": "Observable goroutines, their two bounds, and a status page that works with scripts off."
         },
         {
+          "slug": "outbox",
+          "label": "The outbox",
+          "blurb": "Mail and webhooks written with the change that needs them, then sent, retried and never lost to a restart."
+        },
+        {
           "slug": "live",
           "label": "Live pages",
           "blurb": "Pages that update themselves when their data changes, and forms that save in place."
@@ -367,6 +372,11 @@
           "slug": "reference/locales",
           "label": "locales",
           "blurb": "One pack of CLDR data per language, the boot check on the languages you offer, and the probe that runs it."
+        },
+        {
+          "slug": "reference/outbox",
+          "label": "outbox",
+          "blurb": "Durable sends: enqueue in your transaction, drain after, hold what might have gone."
         },
         {
           "slug": "reference/mail",

@@ -11,8 +11,9 @@ deploy ends it mid-flight.
 
 Two things follow. Make long jobs idempotent and re-runnable, because
 they will be interrupted. And if the work must survive a restart, it
-does not belong here — reach for
-[`eventlog`](/docs/reference/eventlog).
+does not belong here. For something you must send, such as an email,
+use the [outbox](/docs/outbox); for a record of what happened, reach
+for [`eventlog`](/docs/reference/eventlog).
 
 For the same reason, a `time.Ticker` in your app is not a scheduler. On
 CARLOS the platform holds the clock and wakes you when something is

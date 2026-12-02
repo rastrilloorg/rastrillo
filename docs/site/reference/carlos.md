@@ -144,6 +144,30 @@ Drops a timer `ScheduleAt` registered. Cancelling something that
 already fired, or never existed, succeeds, so a cleanup path doesn't
 have to know which.
 
+## PushNextDue
+
+```go
+func PushNextDue(ctx context.Context, next time.Time) error
+```
+
+Tells the platform when your instance next has work, so a hibernating
+instance is woken for it. Pass the zero time for "nothing due". Each push
+replaces the last: it is your whole answer as of now, not one part of it.
+
+```go
+err := carlos.PushNextDue(ctx, box.NextDue())
+```
+
+A non-zero time more than `MaxAhead` out, or before 1970, is refused
+here before anything is sent. A context with no deadline gets a ten-second one.
+
+`ErrNotOnCarlos` means this is not a CARLOS instance, and `ErrUnauthorized`
+means the token is missing or rejected. `ErrNoNextDuePush` means the
+platform is older than this verb: it will never accept a push, so stop
+pushing and let its own probe do the work. Any other HTTP status returns
+a `*StatusError`. A refused time or a failed connection returns a plain
+error.
+
 ## InstanceKey
 
 ```go
