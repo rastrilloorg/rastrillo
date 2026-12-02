@@ -503,7 +503,7 @@ func TestSigninControlsAreNamedAndIDsUnique(t *testing.T) {
 }
 
 func TestSigninClassesAreStyled(t *testing.T) {
-	css := string(TokensCSS())
+	css := string(everyFiestaRule())
 	for _, c := range signinStates() {
 		for name := range rstVocabulary(render(t, "signin", signinData(c.st))) {
 			// The Reauth callout's tone. info is the callout's own default
@@ -732,7 +732,7 @@ func TestTheOrDividerIsHiddenWithThePasskeyButton(t *testing.T) {
 			t.Errorf("door %s: the divider is not the passkey wrapper's immediate neighbour:\n%s", st.Door(), out)
 		}
 	}
-	css := string(TokensCSS())
+	css := string(everyFiestaRule())
 	for _, sel := range []string{
 		`[rst-signin-passkey]:has(> [rst-btn][hidden]) + [rst-signin-or]`,
 		`[rst-signin-or]:has(+ [rst-signin-passkey] > [rst-btn][hidden])`,

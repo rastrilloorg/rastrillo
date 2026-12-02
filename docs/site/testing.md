@@ -190,13 +190,13 @@ The same walk weighs each page: the framework CSS and JS it makes a
 browser download, gzipped. A page may load 16 kB, plus the size of each
 component script it loads. A live or polling page, which links the CSS
 for every page, has its shell's own limit, never under 16 kB, with
-`live.js` on top. A page whose layout still links the whole `tokens.css`
+`live.js` on top. A page whose layout still links the whole `core.css`
 may load 40 kB, and its report says how to link the page's slice
 instead; see
 [Templates](/docs/templates#the-page-s-stylesheet-and-scripts).
 
 When a page is over budget, the failure names its three largest files.
-For a page linking the whole `tokens.css`, it lists the files that grew
+For a page linking the whole `core.css`, it lists the files that grew
 instead, or every framework file the page loads if none grew. A file
 that grew is usually your copy in `static/`; `rastrillo doctor` shows
 what changed. If the page can't be lighter, record a weight for it in

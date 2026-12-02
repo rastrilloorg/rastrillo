@@ -317,6 +317,7 @@ var readOnlyHooks = map[string][]string{
 		"rst-shell-nav",           // NAV: the index's rows
 		"rst-shell__nav",          // NAV: the class form
 		"rst-shell-return",        // RETURN: a sessionStorage key
+		"rst-shell-from",          // FROM: a sessionStorage key
 		"rst-shell-topbar",        // ROOT, INDEX, PAGE: the topbar form
 		"rst-shell-topbar--index", // INDEX: the class forms of the above
 		"rst-shell-topbar--page",  // PAGE: likewise

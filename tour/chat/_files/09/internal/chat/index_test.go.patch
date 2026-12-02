@@ -2,7 +2,7 @@
 +++ b/internal/chat/index_test.go
 @@ -16,8 +16,7 @@
  
- var hashedStylesheet = regexp.MustCompile(`/static/tokens\.[0-9a-f]{16}\.css`)
+ var hashedStylesheet = regexp.MustCompile(`/static/core\.[0-9a-f]{16}\.css`)
  
 -// The next two tests are about the placeholder index page, and yours to
 -// repoint or delete: putting "/" behind sign-in turns its GET into a 303.

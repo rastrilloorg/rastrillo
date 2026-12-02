@@ -19,7 +19,7 @@ var staticDir = "static"
 // purpose: this test and rastrillo doctor then leave them alone.
 var vendoredIsMine = map[string]bool{
 	// "light.js": true, // deleted for the still design
-	// "shell.js": true, "shell.css": true, // the shells with an index
+	// "shell-console.css": true, // a shell this app does not use
 }
 
 // Each vendored file is byte for byte the library's, so a reviewer need
@@ -36,14 +36,15 @@ func TestVendoredAssetsMatchTheLibrary(t *testing.T) {
 		}
 		vendored, err := os.ReadFile(filepath.Join(staticDir, name))
 		if err != nil {
-			t.Errorf("read vendored %%s: %%v; if you deleted it on "+
-				"purpose, add it to vendoredIsMine", name, err)
+			t.Errorf("%%v. Run rastrillo doctor -fix to write it, or "+
+				"if you deleted it on purpose, add it to vendoredIsMine",
+				err)
 			continue
 		}
 		if !bytes.Equal(vendored, library) {
-			t.Errorf("static/%%s differs from the library copy; re-copy it "+
-				"with rastrillo doctor --fix, or add it to vendoredIsMine "+
-				"if the edit was deliberate", name)
+			t.Errorf("static/%%s differs from the library copy: run "+
+				"rastrillo doctor -fix, or add it to vendoredIsMine if "+
+				"the edit was deliberate", name)
 		}
 	}
 }

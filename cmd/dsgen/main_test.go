@@ -239,19 +239,20 @@ func TestWriteLeavesNoTraceOfAnEarlierRender(t *testing.T) {
 		t.Errorf("the ink/ directory survived the second run")
 	}
 	// And the run that cleaned up still produced the whole gallery.
-	// tokens.css is written under its content-hashed name, read off the
+	// core.css is written under its content-hashed name, read off the
 	// render rather than spelled here, so this checks the same file the
 	// render produced whatever its bytes are this week.
-	tokens := ""
+	core := ""
 	for name := range want {
-		if strings.HasPrefix(name, "tokens.") && strings.HasSuffix(name, ".css") {
-			tokens = name
+		if strings.HasPrefix(name, "core.") && strings.HasSuffix(name, ".css") {
+			core = name
 		}
 	}
-	if tokens == "" {
-		t.Fatal("the render has no tokens.<hash>.css")
+	if core == "" {
+		t.Fatal("the render has no core.<hash>.css")
 	}
-	for _, name := range []string{"index.html", tokens, designsystem.RootTheme() + "/en/index.html"} {
+	rootIndex := designsystem.RootTheme() + "/en/index.html"
+	for _, name := range []string{"index.html", core, rootIndex} {
 		got, err := os.ReadFile(filepath.Join(dir, filepath.FromSlash(name)))
 		if err != nil {
 			t.Fatalf("%s after the second run: %v", name, err)
@@ -307,7 +308,7 @@ func TestWriteRefusesADirectoryItDoesNotOwn(t *testing.T) {
 
 // The mount reaches dsgen from a command line, so it takes the shapes a
 // person types. Each of these is either normalised or refused. The
-// site root is refused because the tree writes tokens.css beside its
+// site root is refused because the tree writes core.css beside its
 // theme directories, where it would land on whatever the site already
 // keeps there; the rest because the mount is a field of each
 // _redirects rule, and CARLOS's edge reads those characters as syntax.

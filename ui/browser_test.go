@@ -83,7 +83,7 @@ func page(t *testing.T, optionCount int) (http.Handler, chan string) {
 	})
 	mux.HandleFunc("GET /tokens.css", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/css")
-		w.Write(TokensCSS())
+		w.Write(tokensRules())
 	})
 	// Both halves of the scaffolded stylesheet, the way a real app links
 	// them: structure from tokens.css, colour and type from the theme.
@@ -331,7 +331,7 @@ func datePage(t *testing.T, partial, field string) (http.Handler, chan string) {
 	})
 	mux.HandleFunc("GET /tokens.css", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/css")
-		w.Write(TokensCSS())
+		w.Write(tokensRules())
 	})
 	mux.HandleFunc("GET /theme.css", func(w http.ResponseWriter, r *http.Request) {
 		css, ok := ThemeCSS(ThemeNames()[0])
@@ -650,7 +650,7 @@ func groupPage(t *testing.T) (http.Handler, chan string) {
 	})
 	mux.HandleFunc("GET /tokens.css", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/css")
-		w.Write(TokensCSS())
+		w.Write(tokensRules())
 	})
 	mux.HandleFunc("GET /theme.css", func(w http.ResponseWriter, r *http.Request) {
 		css, ok := ThemeCSS(ThemeNames()[0])
@@ -969,7 +969,7 @@ func menuPage(t *testing.T) http.Handler {
 	})
 	mux.HandleFunc("GET /tokens.css", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/css")
-		w.Write(TokensCSS())
+		w.Write(tokensRules())
 	})
 	mux.HandleFunc("GET /theme.css", func(w http.ResponseWriter, r *http.Request) {
 		css, ok := ThemeCSS(ThemeNames()[0])
@@ -980,33 +980,6 @@ func menuPage(t *testing.T) http.Handler {
 		w.Header().Set("Content-Type", "text/css")
 		w.Write(css)
 	})
-	// The mid-upgrade window, in the one spelling this repository no
-	// longer writes anywhere: an app that has taken the new module and
-	// the new rastrillo.js and fiesta.js and has not run `rastrillo
-	// markup` yet. Its markup is still classes. If MENUS only
-	// matched attributes, this page's menu would stop light-dismissing
-	// and nothing in this repository would ever have noticed.
-	// markup-spelling: old-spelling begin — the fixture below is markup
-	// in the spelling this repository retired, on purpose. It is what an
-	// app looks like mid-upgrade, and nothing else in the suite is
-	// written that way.
-	mux.HandleFunc("GET /old-spelling", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		fmt.Fprint(w, `<!doctype html><html lang="en"><head><meta charset="utf-8">`+
-			`<title>menus, class spelling</title>`+
-			`<script defer src="/fiesta.js"></script>`+
-			`<script defer src="/rastrillo.js"></script><script defer src="/busy.js"></script></head><body>`+
-			`<details class="rst-dropdown" name="`+MenuGroupDefault+`" id="account">`+
-			`<summary id="account-summary">Account</summary>`+
-			`<div class="rst-dropdown__menu"><a id="account-item" href="#settings">Settings</a></div>`+
-			`</details>`+
-			`<details class="rst-row-menu" name="`+MenuGroupDefault+`" id="rowmenu">`+
-			`<summary id="rowmenu-summary">Actions</summary>`+
-			`<div class="rst-row-menu__panel"><a href="#view">View</a></div></details>`+
-			`<main id="main"><p id="elsewhere">Nothing here.</p></main>`+
-			`</body></html>`)
-	})
-	// markup-spelling: old-spelling end
 	mux.HandleFunc("GET /", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		fmt.Fprint(w, `<!doctype html><html lang="en"><head><meta charset="utf-8">`+
@@ -1063,52 +1036,6 @@ func menuPage(t *testing.T) http.Handler {
 			`</body></html>`)
 	})
 	return mux
-}
-
-// TestLightDismissWorksInBothSpellings is the mid-upgrade window, made
-// a test. The runbook is `rastrillo doctor --fix` and then
-// `rastrillo markup --fix`; between them an app runs this shim against
-// markup that is still classes. tokens.css pairs both spellings for
-// exactly that window, and the shim has to as well, or the upgrade path
-// we hand people breaks under them: menus that open and never close on
-// an outside click or Escape.
-//
-// The page is deliberately written in the spelling this repository no
-// longer emits anywhere, so nothing else in the suite covers it.
-func TestLightDismissWorksInBothSpellings(t *testing.T) {
-	rig := harness.New(t, func(string) http.Handler { return menuPage(t) })
-	ctx, cancel := context.WithTimeout(rig.Context(), 60*time.Second)
-	defer cancel()
-
-	const openState = `["account","rowmenu"].` +
-		`filter(function (id) { return document.getElementById(id).open }).join(",")`
-	var opened, afterOutside, afterEsc string
-	if err := chromedp.Do(ctx,
-		chromedp.Navigate(rig.Origin+"/old-spelling"),
-		chromedp.WaitVisible(chromedp.CSS(`#account-summary`)),
-		chromedp.Click(chromedp.CSS(`#account-summary`)),
-		harness.Into(&opened, chromedp.Evaluate[string](
-			openState)),
-		chromedp.Click(chromedp.CSS(`#elsewhere`)),
-		harness.Into(&afterOutside, chromedp.Evaluate[string](
-			openState)),
-		chromedp.Click(chromedp.CSS(`#rowmenu-summary`)),
-		chromedp.KeyEvent(kb.Escape),
-		harness.Into(&afterEsc, chromedp.Evaluate[string](
-			openState)),
-	); err != nil {
-		t.Fatalf("driving the class-spelled menus: %v", err)
-	}
-	if opened != "account" {
-		t.Fatalf("the class-spelled dropdown did not open at all (open = %q); the rest of this test proves nothing", opened)
-	}
-	if afterOutside != "" {
-		t.Errorf("after a click outside, open = %q, want none — a class-spelled menu does not light-dismiss, "+
-			"so an app between `doctor --fix` and `markup --fix` has menus that never close", afterOutside)
-	}
-	if afterEsc != "" {
-		t.Errorf("after Escape, open = %q, want none — same window, same break, by keyboard", afterEsc)
-	}
 }
 
 // openState reads which of the page's <details> are open, as one string,
@@ -1332,7 +1259,7 @@ func modalPage(t *testing.T) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /tokens.css", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/css")
-		w.Write(TokensCSS())
+		w.Write(tokensRules())
 	})
 	mux.HandleFunc("GET /theme.css", func(w http.ResponseWriter, r *http.Request) {
 		css, ok := ThemeCSS(ThemeNames()[0])
@@ -1488,7 +1415,7 @@ func fieldRowPage(t *testing.T) http.Handler {
 	})
 	mux.HandleFunc("GET /tokens.css", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/css")
-		w.Write(TokensCSS())
+		w.Write(tokensRules())
 	})
 	mux.HandleFunc("GET /theme.css", func(w http.ResponseWriter, r *http.Request) {
 		css, ok := ThemeCSS(ThemeNames()[0])
@@ -2007,7 +1934,7 @@ func busyPage(t *testing.T) (http.Handler, chan string) {
 	})
 	mux.HandleFunc("GET /tokens.css", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/css")
-		w.Write(TokensCSS())
+		w.Write(tokensRules())
 	})
 	mux.HandleFunc("GET /theme.css", func(w http.ResponseWriter, r *http.Request) {
 		css, ok := ThemeCSS(ThemeNames()[0])
@@ -2868,7 +2795,7 @@ func bidiRowPage(t *testing.T) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /tokens.css", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/css")
-		w.Write(TokensCSS())
+		w.Write(tokensRules())
 	})
 	mux.HandleFunc("GET /", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")

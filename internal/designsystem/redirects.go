@@ -39,6 +39,15 @@ var leftForFiesta = []struct{ source, page string }{
 	{"primitives/*", FiestaPrimitivesPage},
 }
 
+// retiredAssets is each stylesheet the tree published that Fiesta 2
+// split, with the file that now opens what it held: core.css for
+// tokens.css, and for shell.css the shell file of the gallery's own
+// shell, the sidebar.
+var retiredAssets = []struct{ source, file string }{
+	{"tokens.css", "core.css"},
+	{"shell.css", "shell-sidebar.css"},
+}
+
 // Redirects is the _redirects rules, one a line, that send every
 // address a tree mounted at from published to the same file of the
 // tree mounted at to, or to Fiesta for a page that left. It refuses
@@ -79,6 +88,9 @@ func Redirects(from, to string) ([]string, error) {
 		for _, locale := range rastrillo.BaseLocales() {
 			rules.toFiesta(theme, locale, locale)
 		}
+	}
+	for _, retired := range retiredAssets {
+		rules.redirect(from+"/"+retired.source, to+"/"+retired.file)
 	}
 	rules.redirect(from+"/*", to+"/:splat")
 	return rules.lines, nil

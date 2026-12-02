@@ -10,6 +10,42 @@ backwards from commits is a guess wearing a date.
 
 ## Unreleased
 
+**Upgrade: run `rastrillo doctor -fix` after `go get`, or pages are unstyled.** Rastrillo now uses Fiesta 2.0.0. Fiesta 2 replaces `tokens.css` with `core.css` and `extras.css`, and `shell.css` with one file for each shell. Pages are unstyled between `go get` and `doctor -fix`. Upgrade in this order:
+
+1. `go get amadan.net/rastrillo/rastrillo@v0.53.0`
+2. `go install amadan.net/rastrillo/rastrillo/cmd/rastrillo@v0.53.0`. `doctor -fix` refuses to run when the CLI's version is not your app's.
+3. `rastrillo doctor -fix`
+4. If your app has compiled templates, `rastrillo generate`. Until you run it, `rastrillo generate --check` fails.
+5. Open a page in each shell your app uses at 390px wide, and check the account menu, a row's menu and the way back to the index.
+
+`TestVendoredAssetsMatchTheLibrary` fails until step 3. In an app made before this release, its message may say to add the missing file to `vendoredIsMine`. Run `rastrillo doctor -fix` instead.
+
+`doctor -fix` makes the whole upgrade as one change. If any part fails, it puts every file back as it was. It:
+
+- writes `core.css`, `extras.css`, `shell-console.css`, `shell-sidebar.css` and `shell-topbar.css` into `static/` and re-copies other vendored files that changed; every app gets all three shell files and can delete a shell file no page links to if it adds the file's name to `vendoredIsMine` in `vendored_test.go`;
+- removes `static/tokens.css` and `static/shell.css` only if each is an unchanged copy written by a Rastrillo release and no template links it. It keeps a changed copy, a copy recorded in `vendoredIsMine`, or a copy it could not read. It prints a line explaining why;
+- updates every app template (`.html`, `.htm`, `.gohtml`, `.tmpl`) with the scaffold's `shell.css` link line, deleting that line and its scaffold comment, and adding the scaffold's `pageComponentStylesheets` line after the theme's link if missing;
+- edits the scaffold's tests so the lines that name `tokens.css` name `core.css`.
+
+It edits a line only when it matches the scaffold's line, allowing for whitespace. An unrecognised line stays as it is. `doctor` prints the file, the line and what to change. This can be a link to `shell.css` or `tokens.css` in another form or template, a layout where `doctor` cannot tell where the `pageComponentStylesheets` line goes, or a test line that names `tokens.css`. Read the diff before you commit it. If restoring a file fails or the run is killed, the original remains beside it in a hidden file such as `.tokens.css.old-1234`. The next `rastrillo doctor` lists those files. Check them, then delete them.
+
+**Upgrade: a shell layout rendered outside `ui.Pages` binds its own shell stylesheet.** If your app renders a topbar, sidebar or console layout through its own template tree with `ui.Funcs`, the default `pageComponentStylesheets` now links `extras.css` and `data.css` but no shell file, so the shell is unstyled. Bind your own `pageComponentStylesheets` that returns `extras.css`, `static/shell-<kind>.css` and `data.css`, in that order, linked after the theme. Apps made with `rastrillo new` render through `ui.Pages` and need nothing.
+
+### Added: Fiesta 2.0.0
+
+Rastrillo now uses Fiesta 2.0.0. Fiesta splits its stylesheet into tiers: `core.css` for what every page has, `extras.css` for what fewer pages use (menus, pickers, pagination, the modal and others), and one file for each shell. A page still links one stylesheet URL. It carries the `core.css` and `extras.css` rules the page shows, and its shell's rules, sliced as `tokens.css` was. Pages in the topbar, sidebar and console shells are a little lighter: a sidebar list page loads 16,223 bytes of framework CSS and JS, gzipped, down from 16,436.
+
+Fiesta 2 styles markup in the attribute spelling only, such as `rst-btn="primary"`, apart from seven utility classes such as `rst-sr-only`. Markup in the class spelling is unstyled. Rastrillo's partials and layouts already wrote only attributes, so they look the same. If your own templates still use the class spelling, run `rastrillo markup --fix` before step 3.
+
+On a phone, the shells now slide only between an index and its pages: by a link, the back control or the browser's Back. Every other navigation is instant, and nothing cross-fades.
+
+### Changed: Go API
+
+- `ui.TokensCSS()` is gone. `ui.CoreCSS()` and `ui.ExtrasCSS()` return Fiesta's two files. If you serve them yourself, serve `core.css` before `extras.css`.
+- `ui.ShellCSS()` is now `ui.ShellCSS(kind)`. It returns one shell's whole file, and false for a kind that is not a shell. `ui.ShellNames()` lists the kinds.
+- `ui.VendoredAssets` and `ui.VendoredNames` list the new files in place of `tokens.css` and `shell.css`.
+- `Assets.StylesheetWith(name, also, hooks)` is new: `Stylesheet` with more files joined to the slice under one URL. `ui.Pages` uses it to put a page's shell rules in its `core.css` slice.
+
 ## v0.52.0
 
 **Upgrade order: sites first, then the root sends plans.** A roster snapshot can now carry the account's plan, when it last lapsed and when the plan stops granting. A receiver older than this release refuses a snapshot that sets any of these fields. Release this version, upgrade every instance, and only then let the root put these fields in snapshots. A snapshot with all three fields zero has the same bytes as before, so older sites still accept it.

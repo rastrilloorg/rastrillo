@@ -112,7 +112,7 @@ page refreshes forever.
 ## The JavaScript
 
 Polling runs in `static/rastrillo.js`, an app-owned shim that
-`rastrillo new` writes beside `tokens.css`. It does nothing until your
+`rastrillo new` writes beside `core.css`. It does nothing until your
 markup opts in:
 
 | Attribute | Effect |

@@ -95,7 +95,7 @@ func TestAdminPaginationAppearsOnlyPastOnePage(t *testing.T) {
 	wantContains(t, body, `<span aria-current="page">1</span>`)
 	wantContains(t, body, `<a href="/admin/posts?page=2">2</a>`)
 	// Previous is present but not actionable on page 1 — and visibly
-	// so: the attribute is what tokens.css styles (friction log F10).
+	// so: the attribute is what core.css styles (friction log F10).
 	// Its word sits beside the chevron a phone draws in its place.
 	wantContains(t, body, `<span rst-pagination-disabled rst-pagination-step="prev">`)
 	wantContains(t, body, `<span rst-pagination-word>Previous</span></span>`)

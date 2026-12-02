@@ -6,9 +6,9 @@
 # exists for is a Menu button in the header: a drawer, a hamburger or
 # the old Menu card holding the nav.
 #
-# Only templates (.html, .htm) are read here: tokens.css names every
-# shell attribute as a selector, and the compiled templates' Go repeats
-# the markup.
+# Only templates (.html, .htm) are read here: the shell stylesheets
+# name every shell attribute as a selector, and the compiled templates'
+# Go repeats the markup.
 only='*.htm*'
 present "a shell with navigation" '<[^>]*[[:space:]]rst-shell-(sidebar|console|topbar)([[:space:]=>/]|$)' internal
 present "an index page marked with view" 'define "view" *-?\}\}[[:space:]]*index' internal

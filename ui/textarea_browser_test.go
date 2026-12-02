@@ -14,15 +14,12 @@ import (
 // TestATextareaGrowsWithWhatIsTypedInIt: rst-textarea is as tall as its
 // text, from its 5rem minimum to half the viewport, and scrolls past
 // that, so a long paste cannot push the rest of the form off the
-// screen. Read in both spellings at 1280 with a mouse and 390 with
-// touch: empty, two lines (still the minimum), a dozen (taller than
-// the minimum, shorter than the cap) and two hundred (the cap, with the
-// rest scrolled).
+// screen. Read at 1280 with a mouse and 390 with touch: empty, two
+// lines (still the minimum), a dozen (taller than the minimum, shorter
+// than the cap) and two hundred (the cap, with the rest scrolled).
 func TestATextareaGrowsWithWhatIsTypedInIt(t *testing.T) {
-	// markup-spelling: old-spelling begin — both spellings grow, and
-	// apps still write the class one.
-	body := `<div rst-page><textarea rst-textarea id="attr" name="a"></textarea><textarea class="rst-textarea" id="class" name="c"></textarea></div>`
-	// markup-spelling: old-spelling end
+	body := `<div rst-page>` +
+		`<textarea rst-textarea id="attr" name="a"></textarea></div>`
 	for _, leg := range []struct {
 		name   string
 		w, h   int64
@@ -32,9 +29,11 @@ func TestATextareaGrowsWithWhatIsTypedInIt(t *testing.T) {
 			rig := sizingRig(t, leg.coarse, map[string]string{"/": sizingDoc("textarea", body)})
 			ctx, cancel := context.WithTimeout(rig.Context(), 60*time.Second)
 			defer cancel()
-			mustRun(t, ctx, chromedp.EmulateViewport(leg.w, leg.h), chromedp.Navigate(rig.Origin+"/"), chromedp.WaitReady(chromedp.CSS("#class")))
+			mustRun(t, ctx, chromedp.EmulateViewport(leg.w, leg.h),
+				chromedp.Navigate(rig.Origin+"/"),
+				chromedp.WaitReady(chromedp.CSS("#attr")))
 			requirePointer(t, ctx, leg.coarse)
-			for _, id := range []string{"attr", "class"} {
+			for _, id := range []string{"attr"} {
 				var g struct {
 					Min, Cap                  float64
 					Empty, Few, Dozen, Many   float64

@@ -336,6 +336,7 @@ caveats.
 func NewAssets(fsys fs.FS) *Assets
 func (a *Assets) Path(name string) string
 func (a *Assets) Stylesheet(name string, hooks []string) string
+func (a *Assets) StylesheetWith(name string, also, hooks []string) string
 func (a *Assets) Has(name string) bool
 func (a *Assets) Handler() http.Handler
 ```
@@ -346,9 +347,19 @@ ordinary reload. `Path` maps a file to a URL carrying its content hash;
 `GET /static/` with no `StripPrefix`. See [Assets](/docs/assets).
 
 `Stylesheet` returns the URL of a slice of a framework stylesheet, such
-as `static/tokens.css`: only the rules a page showing `hooks` can use,
-fingerprinted like `Path`'s URLs and served by `Handler`. For any other
-file, or one it cannot slice, it returns `Path(name)`. `Has` reports
+as `static/core.css`: only the rules a page showing `hooks` can use,
+fingerprinted like `Path`'s URLs and served by `Handler`. A slice of
+`core.css` carries `extras.css`'s rules too, after its own. For a file
+that is not a framework stylesheet, or one that is missing, it returns
+`Path(name)`. A file joined to the slice that is there but cannot be
+read is left out, and the slice is sent uncached. Files it can read but
+not slice, such as CSS with nesting, are linked whole, joined under one
+fingerprinted URL.
+`StylesheetWith` is `Stylesheet` with more files joined to the slice
+under the same URL: `ui.Pages` passes a page's shell file,
+`static/shell-sidebar.css` for example, so the shell's rules share
+`core.css`'s download. Only the shell files join `core.css`; any other
+name in `also` is left out. `Has` reports
 whether the app has the file. `ui.Pages` calls both when
 `PagesConfig.Assets` is set.
 

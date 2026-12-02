@@ -123,7 +123,7 @@ func headerRulePage(t *testing.T) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /tokens.css", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/css")
-		w.Write(TokensCSS())
+		w.Write(tokensRules())
 		w.Write(rakeLineControl(t))
 	})
 	mux.HandleFunc("GET /theme/{name}", func(w http.ResponseWriter, r *http.Request) {

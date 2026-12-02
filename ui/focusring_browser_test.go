@@ -220,7 +220,7 @@ func TestTheRingBandLetsNothingElseThrough(t *testing.T) {
 			false},
 	} {
 		t.Run(served.name, func(t *testing.T) {
-			tokens := append(append([]byte{}, TokensCSS()...),
+			tokens := append(append([]byte{}, everyFiestaRule()...),
 				"\n"+served.extra+"\n"...)
 			rig := legacyRig(t, oldTokens, oldTheme, tokens, oldTheme, false)
 			ctx, cancel := context.WithTimeout(rig.Context(),

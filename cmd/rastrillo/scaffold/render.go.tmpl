@@ -19,7 +19,7 @@ import (
 //go:embed templates static
 var appFS embed.FS
 
-// assets fingerprints static/: {{asset "static/tokens.css"}} is a URL
+// assets fingerprints static/: {{asset "static/core.css"}} is a URL
 // with the content's hash in it, so it is cached for a year.
 var assets = rastrillo.NewAssets(appFS)
 

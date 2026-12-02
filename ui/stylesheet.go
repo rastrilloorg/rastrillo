@@ -14,9 +14,11 @@ import (
 	"amadan.net/rastrillo/rastrillo/tmpl"
 )
 
-// stylesheet is the one stylesheet a page links a slice of. theme.css
-// is never sliced: its rules are the theme's colours, not components.
-const stylesheet = "static/tokens.css"
+// stylesheet is the stylesheet a page links a slice of before its
+// theme: core.css, with extras.css's rules and its shell file's joined
+// to it (vendored.SlicedFrom, bindStylesheets). theme.css is never
+// sliced: its rules are the theme's colours, not components.
+const stylesheet = "static/core.css"
 
 // assetFailedMsg is logged once when the app's asset func fails for
 // a stylesheet a page links whole.
@@ -49,7 +51,9 @@ func wholeFile(
 }
 
 // wholeStylesheet is pageStylesheet for pages built without Assets:
-// the whole tokens.css, through the app's asset func.
+// the whole core.css, through the app's asset func. One URL cannot
+// carry two files, so extras.css follows the theme whole, the first of
+// pageComponentStylesheets (componentLinks).
 func wholeStylesheet(
 	app template.FuncMap, logger *slog.Logger,
 ) func() string {
@@ -58,7 +62,7 @@ func wholeStylesheet(
 }
 
 // isAssetFunc reports whether asset is a func a template could call as
-// {{asset "static/tokens.css"}} for a URL: one argument a string can
+// {{asset "static/core.css"}} for a URL: one argument a string can
 // be, and a string result, alone or with an error.
 func isAssetFunc(asset reflect.Value) bool {
 	if asset.Kind() != reflect.Func || asset.IsNil() {
@@ -78,9 +82,12 @@ func isAssetFunc(asset reflect.Value) bool {
 // in later is drawn from the app's own templates, so their union
 // covers it, with each region's hooks as it is sent alone, and with
 // any value of each hook, and any class, rather than the values and
-// classes each page writes. Each render asks assets afresh, so an app
-// serving a live directory links the slice of its stylesheet as it is
-// now.
+// classes each page writes. The slice carries the page's shell file
+// too, chosen by its own hooks, since the union names every page's
+// shell: in core.css's gzip stream the shell's rules cost 845 bytes
+// less on a sidebar list page than as a file of their own. Each render
+// asks assets afresh, so an app serving a live directory links the
+// slice of its stylesheet as it is now.
 func (pages *Pages) bindStylesheets(
 	plans map[string]pagePlan, assets *rastrillo.Assets,
 ) {
@@ -90,9 +97,13 @@ func (pages *Pages) bindStylesheets(
 		if plan.live {
 			hooks = union
 		}
+		var shell []string
+		if sheet, ok := vendored.ShellStylesheet(plan.hooks); ok {
+			shell = []string{"static/" + sheet}
+		}
 		pages.pages[name].Funcs(tmpl.FuncMap{
 			"pageStylesheet": func() string {
-				return assets.Stylesheet(stylesheet, hooks)
+				return assets.StylesheetWith(stylesheet, shell, hooks)
 			},
 		})
 	}

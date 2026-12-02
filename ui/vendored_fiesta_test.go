@@ -12,7 +12,7 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"amadan.net/rastrillo/fiesta"
+	"amadan.net/rastrillo/fiesta/v2"
 	"amadan.net/rastrillo/rastrillo"
 	"amadan.net/rastrillo/rastrillo/internal/vendored"
 )
@@ -27,11 +27,14 @@ var ownScripts = []string{"rastrillo.js", "live.js"}
 // so a test comparing the two compares two sources. theme.css is the
 // named theme.
 func fiestaFile(name, theme string) ([]byte, bool) {
+	if kind, ok := strings.CutPrefix(name, "shell-"); ok {
+		return fiesta.ShellCSS(strings.TrimSuffix(kind, ".css"))
+	}
 	switch name {
-	case "tokens.css":
-		return fiesta.TokensCSS(), true
-	case "shell.css":
-		return fiesta.ShellCSS(), true
+	case "core.css":
+		return fiesta.CoreCSS(), true
+	case "extras.css":
+		return fiesta.ExtrasCSS(), true
 	case "data.css":
 		return fiesta.DataCSS(), true
 	case "theme.css":
@@ -98,7 +101,11 @@ func TestAVendoredFileFiestaDropsIsNamed(t *testing.T) {
 // test. A copy left behind would be the next thing someone edits.
 func TestNoFiestaFileHasACopyInUI(t *testing.T) {
 	shipped := map[string][]byte{
-		"tokens.css": fiesta.TokensCSS(), "shell.css": fiesta.ShellCSS(),
+		"core.css": fiesta.CoreCSS(), "extras.css": fiesta.ExtrasCSS(),
+		"data.css": fiesta.DataCSS(),
+	}
+	for _, kind := range fiesta.ShellNames() {
+		shipped["shell-"+kind+".css"], _ = fiesta.ShellCSS(kind)
 	}
 	for _, theme := range fiesta.ThemeNames() {
 		shipped["themes/"+theme+".css"], _ = fiesta.ThemeCSS(theme)

@@ -118,21 +118,29 @@ the result with two functions:
 {{range pageScripts}}<script defer src="{{path $ (asset .)}}"></script>{{end}}
 ```
 
-`pageStylesheet` is the page's slice of `static/tokens.css`: the rules
-for the hooks the page shows, and the rules every page needs. On a page
-that runs no script of its own, the slice also drops the rules for a
-hook's variants the page never writes, such as `rst-btn="danger"` on a
-page with only primary buttons, and the class forms, such as
-`.rst-btn`, of hooks it writes only as attributes. A page with a script
-that isn't the framework's, an inline script, an `on*` handler or a
-`javascript:` URL keeps them all, and so does a live page. Treat a
+`pageStylesheet` returns one URL with the page's slices of Fiesta's
+stylesheets: `core.css`, `extras.css` and the page's shell file. The
+slices include rules for the hooks the page shows and rules every page
+needs. `core.css` holds what every page has. `extras.css` holds what
+fewer pages use, such as menus, pickers, pagination and the modal. Each
+shell has its own file: `shell-sidebar.css`, `shell-console.css` or
+`shell-topbar.css`. A page links its shell's file when its root names
+that shell. If the root does not name a shell but the page shows a
+shell part, such as the shell bar or the account card, it links
+`shell-sidebar.css`. Otherwise, it links no shell file. On a page that runs no script of its own, the slice also drops
+the rules for a hook's variants the page never writes, such as
+`rst-btn="danger"` on a page with only primary buttons. A page with a
+script that isn't the framework's, an inline script, an `on*` handler
+or a `javascript:` URL keeps them all, and so does a live page. Treat a
 framework script you edit as your own: a page that loads it keeps
-every rule. Slices
-are minified, gzipped and cached like your other files, and pages that
-show the same hooks share one. Your `tokens.css` stays one file, and an
-edit to it reaches every slice. If it can't be read, for example
-because it uses CSS nesting, every page links the whole file.
-`theme.css` is never sliced.
+every rule. Slices are minified, gzipped and cached like your other
+files, and pages that show the same hooks share one. Your copies of
+the files stay whole in `static/`, and an edit to one reaches every
+slice. If `extras.css` or a shell file is there but can't be read, the
+slice leaves its rules out and is sent uncached, so the rest still
+reach the page. If the files can be read but not sliced, for example
+because one uses CSS nesting, every page links them whole, joined
+under one fingerprinted URL. `theme.css` is never sliced.
 
 `pageScripts` lists the scripts the page uses, in the order they load:
 
@@ -156,10 +164,20 @@ in later may carry anything.
 
 Pass your app's `rastrillo.Assets` as `PagesConfig.Assets`. With it,
 `pageScripts` does not list a script you deleted from `static/`, such
-as `light.js` for the still design. Without it, every page links the
-whole `tokens.css`, and every page asks for `static/fiesta.js` whether
-your app has it or not. If it doesn't, that request is a 404, which
-breaks nothing.
+as `light.js` for the still design. Without `Assets`, every page links
+the whole `core.css`, followed by the whole `extras.css` and its shell
+file after the theme. Every page also asks for `static/fiesta.js`,
+whether your app has it or not. If it does not, that request returns a
+404, which breaks nothing.
+
+`ui.Pages` binds these functions for each page. An app that renders
+through its own template tree with `ui.Funcs` gets defaults that
+cannot see the page: `pageStylesheet` is the whole `core.css`, and
+`pageComponentStylesheets` is `extras.css` then `data.css`, with no
+shell file. A topbar, sidebar or console layout rendered that way binds
+its own `pageComponentStylesheets` to link `extras.css`,
+`static/shell-<kind>.css` and `data.css`, in that order, after the
+theme. Without it the shell is unstyled.
 
 Markup you write in a template is read like a partial's. A field you
 write yourself loads its script as long as the markup carries its
@@ -184,13 +202,12 @@ scripts are `busy.js`, `live.js`, `light.js`, `anchor.js`, `copy.js`,
 component's name. Any other name makes `NewPages` return an error
 naming the page. Don't add a `<script>` tag for these scripts yourself.
 
-Ask for each hook your Go-built markup shows, whether it writes the
-hook as an attribute or as a class. `{{needs "rst-btn"}}` keeps the
-rules for `rst-btn` in both spellings and with every variant, such as
+Ask for each hook your Go-built markup shows. `{{needs "rst-btn"}}`
+keeps the rules for `rst-btn` with every variant, such as
 `rst-btn="danger"`.
 
 You don't have to find every hook by hand. `make perf` fails when a
-page's slice lacks a rule for a hook that the whole `tokens.css` would
+page's slice lacks a rule for a hook that the full stylesheets would
 apply to it, and names the hook to ask for. See
 [Testing](/docs/testing#the-perf-lane).
 
@@ -333,7 +350,7 @@ field, and that ✕ is a **link**: the same `Action`, carrying every
 `Hidden` pair, with `q` dropped. A real navigation, so it works with
 JavaScript off, it is bookmarkable, and Back behaves.
 
-The browser's own ✕ is suppressed in `tokens.css`, on purpose. It is
+The browser's own ✕ is suppressed in `extras.css`, on purpose. It is
 `::-webkit-search-cancel-button` and it does exactly what it is
 specified to do — it clears the input's *value*. A `method="get"` form
 submits on submit, so nothing else happens: the results stand and the
@@ -366,7 +383,7 @@ The modal panel is a `<dialog open>`, which is not a change of idiom: a
 rendered-open, non-modal dialog is exactly what a modal-as-a-URL already
 was. Nothing calls `showModal()`, so nothing enters the top layer,
 `::backdrop` never paints, and the `rst-modal-overlay` div stays the
-scrim. `tokens.css` undoes the browser's own dialog block — absolute
+scrim. `extras.css` undoes the browser's own dialog block — absolute
 positioning, auto margins, `1em` of padding — so the panel lays out as
 before.
 
@@ -1074,9 +1091,11 @@ chosen for what it would catch rather than for coverage.
 
 ## Styling
 
-`ui.TokensCSS()` is the design-token stylesheet, and `rastrillo new`
-writes it once into your `static/` directory. From that moment it is
-yours: edit it freely, and nothing in the framework will overwrite it.
+`rastrillo new` writes Fiesta's stylesheets once into your `static/`
+directory: `core.css` and `extras.css` (`ui.CoreCSS()` and
+`ui.ExtrasCSS()`), a theme, one file per shell (`ui.ShellCSS(kind)`)
+and `data.css`. From that moment they are yours: edit them freely, and
+nothing in the framework will overwrite them.
 
 The scaffold ships a `vendored_test.go` pinning the delivered copy
 byte-identical to the library's, so you find out you have drifted when
@@ -1085,9 +1104,10 @@ you meant to, rather than at an upgrade. Name the file in that test's
 --fix` will re-copy the ones you have not. See [Assets](/docs/assets)
 and [The CLI](/docs/cli).
 
-Two stylesheets, not one. `tokens.css` is structure — layout, spacing,
-the type scale, and every `rst-` component. A theme, written beside it
-as `static/theme.css`, is the colour, the type family and the shape
+Structure and theme are separate files. `core.css` and `extras.css`
+are structure: layout, spacing, the type scale, and every `rst-`
+component. A theme, written beside them as `static/theme.css`, is the
+colour, the type family and the shape
 those components paint themselves with. The split is what makes a
 restyle cheap: swapping one file changes how everything looks, and
 nothing about how anything is laid out.
@@ -1111,7 +1131,7 @@ scriptless path worse than it is now.
 
 ### The scrollbar gutter
 
-`tokens.css` sets `scrollbar-gutter: stable` on `html`, through a token:
+`core.css` sets `scrollbar-gutter: stable` on `html`, through a token:
 
 ```css
 :root { --rst-scrollbar-gutter: stable; }
@@ -1176,14 +1196,14 @@ monochrome one. If you have to support an engine below that floor, write
 a theme with a plain `:root` palette and a `prefers-color-scheme` block
 instead; the token names are the only contract, so nothing else changes.
 
-`tokens.css` has a floor of its own, lower and far less brittle. It uses
+`core.css` has a floor of its own, lower and far less brittle. It uses
 `:has()` — Chrome 105, Safari 15.4, Firefox 121 — and the `lh` unit,
 Chrome 109, Safari 16.4, Firefox 120. On Chrome and Safari `lh` is the
 newer of the two, which is why the phantom label that reserves a line in
 a field row writes a `calc()` fallback ahead of its `1lh`; on Firefox
 `:has()` arrived last, so no engine there ever sees that fallback.
 Neither degrades badly, so take the highest of all three and the floor
-for `tokens.css` plus a shipped theme is Chrome 123, Safari 17.5,
+for Fiesta's files plus a shipped theme is Chrome 123, Safari 17.5,
 Firefox 121: `light-dark()` sets it everywhere except Firefox, where
 `:has()` does.
 
@@ -1209,7 +1229,7 @@ Shape is part of the theme, not the structure. `--rst-radius`,
 `--rst-radius-sm`, `--rst-radius-pill` and the four depth tokens
 (`--rst-shadow-pop`, `--rst-shadow-knob`, `--rst-shadow-lift`,
 `--rst-overlay`) live in the theme file, which is why `plain` can be
-nearly square and `signal` can be milled while `tokens.css` stays the
+nearly square and `signal` can be milled while `core.css` stays the
 same bytes.
 
 So is the page header's rule. `--rst-header-rule` is one token, derived
@@ -1260,7 +1280,7 @@ Swapping in a theme of your own is replacing `static/theme.css`. The
 only contract is the token set: declare every name `day` declares, and
 every component already knows what to do with it. The scaffold's
 `vendored_test.go` pins `theme.css` to the library copy exactly as it
-pins `tokens.css`, so name it in `vendoredIsMine` when the edit is
+pins `core.css`, so name it in `vendoredIsMine` when the edit is
 deliberate. `rastrillo doctor` never diffs a theme it cannot identify —
 a theme of your own reads as "custom or drifted", not as damage.
 
@@ -1316,7 +1336,7 @@ passes a struct or a `dict`-built map, as long as it carries `L`.
 `<head>`. A favicon, an Open Graph tag, one more stylesheet, a script
 that has to run before the body — override it and they go in, last in
 the head, so your own CSS wins the ties it should win against
-`tokens.css` and the theme.
+Fiesta's stylesheets and the theme.
 
 `head-early` is your slot before the stylesheets. Use it for scripts
 that must run before the page is styled. Put `signin-head` and
@@ -1332,7 +1352,8 @@ and from the profile at the foot of the rail in `sidebar`. The card
 also holds the colour scheme and language, so neither sits loose in
 the bar. Move a screen between shells and neither block changes.
 
-The chrome attributes live in `tokens.css` like every other idiom. The
+The chrome attributes are styled by the shell's own file,
+`shell-topbar.css`, `shell-sidebar.css` or `shell-console.css`. The
 roots are `rst-shell-topbar`, `rst-shell-sidebar` and
 `rst-shell-console`, set to `page` or `index` by the `view` block.
 Inside them are `rst-shell-bar`, the header row; `rst-shell-up`, the
@@ -1449,7 +1470,7 @@ A layout from before this release keeps working: its sidebar drawer
 still opens. To move to the index:
 
 1. Upgrade the module and run `rastrillo doctor --fix`. It re-copies
-   `tokens.css` and adds `shell.js` and `shell.css`.
+   the stylesheets and adds `shell.js` and the shell files.
 2. Replace `templates/layout.html` with the new shell
    (`ui.Layout("sidebar")` or `ui.Layout("console")`), and carry your
    own edits across.
@@ -1467,9 +1488,14 @@ still opens. To move to the index:
 pages, an index and an Overview section, to show the shape.
 
 An app on `column` or `stage`, or on a `topbar` layout from before
-[one header row](#upgrading-to-one-header-row), can delete `shell.js`
-and `shell.css`. Add both to `vendoredIsMine` in `vendored_test.go`, or
-that test fails on the missing files. These apps need `transition.js`
+[one header row](#upgrading-to-one-header-row), can delete `shell.js`.
+The shell stylesheets are different: they hold the shells' layout, not
+only the phone's slide. Keep the file for your layout's shell, such as
+`shell-topbar.css` for a `topbar` layout, and `shell-sidebar.css` if a
+page shows a shell part, such as the account card, outside a shell.
+Delete only the shell files no page links. Add each file you delete to
+`vendoredIsMine` in `vendored_test.go`, or that test fails on the
+missing files. These apps need `transition.js`
 before the first stylesheet to handle skipped page transitions. Apps on
 this release's `topbar`, `sidebar` and `console` can delete
 `transition.js`. Add `"transition.js": true` to `vendoredIsMine` in
@@ -1482,8 +1508,8 @@ working: its Menu card, back strip or drawer still opens on a phone.
 `rastrillo doctor` names such a layout. To move it to one header row:
 
 1. Upgrade the module and run `rastrillo doctor --fix`. It re-copies the
-   files `rastrillo new` vendored, `tokens.css`, `shell.js` and
-   `shell.css` among them.
+   files `rastrillo new` vendored, the stylesheets and `shell.js`
+   among them.
 2. Replace `templates/layout.html` with the new shell
    (`ui.Layout("topbar")`, `ui.Layout("console")` or
    `ui.Layout("sidebar")`), and carry your own edits across. The bar,

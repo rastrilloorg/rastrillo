@@ -39,21 +39,24 @@ func TestVendoredNamesMatchVendoredAssets(t *testing.T) {
 
 // TestVendoredAssetsCarryTheLibraryBytes pins each entry to the
 // accessor it must equal: a caller that re-copies from VendoredAssets
-// must land the same bytes as one that called TokensCSS itself.
+// must land the same bytes as one that called CoreCSS itself.
 func TestVendoredAssetsCarryTheLibraryBytes(t *testing.T) {
 	assets, ok := VendoredAssets("plain")
 	if !ok {
 		t.Fatal(`VendoredAssets("plain") reported an unknown theme`)
 	}
 	plain, _ := ThemeCSS("plain")
+	sidebar, _ := ShellCSS("sidebar")
 	for name, want := range map[string][]byte{
-		"tokens.css":   TokensCSS(),
-		"data.css":     DataCSS(),
-		"theme.css":    plain,
-		"rastrillo.js": ShimJS(),
-		"light.js":     LightJS(),
-		"select.js":    SelectJS(),
-		"datetime.js":  DatetimeJS(),
+		"core.css":          CoreCSS(),
+		"extras.css":        ExtrasCSS(),
+		"shell-sidebar.css": sidebar,
+		"data.css":          DataCSS(),
+		"theme.css":         plain,
+		"rastrillo.js":      ShimJS(),
+		"light.js":          LightJS(),
+		"select.js":         SelectJS(),
+		"datetime.js":       DatetimeJS(),
 	} {
 		if !bytes.Equal(assets[name], want) {
 			t.Errorf("VendoredAssets[%q] is not the library copy", name)

@@ -250,6 +250,11 @@ func landing(t *testing.T, site edgeSite, old string) string {
 	if site.serves(DefaultMount + rest) {
 		return DefaultMount + rest
 	}
+	for _, retired := range retiredAssets {
+		if rest == "/"+retired.source {
+			return DefaultMount + "/" + retired.file
+		}
+	}
 	if len(parts) == 3 {
 		switch {
 		case parts[2] == "tokens.html":
@@ -317,7 +322,8 @@ func TestEveryPublishedAddressLandsInOneHop(t *testing.T) {
 		"/design-system/day/pt/":              "/components/day/pt-PT/",
 		"/design-system/day/pt/index.html":    "/components/day/pt-PT/",
 		"/design-system/day/pt/tokens.html":   fiesta + "day/pt-PT/tokens.html",
-		"/design-system/tokens.css":           "/components/tokens.css",
+		"/design-system/tokens.css":           "/components/core.css",
+		"/design-system/shell.css":            "/components/shell-sidebar.css",
 		"/design-system/day/pt/primitives/idiom-box-0.html": fiesta +
 			"day/pt-PT/primitives.html",
 		"/design-system/plain/pt/form.html": "/components/plain/pt-PT/" +

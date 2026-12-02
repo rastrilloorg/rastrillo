@@ -189,39 +189,38 @@ func TestTheTopbarMenuIsACardOverThePage(t *testing.T) {
 // TestEscapeClosesTheWholeCard: from a plain nav link in the card, and
 // from inside the account menu in it, one Escape closes everything and
 // focus lands on the Menu summary; opening the account menu keeps the
-// card open. Both spellings of the whole topbar.
+// card open.
 func TestEscapeClosesTheWholeCard(t *testing.T) {
-	for _, spelling := range []string{"attribute", "class"} {
-		t.Run(spelling, func(t *testing.T) {
-			page := topbarPage(t, "ltr")
-			menu, acct := "[rst-shell-menu] > summary", "[rst-shell-account] > summary"
-			if spelling == "class" {
-				page, menu, acct = classSpelling(t, page), ".rst-shell__menu > summary", ".rst-shell__account > summary"
-				if !strings.Contains(page, "rst-shell__tail") {
-					t.Fatal("the class spelling of the topbar has no rst-shell__tail; the leg would test the attribute spelling twice")
-				}
-			}
-			rig, ctx, cancel := cardRig(t, map[string]string{"/": page}, true)
-			defer cancel()
-			open := func() {
-				mustRun(t, ctx, chromedp.EmulateViewport(390, 844), chromedp.Navigate(rig.Origin+"/"),
-					chromedp.WaitVisible(chromedp.CSS(menu)), chromedp.Click(chromedp.CSS(menu)))
-			}
-			open()
-			mustRun(t, ctx, chromedp.Focus(chromedp.CSS("#nav-drafts")), chromedp.KeyEvent(kb.Escape))
-			if c := readCard(t, ctx); c.MenuOpen || c.Focus != "menu-summary" {
-				t.Errorf("Escape from a nav link: open=%v focus=%s, want closed and the Menu summary", c.MenuOpen, c.Focus)
-			}
-			open()
-			mustRun(t, ctx, chromedp.Click(chromedp.CSS(acct)))
-			if c := readCard(t, ctx); !c.MenuOpen || !c.AcctOpen {
-				t.Errorf("opening the account menu inside the card: card open=%v, account open=%v; want both", c.MenuOpen, c.AcctOpen)
-			}
-			mustRun(t, ctx, chromedp.Focus(chromedp.CSS("#acct-profile")), chromedp.KeyEvent(kb.Escape))
-			if c := readCard(t, ctx); c.MenuOpen || c.AcctOpen || c.Focus != "menu-summary" {
-				t.Errorf("Escape from inside the account menu: card %v account %v focus %s; want both closed by one Escape and focus on the Menu summary", c.MenuOpen, c.AcctOpen, c.Focus)
-			}
-		})
+	page := topbarPage(t, "ltr")
+	menu, acct := "[rst-shell-menu] > summary", "[rst-shell-account] > summary"
+	rig, ctx, cancel := cardRig(t, map[string]string{"/": page}, true)
+	defer cancel()
+	open := func() {
+		mustRun(t, ctx, chromedp.EmulateViewport(390, 844),
+			chromedp.Navigate(rig.Origin+"/"),
+			chromedp.WaitVisible(chromedp.CSS(menu)),
+			chromedp.Click(chromedp.CSS(menu)))
+	}
+	open()
+	mustRun(t, ctx, chromedp.Focus(chromedp.CSS("#nav-drafts")),
+		chromedp.KeyEvent(kb.Escape))
+	if c := readCard(t, ctx); c.MenuOpen || c.Focus != "menu-summary" {
+		t.Errorf("Escape from a nav link: open=%v focus=%s, want closed "+
+			"and the Menu summary", c.MenuOpen, c.Focus)
+	}
+	open()
+	mustRun(t, ctx, chromedp.Click(chromedp.CSS(acct)))
+	if c := readCard(t, ctx); !c.MenuOpen || !c.AcctOpen {
+		t.Errorf("opening the account menu inside the card: card "+
+			"open=%v, account open=%v; want both", c.MenuOpen, c.AcctOpen)
+	}
+	mustRun(t, ctx, chromedp.Focus(chromedp.CSS("#acct-profile")),
+		chromedp.KeyEvent(kb.Escape))
+	card := readCard(t, ctx)
+	if card.MenuOpen || card.AcctOpen || card.Focus != "menu-summary" {
+		t.Errorf("Escape from inside the account menu: card %v account "+
+			"%v focus %s; want both closed by one Escape and focus on "+
+			"the Menu summary", card.MenuOpen, card.AcctOpen, card.Focus)
 	}
 }
 

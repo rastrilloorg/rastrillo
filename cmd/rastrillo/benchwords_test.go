@@ -93,7 +93,7 @@ func scanTreeForWords(
 // each value why the line is allowed.
 var ordinaryProse = map[string]string{
 	"width of their own to lend, and they take the row's": "" +
-		"Fiesta's tokens.css: \"lend\" the verb, in a comment about " +
+		"Fiesta's core.css: \"lend\" the verb, in a comment about " +
 		"the up link, not the lending brief",
 }
 

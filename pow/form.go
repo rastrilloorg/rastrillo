@@ -105,7 +105,7 @@ func (f Form) Script() template.HTML {
 		template.HTMLEscapeString(f.scriptURL)))
 }
 
-// StatusLine is a live region, visually hidden by tokens.css's
+// StatusLine is a live region, visually hidden by core.css's
 // rst-sr-only from the first paint: a line that pow.js hid once it
 // loaded moved everything under it (rastrillo discussion #437). Its
 // words are there for a screen reader from the start; pow.js empties

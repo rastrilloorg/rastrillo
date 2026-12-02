@@ -692,7 +692,7 @@ func stripHas(css string) (string, int) {
 // hidden. If the rail reads visible on both, the visibility is the
 // fixture's and not the degradation's.
 func TestTheConsoleDegradesTheWayItSaysItDoesWithoutHas(t *testing.T) {
-	real := string(TokensCSS())
+	real := string(everyFiestaRule())
 	legacy, dropped := stripHas(real)
 
 	// Control on the instrument before anything is measured with it.
@@ -713,13 +713,22 @@ func TestTheConsoleDegradesTheWayItSaysItDoesWithoutHas(t *testing.T) {
 	page, _ := legacyConsolePage(t, `<a href="#" aria-current="page">Posts</a><a href="#">Drafts</a><a href="#">Settings</a>`, "ltr")
 	newPage, _ := consolePage(t, `<a href="#" aria-current="page">Posts</a><a href="#">Drafts</a><a href="#">Settings</a>`, "ltr")
 	newIndex, _ := consolePage(t, `<a href="#" aria-current="page">Posts</a><a href="#">Drafts</a><a href="#">Settings</a>`, "ltr", `{{define "view"}}index{{end}}`)
-	stripped := func(p string) string { return strings.Replace(p, `href="/tokens.css"`, `href="/legacy-tokens.css"`, 1) }
+	// The legacy layout links tokens.css, the 0.37 one pageStylesheet's
+	// core.css: each is every rule, real or stripped.
+	toLegacy := strings.NewReplacer(
+		`href="/tokens.css"`, `href="/legacy-tokens.css"`,
+		`href="/core.css"`, `href="/legacy-tokens.css"`)
+	stripped := toLegacy.Replace
 
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /tokens.css", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "text/css")
-		fmt.Fprint(w, real)
-	})
+	for _, name := range []string{"/tokens.css", "/core.css"} {
+		mux.HandleFunc("GET "+name, func(
+			writer http.ResponseWriter, _ *http.Request,
+		) {
+			writer.Header().Set("Content-Type", "text/css")
+			fmt.Fprint(writer, real)
+		})
+	}
 	mux.HandleFunc("GET /legacy-tokens.css", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/css")
 		fmt.Fprint(w, legacy)

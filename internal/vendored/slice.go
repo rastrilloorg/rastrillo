@@ -18,10 +18,11 @@ import (
 var ErrUnreadable = errors.New("unreadable stylesheet")
 
 // keptWhole lists the at-rules that do not select elements, so no set
-// of hooks can make them useless.
+// of hooks can make them useless. @view-transition is the shell files'
+// opt-in to the phone's slide.
 var keptWhole = map[string]bool{
 	"@property": true, "@keyframes": true, "@font-face": true,
-	"@counter-style": true, "@page": true,
+	"@counter-style": true, "@page": true, "@view-transition": true,
 }
 
 // ruleGroups and tokenGroups list the at-rules that hold style rules,

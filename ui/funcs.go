@@ -136,14 +136,16 @@ func WithT(t func(key string, args ...any) string) Option {
 // {{actor $L .Actor}} is "Claude for Paul"; {{date $L .At "time"}} 9:09 PM.
 //
 // ui.Pages binds pageStylesheet, pageComponentStylesheets, pageScripts
-// and neededScripts per page. Outside it, the first two are the whole
-// /static/tokens.css and /static/data.css, unhashed, pageScripts
-// fiesta.js and every optional script, neededScripts the component
-// scripts. Bind your own pageStylesheet to link the hashed file or a
-// slice (Assets.Stylesheet), as designsystem's shellAssets does.
+// and neededScripts per page. Outside it, the first two are core.css,
+// and extras.css then data.css, whole and unhashed, with no shell file:
+// a render in a shell layout binds its own pageComponentStylesheets,
+// after the theme: extras.css, static/shell-<kind>.css, data.css.
+// pageScripts is fiesta.js and every optional script, neededScripts the
+// component scripts. Bind your own pageStylesheet to link the hashed
+// file or a slice (Assets.Stylesheet), as designsystem's shellAssets does.
 //
 // path puts the page's base path in front of a root-absolute URL:
-// {{path $ (asset "static/tokens.css")}}, {{path $ "/"}}. The base comes
+// {{path $ (asset "static/theme.css")}}, {{path $ "/"}}. The base comes
 // from the data's Base (ui.Localized carries it), not from a func bound
 // per request, because this map is built once and shared by every
 // request (see Localizer). With no Base, path returns its argument, so
@@ -640,7 +642,7 @@ const searchQueryName = "q"
 // specified to do: it clears the input's VALUE. A GET form submits on
 // submit, so nothing else happens — the results stand and the address
 // bar still carries ?q=. The affordance looks like it worked and did
-// not. tokens.css suppresses that button and the partial renders this
+// not. extras.css suppresses that button and the partial renders this
 // link in its place: a real navigation, so it works with JavaScript
 // off, it is bookmarkable, and Back behaves.
 //

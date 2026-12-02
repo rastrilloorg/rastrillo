@@ -8,16 +8,13 @@
 {{block "head-early" .}}{{end}}
 <link rel="stylesheet" href="{{path $ pageStylesheet}}">
 <link rel="stylesheet" href="{{path $ (asset "static/theme.css")}}">
-{{/* shell.css is the slide between the index and a page on a phone;
-     only the two shells that have an index link it, because the opt-in
-     it holds cannot be scoped from tokens.css. */}}
-<link rel="stylesheet" href="{{path $ (asset "static/shell.css")}}">
 {{range pageComponentStylesheets}}<link rel="stylesheet" href="{{path $ .}}">{{end}}
 <script defer src="{{path $ (asset "static/rastrillo.js")}}"></script>
 {{template "live-head" .}}
-{{/* blocking="render": shell.js types the slide in pagereveal, at the
-     first render, and a plain deferred script can run after it. An
-     engine that ignores the attribute gets an untyped cross-fade. */}}
+{{/* blocking="render": shell.js sets the slide's transition type in
+     pagereveal on the first render. A plain deferred script can run
+     after that. An engine that ignores the attribute navigates without
+     a slide. */}}
 <script defer blocking="render" src="{{path $ (asset "static/shell.js")}}"></script>
 {{iconAssets}}
 {{/* Loads the scripts this page uses, by what its templates show: a
@@ -57,7 +54,7 @@
 {{/* The header row on a phone, as in the topbar and the console: the
      up link at the inline start, the app's name at the centre and the
      avatar at the end, in one 56px row on every view. This bar holds
-     only the up link. tokens.css places the rail's name (the brand, or
+     only the up link. shell-sidebar.css places the rail's name (the brand, or
      the h1 on the index) and the rail foot's avatar into the same row,
      by layout, never by a copy: those blocks are the app's markup, and
      a second copy would duplicate every id in them. The row used to be
@@ -76,11 +73,11 @@
 <aside rst-shell-rail>
 {{/* The index's heading is the app's name: the brand, in a span of its
      own, then the page's title for an app whose brand renders nothing
-     (one drawn from data that has none). tokens.css shows the title
+     (one drawn from data that has none). shell-sidebar.css shows the title
      only when the brand's span is blank, so the heading is never empty
      and needs no new string. Both are executed again here rather than
      redefined (a second definition would replace the app's), so an id
-     inside the brand would appear twice. tokens.css shows the heading
+     inside the brand would appear twice. shell-sidebar.css shows the heading
      only on the phone index, so no page ever exposes two h1s. */}}
 <h1 rst-shell-title><span>{{template "brand" .}}</span><span>{{template "title" .}}</span></h1>
 {{block "brand" .}}{{$L := localizer $}}<a rst-shell-brand href="{{path $ "/"}}">{{T $L "rastrillo.ui.shell_home"}}</a>{{end}}
@@ -88,7 +85,7 @@
 {{/* The rail's foot: one profile menu, an avatar that opens a card with
      the person's name, the colour scheme (Appearance), the language and
      the account's links, in that order. At the foot of the rail on a
-     desktop it opens upward; on a phone tokens.css places the same
+     desktop it opens upward; on a phone shell-sidebar.css places the same
      element at the end of the header row, because the foot of a long
      index is out of a thumb's reach. One element in two places, never
      two copies: the blocks inside are the app's markup, and a second
@@ -116,7 +113,7 @@
      the card the moment it opened.
 
      The card always holds the scheme control, so it is never empty
-     and the foot always shows, signed in or not. tokens.css still
+     and the foot always shows, signed in or not. shell-sidebar.css still
      hides a foot whose card holds nothing but the placeholder head,
      which only a layout that dropped the scheme block can write. */}}
 <div rst-shell-rail-foot><details rst-dropdown rst-shell-profile name="rst-shell-menu"><summary><span rst-shell-avatar>{{block "profile" .}}{{$L := localizer $}}<span rst-person-av="empty placeholder" aria-hidden="true"></span><span rst-person-name>{{T $L "rastrillo.ui.shell_account"}}</span>{{end}}</span></summary><div rst-dropdown-menu><div rst-shell-who>{{template "profile" .}}</div>{{block "scheme" .}}{{$L := localizer $}}{{template "scheme-menu" dict "L" $L "Scheme" (opt $ "Scheme") "Return" (opt $ "Return") "Action" (path $ "/_theme") "Card" true}}{{end}}{{block "locale" .}}{{$L := localizer $}}{{template "locale-menu" dict "L" $L "Items" (opt $ "Locales") "Return" (opt $ "Return") "Action" (path $ "/_locale") "Card" true}}{{end}}{{block "account" .}}{{end}}</div></details></div>

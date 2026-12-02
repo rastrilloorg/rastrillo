@@ -26,19 +26,19 @@ const (
 	shellLimitMsg     = "%d bytes for a %s page"
 	liveLimitMsg      = "%d bytes for a live %s page"
 	sliceAllowanceMsg = ", plus the %d bytes of data.css it links"
-	unslicedLimitMsg  = "%d bytes for a page linking the whole tokens.css"
+	unslicedLimitMsg  = "%d bytes for a page linking the whole core.css"
 	grewMsg           = "%s grew from %d to %d bytes"
 	noneGrewMsg       = "no file grew: it loads %s"
 	largestMsg        = "its largest files are %s"
-	unslicedMsg       = "; it links the whole tokens.css: add " +
+	unslicedMsg       = "; it links the whole core.css: add " +
 		"Assets: assets to ui.PagesConfig (PagesConfig.Assets) in " +
 		"render.go, and in the layout use {{path $ pageStylesheet}} in " +
-		"place of static/tokens.css and replace the busy.js, live.js, " +
+		"place of static/core.css and replace the busy.js, live.js, " +
 		"light.js and anchor.js tags and the neededScripts line (or " +
 		"the select.js, calendar.js and datetime.js tags) with " +
 		"{{range pageScripts}}, keeping rastrillo.js and shell.js"
-	unreadableMsg = "; it links the whole tokens.css because " +
-		"static/tokens.css cannot be sliced: %v"
+	unreadableMsg = "; it links the whole core.css because " +
+		"static/core.css cannot be sliced: %v"
 	recordLimitMsg = "its record, %s line %d"
 	recordHintMsg  = "; if it cannot be lighter, record " +
 		"`weight %s %d <reason>` in %s: " + plusTenPercentMsg
@@ -65,7 +65,7 @@ const (
 var report = say
 
 // reportWeight says a page's weight, or fails it when it is over its
-// limit. A page linking the whole tokens.css is told how to slice it,
+// limit. A page linking the whole core.css is told how to slice it,
 // or why it cannot be.
 func reportWeight(
 	t testing.TB,
@@ -129,7 +129,7 @@ func roomFor(total int) int {
 }
 
 // pageLimit is a page's limit, and the reason it is that: the unsliced
-// limit for a page linking the whole tokens.css, its shell's live limit
+// limit for a page linking the whole core.css, its shell's live limit
 // for a live page, its shell's limit otherwise, plus the references of
 // the component scripts it loads and, on a live page, of live.js and
 // any component stylesheet it links.
@@ -203,7 +203,7 @@ func isLive(weights []fileWeight) bool {
 	})
 }
 
-// unslicedNote says why a page links the whole tokens.css: the app's
+// unslicedNote says why a page links the whole core.css: the app's
 // setup, or a stylesheet the slicer cannot read, which Assets links
 // whole on every page.
 func unslicedNote(sheet pageStylesheet) string {

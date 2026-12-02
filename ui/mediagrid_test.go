@@ -77,7 +77,7 @@ func TestMediaGridFullFixture(t *testing.T) {
 // the attribute spelling the partial writes. The same drift check the
 // styleguide samples get; no sample carries a media grid.
 func TestMediaGridAttributesAreStyled(t *testing.T) {
-	css := string(TokensCSS())
+	css := string(everyFiestaRule())
 	seen := rstVocabulary(render(t, "media-grid", mediaGridData(mediaTile(), map[string]any{"Src": "/images/1.png", "Name": "One"})))
 	for _, name := range []string{"rst-media", "rst-media-tile", "rst-media-frame", "rst-media-frame~=contain", "rst-media-caption", "rst-media-name", "rst-media-desc", "rst-media-desc~=none", "rst-media-meta"} {
 		if !seen[name] {

@@ -42,7 +42,7 @@ checkbox and kebab a list row carries. See
 func Funcs(opts ...Option) template.FuncMap
 ```
 
-The function map the partials need, for an app that renders through its own template tree instead of [`ui.Pages`](#pages). It holds thirty-five: `dict`, `list`, `menuGroup`, `searchClear`, `icon`, `iconAssets`, `opt`, `stageArt`, `displayURL`, `safeHref`, `rowMenuItems`, `paginationItems`, `localizer`, `withL`, `strong`, `path`, `needs`, `neededScripts`, `pageStylesheet`, `pageComponentStylesheets`, `pageScripts`, the data partials' `dataTable`, `chartBar`, `chartLine` and `chartSpark`, and the locale functions `T`, `Tf`, `Tbdi`, `Taround`, `number`, `displayValue`, `dateWords`, `money`, `actor` and `date`. Add your own on top; do not drop any. `rowMenuItems` checks `row-menu`'s items and stops the render on one it cannot show. Outside `ui.Pages`, `pageStylesheet` links the whole `tokens.css` at `/static/tokens.css`, without a hash, `pageComponentStylesheets` the whole `/static/data.css`, `pageScripts` gives every optional script, and `neededScripts` gives the three component scripts; bind your own `pageStylesheet` to link the hashed file or a slice from `Assets.Stylesheet`.
+The function map the partials need, for an app that renders through its own template tree instead of [`ui.Pages`](#pages). It holds thirty-five: `dict`, `list`, `menuGroup`, `searchClear`, `icon`, `iconAssets`, `opt`, `stageArt`, `displayURL`, `safeHref`, `rowMenuItems`, `paginationItems`, `localizer`, `withL`, `strong`, `path`, `needs`, `neededScripts`, `pageStylesheet`, `pageComponentStylesheets`, `pageScripts`, the data partials' `dataTable`, `chartBar`, `chartLine` and `chartSpark`, and the locale functions `T`, `Tf`, `Tbdi`, `Taround`, `number`, `displayValue`, `dateWords`, `money`, `actor` and `date`. Add your own on top; do not drop any. `rowMenuItems` checks `row-menu`'s items and stops the render on one it cannot show. Outside `ui.Pages`, `pageStylesheet` links the whole `core.css` at `/static/core.css`, without a hash. `pageComponentStylesheets` links the whole `/static/extras.css` and `/static/data.css`, with no shell file. `pageScripts` gives every optional script, and `neededScripts` gives the three component scripts. Bind your own `pageStylesheet` to link the hashed file or a slice from `Assets.Stylesheet`. A topbar, sidebar or console layout rendered this way must also bind its own `pageComponentStylesheets` to link `extras.css`, `static/shell-<kind>.css` and `data.css`, in that order. Without it, the shell is unstyled.
 
 `opt` reads an optional key off a partial's data, whether it is a map or
 a struct, and gives nil when it is missing. `Tbdi` is `Tf` for a
@@ -50,7 +50,7 @@ sentence that shows back something a visitor typed: each value is
 escaped and wrapped in `<bdi>`. `stageArt` draws the stage shell's
 backdrop from a word; the same word always draws the same picture.
 
-`path` puts the page's base path in front of a root-absolute URL, as `basepath.Join` does: `{{path $ (asset "static/tokens.css")}}`, `{{path $ "/"}}`. It reads the base from the data's `Base`, which `Localized` carries, and returns the URL unchanged when there is none. The shells send every URL they write through it.
+`path` puts the page's base path in front of a root-absolute URL, as `basepath.Join` does: `{{path $ (asset "static/theme.css")}}`, `{{path $ "/"}}`. It reads the base from the data's `Base`, which `Localized` carries, and returns the URL unchanged when there is none. The shells send every URL they write through it.
 
 `displayURL` and `safeHref` are `form.DisplayURL` and `form.SafeHref`,
 for showing an address that `field-url` collected. `displayURL` is the
@@ -93,7 +93,7 @@ type PagesConfig struct {
 	Catalog  rastrillo.Catalog   // Options.BaseCatalog
 	LocaleFS fs.FS               // Options.LocaleFS: locales/<code>.toml
 	Funcs    template.FuncMap    // the app's request-independent functions (icon, iconAssets, asset)
-	Assets   *rastrillo.Assets   // the app's static files; nil links the whole tokens.css
+	Assets   *rastrillo.Assets   // the app's static files; nil links the whole core.css
 	Compat   bool
 	Logger   *slog.Logger // nil means slog.Default()
 }
@@ -122,8 +122,10 @@ until then, or when a template has changed since, they render through
 `ui: app function "T" would replace a framework function`.
 
 `Assets` is the app's `rastrillo.Assets`. With it, each page links a
-slice of `static/tokens.css` for its hooks, and `pageScripts` does not
-list an optional script the app has deleted. Without it, every page links the whole file. See
+slice of `static/core.css` for its hooks, carrying `extras.css` and the
+page's shell file too, and `pageScripts` does not list an optional
+script the app has deleted. Without it, every page links the files
+whole. See
 [Templates](/docs/templates#the-page-s-stylesheet-and-scripts).
 
 `Execute` renders a page. Its data must carry a non-nil localizer as
@@ -367,7 +369,8 @@ The three shipped themes, `day` first: `day`, `plain`, `signal`.
 is not shipped — `rastrillo new --theme` calls it before it writes
 anything.
 
-A theme is colour, type family and shape; the structure is `tokens.css`.
+A theme sets colour, type family and shape. `core.css` and
+`extras.css` define the structure.
 It is one `:root` block under `color-scheme: light dark`, with every
 colour declared once as `light-dark(<light>, <dark>)` and two toggle
 rules at the foot setting nothing but `color-scheme`, so an explicit
@@ -657,7 +660,7 @@ carries `L`.
 `head` is the one that is not chrome: it is an empty slot at the foot of
 `<head>`, for a favicon, a meta tag, an extra stylesheet or a script
 that must run before the body. Being last means an app's own CSS wins
-the ties it should against `tokens.css` and the theme.
+the ties it should against Fiesta's stylesheets and the theme.
 
 `head-early` comes before the stylesheets. Use it for scripts that must
 run before the page is styled, such as the passkey probe in
@@ -718,12 +721,12 @@ The canonical markup for the markup idioms — structural components with
 an arbitrary caller body, such as the section box, the list-grid card,
 the modal route and the page shells, that a `html/template` partial
 can't wrap because it doesn't know that body's shape in advance.
-`tokens.css` ships the vocabulary; `Styleguide` is the exercised markup
+Fiesta's stylesheets ship the vocabulary; `Styleguide` is the exercised markup
 that goes with it, keyed by idiom name (`box`, `button`, `stat-band`,
 `list-grid`, `dropdown`, `form-layout`, `tblock`, `modal`, `help`,
 `selbox`, `shell-topbar`, `shell-sidebar`). The same shapes are on
 the UI primitives page of Fiesta's design system, and `ui_test.go`'s
-`TestIdiomClassesAreStyled` holds them honest against `tokens.css` in
+`TestIdiomClassesAreStyled` holds them honest against those files in
 both directions: a sample can't write an
 attribute the stylesheet doesn't style, and an idiom can't ship
 undemonstrated. The returned map is a copy, safe to mutate.
@@ -746,7 +749,8 @@ tab.
 ## The vendored assets
 
 ```go
-func TokensCSS() []byte
+func CoreCSS() []byte
+func ExtrasCSS() []byte
 func ShimJS() []byte
 func BusyJS() []byte
 func LiveJS() []byte
@@ -757,16 +761,23 @@ func DatetimeJS() []byte
 func CalendarJS() []byte
 func ShellJS() []byte
 func TransitionJS() []byte
-func ShellCSS() []byte
+func ShellNames() []string
+func ShellCSS(kind string) ([]byte, bool)
 func DataCSS() []byte
 ```
 
 Every file here but `rastrillo.js` and `live.js` is Fiesta's, from the
 release Rastrillo pins ([fiesta.rastrillo.org](https://fiesta.rastrillo.org)).
 
-`TokensCSS` is the design-token stylesheet `rastrillo new` writes once
-into the app's `static/`. `ShimJS` is `rastrillo.js`, Rastrillo's
-fragment shim. It drives `data-poll` and `data-poll-push`
+`CoreCSS` returns `core.css`, which holds the tokens and components
+every page has. `ExtrasCSS` returns `extras.css`, which holds
+components fewer pages use, such as menus, pickers, pagination and the
+modal. `rastrillo new` writes both files once into the app's `static/`
+directory. A page links one slice of them (see
+[Templates](/docs/templates#the-page-s-stylesheet-and-scripts)). An app
+that serves them itself serves `core.css` before `extras.css`.
+
+`ShimJS` returns `rastrillo.js`, Rastrillo's fragment shim. It drives `data-poll` and `data-poll-push`
 ([Background jobs](/docs/jobs)), and it writes the `rastrillo_scheme`
 cookie when `fiesta.js` applies a colour-scheme choice in place.
 
@@ -779,11 +790,19 @@ applies the colour-scheme control's choice without a reload. `copy.js`
 runs the Copy button on `rst-snippet`, and loads only on a page that
 shows one.
 
-`ShellJS` is `shell.js` and `ShellCSS` is `shell.css`: the phone
-navigation of the topbar, sidebar and console shells, with the slide
-between pages, a way back that uses the browser's history when it can,
-and focus returned to the section you left. Only those three layouts
-link them, and both are optional.
+`ShellJS` returns `shell.js`. It handles phone navigation in the
+topbar, sidebar and console shells. It slides between an index and its
+pages, provides a way back through the browser's history when
+possible, and returns focus to the section you left. Only those three
+layouts link it. It is optional.
+
+`ShellCSS(kind)` is one shell's stylesheet, written as
+`static/shell-<kind>.css`: its frame, the parts the shells share and
+the phone's slide. It reports `false` for a kind that is not a shell.
+`ShellNames` lists the kinds: `console`, `sidebar` and `topbar`. Under
+`ui.Pages`, a page in a shell gets its file's rules in its `core.css`
+slice, or links the whole file after the theme when there is no
+`Assets`.
 
 `DataCSS` is `data.css`, the stylesheet for data tables and charts. The
 layouts link it through `pageComponentStylesheets`, only on a page that

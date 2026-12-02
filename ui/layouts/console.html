@@ -8,16 +8,13 @@
 {{block "head-early" .}}{{end}}
 <link rel="stylesheet" href="{{path $ pageStylesheet}}">
 <link rel="stylesheet" href="{{path $ (asset "static/theme.css")}}">
-{{/* shell.css is the slide between the index and a page on a phone;
-     only the two shells that have an index link it, because the opt-in
-     it holds cannot be scoped from tokens.css. */}}
-<link rel="stylesheet" href="{{path $ (asset "static/shell.css")}}">
 {{range pageComponentStylesheets}}<link rel="stylesheet" href="{{path $ .}}">{{end}}
 <script defer src="{{path $ (asset "static/rastrillo.js")}}"></script>
 {{template "live-head" .}}
-{{/* blocking="render": shell.js types the slide in pagereveal, at the
-     first render, and a plain deferred script can run after it. An
-     engine that ignores the attribute gets an untyped cross-fade. */}}
+{{/* blocking="render": shell.js sets the slide's transition type in
+     pagereveal on the first render. A plain deferred script can run
+     after that. An engine that ignores the attribute navigates without
+     a slide. */}}
 <script defer blocking="render" src="{{path $ (asset "static/shell.js")}}"></script>
 {{iconAssets}}
 {{/* Loads the scripts this page uses, by what its templates show: a
@@ -47,7 +44,7 @@
      language a Menu card in it; two rows of chrome before the page,
      and a Menu that was not navigation. Now the up link sits in the
      bar and the avatar opens the card, so a phone shows one row.
-     Fiesta's tokens.css draws the one row only for a root that holds
+     Fiesta's shell-console.css draws the one row only for a root that holds
      [rst-shell-up], so a console layout written before it, with its
      Menu disclosure and back strip, still draws as it did.
 
@@ -72,7 +69,7 @@
 {{/* The phone index's heading, in the bar because on the index the bar
      is the header row: the app's name at the centre, the avatar at the
      end. The brand, then the page's title for an app that blanks its
-     brand (tokens.css shows the title only when the brand's span is
+     brand (shell-console.css shows the title only when the brand's span is
      :empty). Executed again rather than redefined, so an id inside the
      brand would appear twice. Shown only on the phone index, where the
      bar's own brand gives way to it, so no page exposes two h1s. */}}
@@ -81,7 +78,7 @@
 {{/* The account card. Its summary is the person's avatar (the profile
      block, the same avatar the sidebar's rail foot opens) on a phone
      and "Account" with a caret at 800px and up; both are always in the
-     markup and tokens.css shows the right one. The card holds the
+     markup and shell-console.css shows the right one. The card holds the
      person, the colour scheme (Appearance), the language and the
      account's links, in that order, at every width, as the sidebar's
      profile card does.
@@ -117,7 +114,7 @@
      So it has no rail-foot, and the bug that cost this project a
      release — a person pinned to the bottom of a rail that hung 32px
      under the window — has nothing here to pin. What it has instead is
-     a nav that sticks: see the max-block-size in tokens.css, which is
+     a nav that sticks: see the max-block-size in shell-console.css, which is
      measured against the viewport and gated against the viewport. Its
      phone index's <h1> is up in the bar. */}}
 <aside rst-shell-rail>

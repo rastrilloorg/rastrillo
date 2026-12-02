@@ -50,8 +50,9 @@ Three things a neighbouring framework could not truthfully copy without
 doing the same work:
 
 - **The design system stands alone.** It is Fiesta, a project of its
-  own: `tokens.css` plus one theme is the whole visual system, in plain
-  classes and ordinary HTML with no build step and no second origin.
+  own: `core.css` and `extras.css` plus one theme are the whole visual
+  system, written in plain CSS and ordinary HTML with no build step or
+  second origin.
   You do not have to adopt the Go framework to take it. Rastrillo
   writes Fiesta's markup from Go and serves the routes behind it.
 - **The scriptless path is the real one.** Menus, tabs, the preview
@@ -93,7 +94,7 @@ doing the same work:
   OAuth ceremony, passwords, passkeys, recovery codes), CSRF, owner
   scoping, form helpers, background jobs, migrations, manifests, mail,
   keyring, blobs, event log, vault client, scheduled ticks.
-- **UI vocabulary:** Fiesta's `tokens.css`, three themes (`day`,
+- **UI vocabulary:** Fiesta's `core.css` and `extras.css`, three themes (`day`,
   `plain`, `signal`) and four page-frame shells (`column`, `topbar`,
   `sidebar`, `console`); Rastrillo's partial library; and eleven-plus
   icon slugs vendored as inline SVG. Icon slugs are rastrillo's own
@@ -102,12 +103,11 @@ doing the same work:
 - **Twelve shipped locales:** en, ga, zh-Hans, es, hi, pt-PT, bn, ru, ja,
   yue, vi, ar. Arabic makes right-to-left a shipped requirement, not a
   hypothetical.
-- **Markup grammar, mid-migration.** The vocabulary is moving from
-  classes to attributes — `<div rst-box>`, `<a rst-btn="primary">` —
-  with seven cross-cutting utilities keeping `class`. Stages 1 and 2
-  have landed; every `tokens.css` rule currently carries both spellings
-  and a gate enforces the pairing. Stage 3 drops the class selectors
-  before 1.0.
+- **Markup grammar: attributes.** The vocabulary uses attributes, as
+  in `<div rst-box>` and `<a rst-btn="primary">`. Seven utilities still
+  use `class`. Fiesta 2.0 dropped the class selectors.
+  `markupspelling_test.go` checks that Rastrillo's own markup uses
+  attributes.
 - **Released:** v0.52.0. `main` regularly runs ahead of the latest tag,
   and §0 of the design-system spec warns that the gap between RELEASED
   and ON MAIN is the one that bites.

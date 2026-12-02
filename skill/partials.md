@@ -33,7 +33,7 @@ Call one as `{{template "name" dict "L" $L "Key" value ...}}`; `L` is the locali
 - **form-error**: A one-line validation failure; renders nothing when empty. Takes a value, not a dict: `{{template "form-error" .Message}}`.
 - **form-foot**: A form's closing action row: one primary submit and an optional cancel link. Keys: `CancelHref`, `CancelLabel`, `Proof`, `Submit`.
 - **job-status**: A background job's polled fragment: spinner and progress while running, the outcome once it isn't. Keys: `Err`, `Name`, `Percent`, `PollSeconds`, `PollURL`, `Progress`, `PushURL`, `Status`.
-- **list-bar**: The toolbar strip at the top of a list card: the search form, and an optional filter dropdown in the space to its right (the search field is capped at 20rem in tokens.css precisely so that room stays free). Keys: `Filter`, `Hidden`, `Placeholder`, `Query`, `SearchAction`.
+- **list-bar**: The toolbar strip at the top of a list card: the search form, and an optional filter dropdown in the space to its right (the search field is capped at 20rem in core.css precisely so that room stays free). Keys: `Filter`, `Hidden`, `Placeholder`, `Query`, `SearchAction`.
 - **list-bar-search**: The search form: a magnifying glass, one <input type="search">, any hidden pairs the list needs carried across the GET, and the submit control above. Keys: `Action`, `Hidden[]`, `Placeholder`, `Query`.
 - **list-row-action**: One list row: the record's name as the primary link, an optional meta line under it, and one secondary action pill on the right. Keys: `ActionAria`, `ActionHref`, `ActionLabel`, `Href`, `LeadInitial`, `Lead`, `Main`, `Menu`, `StatusLabel`, `StatusTone`, `Sub`.
 - **list-search-submit**: The search form's real submit control. Keys: `Label`.

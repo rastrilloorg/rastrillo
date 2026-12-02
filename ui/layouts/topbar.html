@@ -8,16 +8,13 @@
 {{block "head-early" .}}{{end}}
 <link rel="stylesheet" href="{{path $ pageStylesheet}}">
 <link rel="stylesheet" href="{{path $ (asset "static/theme.css")}}">
-{{/* shell.css is the slide between the Menu page and a page on a
-     phone; the three shells with an index link it, because the opt-in
-     it holds cannot be scoped from tokens.css. */}}
-<link rel="stylesheet" href="{{path $ (asset "static/shell.css")}}">
 {{range pageComponentStylesheets}}<link rel="stylesheet" href="{{path $ .}}">{{end}}
 <script defer src="{{path $ (asset "static/rastrillo.js")}}"></script>
 {{template "live-head" .}}
-{{/* blocking="render": shell.js types the slide in pagereveal, at the
-     first render, and a plain deferred script can run after it. An
-     engine that ignores the attribute gets an untyped cross-fade. */}}
+{{/* blocking="render": shell.js sets the slide's transition type in
+     pagereveal on the first render. A plain deferred script can run
+     after that. An engine that ignores the attribute navigates without
+     a slide. */}}
 <script defer blocking="render" src="{{path $ (asset "static/shell.js")}}"></script>
 {{iconAssets}}
 {{/* Loads the scripts this page uses, by what its templates show: a
@@ -47,7 +44,7 @@
      hierarchy, because every page would float the sections above
      itself instead of sitting one level below them, and a second row
      under the bar (a Menu card, a back strip) is the thing this shape
-     replaces. Fiesta's tokens.css draws the one row only for a root
+     replaces. Fiesta's shell-topbar.css draws the one row only for a root
      that holds [rst-shell-up], so a topbar layout written before it,
      with its Menu disclosure, still draws as it did.
 
@@ -61,7 +58,7 @@
 
      NOTHING MOVES. The DOM order here, the up link, the name, the nav
      and the account card, is the reading order at every width.
-     tokens.css shows a subset below 800px, never a reordering, so
+     shell-topbar.css shows a subset below 800px, never a reordering, so
      focus order matches visual order. The one recorded exception is
      the Menu page, whose rows are the bar's nav and so are read before
      the avatar. */}}
@@ -77,7 +74,7 @@
 {{$up := Taround $L "rastrillo.ui.shell_up" "name"}}<a rst-shell-up href="{{block "up" .}}{{path $ "/menu"}}{{end}}" rel="up" aria-label="{{$up.Before}}{{template "upLabel" .}}{{$up.After}}">{{icon "chevron-left"}}{{block "upLabel" .}}{{$L := localizer $}}{{T $L "rastrillo.ui.shell_menu"}}{{end}}</a>
 {{/* The Menu page's heading, in the bar because on that page the bar
      is the header row: the brand, then the page's title for an app
-     that blanks its brand (tokens.css shows the title only when the
+     that blanks its brand (shell-topbar.css shows the title only when the
      brand's span is :empty). Executed again rather than redefined, so
      an id inside the brand would appear twice. Shown only on the Menu
      page on a phone, where the bar's own brand gives way to it, so no
@@ -87,7 +84,7 @@
 <nav rst-shell-nav>{{block "nav" .}}{{end}}</nav>
 {{/* The account card. Its summary is the person's avatar (the profile
      block) on a phone and "Account" with a caret at 800px and up; both
-     are always in the markup and tokens.css shows the right one. The
+     are always in the markup and shell-topbar.css shows the right one. The
      card holds the person, the colour scheme (Appearance), the
      language and the account's links, in that order, at every width.
 

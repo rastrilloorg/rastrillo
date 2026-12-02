@@ -126,11 +126,11 @@ var spellingExempt = map[string]bool{
 	// has one thing to learn and one thing to grep for. What is left is
 	// what a fence cannot say.
 	//
-	// Fiesta's tokens.css still carries a class selector beside every
+	// Fiesta's core.css still carries a class selector beside every
 	// attribute one until stage 3, and the examples vendor a copy of
 	// it. Neither copy is markup.
-	"examples/blog/static/tokens.css":    true,
-	"examples/tickets/static/tokens.css": true,
+	"examples/blog/static/core.css":    true,
+	"examples/tickets/static/core.css": true,
 	// The historical record: plans and specs written before the flip,
 	// which describe what was true when they were written.
 	"docs/superpowers": true,

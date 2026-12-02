@@ -4,7 +4,7 @@ package ui
 // idioms — structural components with arbitrary bodies that a Go
 // template partial cannot wrap. Styleguide returns them, and
 // ui_test.go's TestIdiomClassesAreStyled keeps them honest against
-// tokens.css (the F10 lesson, generalized). ui.go's
+// Fiesta's stylesheets (the F10 lesson, generalized). ui.go's
 // package doc references Styleguide by name rather than duplicating the
 // markup, so the two cannot drift.
 //
@@ -66,7 +66,7 @@ var styleguideSamples = map[string]string{
   </div>
 </details>
 <span rst-ftok><span rst-ftok-k>Paid</span><a href="/orders" aria-label="Remove filter Paid">✕</a></span>`,
-	// form-layout demonstrates the attributes tokens.css ships for form
+	// form-layout demonstrates the attributes core.css ships for form
 	// rhythm and the sticky save bar (rst-form-flow, rst-field-row,
 	// rst-grow, rst-form-bar, rst-form-bar-note, rst-form-actions) — no
 	// partial emits any of them, since they wrap a caller-composed run
@@ -106,7 +106,7 @@ var styleguideSamples = map[string]string{
 </form>`,
 	// tblock reuses field-check's exact switch markup (input + a sibling
 	// rst-switch-track) inside its own head, so :has() can key off the
-	// same input:checked selector tokens.css already ships for the
+	// same input:checked selector extras.css already ships for the
 	// switch. The body is hand-written static HTML — a caller's real
 	// body would be a "field" partial render, but this sample has no
 	// template engine of its own supplying that, so a plain input
@@ -124,7 +124,7 @@ var styleguideSamples = map[string]string{
   </div>
 </div>`,
 	// modal route — the backdrop is marked inert (a real HTML attribute,
-	// not a class tokens.css needs to style) so the page behind the
+	// not a class Fiesta needs to style) so the page behind the
 	// panel is unreachable by keyboard or screen reader while the modal
 	// is open. The nav rail's current item is aria-current, matching the
 	// dropdown and seg-tabs idioms. Closing is the plain rst-modal-close
@@ -148,9 +148,10 @@ var styleguideSamples = map[string]string{
 	// each panel its own.
 	//
 	// Nothing moves to the top layer, so ::backdrop never paints and the
-	// [rst-modal-overlay] div remains the scrim. tokens.css's dialog[rst-modal-panel] rule undoes the UA
-	// dialog block (absolute positioning, auto margins, 1em padding,
-	// Canvas colours) so the panel lays out exactly as it did as a div.
+	// [rst-modal-overlay] div remains the scrim. extras.css's
+	// dialog[rst-modal-panel] rule undoes the UA dialog block (absolute
+	// positioning, auto margins, 1em padding, Canvas colours) so the
+	// panel lays out exactly as it did as a div.
 	"modal": `<div rst-backdrop inert>
   <div rst-page><h1>Settings</h1></div>
 </div>
@@ -241,9 +242,9 @@ func StyleguideCSS() string {
 // structural components with arbitrary bodies that a template partial
 // cannot wrap, such as the section box, the list-grid card and the page
 // shells. It is the source ui_test.go's TestStyleguideSamplesRender and
-// TestIdiomClassesAreStyled hold honest against tokens.css: a sample
-// cannot use a class tokens.css doesn't style, and every idiom class
-// tokens.css ships must appear in some sample.
+// TestIdiomClassesAreStyled hold honest against Fiesta's stylesheets:
+// a sample cannot use a hook they do not style, and every idiom hook
+// they ship must appear in some sample.
 //
 // The returned map is a copy; mutating it does not affect future calls.
 func Styleguide() map[string]string {

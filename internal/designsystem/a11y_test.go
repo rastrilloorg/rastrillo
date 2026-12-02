@@ -1681,7 +1681,7 @@ func oneWayMatrix() map[string]auth.SigninState {
 // screen state in every theme × scheme". The pages are Preview renders
 // (so the passkey door shows as it would once revealed) in the same
 // stage frame the gallery uses, served beside the gallery tree so they
-// load its tokens.css and themes. They are not gallery pages: the
+// load its core.css and themes. They are not gallery pages: the
 // Screens page shows ten of them to stay inside its byte budget, and the
 // other eleven would exist only for this scan.
 //

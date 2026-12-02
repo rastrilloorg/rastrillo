@@ -46,17 +46,16 @@
 // card, repeated. Do not put a heading, a paragraph and a button side by
 // side in a flex row; a notice with a call to action is a callout whose
 // body ends in a link, or rst-box-head (h2 + one compact button) over a
-// rst-box. The horizontal idioms are the ones tokens.css ships:
+// rst-box. The horizontal idioms are the ones core.css ships:
 // rst-box-head, rst-field-row, rst-lbar, rst-lrow cells, rst-seg-tabs.
 //
-// Styling comes from two of Fiesta's stylesheets (fiesta.rastrillo.org,
-// at the version go.mod pins), which rastrillo new writes once into a
-// new app's static/ directory: tokens.css, which is structure — layout,
-// spacing, the type scale and the components themselves — and a theme (see
-// ThemeCSS), which is the colour, the type family and the shape (radii,
-// shadows) those classes paint themselves with. rastrillo.Serve never serves either:
-// from the moment they are scaffolded they are ordinary app-owned
-// static files the app is free to edit in place. rastrillo.js, the
+// Styling comes from Fiesta's stylesheets (fiesta.rastrillo.org, at
+// the version go.mod pins), which rastrillo new writes once into a new
+// app's static/: core.css and extras.css, the structure — layout,
+// spacing, type scale, components — a file per shell, data.css, and a
+// theme (see ThemeCSS), the colour, type family and shape they paint
+// with. rastrillo.Serve never serves them: once scaffolded they are
+// app-owned static files to edit in place. rastrillo.js, the
 // fragment shim behind data-poll, Fiesta's fiesta.js and busy.js, the
 // busy rule, ship the same way, landing beside it. None replaces a
 // native idiom — every "no JavaScript" idiom above still works with
@@ -86,7 +85,7 @@
 //
 // Not every reusable shape can be a partial: a section box or a grid row
 // wraps a caller-chosen, arbitrary body, and a Go template partial can
-// only wrap data it already knows the shape of. For these, tokens.css
+// only wrap data it already knows the shape of. For these, core.css
 // ships the vocabulary and this doc shows the markup; the app writes
 // the HTML itself. The canonical, exercised versions of every
 // sample below are returned by Styleguide, rendered by
@@ -249,7 +248,7 @@ import (
 	"embed"
 	"io/fs"
 
-	"amadan.net/rastrillo/fiesta"
+	"amadan.net/rastrillo/fiesta/v2"
 )
 
 //go:embed partials/*.html
@@ -289,14 +288,19 @@ func fiestaScript(name string) []byte {
 	return script
 }
 
-// TokensCSS returns tokens.css's raw bytes, Fiesta's structural
-// stylesheet, for rastrillo new's scaffold step to write into a new
+// CoreCSS returns Fiesta's core.css: the tokens and the components
+// every page has, for rastrillo new's scaffold step to write into a new
 // app's static directory. The stylesheet is delivered once, at
 // scaffold time, and is app-owned from then on.
 //
 // It is structure only. Colour and the type family live in a theme file
 // beside it — see ThemeCSS.
-func TokensCSS() []byte { return fiesta.TokensCSS() }
+func CoreCSS() []byte { return fiesta.CoreCSS() }
+
+// ExtrasCSS returns Fiesta's extras.css, the components fewer pages
+// use (menus, pickers, the modal), delivered like CoreCSS. A page's
+// slice of core.css carries the rules of it the page shows.
+func ExtrasCSS() []byte { return fiesta.ExtrasCSS() }
 
 // ThemeNames returns Fiesta's theme names, day first: it is the default
 // and the reference theme, the one every other theme's token set is
@@ -311,9 +315,9 @@ func TokensCSS() []byte { return fiesta.TokensCSS() }
 func ThemeNames() []string { return fiesta.ThemeNames() }
 
 // ThemeCSS returns one of Fiesta's themes — the colour, type-family and
-// shape tokens tokens.css paints its components with — reporting
+// shape tokens core.css paints its components with — reporting
 // false for a name that is not shipped. rastrillo new writes the chosen
-// theme once as static/theme.css, beside tokens.css and on exactly the
+// theme once as static/theme.css, beside core.css and on exactly the
 // same terms: app-owned from then on, and swappable for a hand-written
 // one without touching the structural stylesheet.
 //
@@ -334,7 +338,7 @@ func ThemeCSS(name string) ([]byte, bool) { return fiesta.ThemeCSS(name) }
 
 // ShimJS returns rastrillo.js's raw bytes — the fragment shim — for
 // rastrillo new's scaffold step to write into a new app's static
-// directory beside tokens.css. Like the stylesheet, it is delivered
+// directory beside core.css. Like the stylesheet, it is delivered
 // once and app-owned from then on. The file's own header comment is
 // its contract; TestShimContract holds the two honest.
 func ShimJS() []byte { return shimJS }
@@ -411,11 +415,14 @@ func CalendarJS() []byte { return fiestaScript("calendar.js") }
 // are ordinary pages and links.
 func ShellJS() []byte { return fiestaScript("shell.js") }
 
-// ShellCSS returns Fiesta's shell.css: the slide between the index and a
-// page on a phone. It is a stylesheet of its own because the slide's
-// opt-in cannot be scoped from tokens.css, where it would opt every
-// shell's pages in, the sign-in page included.
-func ShellCSS() []byte { return fiesta.ShellCSS() }
+// ShellNames returns the kinds ShellCSS answers. It returns a copy.
+func ShellNames() []string { return fiesta.ShellNames() }
+
+// ShellCSS returns Fiesta's stylesheet for one shell, written as
+// static/shell-<kind>.css: its frame, the shared parts and the phone's
+// slide. A page in that shell links it in its core.css slice, or whole
+// after the theme without Assets. It reports false for any other name.
+func ShellCSS(kind string) ([]byte, bool) { return fiesta.ShellCSS(kind) }
 
 // layoutNames lists the shipped shells, column first: it is the plain
 // centred page every scaffolded app starts on, the three chrome shells
@@ -432,7 +439,7 @@ func LayoutNames() []string { return append([]string(nil), layoutNames...) }
 // Layout returns one shell's raw template text — a complete
 // layout.html defining "layout" — reporting false for a name that is
 // not shipped. rastrillo new writes the chosen shell once as
-// templates/layout.html, on the same terms as tokens.css and the theme:
+// templates/layout.html, on the same terms as core.css and the theme:
 // app-owned from the moment it lands.
 //
 // A shell is a page frame with holes in it. It executes

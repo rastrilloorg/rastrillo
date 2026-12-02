@@ -15,7 +15,7 @@ import (
 // the Go-side belt + pin from §1.5. Not part of `rastrillo new` —
 // most apps have no client-side fold; adoption is this one command
 // when they grow one. Every file is delivered once and app-owned
-// after (the tokens.css contract), so an existing file is a refusal,
+// after (the core.css contract), so an existing file is a refusal,
 // never an overwrite.
 func vectorsInit(dir string) error {
 	module, err := modulePath(dir)

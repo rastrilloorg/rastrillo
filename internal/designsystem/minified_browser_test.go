@@ -4,9 +4,9 @@ package designsystem
 
 import (
 	"context"
-	"io"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -14,19 +14,22 @@ import (
 	"github.com/chromedp/chromedp"
 
 	"amadan.net/rastrillo/rastrillo/harness"
+	"amadan.net/rastrillo/rastrillo/internal/vendored"
 )
 
 // TestComponentsEnhanceFromTheMinifiedFiles drives a select and a date
 // field on the framework's files as apps now serve them, minified, so
 // a minifier that changed what a script does fails here and not in an
-// app.
+// app. Every stylesheet core.css's URL may carry is checked minified.
 func TestComponentsEnhanceFromTheMinifiedFiles(t *testing.T) {
-	served := httptest.NewRecorder()
-	treeHandler(t).ServeHTTP(served,
-		httptest.NewRequest(http.MethodGet, assetHref("tokens.css"), nil))
-	tokens, _ := io.ReadAll(served.Body)
-	if strings.Contains(string(tokens), "/*") {
-		t.Fatal("the tree serves tokens.css with its comments")
+	for _, name := range slices.Concat([]string{"core.css", "extras.css"},
+		vendored.ShellStylesheets()) {
+		served := httptest.NewRecorder()
+		treeHandler(t).ServeHTTP(served,
+			httptest.NewRequest(http.MethodGet, assetHref(name), nil))
+		if strings.Contains(served.Body.String(), "/*") {
+			t.Errorf("the tree serves %s with its comments", name)
+		}
 	}
 	selectDoc := previewCarrying(t, "data-rst-select ")
 	dateDoc := previewCarrying(t, "data-rst-date")

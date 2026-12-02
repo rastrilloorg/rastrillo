@@ -22,7 +22,7 @@ Every component paints itself from these. In `day` that one line changes the acc
 
 **Write your own theme.** Replace `static/theme.css`. The only contract is the token set: declare every name `day` declares and every component already knows what to do with it. A theme of your own reads to `rastrillo doctor` as "custom or drifted" — supported, not damage.
 
-**Edit `tokens.css` itself.** Allowed. It is your file. Name it in `vendoredIsMine` in the generated test so an upgrade does not report your deliberate edit as drift.
+**Edit `core.css` or `extras.css`.** They are your files. Name each edited file in `vendoredIsMine` in the generated test so an upgrade does not report your deliberate changes as drift.
 
 The ladder is deliberate. Each rung costs more to carry across upgrades than the one above it.
 
@@ -59,25 +59,23 @@ A shared module depends on `ui`, keeps its bones — the tokens, the vocabulary,
 
 ## Upgrading
 
-`tokens.css` is copied into your app once and frozen there, while the partials it styles keep upgrading with the module. An app can run new markup against old CSS and see nothing but a slightly wrong screen.
+Fiesta's stylesheets are copied into your app once and frozen there, while the partials they style keep upgrading with the module. An app can run new markup against old CSS and see nothing but a slightly wrong screen.
 
-So re-copy it when you upgrade:
+So re-copy them when you upgrade:
 
 ```
 rastrillo doctor          # what drifted
-rastrillo doctor --fix    # re-copy it
+rastrillo doctor --fix    # re-copy them
 ```
 
 `doctor` compares your frozen files against the module's. It reports a version mismatch as a mismatch rather than as drift, and refuses `--fix` across one — copying newer assets into an app that compiles against an older framework manufactures the fault the tool is looking for.
 
 ## Which spelling to write
 
-From v0.21.0, `tokens.css` matches both spellings **for components**, so an app mid-migration renders identically either way. Write attributes — that is what the framework itself writes now, and the class spelling is kept so existing apps can migrate rather than because it is the one to learn.
+Use attributes such as `<div rst-box>` and `rst-btn="primary"`. From v0.53.0, Fiesta 2 styles components written with attributes. Component markup written with classes is unstyled.
 
 **Utilities stay classes, and there are seven of them:** `rst-sr-only`, `rst-mono`, `rst-m-hide`, `rst-grow`, `rst-nm`, `rst-danger`, `rst-cell-mut`. They are not kinds — they are cross-cutting styling, which is what `class` is for — so they keep the class spelling permanently rather than being migrated and un-migrated.
 
 This matters more than it sounds, because the failure is silent. `<span rst-sr-only>` has no attribute selector behind it, so the label you meant to hide is simply visible — and that reads as a content mistake rather than a spelling one. `rastrillo markup` knows the seven and leaves them alone; it is your hand-written markup that can get this wrong.
 
-`rastrillo markup` converts an app. Run `rastrillo doctor --fix` first, or the new markup meets an old stylesheet.
-
-Adopt per screen rather than per element. Mixed spellings inside one component match neither.
+`rastrillo markup --fix` converts an app's class markup to attributes. Run it when you upgrade to v0.53.0, before or with `rastrillo doctor --fix`.

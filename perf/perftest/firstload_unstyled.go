@@ -45,7 +45,7 @@ func reportUnlinked(
 }
 
 // reportUnstyled fails a sliced page for each hook it shows that is
-// named by a rule the whole stylesheet called name, tokens.css or
+// named by a rule the whole stylesheet called name, core.css or
 // data.css, would give it and its slice does not (spec 3a): the slice
 // comes from the page's templates, so markup they do not hold renders
 // unstyled, where the whole file would have styled it. Asking for

@@ -10,8 +10,8 @@ import (
 	"strings"
 	"testing"
 
-	"amadan.net/rastrillo/fiesta"
-	"amadan.net/rastrillo/fiesta/example"
+	"amadan.net/rastrillo/fiesta/v2"
+	"amadan.net/rastrillo/fiesta/v2/example"
 	"amadan.net/rastrillo/rastrillo/ui"
 )
 

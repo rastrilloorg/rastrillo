@@ -108,11 +108,6 @@ func sizingFixture(t *testing.T) string {
 	// puts an icon beside text in these controls, so only this shows it.
 	b.WriteString(`<div rst-page data-extra="icon-text">` +
 		`<details rst-dropdown name="rst-sizing-icons"><summary>Views</summary><div rst-dropdown-menu><a href="#icon-item" id="icon-item">` + sizingIcon + ` Posts</a><button type="button" id="icon-button">` + sizingIcon + ` Archive</button></div></details>` +
-		// markup-spelling: old-spelling begin — tokens.css floors and
-		// spaces a dropdown's button under both spellings, and the
-		// class one is what this line holds to it.
-		`<details class="rst-dropdown" name="rst-sizing-icons-class"><summary>Bulk</summary><div class="rst-dropdown__menu"><button type="button" id="icon-button-class">` + sizingIcon + ` Archive</button></div></details>` +
-		// markup-spelling: old-spelling end
 		`<div rst-shell-sidebar><aside rst-shell-rail><nav rst-shell-nav><a href="#icon-nav" id="icon-nav">` + sizingIcon + ` Posts</a></nav></aside><main rst-shell-main><p>Main.</p></main></div>` +
 		`<a rst-shell-brand href="#icon-brand" id="icon-brand">` + sizingIcon + ` Acme</a>` +
 		`<nav rst-back-nav><a href="#icon-back" id="icon-back">` + sizingIcon + ` Orders</a></nav>` +

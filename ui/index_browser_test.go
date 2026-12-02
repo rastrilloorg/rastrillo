@@ -71,13 +71,16 @@ func shellLayoutPage(t *testing.T, src []byte, dir string, defs ...string) strin
 }
 
 // shellAssets adds shell.css to the sizing mux (which serves every
-// vendored script, shell.js among them). A
-// *http.ServeMux, so a drive can hand it to rastrillo.Handler.
+// vendored script, shell.js among them): the phone's slide alone, as
+// 1.x shipped it, for a layout from before Fiesta 2 that still links
+// it. The shipped layouts get the slide in their shell's file, which
+// /core.css carries here. A *http.ServeMux, so a drive can hand it to
+// rastrillo.Handler.
 func shellAssets(t *testing.T, pages map[string]string) *http.ServeMux {
 	mux := sizingMux(t, pages)
 	mux.HandleFunc("GET /shell.css", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "text/css")
-		w.Write(ShellCSS())
+		w.Write(slideCSS())
 	})
 	return mux
 }

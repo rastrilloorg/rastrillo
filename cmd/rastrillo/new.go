@@ -299,12 +299,13 @@ func writeSingle(options newOpts) error {
 // Serve never serves CSS at runtime; new/generate never touch these again.
 // All but rastrillo.js and live.js are the pinned Fiesta release's bytes.
 //
-//	tokens.css     the design-token stylesheet — structure only
-//	theme.css      the colour, type family and shape tokens
-//	               tokens.css paints its classes with; swap it for
-//	               another of ui.ThemeNames() or edit it freely
-//	shell.css      the sidebar, console and topbar shells' slide
-//	               between the index and a page on a phone
+//	core.css, extras.css  the structure stylesheet, and rarer parts
+//	theme.css      the colour, type family and shape tokens core.css
+//	               paints with; swap it for another of ui.ThemeNames()
+//	shell-console.css  the console shell's frame and phone slide
+//	shell-sidebar.css  the sidebar shell's frame and phone slide
+//	shell-topbar.css   the topbar shell's frame and phone slide
+//	data.css       the data table's and the charts' rules
 //	rastrillo.js   data-poll's fragment shim, and the scheme cookie
 //	live.js        live pages: inert until a page carries the
 //	               rastrillo-live meta
@@ -315,7 +316,7 @@ func writeSingle(options newOpts) error {
 //	anchor.js      a dropdown's menu kept on the screen where CSS anchor
 //	               positioning is missing; inert where it is not, and
 //	               deletable once every browser the app supports has it
-//	shell.js       the same three shells' phone navigation: the slide's
+//	shell.js       the three shells' phone navigation: the slide's
 //	               direction, an up link that reuses history,
 //	               focus returned to the section the reader left
 //	transition.js  observes skipped incoming transitions on column and
@@ -333,10 +334,9 @@ func writeSingle(options newOpts) error {
 // sends them and can delete them. The date fields are two files, and
 // deleting one of the pair is the awkward case: drop calendar.js alone
 // and the field still works, with its button falling back to the
-// browser's own picker. shell.js and shell.css are written for every
-// shell like the rest, and are deletable where the shell does not link
-// them; the app's vendoring test then needs them in vendoredIsMine, or
-// it fails on the missing files.
+// browser's own picker. shell.js and the shell stylesheets are written
+// for every shell and are deletable where the shell does not link them;
+// the app's vendoring test then needs them in vendoredIsMine.
 
 // The scaffold's chi and gorm pins. The CLI's own build info can't
 // supply these (cmd/rastrillo imports neither), so they are constants

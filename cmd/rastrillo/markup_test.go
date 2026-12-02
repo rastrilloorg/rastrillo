@@ -54,9 +54,21 @@ func markupFixture(t *testing.T) string {
 </div>`)
 	write("internal/app/render.go", "package app\n\nconst row = \"<a class=\\\"rst-btn rst-btn--primary\\\">Go</a>\"\n")
 	write("static/app.css", ".rst-lrow > a { color: red }\n.mine { color: blue }\n")
-	write("static/tokens.css", string(ui.TokensCSS()))
+	write("static/tokens.css", string(retiredTokens(t)))
 	write("README.md", markdownAboutTheMigration)
 	return dir
+}
+
+// retiredTokens is Fiesta 1.10.0's tokens.css, as v0.52.0 vendored it:
+// the file an app upgrading to Fiesta 2 still has when it runs this
+// sweep.
+func retiredTokens(t *testing.T) []byte {
+	t.Helper()
+	tokens, err := os.ReadFile("testdata/retired/tokens-1.10.0.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return tokens
 }
 
 func TestMarkupSweepReportsBeforeItWrites(t *testing.T) {
@@ -104,7 +116,7 @@ func TestMarkupSweepFixesAndIsIdempotent(t *testing.T) {
 	// The vendored copy is doctor's, never this tool's: rewriting it
 	// would make the app's copy differ from the library's for good.
 	vend, _ := os.ReadFile(filepath.Join(dir, "static", "tokens.css"))
-	if !bytes.Equal(vend, ui.TokensCSS()) {
+	if !bytes.Equal(vend, retiredTokens(t)) {
 		t.Error("static/tokens.css was rewritten; it is doctor's file, not this tool's")
 	}
 

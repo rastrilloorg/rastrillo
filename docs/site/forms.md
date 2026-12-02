@@ -563,7 +563,7 @@ If you mean to override it, the shipped selector is
 takes the specificity of its most specific argument — so that is
 (0,2,0), exactly the weight of `[rst-form] > .whatever`. You win the tie
 on source order, and you have it: the shell's `head` block puts your
-stylesheet after `tokens.css`.
+stylesheet after `core.css`.
 
 ## The busy button is not a guarantee
 

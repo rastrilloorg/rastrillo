@@ -98,17 +98,20 @@ func FirstLoad(t testing.TB, cfg ScreenConfig)
 `FirstLoad` checks how much framework CSS and JS each page makes a
 browser download. It requests the same routes as `Screens`, with the
 same `ScreenConfig`. For each page that answers 200 with HTML, it
-fetches every framework file the page links (`tokens.css`, `theme.css`,
-`shell.css` and the scripts in `static/`) and adds up their sizes,
-gzipped. Your own
+fetches every framework file the page links (its stylesheet URL,
+`theme.css`, `data.css` and the scripts in `static/`) and adds up their
+gzipped sizes. The stylesheet URL contains the page's slices of
+`core.css`, `extras.css` and its shell file. Your own
 stylesheets and scripts are not counted, and neither is the HTML.
 
-A page that links its slice of `tokens.css` may load 16,000 bytes.
+A page that links its stylesheet slice may load 16,000 bytes. The
+slice contains the page's `core.css`, `extras.css` and shell rules.
 Each component script it loads (`copy.js`, `select.js`, `calendar.js`,
 `datetime.js`) adds its own size to that. A live or
 polling page links the slice for every page and loads every script, so
 it has its shell's own limit, never under 16,000, with `live.js` and
-the component scripts on top. A page that links the whole `tokens.css`
+the component scripts on top. A page that links the whole set of
+stylesheets
 may load 40,000 bytes, and its report names the two edits that would
 link its slice instead, or says why the file can't be sliced.
 
@@ -120,10 +123,10 @@ check pages outside that test. Unlike `Screens`, it also runs under
 When a page is over, the failure names its largest files:
 
 ```
-GET /orders: 25690 bytes of framework CSS and JS, gzipped, over its 23600-byte budget (16000 bytes for a column page, plus select.js); its largest files are tokens.css's slice (10840 bytes), select.js (7210 bytes), fiesta.js (1960 bytes); if it cannot be lighter, record `weight GET /orders 28300 <reason>` in .rastrillo/budgets.txt: its weight plus 10%, rounded up to the next 100
+GET /orders: 25690 bytes of framework CSS and JS, gzipped, over its 23600-byte budget (16000 bytes for a column page, plus select.js); its largest files are core.css's slice (10840 bytes), select.js (7210 bytes), fiesta.js (1960 bytes); if it cannot be lighter, record `weight GET /orders 28300 <reason>` in .rastrillo/budgets.txt: its weight plus 10%, rounded up to the next 100
 ```
 
-For a page that links the whole `tokens.css`, it names the files that
+For a page that links the whole set of stylesheets, it names the files that
 grew instead. A file grows when you edit your copy in `static/`. Run
 `rastrillo doctor` to see what changed, and `rastrillo doctor --fix` to
 put the shipped file back. If no file grew, the failure lists every
@@ -141,14 +144,14 @@ record, it fails once the page is back within its usual limit, and
 asks to be lowered once the page weighs under 60% of it.
 
 `FirstLoad` also checks each sliced page's hooks. When the slice lacks
-a rule for a hook that the whole `tokens.css` would apply to the page,
+a rule for a hook that the full stylesheets would apply to the page,
 the hook can render unstyled. That happens when the hook is in HTML
 built in Go or by a script, which the page's templates don't show.
 The check reads the classes in an option's `data-rst-class` too, since
 `select.js` puts them on the row it draws for that option:
 
 ```
-GET /orders: shows rst-card, but its slice of tokens.css lacks a rule for it that the whole file has, so it can render unstyled. A page's slice holds the hooks its templates name, not markup built in Go or by a script: ask for this hook in the page's template with {{needs "rst-card"}}
+GET /orders: shows rst-card, but its slice of core.css lacks a rule for it that the whole file has, so it can render unstyled. A page's slice holds the hooks its templates name, not markup built in Go or by a script: ask for this hook in the page's template with {{needs "rst-card"}}
 ```
 
 ## Boot

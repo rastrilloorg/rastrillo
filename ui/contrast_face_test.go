@@ -21,7 +21,10 @@ import (
 
 func faceShadeShape(t *testing.T) {
 	t.Helper()
-	if !regexp.MustCompile(`--rst-btn-face: linear-gradient\(rgb\(255 255 255 / var\(--rst-depth-face, 0\)\), rgb\(0 0 0 / var\(--rst-depth-face, 0\)\)\)`).Match(TokensCSS()) {
+	face := regexp.MustCompile(`--rst-btn-face: linear-gradient\(` +
+		`rgb\(255 255 255 / var\(--rst-depth-face, 0\)\), ` +
+		`rgb\(0 0 0 / var\(--rst-depth-face, 0\)\)\)`)
+	if !face.Match(everyFiestaRule()) {
 		t.Fatal("tokens.css no longer shades a filled face with white at the top and black at the bottom by --rst-depth-face; this test measures that shape")
 	}
 }

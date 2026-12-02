@@ -162,9 +162,9 @@ func Render(mount string) (map[string][]byte, error) {
 	// so a deploy can never pair new HTML with an old cached stylesheet
 	// or script: a page asks for exactly the bytes it was rendered
 	// against. The plain name is the same bytes, linked by no page, kept
-	// for what is not a page of this tree: a reader hotlinking tokens.css
-	// as the Getting Started page invites, and the website's own checks,
-	// which look for tokens.css and theme-<theme>.css by name.
+	// for what is not a page of this tree: a reader hotlinking a
+	// stylesheet as the Getting Started page invites, and the website's
+	// own checks, which look for the stylesheets by name.
 	out := map[string][]byte{}
 	for name, body := range galleryAssets() {
 		out[hashedNames()[name]] = body
@@ -233,7 +233,7 @@ func Render(mount string) (map[string][]byte, error) {
 // CleanMount validates and normalises a mount path: a rooted, cleaned,
 // slash-less-at-the-end URL path. "/" is rejected rather than special-
 // cased — the tree writes its assets beside its directories, so a tree
-// mounted at the site root would put tokens.css at /tokens.css and
+// mounted at the site root would put core.css at /core.css and
 // collide with whatever the site already keeps there.
 //
 // It exists because dsgen is published surface and the mount reaches it

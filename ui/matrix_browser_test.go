@@ -208,17 +208,15 @@ func samePixelsWithin(t *testing.T, a, b []byte, maxDelta int) (bool, string) {
 }
 
 // matrixTargets is every component and every state the depth language
-// touches, in both spellings where the fixture has both. force is the
-// element the state is pinned on when it is not the one photographed:
-// a row's overlay link going active tints the row.
+// touches. force is the element the state is pinned on when it is not
+// the one photographed: a row's overlay link going active tints the
+// row.
 var matrixTargets = []struct {
 	selector, force string
 	states          [][]string
 }{
 	{"#b-plain", "", [][]string{{}, {"hover"}, {"hover", "active"}, {"active"}, {"focus", "focus-visible"}}},
-	{"#b-plain-c", "", [][]string{{}, {"hover"}, {"hover", "active"}}},
 	{"#b-primary", "", [][]string{{}, {"hover"}, {"hover", "active"}, {"active"}, {"focus", "focus-visible"}}},
-	{"#b-primary-c", "", [][]string{{}, {"hover"}, {"hover", "active"}}},
 	{"#b-danger", "", [][]string{{}, {"hover"}, {"hover", "active"}, {"active"}}},
 	{"#b-ghost", "", [][]string{{}, {"hover"}, {"hover", "active"}, {"active"}}},
 	{"#b-link", "", [][]string{{}, {"hover"}, {"hover", "active"}}},
@@ -376,7 +374,8 @@ func TestEveryThemeRendersAsItDidExceptDay(t *testing.T) {
 			if c.head != "" {
 				head = []string{c.head}
 			}
-			rig := legacyRig(t, oldTokens, oldTheme, TokensCSS(), newTheme, false, head...)
+			rig := legacyRig(t, oldTokens, oldTheme, everyFiestaRule(),
+				newTheme, false, head...)
 			ctx, cancel := context.WithTimeout(rig.Context(), 300*time.Second)
 			defer cancel()
 			for _, scheme := range []string{"light", "dark"} {
@@ -411,7 +410,8 @@ func TestEveryThemeRendersAsItDidExceptDay(t *testing.T) {
 		// the difference, or every pass above proves nothing.
 		oldTheme := legacyFile(t, "day-v028.css")
 		broken := append(append([]byte{}, oldTheme...), []byte("\n:root { --rst-accent-fill: #ff0000; }\n")...)
-		rig := legacyRig(t, oldTokens, oldTheme, TokensCSS(), broken, false)
+		rig := legacyRig(t, oldTokens, oldTheme, everyFiestaRule(),
+			broken, false)
 		ctx, cancel := context.WithTimeout(rig.Context(), 120*time.Second)
 		defer cancel()
 		old := matrixShots(t, ctx, rig.Origin, "/old/", "light")
@@ -427,8 +427,10 @@ func TestEveryThemeRendersAsItDidExceptDay(t *testing.T) {
 		// state, a few hundred pixels each off by 7 or 8. The matrix must
 		// see it, or a faint tint on a whole component is a free change.
 		oldTheme := legacyFile(t, "day-v028.css")
-		tinted := bytes.Replace(TokensCSS(), []byte("var(--rst-ghost-face-hover, transparent)"), []byte("var(--rst-ghost-face-hover, rgb(0 0 0 / 0.03))"), 1)
-		if bytes.Equal(tinted, TokensCSS()) {
+		tinted := bytes.Replace(everyFiestaRule(),
+			[]byte("var(--rst-ghost-face-hover, transparent)"),
+			[]byte("var(--rst-ghost-face-hover, rgb(0 0 0 / 0.03))"), 1)
+		if bytes.Equal(tinted, everyFiestaRule()) {
 			t.Fatal("the ghost hover fallback is not where this control expects it; the tint was not applied")
 		}
 		rig := legacyRig(t, oldTokens, oldTheme, tinted, oldTheme, false)

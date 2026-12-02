@@ -36,6 +36,9 @@ type Assets struct {
 	// slice does not hold up every other file's lookup.
 	slicing sync.Mutex
 	slices  map[string]*slicesOfFile
+	// unjoined is each failure to read a file joined to a stylesheet
+	// already logged, by stylesheet and error, so it is said once.
+	unjoined map[string]bool
 }
 
 // assetInfo caches one file's hash keyed by the stat that produced it.
@@ -75,7 +78,7 @@ const assetHashLen = 16
 
 // Path maps an FS path to its currently-hashed absolute URL path:
 //
-//	Path("static/tokens.css") → "/static/tokens.d1e8a70b5ccab1dc.css"
+//	Path("static/core.css") → "/static/core.d1e8a70b5ccab1dc.css"
 //
 // A missing file returns "/" + name unchanged, so the 404 surfaces at
 // request time — visible in the network tab — instead of a render-time
@@ -147,7 +150,7 @@ func fingerprint(body []byte) string {
 }
 
 // hashedName matches a basename carrying an inserted hash —
-// "tokens.<16 hex>.css" or extension-less "LICENSE.<16 hex>" — and
+// "core.<16 hex>.css" or extension-less "LICENSE.<16 hex>" — and
 // captures the pieces needed to reconstruct the original name.
 var hashedName = regexp.MustCompile(`^(.+)\.([0-9a-f]{16})(\.[^.]*)?$`)
 

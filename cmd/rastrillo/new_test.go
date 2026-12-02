@@ -14,26 +14,27 @@ import (
 	"amadan.net/rastrillo/rastrillo/ui"
 )
 
-// rastrillo new writes the design-token stylesheet into the new app's
+// rastrillo new writes Fiesta's structure stylesheet into the new app's
 // static tree, once. From then on it is an ordinary app-owned file.
-func TestNewScaffoldsTokensCSS(t *testing.T) {
+func TestNewScaffoldsCoreCSS(t *testing.T) {
 	t.Chdir(t.TempDir())
 	if err := runNew([]string{"blogapp"}); err != nil {
 		t.Fatalf("runNew: %v", err)
 	}
-	got, err := os.ReadFile(filepath.Join("blogapp", "internal", "blogapp", "static", "tokens.css"))
+	got, err := os.ReadFile(filepath.Join("blogapp", "internal", "blogapp",
+		"static", "core.css"))
 	if err != nil {
 		t.Fatalf("expected a scaffolded stylesheet: %v", err)
 	}
-	if !bytes.Equal(got, ui.TokensCSS()) {
-		t.Errorf("scaffolded tokens.css is not ui.TokensCSS() verbatim (%d bytes vs %d)", len(got), len(ui.TokensCSS()))
+	if want := ui.CoreCSS(); !bytes.Equal(got, want) {
+		t.Errorf("core.css: %d bytes, CoreCSS %d", len(got), len(want))
 	}
 }
 
-// tokens.css is structural only: colour, type family and shape arrive in
+// core.css is structural only: colour, type family and shape arrive in
 // a theme, and the default is day. Without static/theme.css a scaffolded
 // app renders colourless and square, so the theme ships beside the
-// tokens.
+// core stylesheet.
 func TestNewScaffoldsThemeCSS(t *testing.T) {
 	t.Chdir(t.TempDir())
 	if err := runNew([]string{"blogapp"}); err != nil {
@@ -135,12 +136,13 @@ func TestLayoutTemplateLinksThemeCSS(t *testing.T) {
 	}
 	tokensAt := strings.Index(layout, tokens)
 	if tokensAt < 0 || tokensAt > strings.Index(layout, "static/theme.css") {
-		t.Error("theme.css must come after tokens.css: the theme fills in what the tokens declare")
+		t.Error("theme.css must come after core.css, " +
+			"whose declarations it fills in")
 	}
 }
 
 // rastrillo new writes the fragment shim into the new app's static
-// tree, once, the same way it writes tokens.css. From then on it is an
+// tree, once, the same way it writes core.css. From then on it is an
 // ordinary app-owned file.
 func TestNewScaffoldsRastrilloJS(t *testing.T) {
 	t.Chdir(t.TempDir())
@@ -157,7 +159,7 @@ func TestNewScaffoldsRastrilloJS(t *testing.T) {
 }
 
 // The scaffolded layout must load the shim the same way it links
-// tokens.css: through the fingerprinting {{asset ...}} helper and the
+// core.css: through the fingerprinting {{asset ...}} helper and the
 // base path, deferred so it never blocks first paint.
 func TestLayoutTemplateLoadsRastrilloJS(t *testing.T) {
 	layout := defaultLayout(t)
@@ -231,7 +233,7 @@ func TestNewScaffoldsMiddleLayerShape(t *testing.T) {
 		filepath.Join("internal", "blogapp", "templates", "layout.html"),
 		filepath.Join("internal", "blogapp", "templates", "index.html"),
 		filepath.Join("internal", "blogapp", "templates", "errors.html"),
-		filepath.Join("internal", "blogapp", "static", "tokens.css"),
+		filepath.Join("internal", "blogapp", "static", "core.css"),
 		filepath.Join("internal", "blogapp", "static", "theme.css"),
 		filepath.Join("manifest", "README.md"),
 	} {

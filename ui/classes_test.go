@@ -15,15 +15,16 @@ func classSelector(hook string) *regexp.Regexp {
 }
 
 // A page that writes a hook only as an attribute cannot wear it as a
-// class, so its slice keeps the attribute's selector and drops the
-// class's from the rules they share.
+// class, so its slice drops the class's selector: Fiesta's utility
+// classes are the class selectors it still writes.
 func TestASliceDropsTheClassesAPageNeverWrites(t *testing.T) {
-	slice := pageSlice(t, content(`<button rst-btn>Go</button>`))
+	slice := pageSlice(t,
+		content(`<button rst-btn>Go</button><i rst-mono hidden></i>`))
 	if !strings.Contains(slice, `[rst-btn]{`) {
 		t.Errorf("the slice drops [rst-btn]{…}, which the page writes")
 	}
-	if classSelector("rst-btn").MatchString(slice) {
-		t.Errorf("the slice keeps .rst-btn, which the page never writes")
+	if classSelector("rst-mono").MatchString(slice) {
+		t.Errorf("the slice keeps .rst-mono, which the page never writes")
 	}
 }
 
@@ -50,26 +51,26 @@ func TestASliceKeepsTheClassesAPageWears(t *testing.T) {
 // could be any class, and a page that runs code of its own may add
 // one, so such a page keeps every class's selectors.
 func TestASliceKeepsEveryClassWhereThePageMayWearAny(t *testing.T) {
-	button := `<button rst-btn>Go</button>`
+	mono := `<i rst-mono hidden></i>`
 	for name, body := range map[string]string{
-		"a class from data": content(button +
+		"a class from data": content(mono +
 			`<p class="{{.Class}}">a</p>`),
-		"part of a class from data": content(button +
+		"part of a class from data": content(mono +
 			`<p class="lead {{.Class}}">a</p>`),
-		"a class from a branch": content(button +
+		"a class from a branch": content(mono +
 			`<p class="{{if .A}}lead{{end}}">a</p>`),
-		"an unquoted class from data": content(button +
+		"an unquoted class from data": content(mono +
 			`<p class={{.Class}}>a</p>`),
-		"a needs": content(button + `{{needs "rst-mono"}}`),
-		"a string": content(button+`{{template "x" "rst-mono"}}`) +
+		"a needs": content(mono + `{{needs "rst-btn"}}`),
+		"a string": content(mono+`{{template "x" "rst-btn"}}`) +
 			`{{define "x"}}{{end}}`,
-		"an app script": content(button +
+		"an app script": content(mono +
 			`<script src="/static/app.js"></script>`),
-		"inline code": content(button +
-			`<script>document.body.className = "rst-btn"</script>`),
+		"inline code": content(mono +
+			`<script>document.body.className = "rst-mono"</script>`),
 	} {
-		if !classSelector("rst-btn").MatchString(pageSlice(t, body)) {
-			t.Errorf("%s: the slice drops .rst-btn", name)
+		if !classSelector("rst-mono").MatchString(pageSlice(t, body)) {
+			t.Errorf("%s: the slice drops .rst-mono", name)
 		}
 	}
 }
@@ -81,12 +82,12 @@ func TestALivePageKeepsEveryClass(t *testing.T) {
 	layout, _ := Layout("column")
 	assets := appAssets()
 	pages := renderPagesWith(t, layout, map[string]string{
-		"live": content(`<button rst-btn>Go</button>`) +
+		"live": content(`<i rst-mono hidden></i>`) +
 			`{{define "region:items"}}<p>Running</p>{{end}}`,
 	}, sliced(assets, ""))
 	served := sliceServed(t, assets, pages["live"])
-	if !classSelector("rst-btn").MatchString(served) {
-		t.Errorf("the live page's slice drops .rst-btn")
+	if !classSelector("rst-mono").MatchString(served) {
+		t.Errorf("the live page's slice drops .rst-mono")
 	}
 }
 
@@ -195,7 +196,7 @@ func pageSliceWith(t *testing.T, body string, funcs template.FuncMap) string {
 	for _, hook := range plan.hooks {
 		hooks[hook] = true
 	}
-	whole, err := vendored.Minify("tokens.css", TokensCSS())
+	whole, err := vendored.Minify("core.css", everyFiestaRule())
 	if err != nil {
 		t.Fatal(err)
 	}

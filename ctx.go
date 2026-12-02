@@ -219,7 +219,7 @@ type Ctx struct {
 	// Assets is the app's fingerprinted static-file registry, when
 	// the app wires one — the scaffold does, over its embedded
 	// static/ tree. Actions link assets by hashed URL:
-	// ctx.Assets.Path("static/tokens.css"). Nil for an app that
+	// ctx.Assets.Path("static/core.css"). Nil for an app that
 	// serves assets some other way — the same contract as DB.
 	Assets *Assets
 

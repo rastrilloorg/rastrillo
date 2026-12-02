@@ -291,16 +291,14 @@ func App(d *db.DB, origin, instanceKey string, bg *background.Group, logger *slo
 	}
 
 	// The stylesheet, served the same way and for the same reason. It
-	// is one response rather than two files because tokens.css styles
-	// nothing without a theme to supply the colours: the tokens are
-	// written in terms of custom properties a theme defines, so an
-	// example that served only the first would render as bare HTML and
-	// look like the design system had failed. day is the default and
-	// the reference theme.
+	// is one response rather than three files because core.css styles
+	// nothing without a theme to supply the colours: an example that
+	// served only it would render as bare HTML and look like the design
+	// system had failed. day is the default and the reference theme.
 	//
-	// Tokens first, theme second — the order a scaffolded app's <head>
-	// is required to use (cmd/rastrillo/new_test.go gates it), so the
-	// theme has the last word on any property both declare.
+	// Fiesta's files first, theme second — the order a scaffolded app's
+	// <head> is required to use (cmd/rastrillo/new_test.go gates it), so
+	// the theme has the last word on any property both declare.
 	r.Get("/static/app.css", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "text/css; charset=utf-8")
 		theme, ok := ui.ThemeCSS("day")
@@ -308,7 +306,9 @@ func App(d *db.DB, origin, instanceKey string, bg *background.Group, logger *slo
 			http.Error(w, "theme missing", http.StatusInternalServerError)
 			return
 		}
-		w.Write(ui.TokensCSS())
+		w.Write(ui.CoreCSS())
+		w.Write([]byte("\n"))
+		w.Write(ui.ExtrasCSS())
 		w.Write([]byte("\n"))
 		w.Write(theme)
 		w.Write([]byte(notesCSS))

@@ -35,7 +35,7 @@ import (
 	"html/template"
 	"sort"
 
-	"amadan.net/rastrillo/fiesta"
+	"amadan.net/rastrillo/fiesta/v2"
 )
 
 // icons maps each slug to Fiesta's markup for it. template.HTML is

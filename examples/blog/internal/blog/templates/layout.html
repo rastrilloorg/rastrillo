@@ -37,7 +37,8 @@
 <title>{{.Head.Title}} · The blog</title>
 <link rel="stylesheet" href="{{pageStylesheet}}">
 <link rel="stylesheet" href="{{asset "static/theme.css"}}">
-<link rel="stylesheet" href="{{asset "static/blog.css"}}">
+{{range pageComponentStylesheets}}<link rel="stylesheet" href="{{.}}">
+{{end}}<link rel="stylesheet" href="{{asset "static/blog.css"}}">
 </head>
 <body>
 <div rst-shell-topbar="{{or .Chrome.View "page"}}">

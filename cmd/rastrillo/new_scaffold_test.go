@@ -1311,8 +1311,10 @@ func TestUnderABasePath(t *testing.T) {
 			t.Errorf("GET %s's stylesheet %s: %d, want 200", p, m[1], css.Code)
 		}
 	}
-	if rec := send(h, "GET", product, "/static/tokens.css", nil); rec.Code != http.StatusNotFound {
-		t.Errorf("GET /static/tokens.css outside the base: %d, want 404", rec.Code)
+	if got := send(h, "GET", product, "/static/core.css", nil); got.Code !=
+		http.StatusNotFound {
+		t.Errorf("GET /static/core.css outside the base: %d, want 404",
+			got.Code)
 	}
 
 	for _, c := range []struct{ target, field, value, want string }{

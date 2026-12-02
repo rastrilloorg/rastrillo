@@ -109,7 +109,7 @@ func ticketSources() map[string]any {
 
 // shellApp is a ui.Pages app over the named shell's layout, serving
 // the framework's files for theme through rastrillo.Assets, which its
-// pages are given, so each links its slice of tokens.css.
+// pages are given, so each links its slice of core.css.
 func shellApp(
 	t *testing.T, shell, theme string, contents map[string]string,
 ) (chi.Router, *rastrillo.Assets) {
@@ -200,8 +200,8 @@ func weighShell(
 		Opaque: []perftest.Opaque{{
 			Patterns: []string{"/static/*"},
 			Screens: []perftest.OpaqueScreen{{
-				Key:  "GET /static/tokens.css",
-				Path: "/static/tokens.css",
+				Key:  "GET /static/core.css",
+				Path: "/static/core.css",
 			}},
 		}},
 	})
@@ -214,7 +214,7 @@ func requireSliced(
 	contents map[string]string,
 ) {
 	t.Helper()
-	wholes := []string{assets.Path("static/tokens.css"),
+	wholes := []string{assets.Path("static/core.css"),
 		assets.Path("static/data.css")}
 	for name := range contents {
 		recorder := httptest.NewRecorder()

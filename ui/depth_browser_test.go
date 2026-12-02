@@ -23,19 +23,26 @@ import (
 	"amadan.net/rastrillo/rastrillo/harness"
 )
 
-// depthBody is the page every depth drive reads: both spellings of
-// every component the depth language touches, with stable ids. It
-// links no light.js; lightDoc (light_browser_test.go) adds the tag.
-// markup-spelling: old-spelling begin — the depth fixture carries both spellings of each component it touches, so every rule is read in each.
+// depthBody is the page every depth drive reads: every component the
+// depth language touches, with stable ids. It links no light.js;
+// lightDoc (light_browser_test.go) adds the tag.
 const depthBody = `<div rst-page>
-<p id="btns"><button rst-btn id="b-plain">Plain</button> <button class="rst-btn" id="b-plain-c">Plain</button> <button rst-btn="primary" id="b-primary">Save</button> <button class="rst-btn rst-btn--primary" id="b-primary-c">Save</button> <button rst-btn="danger" id="b-danger">Delete</button> <button rst-btn="ghost" id="b-ghost">Cancel</button> <a rst-btn="primary lg" href="#" id="b-link">Go</a> <button rst-btn disabled id="b-off">Off</button> <button rst-btn aria-busy="true" id="b-busy"><span rst-spin></span>Busy</button></p>
+<p id="btns"><button rst-btn id="b-plain">Plain</button>
+<button rst-btn="primary" id="b-primary">Save</button>
+<button rst-btn="danger" id="b-danger">Delete</button>
+<button rst-btn="ghost" id="b-ghost">Cancel</button>
+<a rst-btn="primary lg" href="#" id="b-link">Go</a>
+<button rst-btn disabled id="b-off">Off</button>
+<button rst-btn aria-busy="true"
+id="b-busy"><span rst-spin></span>Busy</button></p>
 <section rst-box id="box"><p>A box.</p></section>
 <div rst-stats id="stats"><div rst-stat><span rst-stat-label>Open</span><span rst-stat-num>12</span></div></div>
 <div rst-list id="list"><div rst-row id="lra"><span rst-row-main><a href="#lra" id="lra-link">Release notes</a></span></div></div>
 <div rst-card id="card" style="--rst-cols: 1fr auto">
 <div rst-lrow="head"><span>Name</span><span></span></div>
 <div rst-lrow id="row-a"><a class="rst-nm" href="#a" id="link-a">Alpha</a><span class="rst-cell-mut">one</span></div>
-<div class="rst-lrow" id="row-c"><a class="rst-nm" href="#c" id="link-c">Class row</a><span class="rst-cell-mut">two</span></div>
+<div rst-lrow id="row-c"><a class="rst-nm" href="#c"
+id="link-c">Second row</a><span class="rst-cell-mut">two</span></div>
 <div rst-lrow id="row-inert"><span class="rst-nm">Gamma</span><span class="rst-cell-mut">three</span></div>
 </div>
 <div rst-list id="media-list"><div rst-media><div rst-media-tile id="tile"><div rst-media-frame><img src="/images/a.svg" alt=""></div><div rst-media-caption><div rst-media-name><a href="#t" id="tile-link">Picture</a></div></div></div></div></div>
@@ -54,8 +61,6 @@ const depthBody = `<div rst-page>
 <p><textarea rst-textarea id="area">x</textarea></p>
 <form rst-search id="search"><input type="search" id="search-in" value="x"></form>
 </div>`
-
-// markup-spelling: old-spelling end
 
 func depthDoc(t *testing.T) map[string]string {
 	t.Helper()
@@ -259,17 +264,6 @@ func TestEveryButtonVariantHasItsOwnHoverAndPress(t *testing.T) {
 		}
 		if strings.Contains(press.img, "radial-gradient(90px") || strings.Contains(press.img, "radial-gradient(120px") {
 			t.Errorf("%s: the sheen is still on while pressed: %q", id, press.img)
-		}
-	}
-	for _, pair := range [][2]string{{"#b-plain", "#b-plain-c"}, {"#b-primary", "#b-primary-c"}} {
-		for _, states := range [][]string{{}, {"hover"}, {"hover", "active"}} {
-			forceState(t, ctx, pair[0], states...)
-			forceState(t, ctx, pair[1], states...)
-			if a, b := read(pair[0]), read(pair[1]); a != b {
-				t.Errorf("%s and %s differ in state %v: %+v vs %+v; both spellings are one rule (C12)", pair[0], pair[1], states, a, b)
-			}
-			forceState(t, ctx, pair[0])
-			forceState(t, ctx, pair[1])
 		}
 	}
 	// A disabled or busy button hovers like any other (today's
@@ -541,7 +535,7 @@ func TestAGhostsReleaseShadowEases(t *testing.T) {
 // edit, over the sizing mux's copy.
 func pressFallbackRig(t *testing.T, edit func(string) string, opts ...harness.Option) *harness.Rig {
 	t.Helper()
-	tokens := []byte(edit(string(TokensCSS())))
+	tokens := []byte(edit(string(everyFiestaRule())))
 	return harness.New(t, func(string) http.Handler {
 		mux := sizingMux(t, depthDoc(t))
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

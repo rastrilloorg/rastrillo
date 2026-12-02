@@ -26,9 +26,9 @@ func get(
 }
 
 // hashedStylesheet is the fingerprinted URL shape the index page
-// links: /static/tokens.<16 hex>.css.
+// links: /static/core.<16 hex>.css.
 var hashedStylesheet = regexp.MustCompile(
-	`/static/tokens\.[0-9a-f]{16}\.css`)
+	`/static/core\.[0-9a-f]{16}\.css`)
 
 // The index renders through the layout, and links its stylesheet by
 // the fingerprinted URL, which the app serves. A page whose stylesheet

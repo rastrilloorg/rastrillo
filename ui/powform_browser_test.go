@@ -71,7 +71,7 @@ func powFormPage(
 		})
 	}
 	theme, _ := ThemeCSS(ThemeNames()[0])
-	serve("tokens.css", TokensCSS(), "text/css")
+	serve("tokens.css", tokensRules(), "text/css")
 	serve("theme.css", theme, "text/css")
 	serve("busy.js", BusyJS(), "text/javascript")
 	mux.HandleFunc("GET /{$}", func(

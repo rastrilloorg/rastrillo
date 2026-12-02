@@ -8,22 +8,24 @@ import (
 	"path"
 	"slices"
 
-	"amadan.net/rastrillo/fiesta"
+	"amadan.net/rastrillo/fiesta/v2"
 )
 
 // names lists the vendored files in the order they are worth reading:
-// the structural stylesheet, the theme that colours it, the shells'
-// slide and the data table's and charts' sheet, then Rastrillo's own
-// two scripts, the fragment shim and the live pages' script (inert
-// until a page opts in), then every script the pinned Fiesta ships, in
-// Fiesta's load order. A script a Fiesta
+// core.css and extras.css, which a page links as one slice, the theme
+// that colours them, one file per shell, the data table's and charts'
+// sheet, then Rastrillo's own two scripts, the fragment shim and the
+// live pages' script (inert until a page opts in), then every script
+// the pinned Fiesta ships, in Fiesta's load order. A script a Fiesta
 // release adds is vendored by the bump that pins it. ui's
 // TestVendoredNamesMatchVendoredAssets holds this and ui.VendoredAssets
 // to the same set.
-var names = append([]string{
-	"tokens.css", "theme.css", "shell.css", "data.css", "rastrillo.js",
-	"live.js",
-}, fiesta.ScriptNames()...)
+var names = slices.Concat(
+	[]string{"core.css", "extras.css", "theme.css"},
+	shellStylesheets,
+	[]string{"data.css", "rastrillo.js", "live.js"},
+	fiesta.ScriptNames(),
+)
 
 // componentScripts are the scripts a page loads only where it shows
 // what they enhance, in the order the layouts load them: the snippet's

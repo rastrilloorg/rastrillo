@@ -1028,7 +1028,11 @@ func TestNoGalleryPageOpensAModalOverTheGallery(t *testing.T) {
 func TestTreeShapeIsComplete(t *testing.T) {
 	files := render(t)
 	want := []string{"index.html"}
-	for _, name := range []string{"tokens.css", "rastrillo.js", "busy.js", "live.js", "light.js", "anchor.js", "shell.js", "shell.css", "select.js", "datetime.js", "calendar.js", "gallery.js", "gallery.css",
+	for _, name := range []string{"core.css", "extras.css",
+		"shell-console.css", "shell-sidebar.css", "shell-topbar.css",
+		"rastrillo.js", "busy.js", "live.js", "light.js", "anchor.js",
+		"shell.js", "select.js", "datetime.js", "calendar.js",
+		"gallery.js", "gallery.css",
 		"transition.js", "fiesta.js", "copy.js", "data.css",
 		"sample-checkout.svg", "sample-pricing.svg", "sample-logo.svg", "sample-banner.svg"} {
 		want = append(want, hashedNames()[name], name)
@@ -1156,8 +1160,8 @@ func TestRootIndexIsTheDefaultThemeInEnglishAtTheTreeRoot(t *testing.T) {
 	if root == "" || nested == "" {
 		t.Fatalf("root or %s index missing", nestedPath)
 	}
-	if !strings.Contains(root, `href="`+assetHref("tokens.css")+`"`) {
-		t.Errorf("root index does not link %s", assetHref("tokens.css"))
+	if !strings.Contains(root, `href="`+assetHref("core.css")+`"`) {
+		t.Errorf("root index does not link %s", assetHref("core.css"))
 	}
 	if root != nested {
 		t.Errorf("the root index is not byte-identical to %s", nestedPath)
@@ -2992,7 +2996,7 @@ var (
 )
 
 const (
-	iconsLeadProse  = "{total} slugs, vendored as inline SVG and compiled into the binary: no build step, no second origin, and they work with no network at all. Each one is sized from the text beside it by tokens.css's own .icon rule, which is the size you are looking at here. A slug nothing answers renders nothing, so a typo costs a missing icon rather than a page that died mid-response."
+	iconsLeadProse  = "{total} slugs, vendored as inline SVG and compiled into the binary. They need no build step, second origin or network connection. core.css sizes each slug from the text beside it with its .icon rule. A slug with no match renders nothing, so a typo leaves a missing icon instead of stopping the page response."
 	iconsVocabProse = "{renamed} of the {total} differ from the name lucide.dev publishes, so even the Lucide set carries a translation of its own. Where the last line under an icon does not repeat its name, that is one of them. The payoff is that one call means the same glyph whichever set an app scaffolds, and the shipped partials never change when the set does."
 )
 
@@ -4247,11 +4251,14 @@ func TestTheGalleryIsTheShippedShell(t *testing.T) {
 						"name and the display settings menu (%s)", name, row)
 				}
 				for _, want := range []string{
-					`<link rel="stylesheet" href="` + assetHref("shell.css") + `">`,
+					`<link rel="stylesheet" href="` +
+						assetHref("shell-sidebar.css") + `">`,
 					`<script defer blocking="render" src="` + assetHref("shell.js") + `"></script>`,
 				} {
 					if !strings.Contains(page, want) {
-						t.Errorf("%s: no %s; the slide, Back through history and the focus return are shell.css and shell.js", name, want)
+						t.Errorf("%s: no %s; the slide, Back through "+
+							"history and the focus return are "+
+							"shell-sidebar.css and shell.js", name, want)
 					}
 				}
 			}

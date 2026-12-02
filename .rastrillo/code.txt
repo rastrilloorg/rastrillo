@@ -851,23 +851,15 @@ names assertion/assertion_test.go setup/k 1
 names assertion/assertion_test.go setup/v 1
 columns assets_test.go 0f0ef19dba3a 1
 columns assets_test.go 14f9c6076c9e 1
-columns assets_test.go 1ca0e23a292f 1
 columns assets_test.go 27b1066bd889 1
 columns assets_test.go 3fd532583745 2
-columns assets_test.go 4d21716ed168 1
 columns assets_test.go 735f38f3319b 1
 columns assets_test.go 7e2617526850 1
-columns assets_test.go 83f2cebfb87a 1
-columns assets_test.go 8a3d0c14c937 1
 columns assets_test.go 99338a8e8672 1
 columns assets_test.go 9b8feea7c935 1
 columns assets_test.go 9dc4688e95d5 1
-columns assets_test.go 9e42d0850cde 1
 columns assets_test.go a0ed666a6a20 1
 columns assets_test.go cdeea748cd7e 1
-columns assets_test.go da15ffac04d5 1
-columns assets_test.go dce7dbe70da9 1
-columns assets_test.go e5181c66326c 1
 columns assets_test.go f90095a29927 1
 names assets_test.go TestHandlerETagFollowsTheContent/a 1
 names assets_test.go TestHandlerLiteralNameWins/a 1
@@ -3236,8 +3228,6 @@ columns cmd/dsgen/main_test.go 394d6a30df86 1
 columns cmd/dsgen/main_test.go 3f057f8eac6f 1
 columns cmd/dsgen/main_test.go 4b212e2c98d4 1
 columns cmd/dsgen/main_test.go 4d20116fc573 1
-columns cmd/dsgen/main_test.go 76233991ca16 1
-columns cmd/dsgen/main_test.go 77fbe35cf168 1
 columns cmd/dsgen/main_test.go 7a26f6f83d24 1
 columns cmd/dsgen/main_test.go 9a79febf5077 1
 columns cmd/dsgen/main_test.go ac4a910eb994 1
@@ -3434,7 +3424,7 @@ columns cmd/rastrillo/doctor.go f8a8b84c4867 1
 columns cmd/rastrillo/doctor.go fb8e8756c242 1
 columns cmd/rastrillo/doctor.go fd24af5b2925 1
 columns cmd/rastrillo/doctor.go fdab31e1ef54 1
-file cmd/rastrillo/doctor.go - 1042 raised from 1048 by scaffold shapes: an app with no design system (bare's --design-system=false) is told there is nothing to compare instead of failing; raised from 1041 to 1042 by data-partials: the report names a layout that leaves a page's table or chart unstyled (dataAdvice, doctor_data.go)
+file cmd/rastrillo/doctor.go - 1042 raised from 1048 by scaffold shapes: an app with no design system (bare's --design-system=false) is told there is nothing to compare instead of failing; raised from 1041 to 1042 by data-partials: the report names a layout that leaves a page's table or chart unstyled (dataAdvice, doctor_data.go); raised from 1042 to 1043 by Fiesta 2: the report lists the retired 1.x files (retired)
 func cmd/rastrillo/doctor.go diagnose 98 raised from 110 by Fiesta part 2 Task 4: diagnose lists the layouts that load rastrillo.js and no fiesta.js, for the advice --fix decides on the files it leaves; raised from 111 by scaffold shapes: an app with no design system (bare's --design-system=false) is told there is nothing to compare instead of failing
 func cmd/rastrillo/doctor.go readPin 80
 func cmd/rastrillo/doctor.go report.applyFix 61 raised from 58 by scaffold shapes: an app with no design system (bare's --design-system=false) is told there is nothing to compare instead of failing
@@ -3491,13 +3481,11 @@ names cmd/rastrillo/doctor.go uncommented/i 1
 names cmd/rastrillo/doctor.go uncommented/s 1
 columns cmd/rastrillo/doctor_test.go 0076852fa5c2 1
 columns cmd/rastrillo/doctor_test.go 016bdc78fdda 1
-columns cmd/rastrillo/doctor_test.go 037610606ab9 1
 columns cmd/rastrillo/doctor_test.go 064ad7d4e859 1
 columns cmd/rastrillo/doctor_test.go 066864f9960e 1
 columns cmd/rastrillo/doctor_test.go 07119f97a06b 1
 columns cmd/rastrillo/doctor_test.go 08d729d88dcc 1
 columns cmd/rastrillo/doctor_test.go 0959525e18f0 1
-columns cmd/rastrillo/doctor_test.go 0f23d95174aa 1
 columns cmd/rastrillo/doctor_test.go 10338c4e9941 1
 columns cmd/rastrillo/doctor_test.go 1338315f95b0 1
 columns cmd/rastrillo/doctor_test.go 13b61c165a04 1
@@ -3525,8 +3513,6 @@ columns cmd/rastrillo/doctor_test.go 4ec06240c2b5 1
 columns cmd/rastrillo/doctor_test.go 4ec40b3bf468 1
 columns cmd/rastrillo/doctor_test.go 50da7d99d414 1
 columns cmd/rastrillo/doctor_test.go 5211d2efd084 1
-columns cmd/rastrillo/doctor_test.go 5280186f45f3 1
-columns cmd/rastrillo/doctor_test.go 52ac65233a7e 1
 columns cmd/rastrillo/doctor_test.go 542b417bdd29 1
 columns cmd/rastrillo/doctor_test.go 546c6753730f 1
 columns cmd/rastrillo/doctor_test.go 5b0cdef1cf79 1
@@ -3550,7 +3536,6 @@ columns cmd/rastrillo/doctor_test.go 7d43960f468f 1
 columns cmd/rastrillo/doctor_test.go 7d6cd5f11cae 1
 columns cmd/rastrillo/doctor_test.go 84f425edffe0 1
 columns cmd/rastrillo/doctor_test.go 856215563cb0 1
-columns cmd/rastrillo/doctor_test.go 873ed0e7e1c0 1
 columns cmd/rastrillo/doctor_test.go 8b7f37d20897 1
 columns cmd/rastrillo/doctor_test.go 8f8a7953fa89 1
 columns cmd/rastrillo/doctor_test.go 8fe317df3f15 1
@@ -3569,7 +3554,6 @@ columns cmd/rastrillo/doctor_test.go a5e89845ac17 1
 columns cmd/rastrillo/doctor_test.go a61cd9561e36 1
 columns cmd/rastrillo/doctor_test.go a62a4758575a 2
 columns cmd/rastrillo/doctor_test.go a663b2d3db8f 1
-columns cmd/rastrillo/doctor_test.go a6d5e99396ca 1
 columns cmd/rastrillo/doctor_test.go a9a9c4ee1403 1
 columns cmd/rastrillo/doctor_test.go addc59e22a65 1
 columns cmd/rastrillo/doctor_test.go af3adfe8d8d1 1
@@ -3948,7 +3932,6 @@ columns cmd/rastrillo/new_scaffold_test.go 031c8d38c56a 1
 columns cmd/rastrillo/new_scaffold_test.go 045867e037f3 1
 columns cmd/rastrillo/new_scaffold_test.go 07043a6cd6e4 1
 columns cmd/rastrillo/new_scaffold_test.go 07a8d4c95295 1
-columns cmd/rastrillo/new_scaffold_test.go 0b3e06f82169 1
 columns cmd/rastrillo/new_scaffold_test.go 0d56bd5f1bc5 1
 columns cmd/rastrillo/new_scaffold_test.go 0ecd732d0565 1
 columns cmd/rastrillo/new_scaffold_test.go 0fd0a6ec8135 1
@@ -3995,7 +3978,6 @@ columns cmd/rastrillo/new_scaffold_test.go 71879b4a71de 1
 columns cmd/rastrillo/new_scaffold_test.go 71e132b52757 1
 columns cmd/rastrillo/new_scaffold_test.go 726b8f429363 1
 columns cmd/rastrillo/new_scaffold_test.go 76d59465f5bb 1
-columns cmd/rastrillo/new_scaffold_test.go 7734e4444573 1
 columns cmd/rastrillo/new_scaffold_test.go 79a7a628c272 1
 columns cmd/rastrillo/new_scaffold_test.go 79dfc5fa2e27 1
 columns cmd/rastrillo/new_scaffold_test.go 7a0bdd63cdc0 1
@@ -4080,7 +4062,6 @@ columns cmd/rastrillo/new_test.go 03168e8c03ef 1
 columns cmd/rastrillo/new_test.go 04d03edac404 1
 columns cmd/rastrillo/new_test.go 057d22433f1b 1
 columns cmd/rastrillo/new_test.go 085203591122 1
-columns cmd/rastrillo/new_test.go 0aab00261351 1
 columns cmd/rastrillo/new_test.go 0cb4def6a772 1
 columns cmd/rastrillo/new_test.go 15d59966760f 1
 columns cmd/rastrillo/new_test.go 190b4340093a 1
@@ -4092,7 +4073,6 @@ columns cmd/rastrillo/new_test.go 30537fc4c772 1
 columns cmd/rastrillo/new_test.go 337fe18cfe82 1
 columns cmd/rastrillo/new_test.go 3410e03585db 1
 columns cmd/rastrillo/new_test.go 37483bc56438 1
-columns cmd/rastrillo/new_test.go 38560177675a 1
 columns cmd/rastrillo/new_test.go 39f04ba20719 1
 columns cmd/rastrillo/new_test.go 432b4fb8d18a 1
 columns cmd/rastrillo/new_test.go 481903f4816f 1
@@ -4121,7 +4101,6 @@ columns cmd/rastrillo/new_test.go 9f53a2319807 1
 columns cmd/rastrillo/new_test.go a803ce07d58c 1
 columns cmd/rastrillo/new_test.go ab470ee3f508 1
 columns cmd/rastrillo/new_test.go b493fd648891 1
-columns cmd/rastrillo/new_test.go b712afcdbeee 1
 columns cmd/rastrillo/new_test.go b81f1952f5cc 1
 columns cmd/rastrillo/new_test.go bb374bdb4d54 1
 columns cmd/rastrillo/new_test.go bd41a352f490 1
@@ -4187,15 +4166,12 @@ columns cmd/rastrillo/shellscaffold_test.go 2c9d9e163fe4 1
 columns cmd/rastrillo/shellscaffold_test.go 2dc4fff5f412 1
 columns cmd/rastrillo/shellscaffold_test.go 3c3ff181bb14 1
 columns cmd/rastrillo/shellscaffold_test.go 3da36d143b61 1
-columns cmd/rastrillo/shellscaffold_test.go 5460234ed0fe 1
 columns cmd/rastrillo/shellscaffold_test.go 651db8a689ee 1
 columns cmd/rastrillo/shellscaffold_test.go 6fa76da20f0a 1
 columns cmd/rastrillo/shellscaffold_test.go 7f8d7f4947ca 1
 columns cmd/rastrillo/shellscaffold_test.go 835cf7ad1680 1
 columns cmd/rastrillo/shellscaffold_test.go a27b1955abb9 1
-columns cmd/rastrillo/shellscaffold_test.go b05f10467bd3 1
 columns cmd/rastrillo/shellscaffold_test.go ccb707112e89 1
-columns cmd/rastrillo/shellscaffold_test.go d7641aa07a87 1
 columns cmd/rastrillo/shellscaffold_test.go d767a285a43f 1
 columns cmd/rastrillo/shellscaffold_test.go f8b357b61c59 1
 names cmd/rastrillo/shellscaffold_test.go TestAScaffoldedSidebarAppPassesItsOwnTests/b 1
@@ -7348,7 +7324,6 @@ columns internal/designsystem/designsystem_test.go 2f140602f82f 1
 columns internal/designsystem/designsystem_test.go 2fd8db428b0d 1
 columns internal/designsystem/designsystem_test.go 30c7c4bce4e7 1
 columns internal/designsystem/designsystem_test.go 3183216101d3 1
-columns internal/designsystem/designsystem_test.go 31ab5a46b1af 1
 columns internal/designsystem/designsystem_test.go 3245428c6c9b 1
 columns internal/designsystem/designsystem_test.go 32cebabd26a3 1
 columns internal/designsystem/designsystem_test.go 351ed54852d6 1
@@ -7363,7 +7338,7 @@ columns internal/designsystem/designsystem_test.go 3ab5f910a4f9 1
 columns internal/designsystem/designsystem_test.go 3b4d2cc861f2 1
 columns internal/designsystem/designsystem_test.go 3bbc8685bccb 1
 columns internal/designsystem/designsystem_test.go 3caf43e0a99e 1
-columns internal/designsystem/designsystem_test.go 3d36836b23c8 1
+columns internal/designsystem/designsystem_test.go ef1fc83229f5 1 the Icons lead prose key, reworded for Fiesta 2 (copy review); the test compares the whole string
 columns internal/designsystem/designsystem_test.go 3d9ca98082ad 1
 columns internal/designsystem/designsystem_test.go 3da472a9c1c4 1
 columns internal/designsystem/designsystem_test.go 3db63bf69b2d 1
@@ -7434,7 +7409,6 @@ columns internal/designsystem/designsystem_test.go 70b3bb5e9ad0 1
 columns internal/designsystem/designsystem_test.go 716370612ea2 1
 columns internal/designsystem/designsystem_test.go 72722a8f451c 1
 columns internal/designsystem/designsystem_test.go 729127a07b31 1
-columns internal/designsystem/designsystem_test.go 72abe6bce187 1
 columns internal/designsystem/designsystem_test.go 7349d05b783a 1
 columns internal/designsystem/designsystem_test.go 73f671447393 1
 columns internal/designsystem/designsystem_test.go 744482342270 1
@@ -7549,7 +7523,6 @@ columns internal/designsystem/designsystem_test.go b24f1bcdc9cd 1
 columns internal/designsystem/designsystem_test.go b25739762b54 1
 columns internal/designsystem/designsystem_test.go b3b34d80b9ac 1
 columns internal/designsystem/designsystem_test.go b4f9244aafbe 1
-columns internal/designsystem/designsystem_test.go b5ae64a24384 1
 columns internal/designsystem/designsystem_test.go b66494550a16 1
 columns internal/designsystem/designsystem_test.go b77d6e6da97f 1
 columns internal/designsystem/designsystem_test.go b79687d57094 1
@@ -7803,7 +7776,6 @@ columns internal/designsystem/flipevidence_test.go 32dc1708345f 1
 columns internal/designsystem/flipevidence_test.go 336be6199956 1
 columns internal/designsystem/flipevidence_test.go 425cbb549ddc 1
 columns internal/designsystem/flipevidence_test.go 546c15011cb7 1
-columns internal/designsystem/flipevidence_test.go 77fe14fe27bf 1
 columns internal/designsystem/flipevidence_test.go 86c7b9af189e 1
 columns internal/designsystem/flipevidence_test.go 8843185ca677 1
 columns internal/designsystem/flipevidence_test.go 8dc3b7df4340 1
@@ -8070,10 +8042,7 @@ columns internal/designsystem/header_rule_browser_test.go 4ffc18442d45 1
 columns internal/designsystem/header_rule_browser_test.go 6d3345c1e679 1
 columns internal/designsystem/header_rule_browser_test.go 85089d6791d3 1
 columns internal/designsystem/header_rule_browser_test.go 883fcb5fe884 1
-columns internal/designsystem/header_rule_browser_test.go 97f9d05fb7f3 1
 columns internal/designsystem/header_rule_browser_test.go 9ba8330c7d70 1
-columns internal/designsystem/header_rule_browser_test.go a2746e84acb3 1
-columns internal/designsystem/header_rule_browser_test.go b7b55cedf07d 1
 columns internal/designsystem/header_rule_browser_test.go be6af1d6bd26 1
 columns internal/designsystem/header_rule_browser_test.go c36a0928da38 1
 columns internal/designsystem/header_rule_browser_test.go d9c1954b343b 1
@@ -8090,7 +8059,6 @@ names internal/designsystem/header_rule_browser_test.go rakeLineHandler/r 1
 names internal/designsystem/header_rule_browser_test.go rakeLineHandler/v 1
 names internal/designsystem/header_rule_browser_test.go rakeLineHandler/w 1
 columns internal/designsystem/header_rule_test.go 2ab5d21157ff 1
-columns internal/designsystem/header_rule_test.go 551cc8a3e100 1
 columns internal/designsystem/header_rule_test.go c626fad5ea20 1
 columns internal/designsystem/header_rule_test.go d8579b287e6e 1
 columns internal/designsystem/history/cache_test.go 12133667c999 1 rewritten by the chromedp v0.21 port, no wider than the recorded line it replaced
@@ -8369,7 +8337,6 @@ columns internal/designsystem/page.go 6c184dcf16b4 1
 columns internal/designsystem/page.go 6c917805bc2c 1
 columns internal/designsystem/page.go 6d38acb8003c 1 the stage shell's back-link, renamed in place to Rastrillo components (rastrillo-components Task 2); a template line is written whole like its neighbours
 columns internal/designsystem/page.go 6f50baff79c1 1
-columns internal/designsystem/page.go 7007627220ff 1
 columns internal/designsystem/page.go 704ac67b2c32 1
 columns internal/designsystem/page.go 714cf3f9288e 1
 columns internal/designsystem/page.go 7239aec27492 1
@@ -8396,7 +8363,7 @@ columns internal/designsystem/page.go 974ab570f662 1
 columns internal/designsystem/page.go 97d129ba4be2 1
 columns internal/designsystem/page.go 9b7feb362fae 1
 columns internal/designsystem/page.go 9ca6df81967b 1
-columns internal/designsystem/page.go 9cc0c8c51b7d 1 Getting started's scaffold paragraph, reworded in place (rastrillo-components Task 1, copy review); a prose key is one string the template writes whole
+columns internal/designsystem/page.go 0bede890d733 1 Getting started's scaffold paragraph, reworded in place (rastrillo-components Task 1, copy review); a prose key is one string the template writes whole
 columns internal/designsystem/page.go 9ceba7fd8d5d 1 the Screens blurb, reworded in place for the gallery's name (rastrillo-components Task 2); a prose key is one string the code writes whole
 columns internal/designsystem/page.go 9e99d4fe3252 1
 columns internal/designsystem/page.go 9f3996842b4c 1
@@ -8418,7 +8385,7 @@ columns internal/designsystem/page.go b99fdb939e80 1
 columns internal/designsystem/page.go ba160b734b6a 2
 columns internal/designsystem/page.go bb2bf662a103 1
 columns internal/designsystem/page.go bc959af342db 1
-columns internal/designsystem/page.go bcffabc3fb85 1
+columns internal/designsystem/page.go e5231e2ad874 1 the gallery prose key reworded for Fiesta 2 (copy review); a prose key is one string the template writes whole
 columns internal/designsystem/page.go beea51e9aae9 1
 columns internal/designsystem/page.go bffe9f69589c 1
 columns internal/designsystem/page.go c094b74cf274 1
@@ -8431,7 +8398,7 @@ columns internal/designsystem/page.go c7f2fbb07a22 1
 columns internal/designsystem/page.go ca60c7a6df07 1
 columns internal/designsystem/page.go cc8a91bf4132 1
 columns internal/designsystem/page.go ce8af0def8cd 1 the Overview's h1, renamed in place to Rastrillo components (rastrillo-components Task 2); a template line is written whole like its neighbours
-columns internal/designsystem/page.go d060c5ca1803 1
+columns internal/designsystem/page.go 2197f8a3672f 1 the gallery prose key reworded for Fiesta 2 (copy review); a prose key is one string the template writes whole
 columns internal/designsystem/page.go d0758d574356 1
 columns internal/designsystem/page.go d130e930f7d3 1
 columns internal/designsystem/page.go d47bd5341caf 1
@@ -8457,7 +8424,7 @@ columns internal/designsystem/page.go f26ff20c3dde 1
 columns internal/designsystem/page.go f3ca933c03bd 1
 columns internal/designsystem/page.go f470ea9db753 1
 columns internal/designsystem/page.go f558152b8da1 1
-columns internal/designsystem/page.go f651fb73d409 1
+columns internal/designsystem/page.go 24f3b793377e 1 the gallery prose key reworded for Fiesta 2 (copy review); a prose key is one string the template writes whole
 columns internal/designsystem/page.go f6c42b07043d 1
 columns internal/designsystem/page.go f7278a3f053b 1
 columns internal/designsystem/page.go f7414b5dbad0 1
@@ -8468,9 +8435,9 @@ columns internal/designsystem/page.go ffcdcfbc1ea4 1
 file internal/designsystem/page.go - 2958 galleryTitle, one call for the gallery's name in every document title, and the Russian topbar shell's Mobile height for its longer back-link (rastrillo-components Task 2); the five preview heights of the signin package's pages on the Screens page (default-signin Task 10); their measured Desktop, Mobile and per-language Mobile heights, with the four secret-door screens' (default-signin Task 14); raised from 2953 to 2958 by data-partials: each preview links the data.css its body shows (componentStylesheetLinks), and the four data partials' preview heights
 func internal/designsystem/page.go buildFamilies 97 the stat band stays on Display as four stat calls, a sample of its own (rastrillo-components Task 1, review fix)
 func internal/designsystem/page.go previewDocStyled 50 raised from 49 by data-partials: the line that links the component stylesheets a preview shows
-func internal/designsystem/page.go renderDemo 54
+func internal/designsystem/page.go renderDemo 53
 func internal/designsystem/page.go renderGallery 101
-func internal/designsystem/page.go renderShell 53
+func internal/designsystem/page.go renderShell 52
 names internal/designsystem/page.go buildFamilies/c 1
 names internal/designsystem/page.go buildFamilies/i 1
 names internal/designsystem/page.go buildFamilies/s 2
@@ -19297,7 +19264,6 @@ names ui/blocks_browser_test.go TestSegTabsKeepAGapBelowThem/d 2
 names ui/blocks_browser_test.go TestSegTabsKeepAGapBelowThem/g 1
 columns ui/browser_test.go 019d86556670 1 rewritten by the chromedp v0.21 port, no wider than the recorded line it replaced
 columns ui/browser_test.go 01e0a7c69783 1
-columns ui/browser_test.go 022e4ce87166 1
 columns ui/browser_test.go 038e68823dea 1
 columns ui/browser_test.go 04237f62b954 1 rewritten by the chromedp v0.21 port, no wider than the recorded line it replaced
 columns ui/browser_test.go 057a6b3823a3 1
@@ -19357,7 +19323,6 @@ columns ui/browser_test.go 2c5930525048 1
 columns ui/browser_test.go 2cfcdd29b284 2
 columns ui/browser_test.go 2e295ad8e9f5 1 rewritten by the chromedp v0.21 port, no wider than the recorded line it replaced
 columns ui/browser_test.go 2e6d1f60aa67 1
-columns ui/browser_test.go 314dc3af388f 1
 columns ui/browser_test.go 316c646a9dd7 1
 columns ui/browser_test.go 33de7e8d794b 1 rewritten by the chromedp v0.21 port, no wider than the recorded line it replaced
 columns ui/browser_test.go 3442ff48db07 1
@@ -19447,7 +19412,6 @@ columns ui/browser_test.go 70ee8be59ab9 1
 columns ui/browser_test.go 7253ec9f2218 1
 columns ui/browser_test.go 735b0e7abe24 3 rewritten by the chromedp v0.21 port, no wider than the recorded line it replaced
 columns ui/browser_test.go 735cff3042fa 1
-columns ui/browser_test.go 736c49d201b2 1
 columns ui/browser_test.go 745b85c5dd90 1
 columns ui/browser_test.go 74642249c193 1
 columns ui/browser_test.go 749ce44771ad 1 rewritten by the chromedp v0.21 port, no wider than the recorded line it replaced
@@ -19464,15 +19428,13 @@ columns ui/browser_test.go 7e85605942ed 1
 columns ui/browser_test.go 7f3f6d1a9f1f 1
 columns ui/browser_test.go 7fbf06b8980f 1
 columns ui/browser_test.go 80f7239b6dad 1
-columns ui/browser_test.go 81cd71be41e2 1
 columns ui/browser_test.go 849f532df5d1 1
 columns ui/browser_test.go 8676df1bc038 1
 columns ui/browser_test.go 86c3364976cd 1
 columns ui/browser_test.go 87a26a0bad91 1
-columns ui/browser_test.go 8802771ddca2 1
 columns ui/browser_test.go 88755ac2ce42 1
 columns ui/browser_test.go 89f9f44bb1c8 1 rewritten by the chromedp v0.21 port, no wider than the recorded line it replaced
-columns ui/browser_test.go 8c2cafefcfd5 5
+columns ui/browser_test.go 8c2cafefcfd5 4
 columns ui/browser_test.go 8ce2123a3c30 1 rewritten by the chromedp v0.21 port, no wider than the recorded line it replaced
 columns ui/browser_test.go 8cf8c40d219d 1 rewritten by the chromedp v0.21 port, no wider than the recorded line it replaced
 columns ui/browser_test.go 8d62045a1416 1
@@ -19481,11 +19443,9 @@ columns ui/browser_test.go 927ddae63d62 1 rewritten by the chromedp v0.21 port, 
 columns ui/browser_test.go 92c1bef30d13 1
 columns ui/browser_test.go 936988f49f4b 8
 columns ui/browser_test.go 93c35061eab1 1
-columns ui/browser_test.go 94a2a3baac98 1
 columns ui/browser_test.go 950ea13826df 1
 columns ui/browser_test.go 9651fc5d7dcb 1
 columns ui/browser_test.go 97276a950397 1
-columns ui/browser_test.go 9835450fb1bc 1
 columns ui/browser_test.go 985bd35436e7 1 rewritten by the chromedp v0.21 port, no wider than the recorded line it replaced
 columns ui/browser_test.go 9877bdb7bbf9 1
 columns ui/browser_test.go 9a2a025b7c63 2
@@ -19533,7 +19493,6 @@ columns ui/browser_test.go b26ab962ea10 1 rewritten by the chromedp v0.21 port, 
 columns ui/browser_test.go b2d660f8a719 1
 columns ui/browser_test.go b31caf476408 1
 columns ui/browser_test.go b3cdde184069 1 rewritten by the chromedp v0.21 port, no wider than the recorded line it replaced
-columns ui/browser_test.go b4d106599f5e 1
 columns ui/browser_test.go b4d43521a5de 1
 columns ui/browser_test.go b7b746c806c4 1
 columns ui/browser_test.go b8a9ca0f344c 1
@@ -19572,7 +19531,6 @@ columns ui/browser_test.go df59a196d209 1
 columns ui/browser_test.go e12152e17948 2 rewritten by the chromedp v0.21 port, no wider than the recorded line it replaced
 columns ui/browser_test.go e1c234710c19 1
 columns ui/browser_test.go e1d98c12e1cd 1
-columns ui/browser_test.go e2fecbb8bd53 1
 columns ui/browser_test.go e335255d9c81 1
 columns ui/browser_test.go e3791cb5f859 1
 columns ui/browser_test.go e521d71b806a 1
@@ -19600,13 +19558,12 @@ columns ui/browser_test.go f520c48a3723 7
 columns ui/browser_test.go f55a16187a0b 1
 columns ui/browser_test.go f5a740a68448 1
 columns ui/browser_test.go f603e4a4cba2 1
-columns ui/browser_test.go f66a1560582e 1
 columns ui/browser_test.go f69437a58fb9 3
 columns ui/browser_test.go f71632bafa26 1
 columns ui/browser_test.go f76b1ef57eff 1
 columns ui/browser_test.go f800470213da 1 rewritten by the chromedp v0.21 port, no wider than the recorded line it replaced
 columns ui/browser_test.go f9e524e11683 1
-columns ui/browser_test.go f9ecd4ef8fe0 3
+columns ui/browser_test.go f9ecd4ef8fe0 2
 columns ui/browser_test.go fa086309e4e9 1
 columns ui/browser_test.go fa88647980e7 1 rewritten by the chromedp v0.21 port, no wider than the recorded line it replaced
 columns ui/browser_test.go fad396985c89 1
@@ -19644,8 +19601,8 @@ names ui/browser_test.go fieldRowPage/w 5
 names ui/browser_test.go groupPage/i 1
 names ui/browser_test.go groupPage/r 5
 names ui/browser_test.go groupPage/w 5
-names ui/browser_test.go menuPage/r 6
-names ui/browser_test.go menuPage/w 6
+names ui/browser_test.go menuPage/r 5
+names ui/browser_test.go menuPage/w 5
 names ui/browser_test.go modalPage/r 3
 names ui/browser_test.go modalPage/w 3
 names ui/browser_test.go overlaps/a 1
@@ -19790,33 +19747,27 @@ columns ui/card_browser_test.go 1fbb4cb963d7 1
 columns ui/card_browser_test.go 25247363f1d4 1
 columns ui/card_browser_test.go 260b809f8099 1 rewritten by the chromedp v0.21 port, no wider than the recorded line it replaced
 columns ui/card_browser_test.go 275ce37b7db2 1
-columns ui/card_browser_test.go 29e01036196a 1
 columns ui/card_browser_test.go 2c39b5d5f4cb 1
 columns ui/card_browser_test.go 31ed85fd5521 1
 columns ui/card_browser_test.go 3522ae6041b2 1
-columns ui/card_browser_test.go 374da0dcf36a 1
 columns ui/card_browser_test.go 3856c8e5b95c 1 rewritten by the chromedp v0.21 port, no wider than the recorded line it replaced
 columns ui/card_browser_test.go 4388453caefa 1
 columns ui/card_browser_test.go 48ba6a446563 1
 columns ui/card_browser_test.go 554bba14a294 1
 columns ui/card_browser_test.go 58486ca35ea5 1
-columns ui/card_browser_test.go 593bfef478c8 1
 columns ui/card_browser_test.go 5ee636ab16be 1
 columns ui/card_browser_test.go 65bc1a3bbb8f 1 rewritten by the chromedp v0.21 port, no wider than the recorded line it replaced
 columns ui/card_browser_test.go 6aab4684118c 2
-columns ui/card_browser_test.go 6ef9872d26d1 1 rewritten by the chromedp v0.21 port, no wider than the recorded line it replaced
 columns ui/card_browser_test.go 70a22c584638 1
 columns ui/card_browser_test.go 7c00579ea3fa 1
 columns ui/card_browser_test.go 7ece1e135a32 1
-columns ui/card_browser_test.go 7f8cfbc8c4d5 1 rewritten by the chromedp v0.21 port, no wider than the recorded line it replaced
 columns ui/card_browser_test.go 82ce2fae21c3 1
 columns ui/card_browser_test.go 82ea27cc60ee 1
 columns ui/card_browser_test.go 8577abb07b87 1
 columns ui/card_browser_test.go 880e684568ef 1 rewritten by the chromedp v0.21 port, no wider than the recorded line it replaced
 columns ui/card_browser_test.go 8a4a447c3fb0 1
-columns ui/card_browser_test.go 92f4b0357c8b 1
 columns ui/card_browser_test.go 948fa303302a 1 rewritten by the chromedp v0.21 port, no wider than the recorded line it replaced
-columns ui/card_browser_test.go 94fc7368ffac 2
+columns ui/card_browser_test.go 94fc7368ffac 1
 columns ui/card_browser_test.go 952fb44d62e6 1
 columns ui/card_browser_test.go 97a63ffe1056 1
 columns ui/card_browser_test.go 9818902db193 1
@@ -19833,8 +19784,6 @@ columns ui/card_browser_test.go bcf688214bf8 1
 columns ui/card_browser_test.go c35adbd9c277 1
 columns ui/card_browser_test.go c78c9455b5b3 1
 columns ui/card_browser_test.go c9fc7bb4c2a8 2
-columns ui/card_browser_test.go caa554a58e7d 1
-columns ui/card_browser_test.go d5fbe85ea2a6 1
 columns ui/card_browser_test.go d8a519157c4b 1 rewritten by the chromedp v0.21 port, no wider than the recorded line it replaced
 columns ui/card_browser_test.go d9dd1b27c8b7 1
 columns ui/card_browser_test.go da31673e8a45 1
@@ -19842,17 +19791,15 @@ columns ui/card_browser_test.go db8df33d74f3 1 rewritten by the chromedp v0.21 p
 columns ui/card_browser_test.go e2c67ec1011e 1
 columns ui/card_browser_test.go e8896560d138 1
 columns ui/card_browser_test.go e9546ec0d1a4 3
-columns ui/card_browser_test.go ebc782477af9 1 rewritten by the chromedp v0.21 port, no wider than the recorded line it replaced
 columns ui/card_browser_test.go f0f6ab72801a 1 rewritten by the chromedp v0.21 port, no wider than the recorded line it replaced
 columns ui/card_browser_test.go f4970ceeb14f 1
 columns ui/card_browser_test.go f6e2ded060dc 1 rewritten by the chromedp v0.21 port, no wider than the recorded line it replaced
 columns ui/card_browser_test.go f70dd43e40e1 1
 columns ui/card_browser_test.go f76e379c5704 1 rewritten by the chromedp v0.21 port, no wider than the recorded line it replaced
-columns ui/card_browser_test.go fcd84e9da272 1
 columns ui/card_browser_test.go fd610a209738 1
 columns ui/card_browser_test.go fec38ab786f4 1
 columns ui/card_browser_test.go ff350c2516d9 1 rewritten by the chromedp v0.21 port, no wider than the recorded line it replaced
-names ui/card_browser_test.go TestEscapeClosesTheWholeCard/c 3
+names ui/card_browser_test.go TestEscapeClosesTheWholeCard/c 2
 names ui/card_browser_test.go TestTheCardFitsTheSmallestPhone/c 1
 names ui/card_browser_test.go TestTheCardSurvivesAResize/c 3
 names ui/card_browser_test.go TestTheConsoleBarIsTheSameCard/c 1
@@ -20339,7 +20286,6 @@ columns ui/console_shell_browser_test.go 39ca34aefb88 1
 columns ui/console_shell_browser_test.go 3bb940523b3b 1
 columns ui/console_shell_browser_test.go 3be7d7e19ed2 1
 columns ui/console_shell_browser_test.go 3f6de86388ea 1
-columns ui/console_shell_browser_test.go 42d2c93415b8 1
 columns ui/console_shell_browser_test.go 46e56de2298c 1
 columns ui/console_shell_browser_test.go 474cc9e9e594 1
 columns ui/console_shell_browser_test.go 47ab7e151baa 1
@@ -20366,7 +20312,6 @@ columns ui/console_shell_browser_test.go 87774374506c 1
 columns ui/console_shell_browser_test.go 8d1fda0cad35 1
 columns ui/console_shell_browser_test.go 8df847ac01a5 1
 columns ui/console_shell_browser_test.go 8e41fab23ee1 1
-columns ui/console_shell_browser_test.go 936988f49f4b 1
 columns ui/console_shell_browser_test.go a006b8532bfd 1
 columns ui/console_shell_browser_test.go a4634b55465f 1
 columns ui/console_shell_browser_test.go a4fefdd36898 1
@@ -20407,9 +20352,8 @@ columns ui/console_shell_browser_test.go f520c48a3723 1
 columns ui/console_shell_browser_test.go f927e8158657 1
 columns ui/console_shell_browser_test.go ffb09cc0229e 1
 names ui/console_shell_browser_test.go TestTheConsoleDegradesTheWayItSaysItDoesWithoutHas/h 1
-names ui/console_shell_browser_test.go TestTheConsoleDegradesTheWayItSaysItDoesWithoutHas/p 1
-names ui/console_shell_browser_test.go TestTheConsoleDegradesTheWayItSaysItDoesWithoutHas/r 7
-names ui/console_shell_browser_test.go TestTheConsoleDegradesTheWayItSaysItDoesWithoutHas/w 8
+names ui/console_shell_browser_test.go TestTheConsoleDegradesTheWayItSaysItDoesWithoutHas/r 6
+names ui/console_shell_browser_test.go TestTheConsoleDegradesTheWayItSaysItDoesWithoutHas/w 7
 names ui/console_shell_browser_test.go TestTheConsoleFoldsItsBarAndIndexesItsRail/h 2
 names ui/console_shell_browser_test.go TestTheConsoleFoldsItsBarAndIndexesItsRail/w 2
 names ui/console_shell_browser_test.go TestTheConsoleRailFitsTheViewport/h 1
@@ -20428,7 +20372,6 @@ columns ui/contrast_face_test.go 557fc511b046 1
 columns ui/contrast_face_test.go 6dee16e837f4 1
 columns ui/contrast_face_test.go 8074506d8f57 1
 columns ui/contrast_face_test.go 88619e2b4115 1
-columns ui/contrast_face_test.go 995d664de368 1
 columns ui/contrast_face_test.go c8f8f381864a 1
 columns ui/contrast_face_test.go e86bc1dc821e 1
 columns ui/contrast_face_test.go e90f4c5ce7d5 1
@@ -20457,7 +20400,6 @@ names ui/contrast_face_test.go pressNumber/m 1
 names ui/contrast_face_test.go pressNumber/v 1
 columns ui/contrast_test.go 021922a4a8be 1
 columns ui/contrast_test.go 03638a9f9aca 1
-columns ui/contrast_test.go 077b6353e7f2 1
 columns ui/contrast_test.go 0e9f05ee5149 1
 columns ui/contrast_test.go 14e0e9542850 1
 columns ui/contrast_test.go 218ce2160c76 1
@@ -20570,10 +20512,8 @@ columns ui/depth_browser_test.go 4032399b523e 1
 columns ui/depth_browser_test.go 413aaacff27b 1
 columns ui/depth_browser_test.go 42bc4133ec54 1
 columns ui/depth_browser_test.go 47fd7958e4cc 1
-columns ui/depth_browser_test.go 48a7df51afeb 1
 columns ui/depth_browser_test.go 4944b25b133f 1
 columns ui/depth_browser_test.go 4b44123cb2a8 1
-columns ui/depth_browser_test.go 4b977aadad54 1
 columns ui/depth_browser_test.go 4b986005f7f9 1
 columns ui/depth_browser_test.go 529678ad3489 1
 columns ui/depth_browser_test.go 52d7b8251b10 1
@@ -20626,8 +20566,6 @@ columns ui/depth_browser_test.go a7cea73d169c 1
 columns ui/depth_browser_test.go a86cf183ad7d 1
 columns ui/depth_browser_test.go abc2b96d61ce 1
 columns ui/depth_browser_test.go abc41ce001f6 1
-columns ui/depth_browser_test.go ac91eeb9f1fa 1
-columns ui/depth_browser_test.go acd281ef742c 1
 columns ui/depth_browser_test.go ad9eb34f06bb 1
 columns ui/depth_browser_test.go ae3335ea1f5d 1
 columns ui/depth_browser_test.go ae56d7d6491b 2
@@ -20657,7 +20595,6 @@ columns ui/depth_browser_test.go db8d17f30475 1
 columns ui/depth_browser_test.go db9e4fa9bfed 1
 columns ui/depth_browser_test.go e0410f5ecb41 1
 columns ui/depth_browser_test.go e2d1b1acc42f 1
-columns ui/depth_browser_test.go e5089a622402 1
 columns ui/depth_browser_test.go e5121d63d25c 1
 columns ui/depth_browser_test.go e6a88ba68a6e 1
 columns ui/depth_browser_test.go e6c858656584 1
@@ -20687,8 +20624,6 @@ names ui/depth_browser_test.go TestAPressIsInstantAndSlowToLeave/w 1
 names ui/depth_browser_test.go TestAPressIsInstantAndSlowToLeave/x 1
 names ui/depth_browser_test.go TestAPressIsInstantAndSlowToLeave/y 1
 names ui/depth_browser_test.go TestEveryButtonPaintsItsWholeStack/c 1
-names ui/depth_browser_test.go TestEveryButtonVariantHasItsOwnHoverAndPress/a 1
-names ui/depth_browser_test.go TestEveryButtonVariantHasItsOwnHoverAndPress/b 1
 names ui/depth_browser_test.go TestEveryNavSurfaceHasItsStates/c 3
 names ui/depth_browser_test.go TestFieldsSitIntoThePageAndFocusKeepsTheOutline/f 1
 names ui/depth_browser_test.go TestFocusOutlinesSurviveLiftAndPress/w 2
@@ -20771,23 +20706,18 @@ names ui/depth_media_browser_test.go noMove/v 1
 names ui/depth_media_browser_test.go noShadow/c 1
 names ui/depth_media_browser_test.go noShadow/v 1
 columns ui/depth_media_test.go 09738e7e01f5 1
-columns ui/depth_media_test.go 099f4989ed96 1
 columns ui/depth_media_test.go 11c79bfcfdd4 1
 columns ui/depth_media_test.go 1badd481849e 1
-columns ui/depth_media_test.go 240523f93284 1
-columns ui/depth_media_test.go 294660d0b224 1
 columns ui/depth_media_test.go 3103684805d4 1
 columns ui/depth_media_test.go 39166f8447a7 1
 columns ui/depth_media_test.go 3c36e77145af 1
 columns ui/depth_media_test.go 6742039d5ee1 1
 columns ui/depth_media_test.go 8546eda1748a 1
-columns ui/depth_media_test.go 988348a76e25 1
 columns ui/depth_media_test.go a0b25d93eaa4 1
 columns ui/depth_media_test.go ad622e6e2135 1
 columns ui/depth_media_test.go baf74aa6b526 1
 columns ui/depth_media_test.go c61298499e96 1
 columns ui/depth_media_test.go dce2a782ae24 1
-names ui/depth_media_test.go TestForcedColoursAndPrintFlattenTheAxisAndCoverEveryComponent/i 1
 names ui/depth_media_test.go TestForcedColoursAndPrintFlattenTheAxisAndCoverEveryComponent/w 1
 columns ui/depth_rows_browser_test.go 021a3a7751cc 1
 columns ui/depth_rows_browser_test.go 07f0d26a834c 1
@@ -20799,11 +20729,8 @@ columns ui/depth_rows_browser_test.go 1aa34874e320 1
 columns ui/depth_rows_browser_test.go 1acc781af36b 1
 columns ui/depth_rows_browser_test.go 1b1bae0a4277 1
 columns ui/depth_rows_browser_test.go 236510bc7d0a 1
-columns ui/depth_rows_browser_test.go 27644d6b0e65 1
 columns ui/depth_rows_browser_test.go 2c12cf898988 2
-columns ui/depth_rows_browser_test.go 2efa404ea774 1
 columns ui/depth_rows_browser_test.go 2f1ed6a15cdb 1 rewritten by the chromedp v0.21 port, no wider than the recorded line it replaced
-columns ui/depth_rows_browser_test.go 2f2daae55351 1
 columns ui/depth_rows_browser_test.go 3025a96e8698 1
 columns ui/depth_rows_browser_test.go 366ff61de159 1
 columns ui/depth_rows_browser_test.go 3daa39f94757 1
@@ -20828,7 +20755,6 @@ columns ui/depth_rows_browser_test.go 906430e96ce2 1
 columns ui/depth_rows_browser_test.go 92cbc1568906 1
 columns ui/depth_rows_browser_test.go 932ee2bc9c05 1
 columns ui/depth_rows_browser_test.go 9734e2cba406 1
-columns ui/depth_rows_browser_test.go 9b7d9580c0b2 1
 columns ui/depth_rows_browser_test.go a821e16831ad 1
 columns ui/depth_rows_browser_test.go ab948ac6aef6 1
 columns ui/depth_rows_browser_test.go b398e23f68e2 1
@@ -20952,7 +20878,6 @@ columns ui/dropdown_browser_test.go 201d21a4d909 1
 columns ui/dropdown_browser_test.go 20521a986935 1
 columns ui/dropdown_browser_test.go 242b9c1a697c 1
 columns ui/dropdown_browser_test.go 29a56fa933a7 1
-columns ui/dropdown_browser_test.go 2c6ff7e47dc3 1
 columns ui/dropdown_browser_test.go 2e9d0c64142a 1
 columns ui/dropdown_browser_test.go 37bb94317f65 1
 columns ui/dropdown_browser_test.go 3ac830264eee 1
@@ -21028,7 +20953,6 @@ names ui/field_select_test.go TestFieldSelectPlainOptsOut/d 1
 names ui/field_select_test.go options/i 1
 names ui/field_select_test.go options/n 1
 names ui/field_select_test.go selectData/n 1
-columns ui/flat_override_browser_test.go 6dd67e4d683c 1
 columns ui/flat_override_browser_test.go 7437358438a5 1
 columns ui/flat_override_browser_test.go 81cc35943fa8 1
 columns ui/flat_override_browser_test.go 9a3f8cbd2d92 1
@@ -21077,7 +21001,7 @@ columns ui/funcs.go b6d8b3a0ea2d 1
 columns ui/funcs.go cc779ca93205 1
 columns ui/funcs.go ce9bd82b0ad4 1
 columns ui/funcs.go dd0b575a0467 1
-file ui/funcs.go - 833 raised from 827 by page-weight 2: Funcs says what pageStylesheet links outside ui.Pages and how such a render binds its own
+file ui/funcs.go - 835 raised from 833 by Fiesta 2: Funcs says no shell file is linked outside ui.Pages, and what a render in a shell layout binds instead; raised from 827 by page-weight 2: Funcs says what pageStylesheet links outside ui.Pages and how such a render binds its own
 func ui/funcs.go paginationItems 75
 func ui/funcs.go rowMenuItems 48
 names ui/funcs.go Funcs/c 1
@@ -21295,12 +21219,8 @@ names ui/header_rule_browser_test.go toOklab/l 1
 names ui/header_rule_browser_test.go toOklab/m 1
 names ui/header_rule_browser_test.go toOklab/r 1
 names ui/header_rule_browser_test.go toOklab/s 1
-columns ui/header_rule_test.go 5545fa4dfc3e 1
 columns ui/header_rule_test.go 5c6861dc16ab 1
 columns ui/header_rule_test.go 85fe63d65c18 1
-columns ui/header_rule_test.go a32da4524745 1
-columns ui/header_rule_test.go b662fb732ddd 1
-columns ui/header_rule_test.go d6b2a0a37fb5 1
 names ui/header_rule_test.go TestTheRakeLineIsDeclaredRetiredExactlyOnce/m 1
 columns ui/index_browser_test.go 010758ed36f6 1
 columns ui/index_browser_test.go 0426d31e3204 1
@@ -22050,157 +21970,13 @@ names ui/localizer_test.go TestLocalizerTravelsInTheRequestContext/l 1
 names ui/localizer_test.go TestLocalizerTravelsInTheRequestContext/r 1
 names ui/localizer_test.go TestWithLCopiesMapsAndPassesStructsThrough/k 1
 names ui/localizer_test.go TestWithLCopiesMapsAndPassesStructsThrough/l 1
-columns ui/markup_v3_browser_test.go 015d13885ea4 1
-columns ui/markup_v3_browser_test.go 0226e586ccdf 1
-columns ui/markup_v3_browser_test.go 0707a39bbd51 1
-columns ui/markup_v3_browser_test.go 09769b554e0c 1
-columns ui/markup_v3_browser_test.go 0a7d281d8075 1
-columns ui/markup_v3_browser_test.go 0a8d6c8426cd 1
-columns ui/markup_v3_browser_test.go 0c9aa044e849 1
-columns ui/markup_v3_browser_test.go 0e0ccb97f153 1
-columns ui/markup_v3_browser_test.go 116303cdcd0c 1
-columns ui/markup_v3_browser_test.go 150bedfe4fe9 1
-columns ui/markup_v3_browser_test.go 163c15eb941a 1
-columns ui/markup_v3_browser_test.go 1f87c5bcf522 1 the fixture writes each shell on one line, like its neighbours; the topbar index joins them (hub CI on 90503955)
-columns ui/markup_v3_browser_test.go 2193da9418b6 1
-columns ui/markup_v3_browser_test.go 21f0083976ed 1
-columns ui/markup_v3_browser_test.go 22a5c5c66be5 1
-columns ui/markup_v3_browser_test.go 2a7a1a22c882 1
-columns ui/markup_v3_browser_test.go 2abcd169df91 1
-columns ui/markup_v3_browser_test.go 2f991ad68f6b 1
-columns ui/markup_v3_browser_test.go 30248dd56f78 1
-columns ui/markup_v3_browser_test.go 336be6199956 1
-columns ui/markup_v3_browser_test.go 337c1b937f76 1
-columns ui/markup_v3_browser_test.go 35c03a140c12 1
-columns ui/markup_v3_browser_test.go 37c3f9babbcd 1
-columns ui/markup_v3_browser_test.go 380f67cde103 1
-columns ui/markup_v3_browser_test.go 3a1bfbd83d96 1
-columns ui/markup_v3_browser_test.go 425cbb549ddc 1
-columns ui/markup_v3_browser_test.go 43b55356c3de 1
-columns ui/markup_v3_browser_test.go 4abc20750f4d 1
-columns ui/markup_v3_browser_test.go 4bbfc98c0a99 1
-columns ui/markup_v3_browser_test.go 4c75d66400d0 1
-columns ui/markup_v3_browser_test.go 4e460a387a0a 1
-columns ui/markup_v3_browser_test.go 4f2ec53e5547 1
-columns ui/markup_v3_browser_test.go 573213ab4522 1
-columns ui/markup_v3_browser_test.go 5934175b04e0 1
-columns ui/markup_v3_browser_test.go 5b5a01666bad 1
-columns ui/markup_v3_browser_test.go 5b788666732a 1
-columns ui/markup_v3_browser_test.go 5c56beb66d68 1
-columns ui/markup_v3_browser_test.go 65d1434374c5 1
-columns ui/markup_v3_browser_test.go 6902410a0408 1
-columns ui/markup_v3_browser_test.go 6decb87314c5 1
-columns ui/markup_v3_browser_test.go 726ffeb0be03 1
-columns ui/markup_v3_browser_test.go 72d3813977d7 1
-columns ui/markup_v3_browser_test.go 7a3429c30113 1
-columns ui/markup_v3_browser_test.go 7b049ade3fa4 1
-columns ui/markup_v3_browser_test.go 7c8555f3d5cc 1
-columns ui/markup_v3_browser_test.go 85b6e8723cf9 1
-columns ui/markup_v3_browser_test.go 86c7b9af189e 1
-columns ui/markup_v3_browser_test.go 8843185ca677 1
-columns ui/markup_v3_browser_test.go 88acea1a57ec 1
-columns ui/markup_v3_browser_test.go 8b9fa6c11513 1
-columns ui/markup_v3_browser_test.go 8bd84d2ea05c 1
-columns ui/markup_v3_browser_test.go 8d236a0efd19 1
-columns ui/markup_v3_browser_test.go 8fdad50dfff5 2
-columns ui/markup_v3_browser_test.go 936988f49f4b 1
-columns ui/markup_v3_browser_test.go 959568126fb9 1
-columns ui/markup_v3_browser_test.go 95cda51c3c1f 1
-columns ui/markup_v3_browser_test.go 96e245af63f5 1
-columns ui/markup_v3_browser_test.go 97ab1d72a97a 1
-columns ui/markup_v3_browser_test.go 987d71eb531f 1
-columns ui/markup_v3_browser_test.go 9b3f9a556eb2 1
-columns ui/markup_v3_browser_test.go 9b57a6bc61f9 1
-columns ui/markup_v3_browser_test.go 9cfcd55e45a9 1
-columns ui/markup_v3_browser_test.go 9d7bd054ffbc 1
-columns ui/markup_v3_browser_test.go 9fbfdd60e9b0 1
-columns ui/markup_v3_browser_test.go a131d58da5f3 1
-columns ui/markup_v3_browser_test.go a1e6f4336ca5 1
-columns ui/markup_v3_browser_test.go a1fcc544d686 1
-columns ui/markup_v3_browser_test.go a31aa44bc2b0 1
-columns ui/markup_v3_browser_test.go a357daa66577 1
-columns ui/markup_v3_browser_test.go a548ec1ed6e7 1
-columns ui/markup_v3_browser_test.go a5b5fee5be25 1
-columns ui/markup_v3_browser_test.go a79fd5270581 1
-columns ui/markup_v3_browser_test.go af8f383acffb 1
-columns ui/markup_v3_browser_test.go b2e3c84b30cf 1
-columns ui/markup_v3_browser_test.go b3f63b5b9066 1
-columns ui/markup_v3_browser_test.go b8bbcaced8fa 1
-columns ui/markup_v3_browser_test.go c47e6bff2896 1
-columns ui/markup_v3_browser_test.go c5d44cba29d5 1
-columns ui/markup_v3_browser_test.go c610080c252c 1
-columns ui/markup_v3_browser_test.go c851b59b09f9 1
-columns ui/markup_v3_browser_test.go cb357cc46b8b 1
-columns ui/markup_v3_browser_test.go d0cc326fe403 1
-columns ui/markup_v3_browser_test.go d5f715a93138 1
-columns ui/markup_v3_browser_test.go d6affd0092cc 1
-columns ui/markup_v3_browser_test.go da263f9ab990 1
-columns ui/markup_v3_browser_test.go da383791f528 1
-columns ui/markup_v3_browser_test.go db772db21ad3 1
-columns ui/markup_v3_browser_test.go dbb9551552b5 1
-columns ui/markup_v3_browser_test.go de435c4f1662 1
-columns ui/markup_v3_browser_test.go e40a63a52b93 1
-columns ui/markup_v3_browser_test.go e429e0afeda8 1
-columns ui/markup_v3_browser_test.go e62ee716ed46 1
-columns ui/markup_v3_browser_test.go e6ccfdcb1c1f 1
-columns ui/markup_v3_browser_test.go e739b343e67e 1
-columns ui/markup_v3_browser_test.go eb17250b3573 1
-columns ui/markup_v3_browser_test.go ecaa25bdf880 1
-columns ui/markup_v3_browser_test.go ed148d4e5bdb 1
-columns ui/markup_v3_browser_test.go f20287cffe0d 1
-columns ui/markup_v3_browser_test.go f3e96398dc60 1
-columns ui/markup_v3_browser_test.go f4846713a9f7 1
-columns ui/markup_v3_browser_test.go f520c48a3723 1
-columns ui/markup_v3_browser_test.go f5a957a3b85e 1
-columns ui/markup_v3_browser_test.go f6f22a13677d 1
-columns ui/markup_v3_browser_test.go f817b29283f9 1
-columns ui/markup_v3_browser_test.go fc82fd0f6853 1
-columns ui/markup_v3_browser_test.go fe0641bb3780 1
-columns ui/markup_v3_browser_test.go fe106215806c 1
-columns ui/markup_v3_browser_test.go fe4bcd32d1bd 1
-names ui/markup_v3_browser_test.go TestBothSpellingsComputeTheSameStyles/a 1
-names ui/markup_v3_browser_test.go TestBothSpellingsComputeTheSameStyles/c 1
-names ui/markup_v3_browser_test.go TestBothSpellingsComputeTheSameStyles/i 3
-names ui/markup_v3_browser_test.go assertFixtureCoversTokensCSS/m 2
-names ui/markup_v3_browser_test.go bareRSTMarkup/m 1
-names ui/markup_v3_browser_test.go classFixture/b 1
-names ui/markup_v3_browser_test.go classFixture/p 1
-names ui/markup_v3_browser_test.go classSpelling/g 1
-names ui/markup_v3_browser_test.go classSpelling/i 1
-names ui/markup_v3_browser_test.go classSpelling/m 3
-names ui/markup_v3_browser_test.go classSpelling/v 1
-names ui/markup_v3_browser_test.go firstMatch/i 1
-names ui/markup_v3_browser_test.go firstMatch/s 1
-names ui/markup_v3_browser_test.go spellingPage/r 3
-names ui/markup_v3_browser_test.go spellingPage/w 3
-names ui/markup_v3_browser_test.go styleProperties/m 1
-columns ui/markup_v3_test.go 0b4092642060 1
-columns ui/markup_v3_test.go 1317bb836f53 1
-columns ui/markup_v3_test.go 1a5f64041f73 1
 columns ui/markup_v3_test.go 1f759b7502e7 1
-columns ui/markup_v3_test.go 34a221e369d4 1
-columns ui/markup_v3_test.go 38f656b38c52 1
-columns ui/markup_v3_test.go 3e3db27ac1e5 1
-columns ui/markup_v3_test.go 61c979c4c754 1
 columns ui/markup_v3_test.go 66ff757e978a 1
-columns ui/markup_v3_test.go 6d501fad92d3 1
-columns ui/markup_v3_test.go 7000057db77b 1
 columns ui/markup_v3_test.go 74a653932502 1
-columns ui/markup_v3_test.go 8571881e97ab 1
-columns ui/markup_v3_test.go 894a60510d51 1
-columns ui/markup_v3_test.go 91a3a88f3559 1
-columns ui/markup_v3_test.go 92d6b9d8fac3 1
-columns ui/markup_v3_test.go 997c7e32feb5 1
 columns ui/markup_v3_test.go a5d18059cb91 1
 columns ui/markup_v3_test.go c53f93c895c4 1
-columns ui/markup_v3_test.go ce7a9172a0bc 1
-columns ui/markup_v3_test.go d50861149e95 1
 columns ui/markup_v3_test.go eba492f727bc 1
-columns ui/markup_v3_test.go ffd75817a274 1
-names ui/markup_v3_test.go TestNoTwoClassesWantTheSameAttribute/m 1
 names ui/markup_v3_test.go TestSpecificityReadsSelectorsTheWayTheSpecDoes/c 1
-names ui/markup_v3_test.go assertTwins/a 1
-names ui/markup_v3_test.go assertTwins/b 1
 names ui/markup_v3_test.go collapseSpace/s 1
 names ui/markup_v3_test.go heavier/a 1
 names ui/markup_v3_test.go heavier/b 1
@@ -22227,13 +22003,11 @@ names ui/markup_v3_test.go stripCSSComments/b 1
 names ui/markup_v3_test.go stripCSSComments/j 1
 names ui/markup_v3_test.go stripCSSComments/k 1
 names ui/markup_v3_test.go stripCSSComments/s 1
-names ui/markup_v3_test.go tokensStyleSelector/s 1
 columns ui/matrix_browser_test.go 011316eba232 1
 columns ui/matrix_browser_test.go 0741f856e850 1
 columns ui/matrix_browser_test.go 07d9a1bde002 1 rewritten by the chromedp v0.21 port, no wider than the recorded line it replaced
 columns ui/matrix_browser_test.go 0f01badefb5e 1
 columns ui/matrix_browser_test.go 222a1f6bad51 1
-columns ui/matrix_browser_test.go 24b01d2d7551 1
 columns ui/matrix_browser_test.go 281eb3f69de7 1
 columns ui/matrix_browser_test.go 389ead536cd9 1
 columns ui/matrix_browser_test.go 41f9a5158ab2 1
@@ -22241,7 +22015,6 @@ columns ui/matrix_browser_test.go 4b338a876051 1
 columns ui/matrix_browser_test.go 4bf7c8d6ba8e 1
 columns ui/matrix_browser_test.go 54cf4c49cc93 1
 columns ui/matrix_browser_test.go 5603941570f5 1
-columns ui/matrix_browser_test.go 7f7c4dcb8d3a 1
 columns ui/matrix_browser_test.go 81d1b616d7d0 1
 columns ui/matrix_browser_test.go 827f16224c9a 1
 columns ui/matrix_browser_test.go 9ab211bbdd52 1
@@ -23752,7 +23525,7 @@ columns ui/shell_browser_test.go 8ceef313ad97 1
 columns ui/shell_browser_test.go 8e979df2d26e 1
 columns ui/shell_browser_test.go 8f8b8fcdfa0a 1
 columns ui/shell_browser_test.go 92d46c9b23e0 1
-columns ui/shell_browser_test.go 936988f49f4b 2
+columns ui/shell_browser_test.go 936988f49f4b 1
 columns ui/shell_browser_test.go 94fc0a2f5006 1
 columns ui/shell_browser_test.go 9e296b47cc77 1
 columns ui/shell_browser_test.go a164ba218984 1
@@ -23842,8 +23615,8 @@ names ui/shell_browser_test.go TestTheTopbarCollapsesItsTailBehindOneDisclosure/
 names ui/shell_browser_test.go TestTheTopbarCollapsesItsTailBehindOneDisclosure/w 1
 names ui/shell_browser_test.go cornerReading.String/c 1
 names ui/shell_browser_test.go cornerReading.uniform/c 1
-names ui/shell_browser_test.go stylesheets/r 2
-names ui/shell_browser_test.go stylesheets/w 2
+names ui/shell_browser_test.go stylesheets/r 1
+names ui/shell_browser_test.go stylesheets/w 1
 names ui/shell_browser_test.go vendoredScripts/w 1
 columns ui/shell_locale_test.go 199d7fc339cf 1
 columns ui/shell_locale_test.go 1dcbaa407178 1
@@ -23895,7 +23668,6 @@ columns ui/shelljs_browser_test.go 07575924adf0 1 rewritten by the chromedp v0.2
 columns ui/shelljs_browser_test.go 0792e24895a3 1
 columns ui/shelljs_browser_test.go 0f2d0e3f0ca9 1
 columns ui/shelljs_browser_test.go 0f748be3e8dc 1
-columns ui/shelljs_browser_test.go 1142dc8145b4 1
 columns ui/shelljs_browser_test.go 12a71cfbde24 1
 columns ui/shelljs_browser_test.go 1445e4746abe 1
 columns ui/shelljs_browser_test.go 1c3806491944 1
@@ -23906,19 +23678,16 @@ columns ui/shelljs_browser_test.go 2788c4bd8167 1
 columns ui/shelljs_browser_test.go 2ad2cbe8d0c0 1
 columns ui/shelljs_browser_test.go 2dc63c3d0bf0 1
 columns ui/shelljs_browser_test.go 344e81252513 1
-columns ui/shelljs_browser_test.go 347c866405e3 1
 columns ui/shelljs_browser_test.go 362781f01697 1
 columns ui/shelljs_browser_test.go 39d88a28a0e6 1
 columns ui/shelljs_browser_test.go 437701cd23b1 1
 columns ui/shelljs_browser_test.go 4537f118eb19 1
 columns ui/shelljs_browser_test.go 504c9fe7400b 1 rewritten by the chromedp v0.21 port, no wider than the recorded line it replaced
-columns ui/shelljs_browser_test.go 539efabf3463 1
 columns ui/shelljs_browser_test.go 57e5899ea726 1
 columns ui/shelljs_browser_test.go 6620ccac3c3b 1
 columns ui/shelljs_browser_test.go 6806144f2a8d 1
 columns ui/shelljs_browser_test.go 6af964315de3 1 rewritten by the chromedp v0.21 port, no wider than the recorded line it replaced
 columns ui/shelljs_browser_test.go 6e6396267be1 1
-columns ui/shelljs_browser_test.go 7300ebf835bf 1
 columns ui/shelljs_browser_test.go 7d1c4389ab56 1
 columns ui/shelljs_browser_test.go 7e11dea4f8ce 1
 columns ui/shelljs_browser_test.go 7ebe2a9ac1df 1
@@ -23942,13 +23711,11 @@ columns ui/shelljs_browser_test.go b6b158e080a3 1
 columns ui/shelljs_browser_test.go b984275722cc 1
 columns ui/shelljs_browser_test.go ba265823f9b1 1
 columns ui/shelljs_browser_test.go bbda6c643dbb 1 rewritten by the chromedp v0.21 port, no wider than the recorded line it replaced
-columns ui/shelljs_browser_test.go c2504221a490 1
 columns ui/shelljs_browser_test.go c42342fe259d 1
 columns ui/shelljs_browser_test.go c5b4570a23d9 1
 columns ui/shelljs_browser_test.go c721d2b4dd3b 1
 columns ui/shelljs_browser_test.go cb86f5afc6f4 1
 columns ui/shelljs_browser_test.go ced76934bce3 1
-columns ui/shelljs_browser_test.go d3450fcecc70 1
 columns ui/shelljs_browser_test.go d4b190171921 1
 columns ui/shelljs_browser_test.go d73855d6f470 1
 columns ui/shelljs_browser_test.go dc4e343f2694 1
@@ -23962,7 +23729,6 @@ columns ui/shelljs_browser_test.go e35eeaf53d95 1
 columns ui/shelljs_browser_test.go e5c77773716f 1
 columns ui/shelljs_browser_test.go e738dbb78ef2 1
 columns ui/shelljs_browser_test.go ea50325d88a9 1
-columns ui/shelljs_browser_test.go ebe504b30496 1
 columns ui/shelljs_browser_test.go f293f1f8f006 1
 names ui/shelljs_browser_test.go TestTheBackControlReusesHistoryWhenItCanProveWhatIsBehind/s 2
 names ui/shelljs_browser_test.go TestTheSlideKnowsWhichWayItIsGoing/n 1
@@ -23972,7 +23738,6 @@ names ui/shelljs_browser_test.go state/s 1
 names ui/shelljs_browser_test.go tab/c 1
 names ui/shelljs_browser_test.go tab/e 1
 columns ui/shim_test.go 115ff74a88a9 1
-columns ui/shim_test.go 15f5a8e779ec 1
 columns ui/shim_test.go 1b1613515e27 1
 columns ui/shim_test.go 21a88aa05b01 1
 columns ui/shim_test.go 2787616dffb5 1
@@ -24003,7 +23768,6 @@ columns ui/shim_test.go a99d9dca3b3f 1
 columns ui/shim_test.go b18e9d4e4b53 1
 columns ui/shim_test.go bc8fb318e553 1
 columns ui/shim_test.go be975aa48dd9 1
-columns ui/shim_test.go c2371738f893 1
 columns ui/shim_test.go c337b1f4c4f9 1
 columns ui/shim_test.go c57ad4db747f 1
 columns ui/shim_test.go c7dd412fae54 1
@@ -24015,13 +23779,10 @@ columns ui/shim_test.go d22c1f5cbcb9 1
 columns ui/shim_test.go d23e7000e7e3 1
 columns ui/shim_test.go d24757a08264 1
 columns ui/shim_test.go d75b917d0118 1
-columns ui/shim_test.go d7affd6fca0d 1
-columns ui/shim_test.go db53b6a330e5 1
 columns ui/shim_test.go dc29837f3ad2 1
 columns ui/shim_test.go e10f5ffb4012 1
 columns ui/shim_test.go e524e863e4f5 1
 columns ui/shim_test.go e7706643e4e9 1
-columns ui/shim_test.go ea95d9caed4e 1
 columns ui/shim_test.go f2af35fa73b8 1
 columns ui/shim_test.go f5445a560012 1
 columns ui/shim_test.go fe7384bafd44 1
@@ -24278,7 +24039,6 @@ columns ui/sizing_browser_test.go 2d4b1e5d9c73 1
 columns ui/sizing_browser_test.go 2f33edb2498c 1
 columns ui/sizing_browser_test.go 30679b88cd5c 1
 columns ui/sizing_browser_test.go 319f81c90c44 1
-columns ui/sizing_browser_test.go 3346943a3d2f 1
 columns ui/sizing_browser_test.go 3a36c2bf13f2 1
 columns ui/sizing_browser_test.go 3b570f2c04fa 1
 columns ui/sizing_browser_test.go 3c10deef5541 1
@@ -24458,7 +24218,6 @@ columns ui/sizing_fixture_test.go 728f045f1ce9 1
 columns ui/sizing_fixture_test.go 8e27cc4585f7 1
 columns ui/sizing_fixture_test.go 9025949e3284 1 a 0.37 legacy fixture written whole like the legacy-drawer line beside it (phone-shells B5)
 columns ui/sizing_fixture_test.go 91549564fba7 1
-columns ui/sizing_fixture_test.go 956ac7d1a5d5 1
 columns ui/sizing_fixture_test.go 9aee50a67822 1
 columns ui/sizing_fixture_test.go a5d984f74108 1
 columns ui/sizing_fixture_test.go b164fc3c09cf 1
@@ -24476,7 +24235,6 @@ names ui/sizing_fixture_test.go sizingFixture/p 1
 columns ui/sizing_test.go 016705335930 1
 columns ui/sizing_test.go 06905b543946 1
 columns ui/sizing_test.go 0a13547168c9 1
-columns ui/sizing_test.go 13c38d08df64 1
 columns ui/sizing_test.go 16969e5d8c04 1
 columns ui/sizing_test.go 1b3dd314aeb0 1
 columns ui/sizing_test.go 1c9307b2a17e 1
@@ -24495,7 +24253,6 @@ columns ui/sizing_test.go 38da48e914a3 1
 columns ui/sizing_test.go 39f5c03fde2a 1
 columns ui/sizing_test.go 3b796b84012e 1
 columns ui/sizing_test.go 4cf780c354c8 1
-columns ui/sizing_test.go 4dc5a13ac04b 1
 columns ui/sizing_test.go 54e89337319e 1
 columns ui/sizing_test.go 55a91e7952d5 1
 columns ui/sizing_test.go 57a867db3534 1
@@ -24505,12 +24262,10 @@ columns ui/sizing_test.go 6061ab07d797 1
 columns ui/sizing_test.go 647f831aa987 1
 columns ui/sizing_test.go 66f59e374648 1
 columns ui/sizing_test.go 68624e2a28b1 1
-columns ui/sizing_test.go 6971bbaedd14 1
 columns ui/sizing_test.go 6cd3ace7bb69 1
 columns ui/sizing_test.go 6e9ffd0eac62 1
 columns ui/sizing_test.go 70b72a10ba19 1
 columns ui/sizing_test.go 7423ea381e18 1
-columns ui/sizing_test.go 76072bd39179 1
 columns ui/sizing_test.go 76fdd9f3b02e 1
 columns ui/sizing_test.go 771ff1b984a9 1
 columns ui/sizing_test.go 79426a0d8530 1
@@ -24526,7 +24281,6 @@ columns ui/sizing_test.go 9020a2ee330f 1
 columns ui/sizing_test.go 90a97893dafa 1
 columns ui/sizing_test.go 91392aef92c0 1
 columns ui/sizing_test.go 954d1960f572 1
-columns ui/sizing_test.go 9af960f01132 1
 columns ui/sizing_test.go 9e87aca41338 1
 columns ui/sizing_test.go 9fca7124b51a 1
 columns ui/sizing_test.go a2ca9a413936 1
@@ -24601,7 +24355,6 @@ names ui/stageart.go stageArt/b 1
 names ui/stageart.go stageArt/i 2
 names ui/stageart.go stageArt/r 1
 names ui/stageart.go stageArt/x 1
-columns ui/stageart_test.go 10837e1a33af 1
 columns ui/stageart_test.go 28ab4d8d4418 1
 columns ui/stageart_test.go 43c80bea0719 1
 columns ui/stageart_test.go 4d8780301dd3 1
@@ -24610,7 +24363,6 @@ columns ui/stageart_test.go 5ca0b6d048b5 1
 columns ui/stageart_test.go 88c311a1f4e0 1
 columns ui/stageart_test.go 9a4cd0c8e544 1
 columns ui/stageart_test.go 9c37e48bb31b 1
-columns ui/stageart_test.go eed94d62f69b 1
 names ui/stageart_test.go TestStageArtIsSmallDecorativeAndPaintedOnlyByCSS/i 1
 names ui/stageart_test.go TestStageArtIsSmallDecorativeAndPaintedOnlyByCSS/m 1
 names ui/stageart_test.go TestStageShellCarriesTheBackdropSlot/b 1
@@ -24640,7 +24392,6 @@ columns ui/styleguide.go e07fb1f74378 1
 columns ui/styleguide.go e2f3d24b8113 1 Fiesta 1.4.0's shell example markup, copied whole as the sample (phone-shells B5)
 columns ui/styleguide.go e3e87ef52b15 1 Fiesta 1.4.0's shell example markup, copied whole as the sample (phone-shells B5)
 columns ui/styleguide.go e7e6600a97b8 1
-columns ui/styleguide.go e8eb2ff76156 1
 columns ui/styleguide.go f0993d7b84d9 1 Fiesta 1.4.0's shell example markup, copied whole as the sample (phone-shells B5)
 columns ui/styleguide.go f4c0f107af95 1
 columns ui/styleguide.go f7f8d5f76d8b 1
@@ -24910,7 +24661,6 @@ names ui/switch_day_browser_test.go shadowBlur/f 1
 names ui/switch_day_browser_test.go shadowBlur/i 1
 names ui/switch_day_browser_test.go shadowBlur/v 1
 columns ui/textarea_browser_test.go 02309369c455 1
-columns ui/textarea_browser_test.go 38ebb887a1fe 1 rewritten by the chromedp v0.21 port, no wider than the recorded line it replaced
 columns ui/textarea_browser_test.go 3fab06dadf15 1
 columns ui/textarea_browser_test.go a4637b0d4b9c 1
 columns ui/textarea_browser_test.go b632cfdaef5d 1
@@ -24919,7 +24669,6 @@ columns ui/textarea_browser_test.go c5331a1b818f 1
 columns ui/textarea_browser_test.go c9aecf9214f8 1
 columns ui/textarea_browser_test.go cfa89b567ae5 1
 columns ui/textarea_browser_test.go e1cd55fd5ee9 1
-columns ui/textarea_browser_test.go edc88a05b6b0 1
 columns ui/textarea_browser_test.go edfcf1c8a076 1
 names ui/textarea_browser_test.go TestATextareaGrowsWithWhatIsTypedInIt/g 1
 columns ui/touch_browser_test.go 0ac1164d8c8f 1
@@ -24947,11 +24696,10 @@ columns ui/ui.go 70646dd9b3fc 1
 columns ui/ui.go 73525e92af28 1
 columns ui/ui.go 7949ef7c762f 1
 columns ui/ui.go b9b2cc143066 1
-columns ui/ui.go c3c63127b8fa 1
 columns ui/ui.go c3c8287e95c6 1
 columns ui/ui.go d1dbb090f535 1
 columns ui/ui.go d912663cc928 1
-file ui/ui.go - 464 raised from 460 by Fiesta part 2: the docs say fiesta.js does what rastrillo.js no longer does, that the stylesheets are Fiesta's, and where the date script's words come from
+file ui/ui.go - 471 raised from 464 by Fiesta 2: TokensCSS became CoreCSS and ExtrasCSS, and ShellCSS(kind) gained ShellNames, each exported with its doc; raised from 460 by Fiesta part 2: the docs say fiesta.js does what rastrillo.js no longer does, that the stylesheets are Fiesta's, and where the date script's words come from
 names ui/ui.go Layout/b 1
 columns ui/ui_test.go 0417a973a256 1
 columns ui/ui_test.go 0522d17997b0 1
@@ -25019,7 +24767,6 @@ columns ui/ui_test.go 29e71d924582 1
 columns ui/ui_test.go 2a1d9b538df7 1
 columns ui/ui_test.go 2a2b2bf574ce 1
 columns ui/ui_test.go 2a3a50368c26 1
-columns ui/ui_test.go 2a8d7c91bdc7 1
 columns ui/ui_test.go 2ac479010729 1
 columns ui/ui_test.go 2c6925bf2b74 1
 columns ui/ui_test.go 2d45d026193d 1
@@ -25262,7 +25009,6 @@ columns ui/ui_test.go b0943b2790b9 1
 columns ui/ui_test.go b0d3a3bc366e 1
 columns ui/ui_test.go b0df98270e1c 1
 columns ui/ui_test.go b0ff553a7bf3 1
-columns ui/ui_test.go b1e95a5a77e5 1
 columns ui/ui_test.go b2a3b3ff1789 1
 columns ui/ui_test.go b2b6087db864 1
 columns ui/ui_test.go b322313e5b0e 1

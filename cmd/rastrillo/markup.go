@@ -27,7 +27,7 @@ import (
 // attribute codemod for the markup grammar of design doc §6-v3.
 //
 // Rastrillo's UI vocabulary used to be classes and is now attributes —
-// <div rst-box> where an app wrote <div class="rst-box">. tokens.css
+// <div rst-box> where an app wrote <div class="rst-box">. core.css
 // styles both spellings for one release so nothing breaks in the gap,
 // and this is the tool that closes it: it rewrites an app's templates,
 // its Go string literals, its scripts and its stylesheets in one pass,
@@ -42,7 +42,7 @@ import (
 //
 //   - Markdown. See migratable: a .md file holds discussion of markup,
 //     not markup, and rewriting the discussion destroys it.
-//   - The vendored static files. static/tokens.css, static/rastrillo.js
+//   - The vendored static files. static/core.css, static/rastrillo.js
 //     and their siblings are copies of this library's, refreshed with
 //     `rastrillo doctor --fix`, never hand-migrated. Rewriting one here
 //     would make the app's copy differ from the library's for good.
@@ -104,6 +104,15 @@ func vendored(rel string) bool {
 	return strings.HasSuffix(dir, "static/") && slices.Contains(ui.VendoredNames(), base)
 }
 
+// retiredVendored names a Fiesta 1 file the library vendored that
+// Fiesta 2 retired. The upgrade runs this sweep before doctor removes
+// the file, and its class selectors are the old library's, not the
+// app's to rewrite.
+func retiredVendored(rel string, src []byte) bool {
+	dir, base := filepath.Split(filepath.ToSlash(rel))
+	return strings.HasSuffix(dir, "static/") && isRetiredCopy(base, src)
+}
+
 var appOwnClassSelector = regexp.MustCompile(`\.(rst-[A-Za-z0-9_-]+)`)
 
 func markupSweep(w io.Writer, dir string, fix bool) error {
@@ -135,7 +144,7 @@ func markupSweep(w io.Writer, dir string, fix bool) error {
 			return nil
 		}
 		src, err := os.ReadFile(path)
-		if err != nil {
+		if err != nil || retiredVendored(rel, src) {
 			return err
 		}
 		out, notes := markup.Rewrite(src)
@@ -225,12 +234,13 @@ func markupSweep(w io.Writer, dir string, fix bool) error {
 
 // ownStylesheets returns the CSS in a file: the whole of it for a
 // stylesheet the app owns, and every <style> block for anything else.
-// A vendored copy of the library's tokens.css is not the app's, and
-// naming its rules would be a page of noise that teaches people to
-// ignore the report.
+// A vendored copy of the library's core.css or extras.css is not the
+// app's, and naming its rules would be a page of noise that teaches
+// people to ignore the report.
 func ownStylesheets(src, ext string, raw []byte) []string {
 	if strings.EqualFold(ext, ".css") {
-		if bytes.Equal(raw, ui.TokensCSS()) {
+		if bytes.Equal(raw, ui.CoreCSS()) ||
+			bytes.Equal(raw, ui.ExtrasCSS()) {
 			return nil
 		}
 		return []string{src}

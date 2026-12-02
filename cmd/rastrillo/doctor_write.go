@@ -9,59 +9,71 @@ import (
 	"strings"
 )
 
-// refresh writes each pair as one change: a write that fails part way
-// must leave a pair as it was, never the new calendar.js beside the old
-// datetime.js, or the slim rastrillo.js without its fiesta.js.
+// refresh writes files and Fiesta 2's removals and edits as one
+// change: a write that fails part way must leave the app as it was,
+// never the new calendar.js beside the old datetime.js, or tokens.css
+// removed before core.css is there.
 func (findings *report) refresh(output io.Writer, files []vendoredFile) error {
-	for _, group := range pairedUp(files) {
-		if err := findings.replaceTogether(group); err != nil {
-			return err
-		}
-		for _, file := range group {
+	files = append(files, findings.upgradeChanges()...)
+	err := findings.replaceTogether(files)
+	if err == nil {
+		for _, file := range files {
 			findings.printWritten(output, file)
 		}
 	}
-	return nil
+	for _, path := range findings.leftBehind {
+		fmt.Fprintln(output, path)
+	}
+	return err
 }
 
-func pairedUp(files []vendoredFile) [][]vendoredFile {
-	var groups [][]vendoredFile
-	placed := map[string]bool{}
-	for _, file := range files {
-		if placed[file.name] {
-			continue
-		}
-		group := []vendoredFile{file}
-		for _, other := range files {
-			if other.name == vendoredPairs[file.name] {
-				group = append(group, other)
-			}
-		}
-		for _, member := range group {
-			placed[member.name] = true
-		}
-		groups = append(groups, group)
+// fileOps are the report's moves and removals, which a test can make
+// fail, and the lines naming each file a removal that failed left.
+type fileOps struct {
+	rename     func(from, to string) error
+	remove     func(path string) error
+	leftBehind []string
+}
+
+// doctorLeftBehind is -fix's line for a backup or staged file it could
+// not delete. It is user-facing copy, so a change goes through the
+// copy review.
+const doctorLeftBehind = "  left behind %s (%v): delete it by hand"
+
+// discard deletes a backup or staged file, and notes one it could not.
+// For a retired file, deleting its backup is the removal itself.
+func (findings *report) discard(path string) {
+	remove := os.Remove
+	if findings.remove != nil {
+		remove = findings.remove
 	}
-	return groups
+	if path == "" {
+		return
+	}
+	if err := remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
+		findings.leftBehind = append(findings.leftBehind, fmt.Sprintf(
+			doctorLeftBehind, rel(findings.dir, path), err))
+	}
 }
 
 // replaceTogether stages every new file beside its target before it
 // moves any of them in, since a full disk or a read-only file is far
 // likelier while writing bytes than while renaming. If a move still
-// fails, the moves already made are put back.
+// fails, the moves already made are put back. A file to remove is
+// moved to its backup, and back again on a failure.
 func (findings *report) replaceTogether(group []vendoredFile) error {
 	var staged []string
 	defer func() {
 		for _, path := range staged {
-			os.Remove(path)
+			findings.discard(path)
 		}
 	}()
 	for _, file := range group {
 		path, err := stage(file)
-		if err != nil {
-			return pairError(group, err)
-		}
 		staged = append(staged, path)
+		if err != nil {
+			return groupError(group, err)
+		}
 	}
 	var swaps []swap
 	for index, file := range group {
@@ -72,7 +84,7 @@ func (findings *report) replaceTogether(group []vendoredFile) error {
 		}
 	}
 	for _, done := range swaps {
-		os.Remove(done.backup)
+		findings.discard(done.backup)
 	}
 	return nil
 }
@@ -80,7 +92,9 @@ func (findings *report) replaceTogether(group []vendoredFile) error {
 // stage writes the library's bytes to a temporary file in the target's
 // own directory, so moving it in is a rename on one filesystem. An
 // existing target is opened for writing first: doctor never wrote over
-// a read-only file, and renaming over one would.
+// a read-only file, and renaming over one would. A file to remove has
+// nothing to stage, and the empty path says so. A file it could not
+// finish writing is returned with the error, for the caller to delete.
 func stage(file vendoredFile) (string, error) {
 	directory := filepath.Dir(file.path)
 	if err := os.MkdirAll(directory, 0o755); err != nil {
@@ -90,6 +104,9 @@ func stage(file vendoredFile) (string, error) {
 		target.Close()
 	} else if !errors.Is(err, os.ErrNotExist) {
 		return "", err
+	}
+	if file.remove {
+		return "", nil
 	}
 	temporary, err := os.CreateTemp(directory, "."+file.name+".new-*")
 	if err != nil {
@@ -102,11 +119,7 @@ func stage(file vendoredFile) (string, error) {
 	if err == nil {
 		err = os.Chmod(temporary.Name(), 0o644)
 	}
-	if err != nil {
-		os.Remove(temporary.Name())
-		return "", err
-	}
-	return temporary.Name(), nil
+	return temporary.Name(), err
 }
 
 // swap is what one member's move changed. backup holds the original
@@ -121,7 +134,8 @@ type swap struct {
 
 // swapIn moves the original aside to a backup name no other file has,
 // so neither a file the app keeps nor an earlier run's leftover can be
-// overwritten, deleted or restored in its place.
+// overwritten, deleted or restored in its place. With nothing staged,
+// the file is removed: its backup is all that is left.
 func (findings *report) swapIn(staged, target string) (swap, error) {
 	done := swap{target: target}
 	if _, err := os.Lstat(target); err == nil {
@@ -130,10 +144,13 @@ func (findings *report) swapIn(staged, target string) (swap, error) {
 			return done, err
 		}
 		if err := findings.move(target, backup); err != nil {
-			os.Remove(backup)
+			findings.discard(backup)
 			return done, err
 		}
 		done.backup = backup
+	}
+	if staged == "" {
+		return done, nil
 	}
 	if err := findings.move(staged, target); err != nil {
 		return done, err
@@ -174,7 +191,7 @@ func (findings *report) rollBack(
 		}
 	}
 	if len(failures) == 0 {
-		return pairError(group, cause)
+		return groupError(group, cause)
 	}
 	return restoreError(group, cause, errors.Join(failures...), kept)
 }
@@ -186,28 +203,41 @@ func (findings *report) move(from, to string) error {
 	return os.Rename(from, to)
 }
 
-// pairError names every file in the group, so the person knows which
+// groupError names every file in the group, so the person knows which
 // were kept as they were and not only the one that failed.
-func pairError(group []vendoredFile, err error) error {
-	var names []string
+func groupError(group []vendoredFile, err error) error {
+	switch len(group) {
+	case 1:
+		return fmt.Errorf("write %s: %w", group[0].name, err)
+	case 2:
+		return fmt.Errorf("write %s: %w; both are as they were",
+			names(group), err)
+	}
+	return fmt.Errorf(doctorUpgradeFailed, names(group), err)
+}
+
+// doctorUpgradeFailed is -fix's error when the files it changes
+// together could not all be changed. It is user-facing copy, so a
+// change goes through the copy review.
+const doctorUpgradeFailed = "write %s: %w; all are as they were"
+
+// names lists the group's files as a sentence does.
+func names(group []vendoredFile) string {
+	var list []string
 	for _, file := range group {
-		names = append(names, file.name)
+		list = append(list, file.name)
 	}
-	if len(names) == 1 {
-		return fmt.Errorf("write %s: %w", names[0], err)
+	last := len(list) - 1
+	if last < 1 {
+		return strings.Join(list, "")
 	}
-	return fmt.Errorf("write %s: %w; both are as they were",
-		strings.Join(names, " and "), err)
+	return strings.Join(list[:last], ", ") + " and " + list[last]
 }
 
 func restoreError(
 	group []vendoredFile, cause, restore error, kept []string,
 ) error {
-	var names []string
-	for _, file := range group {
-		names = append(names, file.name)
-	}
-	written := strings.Join(names, " and ")
+	written := names(group)
 	if len(kept) == 0 {
 		return fmt.Errorf("write %s: %w; restoring failed (%v)",
 			written, cause, restore)

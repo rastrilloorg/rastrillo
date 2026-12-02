@@ -12,7 +12,7 @@ import (
 
 func TestMinifyDropsCommentsAndWhitespace(t *testing.T) {
 	cases := []struct{ name, body, comment string }{
-		{"tokens.css", "/* why */\nbody {\n  color: red;\n}\n", "why"},
+		{"core.css", "/* why */\nbody {\n  color: red;\n}\n", "why"},
 		{"select.js", "// line note\nfunction add(a, b) {\n" +
 			"  /* block note */\n  return a + b;\n}\n", "note"},
 	}
@@ -75,9 +75,9 @@ func TestMinifyRefusesBrokenJS(t *testing.T) {
 
 func TestIsMatchesOnlyTheScaffoldsPlace(t *testing.T) {
 	cases := map[string]bool{
-		"static/tokens.css":      true,
+		"static/core.css":        true,
 		"static/theme.css":       true,
-		"tokens.css":             false,
+		"core.css":               false,
 		"static/admin/select.js": false,
 		"static/app.css":         false,
 	}

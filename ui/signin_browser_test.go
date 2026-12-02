@@ -65,7 +65,7 @@ func signinServer(body string) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /tokens.css", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/css")
-		w.Write(TokensCSS())
+		w.Write(everyFiestaRule())
 	})
 	mux.HandleFunc("GET /theme.css", func(w http.ResponseWriter, r *http.Request) {
 		css, _ := ThemeCSS(ThemeNames()[0])

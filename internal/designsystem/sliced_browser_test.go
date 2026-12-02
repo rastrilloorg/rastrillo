@@ -27,28 +27,32 @@ import (
 var slicedLocales = []string{"en", "ar"}
 
 // TestEveryPreviewLooksTheSameOnItsSlice is the evidence that slicing
-// tokens.css changes nothing a reader sees. Every preview document, in
-// each theme and both schemes, is loaded once on the whole stylesheet
-// and once on the slice its hooks and its scripts' hooks keep, made as
-// an app's Assets makes it, from the minified file; each element's
-// computed style, and its ::before's and ::after's, must be the same
-// on both, property by property. What it does not compare: an open
-// listbox or calendar popup, a coarse pointer, forced colours, print,
-// and the shells, which ui's drive holds in their own pages.
+// the stylesheets an app slices changes nothing a reader sees. Every
+// preview document, in each theme and both schemes, is loaded once on
+// the whole files and once on the slices its hooks and its scripts'
+// hooks keep, made as an app's Assets makes them, from the minified
+// files; each element's computed style, and its ::before's and
+// ::after's, must be the same on both, property by property. What it
+// does not compare: an open listbox or calendar popup, a coarse
+// pointer, forced colours, print, and the shells, which ui's drive
+// holds in their own pages.
 func TestEveryPreviewLooksTheSameOnItsSlice(t *testing.T) {
 	files, err := Render(mountPath)
 	if err != nil {
 		t.Fatalf("Render: %v", err)
 	}
 	tree := galleryrig.Tree(t, files, mountPrefix)
-	served := httptest.NewRecorder()
-	tree.ServeHTTP(served,
-		httptest.NewRequest(http.MethodGet, assetHref("tokens.css"), nil))
-	if served.Code != http.StatusOK {
-		t.Fatalf("the tree answers tokens.css with %d", served.Code)
+	wholes := map[string][]byte{}
+	for _, name := range slicedStylesheets() {
+		served := httptest.NewRecorder()
+		tree.ServeHTTP(served,
+			httptest.NewRequest(http.MethodGet, assetHref(name), nil))
+		if served.Code != http.StatusOK {
+			t.Fatalf("the tree answers %s with %d", name, served.Code)
+		}
+		wholes[name], _ = io.ReadAll(served.Body)
 	}
-	whole, _ := io.ReadAll(served.Body)
-	sliced := slicedPreviews(t, files, whole)
+	sliced := slicedPreviews(t, files, wholes)
 	if len(sliced.documents) == 0 {
 		t.Fatal("no preview documents to compare")
 	}
@@ -63,6 +67,14 @@ func TestEveryPreviewLooksTheSameOnItsSlice(t *testing.T) {
 		})
 	}
 	galleryrig.SameLooks(t, rig, pairs)
+}
+
+// slicedStylesheets are the files an app links sliced to its page:
+// core.css and extras.css, each shell's file and the component
+// stylesheets. The tree links each whole, in its own link.
+func slicedStylesheets() []string {
+	return slices.Concat([]string{"core.css", "extras.css"},
+		vendored.ShellStylesheets(), vendored.ComponentStylesheets())
 }
 
 // previewSlices is each preview document as it reads on its slice, by
@@ -103,20 +115,20 @@ var (
 	scriptSrc   = regexp.MustCompile(`<script[^>]*\ssrc="([^"]*)"`)
 )
 
-// slicedPreviews slices whole, the minified tokens.css the tree serves,
-// for each preview in slicedLocales: to the hooks its markup names and
-// those its scripts create. The gallery's own <style> is left out of
-// the reading: it is CSS, not markup, and the hooks its selectors name
-// would keep rules no element on the page can match.
+// slicedPreviews slices each of wholes, the minified files the tree
+// serves, for each preview in slicedLocales that links it: to the hooks
+// its markup names and those its scripts create. The gallery's own
+// <style> is left out of the reading: it is CSS, not markup, and the
+// hooks its selectors name would keep rules no element on the page can
+// match.
 func slicedPreviews(
-	t *testing.T, files map[string][]byte, whole []byte,
+	t *testing.T, files map[string][]byte, wholes map[string][]byte,
 ) previewSlices {
 	t.Helper()
 	plainNames := map[string]string{}
 	for plain, hashed := range hashedNames() {
 		plainNames[hashed] = plain
 	}
-	wholeLink := `href="` + assetHref("tokens.css") + `"`
 	sliced := previewSlices{
 		documents: map[string][]byte{}, slices: map[string][]byte{},
 	}
@@ -141,27 +153,36 @@ func slicedPreviews(
 				hooks[hook] = true
 			}
 		}
-		slice, err := vendored.Slice(whole, hooks)
-		if err != nil {
-			t.Fatalf("%s: slicing tokens.css: %v", name, err)
+		for _, sheet := range slicedStylesheets() {
+			wholeLink := `href="` + assetHref(sheet) + `"`
+			links := strings.Count(document, wholeLink)
+			if links == 0 && sheet != "core.css" {
+				continue
+			}
+			if links != 1 {
+				t.Fatalf("%s links %s %d times, want once", name, sheet,
+					links)
+			}
+			slice, err := vendored.Slice(wholes[sheet], hooks)
+			if err != nil {
+				t.Fatalf("%s: slicing %s: %v", name, sheet, err)
+			}
+			if sheet == "core.css" && len(slice) >= len(wholes[sheet]) {
+				t.Errorf("%s keeps all of core.css: its slice proves "+
+					"nothing", name)
+			}
+			key := sheet + "\x00" + string(slice)
+			address, ok := addresses[key]
+			if !ok {
+				address = fmt.Sprintf("%s%s.slice-%d.css", mountPrefix,
+					strings.TrimSuffix(sheet, ".css"), len(addresses))
+				addresses[key] = address
+				sliced.slices[address] = slice
+			}
+			document = strings.Replace(document, wholeLink,
+				`href="`+address+`"`, 1)
 		}
-		if len(slice) >= len(whole) {
-			t.Errorf("%s keeps all of tokens.css: its slice proves nothing",
-				name)
-		}
-		address, ok := addresses[string(slice)]
-		if !ok {
-			address = fmt.Sprintf("%stokens.slice-%d.css", mountPrefix,
-				len(addresses))
-			addresses[string(slice)] = address
-			sliced.slices[address] = slice
-		}
-		if strings.Count(document, wholeLink) != 1 {
-			t.Fatalf("%s links tokens.css %d times, want once", name,
-				strings.Count(document, wholeLink))
-		}
-		sliced.documents[name] = []byte(strings.Replace(document,
-			wholeLink, `href="`+address+`"`, 1))
+		sliced.documents[name] = []byte(document)
 	}
 	return sliced
 }

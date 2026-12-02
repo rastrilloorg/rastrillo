@@ -1,84 +1,14 @@
 package ui
 
-// markup-spelling: old-spelling begin — this whole file is about the
-// two spellings and has to be able to write both. It ends at the file's
-// end; there is no closing marker.
-
-// The stage-1 gate for the markup migration (design spec §6-v3).
-//
-// tokens.css is moving from a class vocabulary to an attribute one:
-// `<div rst-box>` where an app writes `class="rst-box"` today. Stage 1
-// is the non-breaking half — every rule names BOTH spellings, so an app
-// can begin writing attributes while every app and every shipped
-// partial writing classes keeps styling. Stage 2 flips the partials,
-// the scaffold, the docs and the examples in one commit; stage 3 drops
-// the class selectors before 1.0.
-//
-// The thing that has to be enforced rather than done once is the
-// pairing. A class added to tokens.css in stage 2's absence would
-// otherwise arrive with no attribute twin, and nobody would find out
-// until an app wrote the attribute and got nothing. So this file parses
-// tokens.css and holds the invariant in both directions: every class
-// selector has its twin in the same rule, and every attribute selector
-// is some class selector's twin — no orphans in either column.
-//
-// It also checks the part that could go wrong silently. A class and an
-// attribute selector both weigh (0,1,0), so a pair is specificity-
-// neutral and no cascade moves. That is a fact about CSS, and this file
-// computes it per selector rather than trusting it, because the file
-// has rules wrapped in :where() (weightless) and rules using :not() and
-// :has() (weighted by their heaviest argument), which is exactly where
-// a careless twin would shift the cascade and change how an app that
-// changed nothing renders.
-//
-// The string check is necessary and not sufficient: two selectors can
-// pair perfectly on paper and still paint differently. The browser
-// drive in markup_v3_browser_test.go is the evidence — it renders the
-// same fixture in both spellings and requires the computed styles to
-// match, property by property, pseudo-elements included.
+// A small reader of Fiesta's stylesheets, for the tests that ask what
+// a rule's selectors are and what they weigh. It began as the gate for
+// the markup migration's two spellings, which Fiesta 2 retired along
+// with the class spelling; the reader and the specificity it computes
+// outlived the gate.
 
 import (
-	"regexp"
-	"sort"
 	"strings"
 	"testing"
-
-	"amadan.net/rastrillo/rastrillo/internal/markup"
-)
-
-// ── The grammar ──────────────────────────────────────────────────────
-//
-// It lives in internal/markup, not here. The stage-2 codemod
-// (`rastrillo markup`) translates markup with the same rules this file
-// checks tokens.css against, and two implementations of one grammar
-// agree until the day they do not. attributeTwin is that package's
-// Selector; the exemption list is its Utilities.
-
-var classKeepsItsSpelling = markup.Utilities
-
-func attributeFor(class string) (name, variant string, ok bool) { return markup.Attribute(class) }
-
-func attributeTwin(selector string) string { return markup.Selector(selector) }
-
-// attributeSpelling is the same translation for markup rather than
-// selectors — the stage-2 codemod itself — and what lets the browser
-// drive render one fixture in both spellings from a single source.
-//
-// Respell, not Rewrite: the codemod also carries the flip's renames,
-// which translate markup written BEFORE it. This fixture is written in
-// today's class vocabulary, where the two spellings must mean the same
-// thing rather than one being an upgrade of the other.
-func attributeSpelling(html string) string {
-	out, notes := markup.Respell([]byte(html))
-	if len(notes) > 0 {
-		panic("the fixture holds a class list the codemod cannot read: " + notes[0].String())
-	}
-	return string(out)
-}
-
-var (
-	classInSelector = regexp.MustCompile(`\.(rst-[A-Za-z0-9_-]+)`)
-	classInMarkup   = regexp.MustCompile(`class="([^"]*)"`)
 )
 
 // ── A small CSS reader ───────────────────────────────────────────────
@@ -90,9 +20,9 @@ type cssRule struct {
 	line      int
 }
 
-// parseCSSRules reads tokens.css into its rules. It is deliberately
+// parseCSSRules reads a stylesheet into its rules. It is deliberately
 // small — comment-aware, string-aware, brace-counting — because
-// tokens.css is a hand-written file with no preprocessor, and a
+// Fiesta's stylesheets are hand-written files with no preprocessor, and a
 // full CSS parser would be a dependency this file has no need of. The
 // preludes it returns include at-rules (@media, @supports); those carry
 // no rst- selector and fall out of every check below on their own.
@@ -182,14 +112,13 @@ func splitSelectorList(prelude string) []string {
 
 func collapseSpace(s string) string { return strings.Join(strings.Fields(s), " ") }
 
-// tokensStyleSelector reports whether tokens.css carries a rule whose
-// selector list contains exactly sel. It is what a test should ask now
-// that every rule has two selectors in it: ".rst-x {" stopped being a
-// substring of a file that styles .rst-x the day the twins landed.
-func tokensStyleSelector(sel string) bool {
-	for _, rule := range parseCSSRules(string(TokensCSS())) {
-		for _, s := range rule.selectors {
-			if s == sel {
+// fiestaStylesSelector reports whether Fiesta carries a rule whose
+// selector list contains exactly sel: "[rst-x] {" is not a substring
+// of a rule that lists it beside another selector.
+func fiestaStylesSelector(sel string) bool {
+	for _, rule := range parseCSSRules(string(everyFiestaRule())) {
+		for _, selector := range rule.selectors {
+			if selector == sel {
 				return true
 			}
 		}
@@ -320,167 +249,6 @@ func skipTo(s string, i int, open, close byte) int {
 }
 
 // ── The gates ────────────────────────────────────────────────────────
-
-// TestEveryClassSelectorHasAnAttributeTwin is the stage-1 invariant.
-// For every selector in tokens.css that names an rst- class, the same
-// rule must also carry the attribute spelling of that selector — and
-// the two must weigh the same, or an app that changed nothing would
-// start rendering differently.
-func TestEveryClassSelectorHasAnAttributeTwin(t *testing.T) {
-	assertTwins(t, "tokens.css", string(TokensCSS()), 300)
-}
-
-// TestNoAttributeSelectorIsAnOrphan is the same invariant from the
-// other end: every rst- attribute selector in tokens.css must be some
-// class selector's twin, in its own rule. An attribute rule with no
-// class beside it would style the new spelling and not the old one,
-// which is the breakage stage 1 exists to avoid.
-func TestNoAttributeSelectorIsAnOrphan(t *testing.T) {
-	assertNoOrphans(t, "tokens.css", string(TokensCSS()))
-}
-
-// shell.css is written with exactly one pair, the console bar's
-// view-transition-name, and its floor is that one, so the gate cannot
-// pass on a shell.css that lost it: the 300 floor tokens.css carries
-// would make any small file fail.
-func TestShellCSSPairsBothSpellings(t *testing.T) {
-	assertTwins(t, "shell.css", string(ShellCSS()), 1)
-	assertNoOrphans(t, "shell.css", string(ShellCSS()))
-}
-
-// assertTwins holds every rule of css to the pairing rule, and floor is
-// the fewest pairs the file may have, so a bulk deletion cannot pass by
-// leaving nothing to check.
-func assertTwins(t *testing.T, name, css string, floor int) {
-	t.Helper()
-	rules := parseCSSRules(css)
-	if len(rules) == 0 {
-		t.Fatal(name + " parsed to no rules at all — the reader is broken, not the file")
-	}
-
-	paired := 0
-	for _, rule := range rules {
-		present := make(map[string]bool, len(rule.selectors))
-		for _, sel := range rule.selectors {
-			present[sel] = true
-		}
-		for _, sel := range rule.selectors {
-			twin := attributeTwin(sel)
-			if twin == sel {
-				continue // nothing to translate: a twin, or a utility, or not ours
-			}
-			if !present[twin] {
-				t.Errorf(name+":%d: %q has no attribute twin in its rule.\n"+
-					"\tadd %q beside it, or the attribute spelling of this rule styles nothing.\n"+
-					"\tthe rule reads: %s",
-					rule.line, sel, twin, strings.Join(rule.selectors, ", "))
-				continue
-			}
-			paired++
-			if a, b := specificity(sel), specificity(twin); a != b {
-				t.Errorf(name+":%d: the pair does not weigh the same — %q is %v but %q is %v.\n"+
-					"\ta twin that shifts the cascade changes how an app that changed nothing renders.",
-					rule.line, sel, a, twin, b)
-			}
-		}
-	}
-	if paired < floor {
-		t.Errorf("only %d selectors are paired in %s, the floor is %d, so this is a wholesale loss rather than an edit", paired, name, floor)
-	}
-	t.Logf("%d class selectors paired with an attribute twin", paired)
-}
-
-func assertNoOrphans(t *testing.T, name, css string) {
-	t.Helper()
-	for _, rule := range parseCSSRules(css) {
-		twins := make(map[string]bool, len(rule.selectors))
-		for _, sel := range rule.selectors {
-			if twin := attributeTwin(sel); twin != sel {
-				twins[twin] = true
-			}
-		}
-		for _, sel := range rule.selectors {
-			if !strings.Contains(sel, "[rst-") {
-				continue
-			}
-			if !twins[sel] {
-				t.Errorf(name+":%d: %q is an attribute selector with no class selector it is the twin of.\n"+
-					"\tuntil stage 3 retires the class spelling, every rule styles both.\n"+
-					"\tthe rule reads: %s", rule.line, sel, strings.Join(rule.selectors, ", "))
-			}
-		}
-	}
-}
-
-// TestClassesThatKeepTheirSpellingAreStillReal keeps the exemption list
-// honest. Every entry must still be a class in tokens.css (so a stale
-// name cannot sit there excusing something that no longer exists), and
-// no entry may have quietly grown an attribute form (so "this stays a
-// class" stays true).
-func TestClassesThatKeepTheirSpellingAreStillReal(t *testing.T) {
-	css := stripCSSComments(string(TokensCSS()))
-	for class, why := range classKeepsItsSpelling {
-		if !strings.Contains(css, "."+class) {
-			t.Errorf("markup.Utilities names %q (%s) and tokens.css has no such class: delete the entry", class, why)
-		}
-		flat := "rst-" + strings.ReplaceAll(strings.TrimPrefix(class, "rst-"), "__", "-")
-		if strings.Contains(css, "["+flat+"]") {
-			t.Errorf("markup.Utilities names %q (%s) but tokens.css styles [%s]: it is being migrated after all, so drop the exemption", class, why, flat)
-		}
-	}
-	// Stage 1 left one class unpaired for a reason that is not the
-	// utilities': rst-form__foot and rst-form-foot both existed and
-	// wanted one attribute. Stage 2 resolved it — the partial's row
-	// took rst-form-foot, the save bar became rst-form-bar — so the
-	// exemption is gone and neither old spelling may come back.
-	for _, gone := range []string{".rst-form__foot", ".rst-form-foot__note"} {
-		if strings.Contains(css, gone) {
-			t.Errorf("%s is back in tokens.css: the flip retired it, and it collides with the attribute rst-form-foot already carries", gone)
-		}
-	}
-	// Every name the flip deletes outright must really style nothing,
-	// or the codemod is removing markup that was doing a job.
-	for class, why := range markup.Dropped {
-		if strings.Contains(css, "."+class) {
-			t.Errorf("markup.Dropped names %q (%s) but tokens.css styles it: deleting it from markup would change what renders", class, why)
-		}
-	}
-}
-
-// TestNoTwoClassesWantTheSameAttribute is the check that found the
-// rst-form__foot/rst-form-foot collision in the first place. BEM's __
-// flattens to a hyphen, so a __ name and a flat name can land on the
-// same attribute — and one attribute cannot carry two different rules.
-// Every new name has to be checked against this, not just the ones that
-// existed on the day.
-func TestNoTwoClassesWantTheSameAttribute(t *testing.T) {
-	css := stripCSSComments(string(TokensCSS()))
-	seen := map[string][]string{}
-	for _, m := range classInSelector.FindAllStringSubmatch(css, -1) {
-		class := m[1]
-		name, variant, ok := attributeFor(class)
-		if !ok {
-			continue
-		}
-		key := name
-		if variant != "" {
-			key = name + "~=" + variant
-		}
-		known := false
-		for _, had := range seen[key] {
-			known = known || had == class
-		}
-		if !known {
-			seen[key] = append(seen[key], class)
-		}
-	}
-	for key, classes := range seen {
-		if len(classes) > 1 {
-			sort.Strings(classes)
-			t.Errorf("%v all translate to %q: one attribute cannot style two different rules — rename one, or add it to classKeepsItsSpelling with the reason", classes, key)
-		}
-	}
-}
 
 // TestSpecificityReadsSelectorsTheWayTheSpecDoes is the gate's own
 // gate. The pairing check leans on specificity() being right about

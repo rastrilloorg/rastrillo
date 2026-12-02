@@ -14,27 +14,29 @@ import (
 
 // hashedCSS is the URL shape Path promises: the FS path with 16 hex
 // chars of the content hash inserted before the extension, absolute.
-var hashedCSS = regexp.MustCompile(`^/static/tokens\.[0-9a-f]{16}\.css$`)
+var hashedCSS = regexp.MustCompile(`^/static/core\.[0-9a-f]{16}\.css$`)
 
 func TestPathInsertsContentHash(t *testing.T) {
-	a := NewAssets(fstest.MapFS{"static/tokens.css": {Data: []byte("body{}")}})
-	got := a.Path("static/tokens.css")
+	a := NewAssets(fstest.MapFS{"static/core.css": {Data: []byte("body{}")}})
+	got := a.Path("static/core.css")
 	if !hashedCSS.MatchString(got) {
-		t.Errorf("Path = %q, want /static/tokens.<16 hex>.css", got)
+		t.Errorf("Path = %q, want /static/core.<16 hex>.css", got)
 	}
 }
 
 func TestPathIsStableForSameContent(t *testing.T) {
-	a := NewAssets(fstest.MapFS{"static/tokens.css": {Data: []byte("body{}")}})
-	if first, second := a.Path("static/tokens.css"), a.Path("static/tokens.css"); first != second {
+	a := NewAssets(fstest.MapFS{"static/core.css": {Data: []byte("body{}")}})
+	first, second := a.Path("static/core.css"), a.Path("static/core.css")
+	if first != second {
 		t.Errorf("same content, different paths: %q then %q", first, second)
 	}
 }
 
 func TestPathDiffersAcrossContent(t *testing.T) {
-	one := NewAssets(fstest.MapFS{"static/tokens.css": {Data: []byte("body{}")}})
-	two := NewAssets(fstest.MapFS{"static/tokens.css": {Data: []byte("main{}")}})
-	if p1, p2 := one.Path("static/tokens.css"), two.Path("static/tokens.css"); p1 == p2 {
+	one := NewAssets(fstest.MapFS{"static/core.css": {Data: []byte("body{}")}})
+	two := NewAssets(fstest.MapFS{"static/core.css": {Data: []byte("main{}")}})
+	p1, p2 := one.Path("static/core.css"), two.Path("static/core.css")
+	if p1 == p2 {
 		t.Errorf("different content, same path %q", p1)
 	}
 }
@@ -66,12 +68,12 @@ func TestPathSeesFileEdits(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(dir, "static"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	css := filepath.Join(dir, "static", "tokens.css")
+	css := filepath.Join(dir, "static", "core.css")
 	if err := os.WriteFile(css, []byte("body{}"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	a := NewAssets(os.DirFS(dir))
-	before := a.Path("static/tokens.css")
+	before := a.Path("static/core.css")
 
 	// A distinct mtime as well as distinct content: some filesystems
 	// have coarse timestamps, and the cache keys on (mtime, size).
@@ -83,7 +85,7 @@ func TestPathSeesFileEdits(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	after := a.Path("static/tokens.css")
+	after := a.Path("static/core.css")
 	if before == after {
 		t.Errorf("file edited but Path stayed %q", before)
 	}
@@ -98,8 +100,8 @@ func serveAsset(t *testing.T, a *Assets, target string) *httptest.ResponseRecord
 }
 
 func TestHandlerServesHashedNameImmutable(t *testing.T) {
-	a := NewAssets(fstest.MapFS{"static/tokens.css": {Data: []byte("body{}")}})
-	rec := serveAsset(t, a, a.Path("static/tokens.css"))
+	a := NewAssets(fstest.MapFS{"static/core.css": {Data: []byte("body{}")}})
+	rec := serveAsset(t, a, a.Path("static/core.css"))
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status %d, want 200", rec.Code)
 	}
@@ -117,8 +119,8 @@ func TestHandlerServesHashedNameImmutable(t *testing.T) {
 // A bare name keeps working — deep links, hand-written URLs — it just
 // forgoes the long cache.
 func TestHandlerServesBareNameNoCache(t *testing.T) {
-	a := NewAssets(fstest.MapFS{"static/tokens.css": {Data: []byte("body{}")}})
-	rec := serveAsset(t, a, "/static/tokens.css")
+	a := NewAssets(fstest.MapFS{"static/core.css": {Data: []byte("body{}")}})
+	rec := serveAsset(t, a, "/static/core.css")
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status %d, want 200", rec.Code)
 	}
@@ -130,8 +132,8 @@ func TestHandlerServesBareNameNoCache(t *testing.T) {
 // A stale page asking for an old version gets the *current* content,
 // un-cached: a slightly-stale stylesheet on a stale page beats a 404.
 func TestHandlerServesStaleHashCurrentContent(t *testing.T) {
-	a := NewAssets(fstest.MapFS{"static/tokens.css": {Data: []byte("body{}")}})
-	rec := serveAsset(t, a, "/static/tokens.0123456789abcdef.css")
+	a := NewAssets(fstest.MapFS{"static/core.css": {Data: []byte("body{}")}})
+	rec := serveAsset(t, a, "/static/core.0123456789abcdef.css")
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status %d, want 200", rec.Code)
 	}
@@ -157,7 +159,7 @@ func TestHandlerLiteralNameWins(t *testing.T) {
 }
 
 func TestHandlerMissing404s(t *testing.T) {
-	a := NewAssets(fstest.MapFS{"static/tokens.css": {Data: []byte("body{}")}})
+	a := NewAssets(fstest.MapFS{"static/core.css": {Data: []byte("body{}")}})
 	for _, target := range []string{"/static/nope.css", "/static/nope.0123456789abcdef.css", "/static/"} {
 		if rec := serveAsset(t, a, target); rec.Code != http.StatusNotFound {
 			t.Errorf("GET %s: status %d, want 404", target, rec.Code)
@@ -183,11 +185,13 @@ func TestHandlerSubdirectoryAsset(t *testing.T) {
 // legacy ?v= link and a stale hash all revalidate this way, and the
 // immutable answer keeps its Cache-Control.
 func TestHandlerRevalidatesByFingerprint(t *testing.T) {
-	a := NewAssets(fstest.MapFS{"static/tokens.css": {Data: []byte("body{}")}})
-	hashed := a.Path("static/tokens.css")
-	fp := strings.TrimSuffix(strings.TrimPrefix(hashed, "/static/tokens."), ".css")
+	a := NewAssets(fstest.MapFS{"static/core.css": {Data: []byte("body{}")}})
+	hashed := a.Path("static/core.css")
+	fp := strings.TrimSuffix(
+		strings.TrimPrefix(hashed, "/static/core."), ".css")
 	want := `"` + fp + `"`
-	for _, target := range []string{hashed, "/static/tokens.css", "/static/tokens.css?v=3", "/static/tokens.0123456789abcdef.css"} {
+	for _, target := range []string{hashed, "/static/core.css",
+		"/static/core.css?v=3", "/static/core.0123456789abcdef.css"} {
 		rec := serveAsset(t, a, target)
 		if got := rec.Header().Get("ETag"); got != want {
 			t.Errorf("%s: ETag = %q, want %q (the fingerprint, strong, quoted)", target, got, want)
@@ -212,7 +216,8 @@ func TestHandlerRevalidatesByFingerprint(t *testing.T) {
 	if got := serveAsset(t, a, hashed).Header().Get("Cache-Control"); got != "public, max-age=31536000, immutable" {
 		t.Errorf("the current hash's Cache-Control is %q, want it unchanged", got)
 	}
-	if got := serveAsset(t, a, "/static/tokens.0123456789abcdef.css").Header().Get("Cache-Control"); got != "no-cache" {
+	stale := serveAsset(t, a, "/static/core.0123456789abcdef.css")
+	if got := stale.Header().Get("Cache-Control"); got != "no-cache" {
 		t.Errorf("a stale hash's Cache-Control is %q, want it unchanged", got)
 	}
 }
@@ -220,11 +225,14 @@ func TestHandlerRevalidatesByFingerprint(t *testing.T) {
 // The ETag describes the bytes served: after an edit, the old ETag no
 // longer matches and the new content comes back whole.
 func TestHandlerETagFollowsTheContent(t *testing.T) {
-	fsys := fstest.MapFS{"static/tokens.css": {Data: []byte("body{}")}}
+	fsys := fstest.MapFS{"static/core.css": {Data: []byte("body{}")}}
 	a := NewAssets(fsys)
-	old := serveAsset(t, a, "/static/tokens.css").Header().Get("ETag")
-	fsys["static/tokens.css"] = &fstest.MapFile{Data: []byte("body{color:red}"), ModTime: fsys["static/tokens.css"].ModTime.Add(time.Second)}
-	req := httptest.NewRequest(http.MethodGet, "/static/tokens.css", nil)
+	old := serveAsset(t, a, "/static/core.css").Header().Get("ETag")
+	fsys["static/core.css"] = &fstest.MapFile{
+		Data:    []byte("body{color:red}"),
+		ModTime: fsys["static/core.css"].ModTime.Add(time.Second),
+	}
+	req := httptest.NewRequest(http.MethodGet, "/static/core.css", nil)
 	req.Header.Set("If-None-Match", old)
 	rec := httptest.NewRecorder()
 	a.Handler().ServeHTTP(rec, req)

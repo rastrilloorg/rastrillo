@@ -147,8 +147,6 @@ columns internal/ticketstest/roundtrip_test.go a3ad8a980ba3 1
 columns internal/ticketstest/roundtrip_test.go cbdcad02f21b 1
 columns internal/ticketstest/tokens_test.go 6c94c5d61353 1
 columns internal/ticketstest/tokens_test.go 7b0830a1d76a 1
-columns internal/ticketstest/tokens_test.go 8fca06d0208a 1
-columns internal/ticketstest/tokens_test.go baeb2e17c179 1
 columns internal/ticketstest/upgrade_test.go 133219365d78 1
 columns internal/ticketstest/upgrade_test.go 233274d10ba9 1
 columns internal/ticketstest/upgrade_test.go 2e9124ac22e4 1

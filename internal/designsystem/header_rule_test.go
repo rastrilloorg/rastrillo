@@ -23,7 +23,7 @@ func TestEveryPageWithAHeaderLinksTheOneStylesheetThatRetiresTheRakeLine(t *test
 	if err != nil {
 		t.Fatalf("Render: %v", err)
 	}
-	link := `<link rel="stylesheet" href="` + assetHref("tokens.css") + `">`
+	link := `<link rel="stylesheet" href="` + assetHref("core.css") + `">`
 	names := make([]string, 0, len(files))
 	for name := range files {
 		names = append(names, name)
@@ -47,7 +47,9 @@ func TestEveryPageWithAHeaderLinksTheOneStylesheetThatRetiresTheRakeLine(t *test
 			framesChecked++
 		}
 		if !strings.Contains(body, link) {
-			t.Errorf("%s renders a page header and links no %s; whatever retires the rake line, it is not reaching this document", name, assetHref("tokens.css"))
+			t.Errorf("%s renders a page header and links no %s; "+
+				"whatever retires the rake line, it is not reaching "+
+				"this document", name, assetHref("core.css"))
 		}
 	}
 	if documents == 0 || withHeader == 0 || framesChecked == 0 {

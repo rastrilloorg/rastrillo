@@ -195,12 +195,11 @@ func TestARowsLiftNeverMovesItsOpenMenu(t *testing.T) {
 	}
 }
 
-// shellTailBody is a topbar in both spellings with its phone card open:
+// shellTailBody is a topbar with its phone card open:
 // the tail holds the nav, the account menu and the locale and scheme
 // menus, as layouts/topbar.html renders them, and the page holds a
 // locale menu of its own, which is the control (a dropdown standing
 // alone keeps the face).
-// markup-spelling: old-spelling begin — the shell tail is drawn in both spellings, so the face exclusion is held in each.
 const shellTailBody = `<div rst-shell-topbar><header rst-shell-bar><a rst-shell-brand href="/">Home</a>
 <details rst-shell-menu name="rst-shell-menu" open><summary>Menu</summary></details>
 <div rst-shell-tail><nav rst-shell-nav><a href="#o">Overview</a></nav>
@@ -208,13 +207,10 @@ const shellTailBody = `<div rst-shell-topbar><header rst-shell-bar><a rst-shell-
 <details rst-dropdown rst-locale name="rst-menus"><summary id="tail-loc">Language</summary><div rst-dropdown-menu><form><button type="button" aria-current="true">English</button></form></div></details>
 <details rst-dropdown rst-scheme name="rst-menus"><summary id="tail-sch">Theme</summary><div rst-dropdown-menu><form><button type="button">Dark</button></form></div></details>
 </div></header>
-<main rst-page id="main"><details rst-dropdown rst-locale name="rst-menus"><summary id="page-loc">Language</summary><div rst-dropdown-menu><form><button type="button">English</button></form></div></details></main></div>
-<div class="rst-shell-topbar"><header class="rst-shell__bar">
-<details class="rst-shell__menu" name="rst-shell-menu-c" open><summary>Menu</summary></details>
-<div class="rst-shell__tail"><details class="rst-dropdown rst-scheme" name="rst-menus"><summary id="tail-sch-c">Theme</summary><div class="rst-dropdown__menu"><form><button type="button">Dark</button></form></div></details></div>
-</header></div>`
-
-// markup-spelling: old-spelling end
+<main rst-page id="main"><details rst-dropdown rst-locale
+name="rst-menus"><summary id="page-loc">Language</summary><div
+rst-dropdown-menu><form><button
+type="button">English</button></form></div></details></main></div>`
 
 // TestTheShellTailsMenusWearNoFace (A12, ruling 6.I2): in day, the
 // locale and scheme summaries in a shell's tail stay flat, as their
@@ -237,7 +233,7 @@ func TestTheShellTailsMenusWearNoFace(t *testing.T) {
 		if bg := computed(t, ctx, "#page-loc", "background-color"); bg != "rgb(255, 255, 255)" {
 			t.Errorf("%d: CONTROL: the page's locale summary is %s, want the summary face; the check below cannot see a face", width, bg)
 		}
-		for _, sel := range []string{"#tail-loc", "#tail-sch", "#tail-sch-c"} {
+		for _, sel := range []string{"#tail-loc", "#tail-sch"} {
 			for _, states := range [][]string{{}, {"hover"}, {"hover", "active"}, {"active"}} {
 				forceState(t, ctx, sel, states...)
 				if bg, sh := computed(t, ctx, sel, "background-color"), computed(t, ctx, sel, "box-shadow"); bg != "rgba(0, 0, 0, 0)" || sh != "none" {

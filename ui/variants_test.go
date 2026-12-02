@@ -25,7 +25,7 @@ func pageSlice(t *testing.T, body string) string {
 	for _, hook := range plan.hooks {
 		hooks[hook] = true
 	}
-	whole, err := vendored.Minify("tokens.css", TokensCSS())
+	whole, err := vendored.Minify("core.css", everyFiestaRule())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -104,7 +104,7 @@ func sliceServed(
 	t *testing.T, assets *rastrillo.Assets, page string,
 ) string {
 	t.Helper()
-	link := linkedTokens(page)
+	link := linkedCore(page)
 	recorder := httptest.NewRecorder()
 	assets.Handler().ServeHTTP(recorder,
 		httptest.NewRequest(http.MethodGet, link, nil))
@@ -220,7 +220,7 @@ func editedAssets(name, body string) *rastrillo.Assets {
 // every variant and class. A page that does not load it keeps the cut.
 func TestAPageLoadingAnEditedScriptKeepsEveryVariant(t *testing.T) {
 	layout, _ := Layout("column")
-	body := content(`<a rst-btn="primary">New</a>`)
+	body := content(`<a rst-btn="primary">New</a><i rst-mono hidden></i>`)
 	for name, test := range map[string]struct {
 		script string
 		keeps  bool
@@ -238,8 +238,8 @@ func TestAPageLoadingAnEditedScriptKeepsEveryVariant(t *testing.T) {
 			t.Errorf("%s: the slice keeps %s: %v, want %v", name,
 				ghostRule, !test.keeps, test.keeps)
 		}
-		if classSelector("rst-btn").MatchString(served) != test.keeps {
-			t.Errorf("%s: the slice keeps .rst-btn: %v, want %v", name,
+		if classSelector("rst-mono").MatchString(served) != test.keeps {
+			t.Errorf("%s: the slice keeps .rst-mono: %v, want %v", name,
 				!test.keeps, test.keeps)
 		}
 	}

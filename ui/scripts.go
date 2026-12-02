@@ -91,7 +91,7 @@ func allPageScripts() []string {
 // stylesheets: needs, and neededScripts, pageScripts, pageStylesheet
 // and pageComponentStylesheets, which ui.Pages binds per page. Outside
 // ui.Pages, which alone reads the page, they give every script and
-// every stylesheet whole.
+// stylesheet whole but no shell file (everyComponentStylesheet).
 func scriptFuncs() template.FuncMap {
 	return template.FuncMap{
 		"needs":                    needs,

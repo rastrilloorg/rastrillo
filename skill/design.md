@@ -4,7 +4,7 @@
 (fiesta.rastrillo.org), pinned by the module; the `ui` partials write
 its markup. Start with the shells, `ui` partials (skill/partials.md),
 `rst-` attributes, tokens and a shipped theme. Customise with a thin
-app-owned CSS layer loaded after `tokens.css` and `theme.css` through
+app-owned CSS layer loaded after Fiesta's stylesheets and `theme.css` through
 the shell's `head` block. Prefer
 `--rst-*` token overrides for colour, type and shape; use app-specific
 classes for layout or components the system does not cover. Keep base
@@ -135,8 +135,8 @@ out of the card. docs/site/templates.md
 
 ## The CSS floor
 
-**Modern CSS is the floor, not a hazard.** `tokens.css` plus a shipped
-theme already require Chrome 123, Safari 17.5, Firefox 121, because
+**Modern CSS is the floor, not a hazard.** Fiesta's stylesheets plus a
+shipped theme already require Chrome 123, Safari 17.5, Firefox 121, because
 every theme colour is a `light-dark()`. Anything that shipped at or
 below that floor is free, `oklch()` and `color-mix()` included, with
 no hex twin and no `@supports`: an engine too old for `oklch()`

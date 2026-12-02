@@ -255,7 +255,8 @@ func TestDesktopDensityIsPinned(t *testing.T) {
 // with a mouse at 1280 and a coarse pointer at 390, in both directions
 // of text.
 func TestAnIconKeepsItsSpaceBesideItsText(t *testing.T) {
-	ids := []string{"icon-item", "icon-button", "icon-button-class", "icon-nav", "icon-brand", "icon-back", "icon-action", "icon-signin"}
+	ids := []string{"icon-item", "icon-button", "icon-nav", "icon-brand",
+		"icon-back", "icon-action", "icon-signin"}
 	for _, leg := range []struct {
 		name   string
 		w, h   int64

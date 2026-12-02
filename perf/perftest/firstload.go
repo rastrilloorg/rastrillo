@@ -9,7 +9,6 @@ import (
 	"mime"
 	"net/http"
 	"net/url"
-	"path"
 	"slices"
 	"testing"
 	"time"
@@ -20,7 +19,7 @@ import (
 
 // firstLoadBudget is what a page's framework CSS and JS may weigh,
 // gzipped. shells is the limit for a page of each shell that links a
-// slice of tokens.css and loads no component script, live the same for
+// slice of core.css and loads no component script, live the same for
 // a live page before live.js, and unsliced the limit for any page
 // linking the whole file; references pins each
 // vendored file's size, which is how a failure names the file that
@@ -47,7 +46,7 @@ type firstLoadBudget struct {
 // loads live.js and every component script, charged by reference as on
 // any page, and links the slice of every page's hooks. That slice grows
 // with the app's own screens, not with the framework, and can never
-// pass the whole tokens.css, so a live page's limit is the ceiling:
+// pass the whole core.css, so a live page's limit is the ceiling:
 // every other file's reference, plus 10%, rounded up the same way. A
 // limit measured on the framework's own few screens failed the first
 // app with an admin area (the chat tour's room page, 2026-11-03).
@@ -76,12 +75,13 @@ var frameworkBudget = firstLoadBudget{
 		"topbar": true, "sidebar": true, "console": true,
 	},
 	references: map[string]int{
-		"tokens.css": 21000, "theme.css": 1800, "shell.css": 500,
-		"data.css": 2000, "rastrillo.js": 1000, "fiesta.js": 2000,
-		"busy.js": 1200, "live.js": 4700, "light.js": 1900,
-		"anchor.js": 600, "shell.js": 1100, "transition.js": 400,
-		"copy.js": 1100, "select.js": 7600, "datetime.js": 10200,
-		"calendar.js": 2800,
+		"core.css": 8600, "extras.css": 9500, "theme.css": 1800,
+		"shell-console.css": 4500, "shell-sidebar.css": 4000,
+		"shell-topbar.css": 3900, "data.css": 2000,
+		"rastrillo.js": 1000, "fiesta.js": 2000, "busy.js": 1200,
+		"live.js": 4700, "light.js": 1900, "anchor.js": 600,
+		"shell.js": 1100, "transition.js": 400, "copy.js": 1100,
+		"select.js": 7600, "datetime.js": 10200, "calendar.js": 2800,
 	},
 }
 
@@ -151,7 +151,7 @@ func weighPage(
 		t.Errorf("%s %v", screen, err)
 		return
 	}
-	sheet, err := stylesheetOf(client, weights, stylesheetName)
+	sheet, err := stylesheetOf(client, weights, stylesheetName, page)
 	if err != nil {
 		t.Errorf("%s %v", screen, err)
 		return
@@ -159,7 +159,7 @@ func weighPage(
 	reportWeight(t, screen, shellOf(page), weights, sheet, budget)
 	reportUnstyled(t, screen, stylesheetName, page, sheet)
 	for _, name := range vendored.ComponentStylesheets() {
-		sheet, err := stylesheetOf(client, weights, name)
+		sheet, err := stylesheetOf(client, weights, name, page)
 		if err != nil {
 			t.Errorf("%s %v", screen, err)
 			continue
@@ -274,65 +274,32 @@ func frameworkWeights(
 // redirect to a sign-in page, which answers 200 with HTML the browser
 // cannot use as the file it asked for.
 func fetchFramework(client *http.Client, address string) ([]byte, error) {
-	response, body, err := get(client, address, always)
-	if err != nil {
-		return nil, fmt.Errorf(notLoadedMsg, err)
+	body, found, err := fetchIfThere(client, address)
+	if err == nil && !found {
+		return nil, fmt.Errorf(statusMsg, http.StatusNotFound)
 	}
-	if response.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf(statusMsg, response.StatusCode)
+	return body, err
+}
+
+// fetchIfThere is fetchFramework for a file an app may delete, which
+// is not found rather than an error.
+func fetchIfThere(
+	client *http.Client, address string,
+) (body []byte, found bool, err error) {
+	response, body, err := get(client, address, always)
+	switch {
+	case err != nil:
+		return nil, false, fmt.Errorf(notLoadedMsg, err)
+	case response.StatusCode == http.StatusNotFound:
+		return nil, false, nil
+	case response.StatusCode != http.StatusOK:
+		return nil, false, fmt.Errorf(statusMsg, response.StatusCode)
 	}
 	landed := response.Request.URL.String()
 	if _, ok := frameworkName(landed); !ok {
-		return nil, fmt.Errorf(redirectedMsg, landed)
+		return nil, false, fmt.Errorf(redirectedMsg, landed)
 	}
-	return body, nil
-}
-
-// stylesheetName is the framework file a page may link a slice of.
-const stylesheetName = "tokens.css"
-
-// pageStylesheet is a stylesheet a page links: the whole file, and
-// the slice the page links in its place, if it does. Both are nil for a
-// page that links no copy of it.
-type pageStylesheet struct {
-	whole, slice []byte
-}
-
-func (sheet pageStylesheet) sliced() bool { return sheet.slice != nil }
-
-func (sheet pageStylesheet) unsliced() bool {
-	return sheet.whole != nil && sheet.slice == nil
-}
-
-// stylesheetOf tells whether the stylesheet called name among a page's
-// weights, tokens.css or a component stylesheet, is a slice by its
-// bytes: Assets answers the bare static/<name> beside it with the whole
-// file, and serves a slice only under a fingerprint, which the whole
-// file's own link also carries.
-func stylesheetOf(
-	client *http.Client, weights []fileWeight, name string,
-) (pageStylesheet, error) {
-	for _, weight := range weights {
-		if weight.name != name {
-			continue
-		}
-		bare, err := url.Parse(weight.address)
-		if err != nil {
-			return pageStylesheet{}, err
-		}
-		bare.Path = path.Join(path.Dir(bare.Path), name)
-		bare.RawPath, bare.RawQuery = "", ""
-		whole, err := fetchFramework(client, bare.String())
-		if err != nil {
-			return pageStylesheet{},
-				fmt.Errorf(wholeFailedMsg, weight.address, bare, err)
-		}
-		if bytes.Equal(whole, weight.body) {
-			return pageStylesheet{whole: whole}, nil
-		}
-		return pageStylesheet{whole: whole, slice: weight.body}, nil
-	}
-	return pageStylesheet{}, nil
+	return body, true, nil
 }
 
 // gzippedSize is body's size gzipped at the default level, the level a

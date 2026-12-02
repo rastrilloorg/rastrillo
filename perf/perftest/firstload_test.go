@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"path"
 	"regexp"
 	"slices"
 	"strconv"
@@ -27,21 +28,21 @@ func incompressible(size int) []byte {
 }
 
 const (
-	tokensHref = "/static/tokens.0123456789abcdef.css"
-	bareTokens = "/static/tokens.css"
+	coreHref   = "/static/core.0123456789abcdef.css"
+	bareCore   = "/static/core.css"
 	selectHref = "/static/select.0123456789abcdef.js"
 )
 
 // smallBudget allows 1,500 bytes on a column page, sliced or not, and
-// pins tokens.css at 1,200 and select.js at 600.
+// pins core.css at 1,200 and select.js at 600.
 var smallBudget = firstLoadBudget{
 	shells:     map[string]int{"column": 1500, "console": 3000},
 	unsliced:   1500,
-	references: map[string]int{"tokens.css": 1200, "select.js": 600},
+	references: map[string]int{"core.css": 1200, "select.js": 600},
 }
 
 // site serves pages by path and files by href, as an app would. Like
-// Assets, it answers a bare static/tokens.css with the fingerprinted
+// Assets, it answers a bare static/core.css with the fingerprinted
 // file's bytes, the whole file, unless files gives it bytes of its own.
 func site(pages map[string]string, files map[string][]byte) *httptest.Server {
 	return httptest.NewServer(http.HandlerFunc(func(
@@ -56,8 +57,8 @@ func site(pages map[string]string, files map[string][]byte) *httptest.Server {
 			writer.Write(body)
 			return
 		}
-		prefix, bare := strings.CutSuffix(request.URL.Path, bareTokens)
-		if body, ok := files[prefix+tokensHref]; ok && bare {
+		prefix, bare := strings.CutSuffix(request.URL.Path, bareCore)
+		if body, ok := files[prefix+coreHref]; ok && bare {
 			writer.Write(body)
 			return
 		}
@@ -110,9 +111,9 @@ func checkOne(server *httptest.Server, budget firstLoadBudget) *fakeT {
 
 func TestFirstLoadCountsOnlyTheFrameworksFiles(t *testing.T) {
 	server := site(map[string]string{
-		"/orders": page(tokensHref, "/static/app.css", "/pow/pow.js"),
+		"/orders": page(coreHref, "/static/app.css", "/pow/pow.js"),
 	}, map[string][]byte{
-		tokensHref:        incompressible(1000),
+		coreHref:          incompressible(1000),
 		"/static/app.css": incompressible(5000),
 		"/pow/pow.js":     incompressible(5000),
 	})
@@ -123,12 +124,12 @@ func TestFirstLoadCountsOnlyTheFrameworksFiles(t *testing.T) {
 }
 
 func TestAPageOverItsBudgetNamesTheFileThatGrew(t *testing.T) {
-	server := site(map[string]string{"/orders": page(tokensHref)},
-		map[string][]byte{tokensHref: incompressible(2000)})
+	server := site(map[string]string{"/orders": page(coreHref)},
+		map[string][]byte{coreHref: incompressible(2000)})
 	defer server.Close()
 	recorder := checkOne(server, smallBudget)
 	want := "over its 1500-byte budget (1500 bytes for a page linking " +
-		"the whole tokens.css); tokens.css grew from 1200 to "
+		"the whole core.css); core.css grew from 1200 to "
 	if len(recorder.errs) != 1 || !strings.Contains(recorder.errs[0], want) {
 		t.Errorf("got %q, want a line containing %q", recorder.errs, want)
 	}
@@ -138,14 +139,14 @@ func TestAPageOverItsBudgetWithNothingGrownListsItsFiles(t *testing.T) {
 	budget := firstLoadBudget{
 		shells:     map[string]int{"column": 500},
 		unsliced:   500,
-		references: map[string]int{"tokens.css": 1200},
+		references: map[string]int{"core.css": 1200},
 	}
-	server := site(map[string]string{"/orders": page(tokensHref)},
-		map[string][]byte{tokensHref: incompressible(1000)})
+	server := site(map[string]string{"/orders": page(coreHref)},
+		map[string][]byte{coreHref: incompressible(1000)})
 	defer server.Close()
 	recorder := checkOne(server, budget)
-	want := "(500 bytes for a page linking the whole tokens.css); " +
-		"no file grew: it loads tokens.css"
+	want := "(500 bytes for a page linking the whole core.css); " +
+		"no file grew: it loads core.css"
 	if len(recorder.errs) != 1 || !strings.Contains(recorder.errs[0], want) {
 		t.Errorf("got %q, want a line containing %q", recorder.errs, want)
 	}
@@ -153,9 +154,9 @@ func TestAPageOverItsBudgetWithNothingGrownListsItsFiles(t *testing.T) {
 
 func TestAComponentScriptRaisesThePagesBudget(t *testing.T) {
 	server := site(map[string]string{
-		"/orders": page(tokensHref, selectHref),
+		"/orders": page(coreHref, selectHref),
 	}, map[string][]byte{
-		tokensHref: incompressible(1000),
+		coreHref:   incompressible(1000),
 		selectHref: incompressible(500),
 	})
 	defer server.Close()
@@ -223,7 +224,7 @@ func TestAFrameworkFileThatDoesNotLoadFailsByName(t *testing.T) {
 
 func TestFrameworkNameStripsTheFingerprint(t *testing.T) {
 	cases := map[string]string{
-		"/static/tokens.0123456789abcdef.css":            "tokens.css",
+		"/static/core.0123456789abcdef.css":              "core.css",
 		"/acme/static/rastrillo.0123456789abcdef.js?v=1": "rastrillo.js",
 		"/static/app.css":                                "",
 		"/pow/pow.js":                                    "",
@@ -268,21 +269,53 @@ func TestTheBudgetCoversEveryFileAndShell(t *testing.T) {
 	if frameworkBudget.unsliced != 40000 {
 		t.Error("an unsliced page's limit is not 40000")
 	}
-	ceiling := 0
-	for name, reference := range frameworkBudget.references {
-		if name != liveScript &&
-			!slices.Contains(vendored.ComponentScripts(), name) &&
-			!slices.Contains(vendored.ComponentStylesheets(), name) {
-			ceiling += reference
+	for _, shell := range ui.LayoutNames() {
+		if live := frameworkBudget.live[shell]; live != 34700 {
+			t.Errorf("the %s shell's live limit is %d, not 34700", shell,
+				live)
 		}
 	}
-	ceiling = (ceiling*11/10 + 99) / 100 * 100
+}
+
+// The live limit must hold the heaviest live page before live.js and
+// the files that carry their own allowance: the core URL sliced to
+// every hook (core.css, extras.css and the largest shell file, one gzip
+// stream as Assets serves them), the largest theme, and the base
+// scripts, plus 10%.
+func TestTheLiveLimitHoldsTheHeaviestLivePage(t *testing.T) {
+	theme, core, scripts := 0, 0, 0
+	for _, name := range ui.ThemeNames() {
+		files, _ := ui.VendoredAssets(name)
+		minified := func(file string) []byte {
+			body, err := vendored.Minify(file, files[file])
+			if err != nil {
+				t.Fatal(err)
+			}
+			return body
+		}
+		theme = max(theme, gzippedSize(minified("theme.css")))
+		if name != ui.ThemeNames()[0] {
+			continue
+		}
+		both := slices.Concat(minified("core.css"), minified("extras.css"))
+		for _, file := range vendored.ShellStylesheets() {
+			core = max(core, gzippedSize(slices.Concat(both, minified(file))))
+		}
+		for _, file := range vendored.Names() {
+			if path.Ext(file) == ".js" && file != liveScript &&
+				!slices.Contains(vendored.ComponentScripts(), file) {
+				scripts += gzippedSize(minified(file))
+			}
+		}
+	}
+	total := core + theme + scripts
+	need := roomFor(total)
+	t.Logf("core URL %d, theme %d, base scripts %d: %d, with room %d",
+		core, theme, scripts, total, need)
 	for _, shell := range ui.LayoutNames() {
-		if live := frameworkBudget.live[shell]; live != ceiling {
-			t.Errorf("the %s shell's live limit is %d, not %d: every "+
-				"file but live.js and the component scripts and "+
-				"stylesheets, plus 10%%",
-				shell, live, ceiling)
+		if live := frameworkBudget.live[shell]; need > live {
+			t.Errorf("a live %s page may weigh %d with room, over %d",
+				shell, need, live)
 		}
 	}
 }
@@ -307,8 +340,8 @@ func TestAStageBodyWithOtherAttributesIsStage(t *testing.T) {
 
 func TestALinkIsWeighedOnceWhereverItResolves(t *testing.T) {
 	server := site(map[string]string{
-		"/orders": page(tokensHref, "."+tokensHref, tokensHref+"#top"),
-	}, map[string][]byte{tokensHref: incompressible(1000)})
+		"/orders": page(coreHref, "."+coreHref, coreHref+"#top"),
+	}, map[string][]byte{coreHref: incompressible(1000)})
 	defer server.Close()
 	if recorder := checkOne(server, smallBudget); recorder.failed {
 		t.Errorf("one file was weighed more than once: %v", recorder.errs)
@@ -317,8 +350,8 @@ func TestALinkIsWeighedOnceWhereverItResolves(t *testing.T) {
 
 func TestARelativeLinkToAFrameworkFileIsWeighed(t *testing.T) {
 	server := site(map[string]string{
-		"/static/demo": page("tokens.0123456789abcdef.css"),
-	}, map[string][]byte{tokensHref: incompressible(2000)})
+		"/static/demo": page("core.0123456789abcdef.css"),
+	}, map[string][]byte{coreHref: incompressible(2000)})
 	defer server.Close()
 	recorder := &fakeT{}
 	done := make(chan struct{})
@@ -330,7 +363,7 @@ func TestARelativeLinkToAFrameworkFileIsWeighed(t *testing.T) {
 	}()
 	<-done
 	if !recorder.failed {
-		t.Error("a relative link to tokens.css was not weighed")
+		t.Error("a relative link to core.css was not weighed")
 	}
 }
 
@@ -358,7 +391,7 @@ func TestAStalledFileFailsInsteadOfHanging(t *testing.T) {
 	) {
 		if request.URL.Path == "/orders" {
 			writer.Header().Set("Content-Type", "text/html")
-			writer.Write([]byte(page(tokensHref)))
+			writer.Write([]byte(page(coreHref)))
 			return
 		}
 		select {
@@ -374,21 +407,21 @@ func TestAStalledFileFailsInsteadOfHanging(t *testing.T) {
 }
 
 func TestARedirectedFileIsWeighedWhereItLands(t *testing.T) {
-	server := site(map[string]string{"/orders": page("/static/tokens.css")},
-		map[string][]byte{tokensHref: incompressible(2000)})
+	server := site(map[string]string{"/orders": page("/static/core.css")},
+		map[string][]byte{coreHref: incompressible(2000)})
 	defer server.Close()
 	redirecting := httptest.NewServer(http.HandlerFunc(func(
 		writer http.ResponseWriter, request *http.Request,
 	) {
-		if request.URL.Path == "/static/tokens.css" {
-			http.Redirect(writer, request, tokensHref, http.StatusFound)
+		if request.URL.Path == "/static/core.css" {
+			http.Redirect(writer, request, coreHref, http.StatusFound)
 			return
 		}
 		server.Config.Handler.ServeHTTP(writer, request)
 	}))
 	defer redirecting.Close()
 	recorder := checkOne(redirecting, smallBudget)
-	want := "tokens.css grew from 1200"
+	want := "core.css grew from 1200"
 	if len(recorder.errs) != 1 || !strings.Contains(recorder.errs[0], want) {
 		t.Errorf("got %q, want the redirected file weighed", recorder.errs)
 	}
@@ -421,10 +454,10 @@ func TestABaseHrefIsHonoured(t *testing.T) {
 	server := site(map[string]string{
 		"/reports/1": `<head><base href="/app/">` +
 			`<link rel="stylesheet" ` +
-			`href="static/tokens.0123456789abcdef.css">` +
+			`href="static/core.0123456789abcdef.css">` +
 			`</head>`,
 	}, map[string][]byte{
-		"/app" + tokensHref: incompressible(1000),
+		"/app" + coreHref: incompressible(1000),
 	})
 	defer server.Close()
 	recorder := &fakeT{}
@@ -505,10 +538,10 @@ func reported(t *testing.T) *[]string {
 }
 
 func TestASlicedPageIsHeldToSixteenKilobytes(t *testing.T) {
-	server := site(map[string]string{"/orders": page(tokensHref)},
+	server := site(map[string]string{"/orders": page(coreHref)},
 		map[string][]byte{
-			tokensHref: commentSheet(16500),
-			bareTokens: commentSheet(20000),
+			coreHref: commentSheet(16500),
+			bareCore: commentSheet(20000),
 		})
 	defer server.Close()
 	recorder := checkOne(server, frameworkBudget)
@@ -519,7 +552,7 @@ func TestASlicedPageIsHeldToSixteenKilobytes(t *testing.T) {
 		t.Errorf("got %q, want the page held to 16000", recorder.errs)
 	}
 	if !strings.Contains(strings.Join(recorder.errs, ""),
-		"its largest files are tokens.css's slice (") {
+		"its largest files are core.css's slice (") {
 		t.Errorf("got %q, want the largest files named", recorder.errs)
 	}
 }
@@ -527,8 +560,8 @@ func TestASlicedPageIsHeldToSixteenKilobytes(t *testing.T) {
 func TestAnUnslicedPageKeepsTheOldLimitAndSaysHowToSlice(t *testing.T) {
 	lines := reported(t)
 	whole := commentSheet(30000)
-	server := site(map[string]string{"/orders": page(tokensHref)},
-		map[string][]byte{tokensHref: whole, bareTokens: whole})
+	server := site(map[string]string{"/orders": page(coreHref)},
+		map[string][]byte{coreHref: whole, bareCore: whole})
 	defer server.Close()
 	if recorder := checkOne(server, frameworkBudget); recorder.failed {
 		t.Fatalf("an unsliced page was held to less than 40000: %v",
@@ -544,8 +577,8 @@ func TestAnUnslicedPageKeepsTheOldLimitAndSaysHowToSlice(t *testing.T) {
 		}
 	}
 	heavier := commentSheet(41000)
-	server = site(map[string]string{"/orders": page(bareTokens)},
-		map[string][]byte{bareTokens: heavier})
+	server = site(map[string]string{"/orders": page(bareCore)},
+		map[string][]byte{bareCore: heavier})
 	defer server.Close()
 	recorder := checkOne(server, frameworkBudget)
 	if len(recorder.errs) != 1 ||
@@ -557,16 +590,16 @@ func TestAnUnslicedPageKeepsTheOldLimitAndSaysHowToSlice(t *testing.T) {
 func TestAnUnreadableStylesheetSaysWhyThePageIsUnsliced(t *testing.T) {
 	lines := reported(t)
 	whole := []byte(".rst-card{color:red;@media (width>1px){color:blue}}")
-	server := site(map[string]string{"/orders": page(tokensHref)},
-		map[string][]byte{tokensHref: whole})
+	server := site(map[string]string{"/orders": page(coreHref)},
+		map[string][]byte{coreHref: whole})
 	defer server.Close()
 	if recorder := checkOne(server, frameworkBudget); recorder.failed {
 		t.Fatalf("got %q, want a pass", recorder.errs)
 	}
 	said := strings.Join(*lines, "\n")
-	if !strings.Contains(said, "static/tokens.css cannot be sliced") ||
+	if !strings.Contains(said, "static/core.css cannot be sliced") ||
 		strings.Contains(said, "PagesConfig.Assets") {
-		t.Errorf("the report %q does not say tokens.css is unreadable",
+		t.Errorf("the report %q does not say core.css is unreadable",
 			said)
 	}
 }
@@ -583,10 +616,10 @@ func slicedSite(markup string) *httptest.Server {
 // of whole.
 func slicedSiteOf(markup, slice, whole string) *httptest.Server {
 	return site(map[string]string{
-		"/orders": pageShowing(markup, tokensHref),
+		"/orders": pageShowing(markup, coreHref),
 	}, map[string][]byte{
-		tokensHref: []byte(slice),
-		bareTokens: []byte(whole),
+		coreHref: []byte(slice),
+		bareCore: []byte(whole),
 	})
 }
 
@@ -685,8 +718,8 @@ func TestAWholeFileThatDoesNotAnswerFailsByName(t *testing.T) {
 		switch request.URL.Path {
 		case "/orders":
 			writer.Header().Set("Content-Type", "text/html")
-			writer.Write([]byte(page(tokensHref)))
-		case tokensHref:
+			writer.Write([]byte(page(coreHref)))
+		case coreHref:
 			writer.Write(commentSheet(1000))
 		default:
 			http.NotFound(writer, request)
@@ -694,9 +727,9 @@ func TestAWholeFileThatDoesNotAnswerFailsByName(t *testing.T) {
 	}))
 	defer server.Close()
 	recorder := checkOne(server, frameworkBudget)
-	want := "GET /orders links " + server.URL + tokensHref +
+	want := "GET /orders links " + server.URL + coreHref +
 		", but the whole file to compare it with, " + server.URL +
-		bareTokens + ", returns HTTP 404"
+		bareCore + ", returns HTTP 404"
 	if !slices.Contains(recorder.errs, want) {
 		t.Errorf("got %q, want %q", recorder.errs, want)
 	}
@@ -714,11 +747,11 @@ var liveBudget = firstLoadBudget{
 // livePage serves a page linking a slice of size bytes and live.js.
 func livePage(size int) *httptest.Server {
 	const liveHref = "/static/live.0123456789abcdef.js"
-	return site(map[string]string{"/jobs": page(tokensHref, liveHref)},
+	return site(map[string]string{"/jobs": page(coreHref, liveHref)},
 		map[string][]byte{
-			tokensHref: incompressible(size),
-			bareTokens: incompressible(3000),
-			liveHref:   incompressible(450),
+			coreHref: incompressible(size),
+			bareCore: incompressible(3000),
+			liveHref: incompressible(450),
 		})
 }
 
@@ -799,14 +832,14 @@ func recorded(
 func TestARecordRaisesAPagesWeightLimit(t *testing.T) {
 	budget := recorded(t, smallBudget,
 		"# the orders page\nweight GET /orders 2500 shows every column\n")
-	server := site(map[string]string{"/orders": page(tokensHref)},
-		map[string][]byte{tokensHref: incompressible(2000)})
+	server := site(map[string]string{"/orders": page(coreHref)},
+		map[string][]byte{coreHref: incompressible(2000)})
 	defer server.Close()
 	if recorder := checkOne(server, budget); recorder.failed {
 		t.Errorf("a page within its record failed: %v", recorder.errs)
 	}
-	heavier := site(map[string]string{"/orders": page(tokensHref)},
-		map[string][]byte{tokensHref: incompressible(3000)})
+	heavier := site(map[string]string{"/orders": page(coreHref)},
+		map[string][]byte{coreHref: incompressible(3000)})
 	defer heavier.Close()
 	recorder := checkOne(heavier, budget)
 	want := "over its 2500-byte budget (its record, " +
@@ -845,8 +878,8 @@ func suggestedRecord(t *testing.T, failure string) int {
 var reportedWeight = regexp.MustCompile(`: (\d+) bytes of`)
 
 func TestAPageOverItsLimitSaysHowToRecordIt(t *testing.T) {
-	server := site(map[string]string{"/orders": page(tokensHref)},
-		map[string][]byte{tokensHref: incompressible(2000)})
+	server := site(map[string]string{"/orders": page(coreHref)},
+		map[string][]byte{coreHref: incompressible(2000)})
 	defer server.Close()
 	recorder := checkOne(server, smallBudget)
 	if len(recorder.errs) != 1 {
@@ -875,8 +908,8 @@ func TestAStaleWeightRecordFails(t *testing.T) {
 	}
 	for name, test := range cases {
 		budget := recorded(t, smallBudget, test.record)
-		server := site(map[string]string{"/orders": page(tokensHref)},
-			map[string][]byte{tokensHref: incompressible(test.size)})
+		server := site(map[string]string{"/orders": page(coreHref)},
+			map[string][]byte{coreHref: incompressible(test.size)})
 		recorder := checkOne(server, budget)
 		server.Close()
 		if len(recorder.errs) != 1 ||
@@ -927,8 +960,8 @@ func TestAChartWithoutDataCSSFails(t *testing.T) {
 		}
 	}
 	missing := site(map[string]string{
-		"/orders": pageShowing(chart, tokensHref, dataHref),
-	}, map[string][]byte{tokensHref: []byte("[rst-btn]{color:blue}")})
+		"/orders": pageShowing(chart, coreHref, dataHref),
+	}, map[string][]byte{coreHref: []byte("[rst-btn]{color:blue}")})
 	defer missing.Close()
 	joined = strings.Join(checkOne(missing, frameworkBudget).errs, "\n")
 	if !strings.Contains(joined, dataHref) {
@@ -941,7 +974,7 @@ func TestAChartWithoutDataCSSFails(t *testing.T) {
 // the charts; one that links it gains data.css's reference.
 func TestAChartFreeLivePageKeepsItsLimit(t *testing.T) {
 	sheet := pageStylesheet{whole: []byte("whole"), slice: []byte("s")}
-	live := []fileWeight{{name: "tokens.css"}, {name: liveScript}}
+	live := []fileWeight{{name: "core.css"}, {name: liveScript}}
 	limit, _ := pageLimit("column", live, sheet, frameworkBudget)
 	want := 34700 + frameworkBudget.references[liveScript]
 	if limit != want {
@@ -959,7 +992,7 @@ func TestAChartFreeLivePageKeepsItsLimit(t *testing.T) {
 // links, and a column or stage page, or one with no data.css, is not.
 func TestOnlyTheChromeShellsAllowTheDataSlice(t *testing.T) {
 	sheet := pageStylesheet{whole: []byte("whole"), slice: []byte("s")}
-	data := []fileWeight{{name: "tokens.css", size: 5000},
+	data := []fileWeight{{name: "core.css", size: 5000},
 		{name: "data.css", size: 1502}}
 	for shell, want := range map[string]int{
 		"column": 16000, "stage": 16000, "topbar": 17502,
@@ -975,5 +1008,20 @@ func TestOnlyTheChromeShellsAllowTheDataSlice(t *testing.T) {
 			t.Errorf("a %s page without data.css: %d, want 16000", shell,
 				limit)
 		}
+	}
+}
+
+// A page's shell file is the shell's own chrome, not an opt-in
+// component: it is weighed within the 16 kB and gets no allowance.
+func TestShellFileHasNoSliceAllowance(t *testing.T) {
+	sheet := pageStylesheet{whole: []byte("whole"), slice: []byte("s")}
+	weights := []fileWeight{{name: "core.css", size: 9000},
+		{name: "theme.css", size: 1500},
+		{name: "shell-sidebar.css", size: 3000},
+		{name: "data.css", size: 1200}}
+	got := slicesAllowed("sidebar", weights, sheet, frameworkBudget)
+	if got != 1200 {
+		t.Errorf("a sidebar page's allowance is %d, want 1200 (data.css only)",
+			got)
 	}
 }

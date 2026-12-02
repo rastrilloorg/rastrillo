@@ -212,7 +212,8 @@ func sameReading(a, b []string) bool {
 }
 
 var props = func() []string {
-	css := regexp.MustCompile(`(?s)/\*.*?\*/`).ReplaceAllString(string(ui.TokensCSS()), "")
+	css := regexp.MustCompile(`(?s)/\*.*?\*/`).
+		ReplaceAllString(string(ui.CoreCSS()), "")
 	seen := map[string]bool{}
 	for _, m := range regexp.MustCompile(`[;{]\s*([a-z-]+)\s*:`).FindAllStringSubmatch(css, -1) {
 		if name := m[1]; !strings.HasPrefix(name, "--") {

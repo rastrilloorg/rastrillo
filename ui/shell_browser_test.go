@@ -45,10 +45,35 @@ import (
 // corner assertions below would read 0px for the wrong reason.
 func stylesheets(t *testing.T, mux *http.ServeMux) {
 	t.Helper()
-	mux.HandleFunc("GET /tokens.css", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "text/css")
-		w.Write(TokensCSS())
-	})
+	// /tokens.css is the fixtures' name for every Fiesta rule in one
+	// file, as 1.x shipped them (tokensRules); /core.css is every rule
+	// under the name a layout's pageStylesheet links (fixtureFuncs),
+	// the slide's opt-in included, as a shell's file carries it.
+	for name, css := range map[string][]byte{
+		"/tokens.css": tokensRules(), "/core.css": everyFiestaRule(),
+	} {
+		mux.HandleFunc("GET "+name, func(
+			writer http.ResponseWriter, _ *http.Request,
+		) {
+			writer.Header().Set("Content-Type", "text/css")
+			writer.Write(css)
+		})
+	}
+	// Every other file at its own name as well, for a page rendered
+	// through ui.Pages without Assets, which links extras.css, its
+	// shell's file and data.css after the theme, each whole.
+	for _, sheet := range fiestaStylesheets() {
+		if sheet.name == "core.css" {
+			continue
+		}
+		css := sheet.css
+		mux.HandleFunc("GET /"+sheet.name, func(
+			writer http.ResponseWriter, _ *http.Request,
+		) {
+			writer.Header().Set("Content-Type", "text/css")
+			writer.Write(css)
+		})
+	}
 	mux.HandleFunc("GET /theme.css", func(w http.ResponseWriter, r *http.Request) {
 		css, ok := ThemeCSS(ThemeNames()[0])
 		if !ok {
@@ -64,7 +89,7 @@ func stylesheets(t *testing.T, mux *http.ServeMux) {
 // ui.Pages needs to load what stylesheets and vendoredScripts serve,
 // each file at its bare name. pageStylesheet is bound here as the
 // funcs doc tells an app to: ui.Funcs' own default is a fixed
-// /static/tokens.css, which these routes do not serve. No fixture
+// /static/core.css, which these routes do not serve. No fixture
 // shows a table or a chart, so none links data.css.
 func fixtureFuncs() template.FuncMap {
 	asset := func(name string) string {
@@ -912,7 +937,7 @@ func TestSelfShapedChildrenKeepTheirCornersInsideACard(t *testing.T) {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /tokens.css", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/css")
-		w.Write(TokensCSS())
+		w.Write(tokensRules())
 	})
 	// One route per theme, named by ThemeNames() rather than hardcoded:
 	// a fourth theme has to appear here without an edit.

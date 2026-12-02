@@ -166,7 +166,10 @@ func TestADropdownWithoutAnchorsOrScriptsStaysOnScreen(t *testing.T) {
 		pages["/"+name] = bare("ltr", menu)
 		pages["/rtl/"+name] = bare("rtl", menu)
 	}
-	noAnchor := strings.ReplaceAll(string(TokensCSS()), "@supports (position-area: block-end) and (position-try-fallbacks: flip-block)", "@supports (position-area: rastrillo-no-such-value)")
+	noAnchor := strings.ReplaceAll(string(everyFiestaRule()),
+		"@supports (position-area: block-end) and "+
+			"(position-try-fallbacks: flip-block)",
+		"@supports (position-area: rastrillo-no-such-value)")
 	for _, leg := range []struct {
 		name   string
 		w      int64

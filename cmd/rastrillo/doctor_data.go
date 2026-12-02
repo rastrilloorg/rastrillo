@@ -11,14 +11,12 @@ import (
 
 // doctorDataAdvisory is the line doctor prints for a layout that does
 // not link the component stylesheets while a page shows a table or a
-// chart. It is user-facing copy, so a change to it goes through the
-// copy review.
+// chart, and that -fix cannot add the line to (upgradeLayout). It is
+// user-facing copy, so a change to it goes through the copy review.
 const doctorDataAdvisory = `A page shows a data table or a chart, ` +
 	`and this layout doesn't link data.css, so the table or chart is ` +
-	`unstyled. Add ` +
-	`{{range pageComponentStylesheets}}<link rel="stylesheet" ` +
-	`href="{{path $ .}}">{{end}} after the theme's link, and run ` +
-	`rastrillo doctor -fix if static/data.css is missing.`
+	`unstyled. Add ` + componentLine + ` after the theme's link, and ` +
+	`run rastrillo doctor -fix if static/data.css is missing.`
 
 // definesContent finds a page: a file that defines the layout's
 // content block.

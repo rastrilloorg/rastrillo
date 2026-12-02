@@ -93,29 +93,22 @@ func TestFiestaJSKeepsTheOldShimsContract(t *testing.T) {
 		// hand-back to the summary.
 		"rst-dropdown", "rst-menu-group", "rst-row-menu",
 		"closeMenus", "contains", "Escape", "summary.focus()",
-		// Both spellings, for an app that has not run `rastrillo
-		// markup` yet.
-		`MENUS.replace(`,
-		// The topbar's and console's narrow Menu, in both spellings
-		// written out, scoped to a topbar or a console that names its
-		// view, with its tail counted as inside it only while its
-		// summary is rendered.
+		// The topbar's and console's narrow Menu, scoped to a topbar or
+		// a console that names its view, with its tail counted as
+		// inside it only while its summary is rendered.
 		`[rst-shell-topbar] [rst-shell-menu][open],[rst-shell-console~=page] [rst-shell-menu][open],[rst-shell-console~=index] [rst-shell-menu][open]`,
-		`.rst-shell-topbar .rst-shell__menu[open],.rst-shell-console--page .rst-shell__menu[open],.rst-shell-console--index .rst-shell__menu[open]`,
-		`TAIL = "[rst-shell-tail],.rst-shell__tail"`, "menuAround", "getClientRects().length",
+		`TAIL = "[rst-shell-tail]"`, "menuAround", "getClientRects().length",
 		// The account card's Language sheet takes Escape alone: while
 		// Fiesta's own language list is an open popover, Escape is the
 		// browser's, which shuts the sheet and leaves the card open. Keyed
 		// on rst-locale, so an app's popover never holds a menu open.
-		`try { if (document.querySelector("[rst-locale]:popover-open,` +
-			`.rst-locale:popover-open")) return; } catch (x) {}`,
+		`try { if (document.querySelector("[rst-locale]:popover-open")) ` +
+			`return; } catch (x) {}`,
 		// The switch's drag, on a switch and on a toggle block's head.
-		`TRACK = "[rst-switch-track],.rst-switch__track"`,
-		"[rst-tblock-head],.rst-tblock__head",
-		// The colour-scheme switch: the menu in both spellings, the
-		// attribute the themes read, and the event rastrillo.js writes
-		// the cookie from.
-		`"[rst-scheme],.rst-scheme"`, "data-theme",
+		`TRACK = "[rst-switch-track]"`, `"[rst-switch],[rst-tblock-head]"`,
+		// The colour-scheme switch: the menu, the attribute the themes
+		// read, and the event rastrillo.js writes the cookie from.
+		`SCHEME = "[rst-scheme]"`, "data-theme",
 		`new CustomEvent("rst-scheme", { bubbles: true, ` +
 			`detail: { scheme: s } })`,
 		// The iOS touch listener: :active lands on a tap only when a
@@ -405,7 +398,9 @@ func TestAnchorContract(t *testing.T) {
 	if test < 0 || listen < 0 || test > listen {
 		t.Error("anchor.js must test for anchor positioning, and return, before it listens for anything")
 	}
-	if !strings.Contains(js, "is-flip-inline") || !strings.Contains(string(TokensCSS()), "[rst-dropdown].is-flip-inline > [rst-dropdown-menu]") {
+	flip := "[rst-dropdown].is-flip-inline > [rst-dropdown-menu]"
+	if !strings.Contains(js, "is-flip-inline") ||
+		!strings.Contains(string(everyFiestaRule()), flip) {
 		t.Error("anchor.js and tokens.css no longer agree on .is-flip-inline")
 	}
 	if strings.Contains(js, "\t") {
@@ -450,22 +445,23 @@ func TestBusyContract(t *testing.T) {
 }
 
 // shell.js holds to the contract every scaffolded script does: the
-// three behaviours it exists for, named; both spellings of what it
-// reads; the storage guard; the prerender and pageswap facts its
+// three behaviours it exists for, named; what it reads; the storage
+// guard; the prerender and pageswap facts its
 // ordering depends on.
 func TestShellContract(t *testing.T) {
 	js := string(ShellJS())
 	for _, want := range []string{
 		// 1. Direction.
-		"pagereveal", "viewTransition.types.add", `"back"`, `"forward"`, "navigationType", `"traverse"`,
+		"pagereveal", "vt.types.add", `"back"`, `"forward"`,
+		"navigationType", `"traverse"`,
 		// 2. History reuse, only when proven. The Navigation API is read
 		// through a local (nav), so the call is spelled nav.entries().
 		"history.back()", "nav.entries()", "sameDocument", "e.button !== 0", "defaultPrevented",
 		// 3. Focus return, record first, never while prerendering.
 		"rst-shell-return", "pageswap", "pagehide", "document.prerendering", "decodeURIComponent", "sessionStorage",
-		// Both spellings.
-		"[rst-shell-back]", ".rst-shell__back", `[rst-shell-sidebar~="index"]`, ".rst-shell-sidebar--index",
-		`[rst-shell-console~="page"]`, ".rst-shell-console--page",
+		// What it reads.
+		"[rst-shell-back]", `[rst-shell-sidebar~="index"]`,
+		`[rst-shell-console~="page"]`,
 	} {
 		if !strings.Contains(js, want) {
 			t.Errorf("shell.js does not mention %q", want)

@@ -56,7 +56,7 @@ type PagesConfig struct {
 	LocaleFS fs.FS               // Options.LocaleFS: locales/<code>.toml
 	Funcs    template.FuncMap    // the app's request-independent functions (icon, iconAssets, asset)
 	// Assets are the app's static files. With them, each page links
-	// a slice of static/tokens.css for its hooks (pageStylesheet),
+	// a slice of static/core.css for its hooks (pageStylesheet),
 	// and pageScripts omits scripts the app has deleted; nil
 	// links the whole stylesheet, as every page did before slicing.
 	Assets *rastrillo.Assets

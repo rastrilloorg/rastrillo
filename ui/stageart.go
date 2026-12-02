@@ -20,7 +20,7 @@ import (
 //
 // The output is only numbers and fixed markup: the seed is never
 // echoed, so returning template.HTML is safe. It carries no colour, no
-// style and no reference to anything outside the page: tokens.css
+// style and no reference to anything outside the page: core.css
 // paints it through [rst-stage-art-lines] and [rst-stage-art-glow] with
 // the theme's tokens, so it follows theme and scheme, and hides it
 // under forced colours and in print.

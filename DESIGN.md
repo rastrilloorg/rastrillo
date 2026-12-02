@@ -121,7 +121,7 @@ components:
   holding a light-dark() pair, so a single-value frontmatter slot cannot
   hold it; .impeccable/design.json carries both halves per token under
   extensions.colorMeta. Do not treat a hex here as the only value.
-  Source of truth: Fiesta's css/tokens.css (structure) and
+  Source of truth: Fiesta's css/core.css and css/extras.css (structure) and
   css/themes/*.css (colour, type family, shape), at the version go.mod
   pins. Rastrillo keeps no copy of them.
 -->
@@ -194,7 +194,7 @@ both schemes.
 - **Danger Fill** (`#c62f2f` light, `#c43232` dark): the danger button's
   fill, the same way, with a white label.
 - **Interface Blue Deep** (`#1844ac` light, `#a3c0ff` dark): kept for a
-  theme written before the fills; `tokens.css` reads it only as the
+  theme written before the fills; `core.css` reads it only as the
   primary hover's fallback.
 - **Interface Blue Wash** (`#ecf1ff` light, `#16234a` dark): the tint
   behind a current menu item, and the fallback for the hover and press
@@ -294,7 +294,7 @@ sets one property.
 
 ### Steps outside the roles
 
-Four literal sizes appear in `tokens.css` outside the roles above, and
+Four literal sizes appear in Fiesta's stylesheets outside the roles above, and
 they are recorded rather than tidied away — two have since become roles,
 which is what recording them was for:
 
@@ -446,8 +446,8 @@ surfaces, and a distinctly darker 1px edge on anything operable. Focus
 is a 2px accent outline offset 2px, never a border swap, so focus never
 changes an element's size.
 
-**Known gap, recorded rather than smoothed over.** `tokens.css` also
-hard-codes 9px, 7px, 4px, 10px and 14px radii in a handful of places —
+**Known gap, recorded rather than smoothed over.** Fiesta's stylesheets
+also hard-code 9px, 7px, 4px, 10px and 14px radii in a handful of places —
 the combobox and date-picker lists, and a few small chrome pieces — that
 do not resolve through `var(--rst-radius*)`. A theme that changes its
 corner language does not change those. It is a real limit on the

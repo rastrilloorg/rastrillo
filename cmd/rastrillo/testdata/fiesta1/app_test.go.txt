@@ -1,0 +1,79 @@
+package bareapp_test
+
+import (
+	"net/http"
+	"net/http/httptest"
+	"regexp"
+	"strings"
+	"testing"
+
+	bareapp "bareapp/internal/bareapp"
+)
+
+// newApp is the app as cmd/bareapp/main.go serves it.
+func newApp(t *testing.T) http.Handler {
+	t.Helper()
+	return bareapp.Mux()
+}
+
+func get(
+	t *testing.T, handler http.Handler, target string,
+) *httptest.ResponseRecorder {
+	t.Helper()
+	recorder := httptest.NewRecorder()
+	handler.ServeHTTP(recorder,
+		httptest.NewRequest(http.MethodGet, target, nil))
+	return recorder
+}
+
+// hashedStylesheet is the fingerprinted URL shape the index page
+// links: /static/tokens.<16 hex>.css.
+var hashedStylesheet = regexp.MustCompile(
+	`/static/tokens\.[0-9a-f]{16}\.css`)
+
+// The index renders through the layout, and links its stylesheet by
+// the fingerprinted URL, which the app serves. A page whose stylesheet
+// 404s still answers 200, unstyled, so this follows the link too.
+func TestIndexRenders(t *testing.T) {
+	t.Parallel()
+	handler := newApp(t)
+	recorder := get(t, handler, "/")
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("GET /: status %d, want 200", recorder.Code)
+	}
+	body := recorder.Body.String()
+	href := hashedStylesheet.FindString(body)
+	if href == "" {
+		t.Fatalf("GET /: no fingerprinted stylesheet link:\n%s", body)
+	}
+	if recorder := get(t, handler, href); recorder.Code != http.StatusOK {
+		t.Errorf("GET %s: status %d, want 200", href, recorder.Code)
+	}
+}
+
+// The index is served at "GET /{$}" because a bare "GET /" matches
+// every path: an unknown URL would get the home page, not a 404.
+func TestUnknownPathIs404(t *testing.T) {
+	t.Parallel()
+	recorder := get(t, newApp(t), "/nope")
+	if recorder.Code != http.StatusNotFound {
+		t.Errorf("GET /nope: status %d, want 404", recorder.Code)
+	}
+}
+
+func TestMenuRenders(t *testing.T) {
+	t.Parallel()
+	handler := newApp(t)
+	recorder := get(t, handler, "/menu")
+	body := recorder.Body.String()
+	_, index, ok := strings.Cut(body, `<div rst-shell-topbar="index">`)
+	if recorder.Code != http.StatusOK || !ok ||
+		!strings.Contains(index, `id="nav-home"`) {
+		t.Fatalf("GET /menu: status %d, want 200 with the home row "+
+			"in the index:\n%s", recorder.Code, body)
+	}
+	page := get(t, handler, "/").Body.String()
+	if !strings.Contains(page, `href="/menu#nav-home" rel="up"`) {
+		t.Errorf("GET /: no way up to the Menu's home row:\n%s", page)
+	}
+}

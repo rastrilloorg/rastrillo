@@ -176,16 +176,17 @@ const (
 	fileRemoved                  // the app recorded it as mine, and has no copy: removed on purpose
 	fileUnknownTheme
 	fileUnreadable
+	fileEdited // a file the app wrote, which -fix edits for Fiesta 2
 )
 
 // vendoredFile is one row of the report.
 type vendoredFile struct {
-	name  string
-	path  string
-	state fileState
-	err   error
-	app   []byte
-	lib   []byte
+	name     string
+	path     string
+	state    fileState
+	err      error
+	app, lib []byte
+	remove   bool // -fix deletes the file: a retired copy
 }
 
 // report is everything doctor found, separated from printing it so the
@@ -207,6 +208,7 @@ type report struct {
 	// require preMoveModule directly, relative to dir.
 	preMoveNested []string
 	files         []vendoredFile
+	upgrade
 	layoutAdvice  string // relative path of an old shell layout, if the app has one
 	profileAdvice string // relative path of a layout whose app keeps the person in account
 	phoneAdvice   string // relative path of a layout with the old phone menu
@@ -216,9 +218,7 @@ type report struct {
 	// fiestaAdvice lists the layouts that load rastrillo.js and no
 	// fiesta.js, relative to dir.
 	fiestaAdvice []string
-	// rename stands in for os.Rename when a test needs a swap to fail
-	// part way through a pair.
-	rename func(from, to string) error
+	fileOps
 }
 
 // skewed reports whether the CLI and the app are on different rastrillo
@@ -403,10 +403,10 @@ func diagnose(dir, themeFlag string) (*report, error) {
 
 	layout := filepath.Join(filepath.Dir(staticDir), "templates", "layout.html")
 	r.fiestaAdvice = layoutsWithoutFiestaJS(dir, filepath.Dir(layout))
-	r.adviseOnLayout(dir, layout)
+	r.adviseOnAppFiles(dir, layout)
 
 	pinPath, pin := readPin(dir, pkg)
-	r.pinFile, r.pinLegacy = rel(dir, pinPath), pin.legacy
+	r.notePin(dir, staticDir, pinPath, pin)
 
 	themeCSS, _ := os.ReadFile(filepath.Join(staticDir, "theme.css"))
 	r.theme, r.themeFrom = themeIdentity(themeFlag, pin.theme, themeCSS)
@@ -692,7 +692,7 @@ func (r *report) print(w io.Writer, fixing bool) {
 	for _, file := range r.files {
 		r.printFile(w, file)
 	}
-	fmt.Fprintln(w)
+	r.endFileList(w)
 
 	r.printLayoutAdvice(w)
 	if !fixing {
@@ -932,7 +932,7 @@ func (r *report) applyFix(w io.Writer, force bool) error {
 	if err := r.refresh(w, refresh); err != nil {
 		return err
 	}
-	return r.fixSummary(w, force, len(refresh), skipped)
+	return r.fixSummary(w, force, refresh, skipped)
 }
 
 // describeDiff says HOW two files differ, in the few lines a person can

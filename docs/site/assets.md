@@ -22,8 +22,10 @@ Mount at `GET /static/` with no `StripPrefix`.
 
 The framework's stylesheets and scripts arrive in your `static/`
 directory from `rastrillo new` rather than from an import:
-`tokens.css` ([the design tokens](/docs/templates)), `theme.css`,
-`shell.css`, Rastrillo's own `rastrillo.js`
+`core.css` and `extras.css`
+([the design tokens and components](/docs/templates)), `theme.css`, a
+stylesheet per shell (`shell-console.css`, `shell-sidebar.css`,
+`shell-topbar.css`), `data.css`, Rastrillo's own `rastrillo.js`
 ([the fragment shim](/docs/jobs)) and `live.js`, and Fiesta's
 scripts: `fiesta.js`, `busy.js`, `light.js`, `anchor.js`, `shell.js`,
 `transition.js`, `copy.js`, `select.js`, `datetime.js` and
@@ -37,7 +39,7 @@ upgrade will change them under you.
 ## The framework's files are served minified
 
 `Assets` serves the files `rastrillo new` put in `static/`
-(`tokens.css`, `theme.css`, `shell.css` and the framework's scripts)
+(Fiesta's stylesheets, `theme.css` and the framework's scripts)
 without their comments and extra whitespace, and gzipped for a browser
 that accepts it. A page downloads about a third of what the commented
 files weigh. No change to your app is needed.

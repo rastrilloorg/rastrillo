@@ -105,7 +105,7 @@
      floats beside the button and takes no space, so a message moves
      nothing (#437); rst-signin-passkey names the slot, and "before"
      opens it upward, over the heading rather than the email field. The "or" between it and the form is the wrapper's
-     immediate neighbour on the form's side, because tokens.css hides it
+     immediate neighbour on the form's side, because extras.css hides it
      with the pair through that adjacency: with the button hidden the
      page has one way in, and an "or" would point at nothing. */}}{{if eq . "after"}}<p rst-signin-or>{{T $L "rastrillo.ui.signin_or"}}</p>
 {{end}}<div rst-signin-passkey="{{.}}"><button rst-btn="{{if eq $door "passkey"}}primary block{{else}}block{{end}}" type="button"{{if not $preview}} hidden data-rst-passkey data-rst-passkey-begin="{{$s.Passkey.BeginPath}}" data-rst-passkey-finish="{{$s.PasskeyFinish}}" data-rst-passkey-module="{{$s.Passkey.ModuleURL}}"{{with $s.Passkey.LegacyRPID}} data-rst-passkey-legacy-rpid="{{.}}"{{end}} data-rst-passkey-cancelled="{{T $L "rastrillo.ui.signin_passkey_cancelled"}}" data-rst-passkey-failed="{{T $L "rastrillo.ui.signin_passkey_failed"}}" data-rst-passkey-unavailable="{{T $L "rastrillo.ui.signin_passkey_unavailable"}}"{{end}} aria-describedby="rst-signin-passkey-msg">{{if eq $door "passkey"}}{{T $L "rastrillo.ui.signin_passkey_remembered"}}{{else}}{{T $L "rastrillo.ui.signin_passkey"}}{{end}}</button>

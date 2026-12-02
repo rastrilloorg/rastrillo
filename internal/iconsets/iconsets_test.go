@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"amadan.net/rastrillo/fiesta"
+	"amadan.net/rastrillo/fiesta/v2"
 	"amadan.net/rastrillo/rastrillo"
 )
 

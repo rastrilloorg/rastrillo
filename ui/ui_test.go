@@ -16,7 +16,7 @@ import (
 	"testing"
 	"time"
 
-	"amadan.net/rastrillo/fiesta"
+	"amadan.net/rastrillo/fiesta/v2"
 	"amadan.net/rastrillo/rastrillo"
 	"amadan.net/rastrillo/rastrillo/auth"
 )
@@ -61,9 +61,9 @@ func TestTemplatesIsRootedAtPartials(t *testing.T) {
 }
 
 func TestTokensCSSIsEmbedded(t *testing.T) {
-	css := TokensCSS()
+	css := everyFiestaRule()
 	if len(css) == 0 {
-		t.Fatal("TokensCSS() is empty")
+		t.Fatal("everyFiestaRule() is empty")
 	}
 	for _, want := range []string{
 		"--rst-sp-4", "--rst-fs-base",
@@ -143,7 +143,7 @@ func shapeLeaks(css string) ([]string, error) {
 // any other, and the flatten under another selector in print is an
 // error. The shipped tokens.css is the control.
 func TestTheShapeGateSeesInsideThePrintAndForcedBlocks(t *testing.T) {
-	css := string(TokensCSS())
+	css := string(everyFiestaRule())
 	if leaks, err := shapeLeaks(css); err != nil || len(leaks) != 0 {
 		t.Fatalf("the shipped tokens.css: leaks %v, err %v; want none", leaks, err)
 	}
@@ -500,14 +500,18 @@ func buildReduceIndex(blocks []string) reduceIndex {
 // comma-split selector match in selectorList/buildReduceIndex rather than
 // a substring check.
 func TestReducedMotionDisablesEveryTransition(t *testing.T) {
-	assertReducedMotion(t, "tokens.css", string(TokensCSS()))
+	assertReducedMotion(t, "Fiesta's stylesheets", string(everyFiestaRule()))
 }
 
-// shell.css is the other stylesheet a shell links, and every rule in it
-// animates: the gate holds it to the same exact-selector rule, unchanged
-// in what it accepts, so the slide cannot escape it.
+// Each shell's file is a stylesheet of its own, linked on its pages
+// alone, and holds the phone's slide: the gate holds each to the same
+// exact-selector rule, unchanged in what it accepts, so the slide
+// cannot escape it.
 func TestShellCSSReducedMotionDisablesEveryAnimation(t *testing.T) {
-	assertReducedMotion(t, "shell.css", string(ShellCSS()))
+	for _, kind := range ShellNames() {
+		shell, _ := ShellCSS(kind)
+		assertReducedMotion(t, "shell-"+kind+".css", string(shell))
+	}
 }
 
 func assertReducedMotion(t *testing.T, name, css string) {
@@ -1455,7 +1459,7 @@ var srcAttr = regexp.MustCompile(`\bsrc="([^"]*)"`)
 // partials and the vendored icons.
 func TestTokensCSSIsSelfContained(t *testing.T) {
 	reachOut := []string{"@import", "url(", "http://", "https://", "//fonts", "src:"}
-	css := string(TokensCSS())
+	css := string(everyFiestaRule())
 	for _, bad := range reachOut {
 		if strings.Contains(css, bad) {
 			t.Errorf("tokens.css reaches outside the page (%q)", bad)
@@ -1490,7 +1494,7 @@ func TestEveryTokenReferenceIsDeclared(t *testing.T) {
 	// a declaration, and these files are mostly prose.
 	comment := regexp.MustCompile(`(?s)/\*.*?\*/`)
 	strip := func(b []byte) string { return comment.ReplaceAllString(string(b), "") }
-	tokens := strip(TokensCSS())
+	tokens := strip(everyFiestaRule())
 	declared := map[string]bool{}
 	for _, m := range decl.FindAllStringSubmatch(tokens, -1) {
 		declared[m[1]] = true
@@ -1675,7 +1679,7 @@ func TestDisabledPaginationChipIsStyled(t *testing.T) {
 	if !strings.Contains(got, `rst-pagination-disabled`) {
 		t.Errorf("disabled item lost its class: %s", got)
 	}
-	css := string(TokensCSS())
+	css := string(everyFiestaRule())
 	if !strings.Contains(css, "[rst-pagination-disabled]") {
 		t.Errorf("tokens.css no longer styles [rst-pagination-disabled]")
 	}
@@ -1694,7 +1698,7 @@ func TestDisabledPaginationChipIsStyled(t *testing.T) {
 // partial can reach, and would then have failed at stage 3 for a reason
 // that had nothing to do with the partials.
 func TestDisplayPartialClassesAreStyled(t *testing.T) {
-	css := string(TokensCSS())
+	css := string(everyFiestaRule())
 	for _, name := range []string{
 		"rst-badge", "rst-badge~=warning", "rst-meter", "rst-meter-bar", "rst-meter-num",
 		"rst-person", "rst-person-av", "rst-callout", "rst-callout-ic", "rst-callout-body",
@@ -1716,7 +1720,7 @@ func TestDisplayPartialClassesAreStyled(t *testing.T) {
 // field-textarea, field-check and choice-field between them can emit
 // every one of these, and every one is spelled as the partial spells it.
 func TestFormPartialClassesAreStyled(t *testing.T) {
-	css := string(TokensCSS())
+	css := string(everyFiestaRule())
 	for _, name := range []string{
 		"rst-field", "rst-field-label", "rst-field-hint", "rst-field-help", "rst-field-error",
 		"rst-input", "rst-input~=short", "rst-input~=primary",
@@ -2016,7 +2020,7 @@ func TestTheReferenceListsEveryIdiom(t *testing.T) {
 // task added must be exercised by some sample (an idiom cannot ship
 // undemonstrated).
 func TestIdiomClassesAreStyled(t *testing.T) {
-	css := string(TokensCSS())
+	css := string(everyFiestaRule())
 	seen := map[string]bool{}
 	for _, sample := range Styleguide() {
 		for name := range rstVocabulary(sample) {
@@ -2156,7 +2160,7 @@ func TestEveryEmbeddedThemeAndLayoutIsNamed(t *testing.T) {
 // covers the samples; a layout is markup no sample carries, so without
 // this a shell could name a kind the stylesheet never defines.
 func TestLayoutClassesAreStyled(t *testing.T) {
-	css := string(TokensCSS())
+	css := string(everyFiestaRule())
 	for _, layoutName := range LayoutNames() {
 		src, ok := Layout(layoutName)
 		if !ok {
@@ -2177,7 +2181,7 @@ func TestLayoutClassesAreStyled(t *testing.T) {
 // exercises confirm-form/back-nav/bulk-bar's fixtures, and this pins
 // that every class they can render resolves to a tokens.css selector.
 func TestRoutesFamilyPartialClassesAreStyled(t *testing.T) {
-	css := string(TokensCSS())
+	css := string(everyFiestaRule())
 	for _, name := range []string{
 		"rst-btn~=ghost", "rst-btn~=danger",
 		"rst-back-nav", "rst-notice", "rst-form-error",
@@ -2293,7 +2297,7 @@ func TestJobStatusEmphasisFollowsTheName(t *testing.T) {
 }
 
 func TestJobStatusPartialClassesAreStyled(t *testing.T) {
-	css := string(TokensCSS())
+	css := string(everyFiestaRule())
 	for _, name := range []string{"rst-spin"} {
 		if !tokensStyle(css, name) {
 			t.Errorf("tokens.css has no selector for %q", name)
@@ -2607,7 +2611,7 @@ func TestModalPanelIsARenderedOpenDialog(t *testing.T) {
 	// Comments stripped first: this file explains ::backdrop and names
 	// the reset rule in prose, and a check that cannot tell a selector
 	// from a sentence about one is not a check.
-	css := cssComment.ReplaceAllString(string(TokensCSS()), "")
+	css := cssComment.ReplaceAllString(string(everyFiestaRule()), "")
 	i := strings.Index(css, "dialog[rst-modal-panel]")
 	if i < 0 {
 		t.Fatal("tokens.css has no scoped dialog reset; the UA dialog block would position the panel absolutely")
@@ -2643,7 +2647,7 @@ func TestSearchFormSitsInASearchLandmark(t *testing.T) {
 	if !strings.Contains(got, "<search><form") || !strings.Contains(got, "</form></search>") {
 		t.Errorf("the search form is not wrapped in a <search> landmark: %s", got)
 	}
-	css := string(TokensCSS())
+	css := string(everyFiestaRule())
 	for _, want := range []string{"[rst-lbar] > search", "[rst-list] > search"} {
 		if !strings.Contains(css, want) {
 			t.Errorf("tokens.css has no %q rule; wrapping the form broke the layout it used to size", want)
@@ -2849,7 +2853,7 @@ func TestFormFootMinimalFixture(t *testing.T) {
 // F2's second half: the focus ring covers the whole app column, so a
 // hand-rolled control inside [rst-page] no longer restates the outline.
 func TestFocusRingScopeIncludesThePageColumn(t *testing.T) {
-	css := string(TokensCSS())
+	css := string(everyFiestaRule())
 	if !strings.Contains(css, ":where([rst-page],") {
 		t.Error("tokens.css :focus-visible scope does not start with [rst-page]")
 	}
@@ -2975,7 +2979,7 @@ func TestJobStatusPushURLIsOptIn(t *testing.T) {
 // hidden <select> nearly shipped at full width — the utility must come
 // last, and this stops it drifting back.
 func TestSrOnlyUtilityComesAfterTheRulesItMustBeat(t *testing.T) {
-	css := string(TokensCSS())
+	css := string(everyFiestaRule())
 	srOnly := strings.Index(css, ".rst-sr-only {")
 	if srOnly < 0 {
 		t.Fatal("tokens.css no longer defines .rst-sr-only")
@@ -3010,7 +3014,7 @@ func TestSrOnlyUtilityComesAfterTheRulesItMustBeat(t *testing.T) {
 // are checked, and the width is checked for being non-zero.
 func TestEveryMenuSurfaceStylesItsSeparator(t *testing.T) {
 	styled := map[string]bool{}
-	for _, rule := range leafRules(string(TokensCSS())) {
+	for _, rule := range leafRules(string(everyFiestaRule())) {
 		decls := declarations(rule.body)
 		if !resetsBorder(decls["border"]) || !drawsARule(decls["border-top"]) {
 			continue
@@ -3128,7 +3132,7 @@ func TestTheSidebarRailFootIsOneProfileMenu(t *testing.T) {
 	if want := `<summary><span rst-shell-avatar><span rst-person-av="empty placeholder" aria-hidden="true"></span><span rst-person-name>` + defaultT("rastrillo.ui.shell_account") + `</span></span></summary>`; !strings.Contains(out, want) {
 		t.Errorf("an app with no profile block renders no default avatar %q:\n%s", want, out)
 	}
-	css := string(TokensCSS())
+	css := string(everyFiestaRule())
 	if !strings.Contains(css, `[rst-shell-rail-foot]:has([rst-shell-who]:only-child [rst-person-av~="placeholder"])`) {
 		t.Error("tokens.css does not hide the placeholder profile with " +
 			"nothing to choose: a layout whose card holds no scheme, " +
@@ -3447,7 +3451,7 @@ func TestSchemeNumberGateRejectsWhatItMustReject(t *testing.T) {
 }
 
 func TestTokensCSSHasNoColourLiterals(t *testing.T) {
-	// After the split, structural tokens.css may reference colours only
+	// After the split, the structural stylesheets may reference colours only
 	// via var(); bare hex in a *declaration value* means a colour leaked
 	// back in. Exempt: none — the three rgba() literals that used to live
 	// here (the switch knob shadow, the seg-tab lift shadow, the modal
@@ -3461,7 +3465,9 @@ func TestTokensCSSHasNoColourLiterals(t *testing.T) {
 	// fraction. Those two spellings are the only literals allowed; a
 	// line that mixes one with any other colour function still fails.
 	achromatic := regexp.MustCompile(`rgb\((0 0 0|255 255 255) / `)
-	for i, line := range strings.Split(string(TokensCSS()), "\n") {
+	// data.css's charts fall back to a series colour of their own.
+	structural := string(everyFiestaRuleBut("data.css"))
+	for i, line := range strings.Split(structural, "\n") {
 		stripped := achromatic.ReplaceAllString(line, "ink(")
 		if (strings.Contains(stripped, "#") || strings.Contains(stripped, "rgb") || strings.Contains(stripped, "hsl")) && decl.MatchString(stripped) {
 			t.Errorf("tokens.css line %d declares a colour literal: %s", i+1, strings.TrimSpace(line))
@@ -3495,7 +3501,9 @@ func TestLayoutsParseAndRender(t *testing.T) {
 				t.Fatal(err)
 			}
 			out := b.String()
-			for _, want := range []string{"CONTENT-SENTINEL", "static/theme.css", "static/tokens.css", `id="main"`, "Skip to content"} {
+			for _, want := range []string{"CONTENT-SENTINEL",
+				"static/theme.css", "static/core.css", `id="main"`,
+				"Skip to content"} {
 				if !strings.Contains(out, want) {
 					t.Errorf("%s: missing %q", name, want)
 				}
@@ -3637,7 +3645,7 @@ func TestErrorPageBackIsOptionalAndNeverJavascript(t *testing.T) {
 // The same drift check the other partial families get: every class the
 // error page emits has a rule in tokens.css.
 func TestErrorPageClassesAreStyled(t *testing.T) {
-	css := string(TokensCSS())
+	css := string(everyFiestaRule())
 	for _, name := range []string{
 		"rst-error", "rst-error-status", "rst-error-title",
 		"rst-error-body", "rst-error-cta", "rst-error-ref",
@@ -3903,7 +3911,7 @@ func TestDaterangeFieldsetIsStyled(t *testing.T) {
 	// since stage 1 of the markup migration every rule carries its
 	// attribute twin too, so the class is no longer the last thing before
 	// the brace.
-	if !tokensStyleSelector("[rst-field-range]") {
+	if !fiestaStylesSelector("[rst-field-range]") {
 		t.Error("tokens.css does not style [rst-field-range]")
 	}
 }
@@ -4100,8 +4108,9 @@ func TestFieldAndCalloutStillTakeAnOlderStruct(t *testing.T) {
 // [hidden] rule, and the passkey door would show before its script
 // decided it can work.
 func TestHiddenButtonsStayHidden(t *testing.T) {
-	if !strings.Contains(string(TokensCSS()), `.rst-btn[hidden], [rst-btn][hidden] { display: none; }`) {
-		t.Fatal("tokens.css does not keep a [hidden] button hidden")
+	rule := `[rst-btn][hidden] { display: none; }`
+	if !strings.Contains(string(CoreCSS()), rule) {
+		t.Fatal("core.css does not keep a [hidden] button hidden")
 	}
 }
 
@@ -4138,8 +4147,9 @@ func renderShellLayout(t *testing.T, name string, defs ...string) string {
 // visible label is inside its accessible name (WCAG 2.5.3), rel="up"
 // says the relationship, the index's <h1> is the app's name (the
 // brand, with the page's title after it for an app whose brand renders
-// nothing; tokens.css shows the title only then), the drawer is gone,
-// and only these three shells link shell.css to opt into slides.
+// nothing; the shell's file shows the title only then), and the
+// drawer is gone. The slide's opt-in is in each shell's own file,
+// which pageComponentStylesheets links.
 func TestThePhoneShellsNameTheirViewAndTheirWayUp(t *testing.T) {
 	chevron := string(rastrillo.Icon("chevron-left"))
 	for shell, way := range map[string]struct{ href, label string }{
@@ -4153,7 +4163,6 @@ func TestThePhoneShellsNameTheirViewAndTheirWayUp(t *testing.T) {
 			`<div rst-shell-` + shell + `="page">`,
 			upLinkMarkup(way.href, name, chevron, way.label),
 			`<h1 rst-shell-title><span><a rst-shell-brand href="/">` + template.HTMLEscapeString(defaultT("rastrillo.ui.shell_home")) + `</a></span><span>Hello</span></h1>`,
-			`<link rel="stylesheet" href="/static/shell.css">`,
 			`<script defer blocking="render" src="/static/shell.js"></script>`,
 		} {
 			if !strings.Contains(page, want) {

@@ -37,13 +37,13 @@ func sliced(assets *rastrillo.Assets, base string) shellSetup {
 	return shellSetup{assets: assets, asset: assets.Path, base: base}
 }
 
-var tokensLink = regexp.MustCompile(
-	`<link rel="stylesheet" href="([^"]*/static/tokens\.[^"]*)">`)
+var coreLink = regexp.MustCompile(
+	`<link rel="stylesheet" href="([^"]*/static/core\.[^"]*)">`)
 
-// linkedTokens is the URL of the tokens stylesheet a page links, "" for
+// linkedCore is the URL of the core stylesheet a page links, "" for
 // none.
-func linkedTokens(page string) string {
-	match := tokensLink.FindStringSubmatch(page)
+func linkedCore(page string) string {
+	match := coreLink.FindStringSubmatch(page)
 	if match == nil {
 		return ""
 	}
@@ -59,14 +59,14 @@ func TestEachShellLinksItsPagesSlice(t *testing.T) {
 	for _, shell := range LayoutNames() {
 		layout, _ := Layout(shell)
 		assets := appAssets()
-		whole := assets.Path("static/tokens.css")
+		whole := assets.Path("static/core.css")
 		links := map[string]string{}
 		pages := renderPagesWith(t, layout, contents, sliced(assets, ""))
 		for name, page := range pages {
-			links[name] = linkedTokens(page)
+			links[name] = linkedCore(page)
 		}
 		plain := links["plain"]
-		if !strings.HasPrefix(plain, "/static/tokens.") || plain == whole {
+		if !strings.HasPrefix(plain, "/static/core.") || plain == whole {
 			t.Errorf("%s: the plain page links %q, want a slice, not %q",
 				shell, plain, whole)
 		}
@@ -93,7 +93,7 @@ func TestARenderOutsidePagesLinksTheWholeFile(t *testing.T) {
 	if err := set.ExecuteTemplate(&page, "layout", nil); err != nil {
 		t.Fatal(err)
 	}
-	if got := linkedTokens(page.String()); got != "/static/tokens.css" {
+	if got := linkedCore(page.String()); got != "/static/core.css" {
 		t.Errorf("outside Pages the layout links %q, want the whole file",
 			got)
 	}
@@ -115,9 +115,9 @@ func TestPagesWithoutAssetsLinkTheWholeFile(t *testing.T) {
 	assets := appAssets()
 	pages := renderPagesWith(t, layout, shellContents,
 		shellSetup{asset: assets.Path})
-	whole := assets.Path("static/tokens.css")
+	whole := assets.Path("static/core.css")
 	for name, page := range pages {
-		if got := linkedTokens(page); got != whole {
+		if got := linkedCore(page); got != whole {
 			t.Errorf("%s links %q, want the whole file, %q", name, got, whole)
 		}
 	}
@@ -136,12 +136,12 @@ func TestTheSliceURLHonoursTheBasePath(t *testing.T) {
 	assets := appAssets()
 	pages := renderPagesWith(t, layout, shellContents,
 		sliced(assets, "/acme"))
-	link := linkedTokens(pages["plain"])
+	link := linkedCore(pages["plain"])
 	slice, under := strings.CutPrefix(link, "/acme")
-	if !under || !strings.HasPrefix(slice, "/static/tokens.") ||
-		slice == assets.Path("static/tokens.css") {
+	if !under || !strings.HasPrefix(slice, "/static/core.") ||
+		slice == assets.Path("static/core.css") {
 		t.Fatalf("under /acme the plain page links %q, want "+
-			"/acme/static/tokens.<slice>.css", link)
+			"/acme/static/core.<slice>.css", link)
 	}
 	recorder := httptest.NewRecorder()
 	assets.Handler().ServeHTTP(recorder,
@@ -152,8 +152,9 @@ func TestTheSliceURLHonoursTheBasePath(t *testing.T) {
 }
 
 // Review Focus 4: a layout from before slicing keeps its own tags, and
-// with them the whole stylesheet and each script once, though the app
-// now passes its assets.
+// with them the whole stylesheet it names (1.x's tokens.css, until
+// rastrillo doctor -fix rewrites it) and each script once, though the
+// app now passes its assets.
 func TestOlderLayoutsLoadEachScriptOnce(t *testing.T) {
 	assets := appAssets()
 	every := []string{assets.Path("static/rastrillo.js")}
@@ -169,11 +170,12 @@ func TestOlderLayoutsLoadEachScriptOnce(t *testing.T) {
 		}
 		pages := renderPagesWith(t, layout, shellContents,
 			sliced(assets, ""))
+		own := `href="` + assets.Path("static/tokens.css") + `"`
 		for name, page := range pages {
-			if got := linkedTokens(page); got !=
-				assets.Path("static/tokens.css") {
-				t.Errorf("%s %s links %q, want the whole file",
-					file, name, got)
+			if got := linkedCore(page); got != "" ||
+				!strings.Contains(page, own) {
+				t.Errorf("%s %s links %q, want only its own %s",
+					file, name, got, own)
 			}
 			srcs := deferredScripts(page)
 			if len(slices.Compact(slices.Sorted(slices.Values(srcs)))) !=
@@ -210,8 +212,8 @@ func TestADeletedLightJSIsLeftOffAStagePage(t *testing.T) {
 			t.Errorf("the stage page links the deleted %s", src)
 		}
 	}
-	whole := assets.Path("static/tokens.css")
-	if got := linkedTokens(page); got == whole || got == "" {
+	whole := assets.Path("static/core.css")
+	if got := linkedCore(page); got == whole || got == "" {
 		t.Errorf("the stage page links %q, want its slice", got)
 	}
 }
@@ -232,7 +234,7 @@ func TestTheLiveSliceKeepsARegionThePageNeverCalls(t *testing.T) {
 	pages := renderPagesWith(t, layout, contents, sliced(assets, ""))
 	slice := func(name string) string {
 		recorder := httptest.NewRecorder()
-		link := linkedTokens(pages[name])
+		link := linkedCore(pages[name])
 		assets.Handler().ServeHTTP(recorder,
 			httptest.NewRequest(http.MethodGet, link, nil))
 		if recorder.Code != http.StatusOK {
@@ -270,9 +272,9 @@ func TestTheWholeFileGoesThroughTheAppsAssetFunc(t *testing.T) {
 	} {
 		page := renderPagesWith(t, layout, shellContents,
 			shellSetup{asset: asset})["plain"]
-		if !strings.Contains(page, `href="/assets/tokens.css"`) {
+		if !strings.Contains(page, `href="/assets/core.css"`) {
 			t.Errorf("an asset func as %s: the page links no "+
-				"/assets/tokens.css:\n%s", shape, page)
+				"/assets/core.css:\n%s", shape, page)
 		}
 	}
 }
@@ -286,7 +288,7 @@ func TestAFailingAssetFuncLinksTheBarePathAndSaysSo(t *testing.T) {
 	defer slog.SetDefault(previous)
 	layout, _ := Layout("column")
 	failing := func(name string) (string, error) {
-		if name == "static/tokens.css" {
+		if name == "static/core.css" {
 			return "", errors.New("no such asset")
 		}
 		return "/" + name, nil
@@ -294,8 +296,8 @@ func TestAFailingAssetFuncLinksTheBarePathAndSaysSo(t *testing.T) {
 	pages := renderPagesWith(t, layout, shellContents,
 		shellSetup{asset: failing})
 	for name, page := range pages {
-		if got := linkedTokens(page); got != "/static/tokens.css" {
-			t.Errorf("%s links %q, want /static/tokens.css", name, got)
+		if got := linkedCore(page); got != "/static/core.css" {
+			t.Errorf("%s links %q, want /static/core.css", name, got)
 		}
 	}
 	said := logged.String()

@@ -64,7 +64,7 @@ icons do not render at all without JavaScript.
 `--theme` picks the colour, type and shape stylesheet written as
 `static/theme.css`, and `--shell` picks the page frame written as
 `templates/layout.html`. Both are copied in verbatim and are yours from
-that moment — the theme like `tokens.css`, the layout like every other
+that moment — the theme like `core.css`, the layout like every other
 template. Every value is checked before a single file is created, so a
 typo fails with your working directory still clean.
 [Templates](/docs/templates) describes each theme and shell.
@@ -302,8 +302,9 @@ rastrillo doctor [--fix] [--force] [--theme <name>] [--probe] [dir]
 ```
 
 Compares the files `rastrillo new` copied into the app's `static/`
-directory (`tokens.css`, `theme.css`, `shell.css`, `rastrillo.js`,
-`live.js` and the scripts from Fiesta, such as `fiesta.js`, `select.js`
+directory (`core.css`, `extras.css`, `theme.css`, the three
+`shell-*.css` files, `data.css`, `rastrillo.js`, `live.js` and the
+scripts from Fiesta, such as `fiesta.js`, `select.js`
 and `datetime.js`) against the copies this binary carries, and says
 which ones differ and how.
 
@@ -385,6 +386,38 @@ which the current `calendar.js` calls `fiestaCalendar`, so either file
 alone breaks the date field's calendar. If you own one file of a pair,
 `--fix` leaves both and says why. Add the other to `vendoredIsMine`
 too, or pass `--force` to refresh both.
+
+### Upgrading to Fiesta 2
+
+From v0.53.0 Rastrillo uses Fiesta 2, which replaces `tokens.css` and
+`shell.css`. On an app made before it, `--fix` makes the whole upgrade
+as one change:
+
+- It writes `core.css`, `extras.css` and the three shell files, and
+  re-copies the other files that differ.
+- It removes `static/tokens.css` and `static/shell.css` only if each
+  is an unchanged copy written by a Rastrillo release and no template
+  links it. It keeps a changed copy, a copy recorded in
+  `vendoredIsMine`, or a copy it could not read. It prints a line
+  explaining why.
+- It updates every app template (`.html`, `.htm`, `.gohtml`, `.tmpl`)
+  with the scaffold's `shell.css` link line. It deletes that line and
+  the scaffold comment above it, and adds the scaffold's
+  `pageComponentStylesheets` line after the theme's link if missing.
+- In the scaffold's tests it changes the lines that name `tokens.css`
+  to name `core.css`.
+
+It edits a line only when it matches the scaffold's line, allowing for
+whitespace. An unrecognised line stays as it is. `doctor` prints the
+file, the line and what to change. If any part of the upgrade fails,
+`--fix` restores every file. If restoring a file fails or the run is
+killed, the original remains beside it in a hidden file such as
+`.tokens.css.old-1234`. The next `doctor` lists those files. Check
+them, then delete them. An app with compiled templates must run
+`rastrillo generate` afterwards. The changelog's v0.53.0 entry lists
+the steps in order.
+
+### Layouts
 
 `doctor` also checks your layouts. A layout that links `rastrillo.js`
 by hand and has no `{{range pageScripts}}` gets no `fiesta.js`, so its
@@ -544,26 +577,21 @@ what makes it the number to size the migration by.
 | `2` | Usage |
 | `3` | There is work here: a rewrite waiting for `--fix`, or a class attribute only you can take apart |
 
-Do the upgrade in one sitting, in this order:
+From v0.53.0 Rastrillo uses Fiesta 2, which styles the attribute
+spelling only, so class markup left in your templates renders
+unstyled. Rastrillo's partials and layouts already write attributes
+only; this is for markup you wrote yourself. Rewrite it in the same
+sitting as the upgrade:
 
 ```sh
-rastrillo doctor --fix     # 1. re-copy tokens.css
-rastrillo markup           # 2. read what would change
-rastrillo markup --fix     # 3. write it
+rastrillo markup           # 1. read what would change
+rastrillo markup --fix     # 2. write it
+rastrillo doctor --fix     # 3. copy Fiesta 2's stylesheets
 go test ./...
 ```
 
-Step 1 is not optional. `tokens.css` is copied into your `static/` at
-scaffold time and frozen there while the partials it styles keep
-upgrading, so an app on the old, class-only stylesheet whose partials
-have started emitting attributes renders unstyled. That is the one
-failure this staged migration exists to avoid.
-
 Rewriting is idempotent, so running it twice, or over a tree half of
-which is already done, changes nothing the second time. Nothing breaks
-if you stop between steps 1 and 3, either: `tokens.css` styles both
-spellings until stage 3, and `fiesta.js` dismisses menus written in
-either one. Step 3 is what you owe stage 3, not what you owe today.
+which is already done, changes nothing the second time.
 
 ### One name changed meaning
 
@@ -588,7 +616,7 @@ every run that changes anything.
 ### The vendored files
 
 It never touches the files `rastrillo new` copied into `static/`, such
-as `static/tokens.css`, `static/theme.css`, `static/rastrillo.js` and
+as `static/core.css`, `static/theme.css`, `static/rastrillo.js` and
 `static/fiesta.js`. Those are copies of the library's, and `doctor`
 is what refreshes them; rewriting one here would make your copy differ
 from the library's for good.

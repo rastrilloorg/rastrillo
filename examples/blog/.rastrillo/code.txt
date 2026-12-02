@@ -201,15 +201,9 @@ names internal/blogtest/store_test.go ids/p 1
 names internal/blogtest/store_test.go titles/i 1
 names internal/blogtest/store_test.go titles/p 1
 columns internal/blogtest/tokens_test.go 3fd532583745 1
-columns internal/blogtest/tokens_test.go 421213afe8ea 1
 columns internal/blogtest/tokens_test.go 6a9ed45bf7d5 1
 columns internal/blogtest/tokens_test.go 6c94c5d61353 1
-columns internal/blogtest/tokens_test.go 763fd24c8e97 1
 columns internal/blogtest/tokens_test.go 7b0830a1d76a 1
-columns internal/blogtest/tokens_test.go 8fca06d0208a 1
-columns internal/blogtest/tokens_test.go baeb2e17c179 1
-columns internal/blogtest/tokens_test.go fa59b9aeb7e8 1
-names internal/blogtest/tokens_test.go TestEmbeddedStaticServesTokensCSS/h 1
 names internal/blogtest/tokens_test.go TestScreensLinkFingerprintedStylesheets/h 1
 columns internal/blogtest/view_test.go 0803c78a2438 1
 columns internal/blogtest/view_test.go 0c3566e753a1 1

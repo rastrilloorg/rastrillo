@@ -195,7 +195,7 @@ func TestAPITokensRevokePathsFollowPath(t *testing.T) {
 
 // Every attribute the partial emits itself has a rule in tokens.css.
 func TestAPITokensAttributesAreStyled(t *testing.T) {
-	css := string(TokensCSS())
+	css := string(everyFiestaRule())
 	for _, name := range []string{"rst-tokens", "rst-tokens-list", "rst-tokens-fact", "rst-tokens-fact-label", "rst-tokens-state", "rst-tokens-secret", "rst-tokens-revoke"} {
 		if !tokensStyle(css, name) {
 			t.Errorf("tokens.css has no selector for %q", name)

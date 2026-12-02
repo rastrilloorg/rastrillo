@@ -229,7 +229,7 @@ func TestTheHomePageIsInTheRequestsLanguage(t *testing.T) {
 	if recorder.Code != http.StatusOK ||
 		!strings.Contains(body, ` + "`" + `<html lang="es"` + "`" + `) ||
 		!strings.Contains(body, template.HTMLEscapeString(skip)) ||
-		!strings.Contains(body, "href=\"/acme/static/tokens.") {
+		!strings.Contains(body, "href=\"/acme/static/core.") {
 		t.Errorf("GET /acme/es/: %d, want the Spanish home:\n%s",
 			recorder.Code, body)
 	}

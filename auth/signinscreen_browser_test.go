@@ -607,7 +607,7 @@ const reflowJS = `(() => {
 })()`
 
 // requireReflow waits for the load event first. The Sent page arrives
-// by a form submission, and its marker is visible before tokens.css has
+// by a form submission, and its marker is visible before core.css has
 // applied: measured then, an unstyled address with no break in it is
 // one line, and the page reads several times wider than 320px although
 // the styled page fits. A head stylesheet holds the load event, so

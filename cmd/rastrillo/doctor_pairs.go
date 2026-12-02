@@ -9,7 +9,8 @@ import (
 	"strings"
 )
 
-// Two pairs of vendored files refresh together or not at all. Fiesta
+// Two pairs of vendored files are written both or neither, so --fix
+// leaves one alone when it leaves its partner (heldBy). Fiesta
 // does not support fiesta.js beside the full rastrillo.js an app had
 // before it: both answer the same menus. And the old datetime.js calls
 // rastrilloCalendar, which the new calendar.js names fiestaCalendar, so

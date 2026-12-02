@@ -20,7 +20,7 @@ import (
 	"strings"
 	"text/template"
 
-	"amadan.net/rastrillo/fiesta"
+	"amadan.net/rastrillo/fiesta/v2"
 )
 
 // Delivery is how an app's icons reach the browser.
@@ -281,8 +281,8 @@ allowed by any Content-Security-Policy, and the pinned SRI must be
 updated whenever the version is.`
 
 const noticeJS = `Icons render client-side via JavaScript. They will not appear with
-JavaScript disabled, or before the script runs. The app also depends on
-a second origin it cannot serve itself. tokens.css reserves the icon box
+JavaScript disabled or before the script runs. The app also depends on
+a second origin it cannot serve itself. core.css reserves the icon box
 so the page does not shift as they resolve.`
 
 // Render produces the app-owned internal/icons package for one choice.

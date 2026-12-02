@@ -52,7 +52,8 @@ func TestFlatThemesFollowAnAppsOverrides(t *testing.T) {
 			if !ok {
 				t.Fatalf("no theme %q", theme)
 			}
-			rig := legacyRig(t, oldTokens, oldTheme, TokensCSS(), newTheme, false, appOverrides)
+			rig := legacyRig(t, oldTokens, oldTheme, everyFiestaRule(),
+				newTheme, false, appOverrides)
 			ctx, cancel := context.WithTimeout(rig.Context(), 300*time.Second)
 			defer cancel()
 			for _, scheme := range []string{"light", "dark"} {

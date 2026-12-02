@@ -8,7 +8,8 @@ still hand — one SQLite table, the partials this app itself uses (of
 the larger set `ui` now ships — see `ui`'s package doc for the full,
 current list) each in its intended role, and **no JavaScript** — no
 `<script>` tag anywhere, no off-origin reference on any page. The look
-is `static/tokens.css` unedited plus about fifty app-owned lines in
+is `static/core.css`, `extras.css`, `shell-topbar.css` and `data.css`
+unedited plus about fifty app-owned lines in
 `static/blog.css`.
 
 `examples/helloworld` proves the framework's plumbing (scaffold,
@@ -102,7 +103,8 @@ the original finding and its resolution.
   `pages/menu.html`).
 - `internal/blogtest/` — the tests, a directory of `_test.go` files that
   drives the real generated mux through `httptest`.
-- `static/` — `tokens.css` (shipped by `rastrillo new`, unedited) and
+- `static/` — `core.css`, `extras.css`, `shell-topbar.css` and `data.css`
+  (shipped by `rastrillo new`, unedited) and
   `blog.css` (the app's own).
 
 ## The shell
@@ -228,7 +230,7 @@ renders `status-pill` in the row's right-hand group.
 
 **F2 — no form partials, and the focus ring stops at the library's
 edge.** The `field`/`field-textarea` family is deferred, so every form
-here is hand-rolled, and `tokens.css` scopes its `:focus-visible` rule to
+here is hand-rolled, and `core.css` scopes its `:focus-visible` rule to
 library containers, so `blog.css` has to restate the outline for controls
 outside them. Roughly half of `blog.css` would disappear the day form
 partials land.

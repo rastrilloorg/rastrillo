@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"amadan.net/rastrillo/fiesta"
+	"amadan.net/rastrillo/fiesta/v2"
 )
 
 // Every vendored icon is one self-contained, colour-inheriting,

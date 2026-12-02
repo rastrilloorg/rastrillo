@@ -147,7 +147,7 @@ var anchors = regexp.MustCompile(`(?s)<a\b([^>]*)>(.*?)</a>`)
 // one-way state too: one heading, focus where Focus says, no
 // role="alert", named controls, unique ids, and every hook styled.
 func TestOneWayStatesKeepTheScreensRules(t *testing.T) {
-	css := string(TokensCSS())
+	css := string(everyFiestaRule())
 	ids := regexp.MustCompile(`\sid="([^"]*)"`)
 	for _, state := range oneWayStates() {
 		out := render(t, "signin", signinData(state.st))

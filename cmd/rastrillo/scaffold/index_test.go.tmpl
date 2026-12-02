@@ -14,7 +14,7 @@ import (
 	"%[1]s/internal/%[2]s"
 )
 
-var hashedStylesheet = regexp.MustCompile(`/static/tokens\.[0-9a-f]{16}\.css`)
+var hashedStylesheet = regexp.MustCompile(`/static/core\.[0-9a-f]{16}\.css`)
 
 // The next two tests are about the placeholder index page, and yours to
 // repoint or delete: putting "/" behind sign-in turns its GET into a 303.
@@ -59,9 +59,9 @@ func TestIndexLinksFingerprintedStylesheet(t *testing.T) {
 // The bare name is never cached long, so a changed file shows on reload.
 func TestBareAssetNameStaysFresh(t *testing.T) {
 	t.Parallel()
-	recorder := get(t, newApp(t), "/static/tokens.css")
+	recorder := get(t, newApp(t), "/static/core.css")
 	if recorder.Code != http.StatusOK {
-		t.Fatalf("GET /static/tokens.css: status %%d, want 200",
+		t.Fatalf("GET /static/core.css: status %%d, want 200",
 			recorder.Code)
 	}
 	if got := recorder.Header().Get("Cache-Control"); got != "no-cache" {

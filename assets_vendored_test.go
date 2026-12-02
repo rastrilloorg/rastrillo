@@ -17,7 +17,7 @@ import (
 	"testing/fstest"
 	"time"
 
-	"amadan.net/rastrillo/fiesta"
+	"amadan.net/rastrillo/fiesta/v2"
 	"amadan.net/rastrillo/rastrillo/internal/vendored"
 )
 
@@ -31,7 +31,7 @@ const (
 
 func vendoredTree() fstest.MapFS {
 	return fstest.MapFS{
-		"static/tokens.css":   {Data: []byte(commentedCSS)},
+		"static/core.css":     {Data: []byte(commentedCSS)},
 		"static/rastrillo.js": {Data: []byte(commentedJS)},
 	}
 }
@@ -59,7 +59,7 @@ func fingerprintOf(body []byte) string {
 func TestAVendoredFileIsServedMinified(t *testing.T) {
 	assets := NewAssets(vendoredTree())
 	for name, source := range map[string]string{
-		"static/tokens.css": commentedCSS, "static/rastrillo.js": commentedJS,
+		"static/core.css": commentedCSS, "static/rastrillo.js": commentedJS,
 	} {
 		body := getAsset(t, assets, assets.Path(name), "").Body.String()
 		if strings.Contains(body, "why") || len(body) >= len(source) {
@@ -70,9 +70,9 @@ func TestAVendoredFileIsServedMinified(t *testing.T) {
 
 func TestPathFingerprintsTheBytesSent(t *testing.T) {
 	assets := NewAssets(vendoredTree())
-	href := assets.Path("static/tokens.css")
+	href := assets.Path("static/core.css")
 	body := getAsset(t, assets, href, "").Body.Bytes()
-	want := "/static/tokens." + fingerprintOf(body) + ".css"
+	want := "/static/core." + fingerprintOf(body) + ".css"
 	if href != want {
 		t.Errorf("Path = %s, want %s, the hash of the bytes served", href, want)
 	}
@@ -82,7 +82,7 @@ func TestAnAppsOwnFileIsServedAsWritten(t *testing.T) {
 	tree := fstest.MapFS{
 		"static/app.css":         {Data: []byte(commentedCSS)},
 		"static/admin/select.js": {Data: []byte(commentedJS)},
-		"tokens.css":             {Data: []byte(commentedCSS)},
+		"core.css":               {Data: []byte(commentedCSS)},
 	}
 	assets := NewAssets(tree)
 	for name, file := range tree {
@@ -97,7 +97,7 @@ func TestAnAppsOwnFileIsServedAsWritten(t *testing.T) {
 
 func TestAVendoredFileIsGzippedForAClientThatAsks(t *testing.T) {
 	assets := NewAssets(vendoredTree())
-	href := assets.Path("static/tokens.css")
+	href := assets.Path("static/core.css")
 	identity := getAsset(t, assets, href, "").Body.Bytes()
 	recorder := getAsset(t, assets, href, "gzip, deflate")
 	header := recorder.Header()
@@ -123,7 +123,7 @@ func TestAVendoredFileIsGzippedForAClientThatAsks(t *testing.T) {
 
 func TestAClientRefusingGzipGetsTheMinifiedBytes(t *testing.T) {
 	assets := NewAssets(vendoredTree())
-	href := assets.Path("static/tokens.css")
+	href := assets.Path("static/core.css")
 	for _, acceptEncoding := range []string{"gzip;q=0", "identity", ""} {
 		recorder := getAsset(t, assets, href, acceptEncoding)
 		header := recorder.Header()
@@ -147,7 +147,7 @@ func TestAClientRefusingGzipGetsTheMinifiedBytes(t *testing.T) {
 
 func TestEachEncodingRevalidatesOnItsOwnETag(t *testing.T) {
 	assets := NewAssets(vendoredTree())
-	href := assets.Path("static/tokens.css")
+	href := assets.Path("static/core.css")
 	plain := getAsset(t, assets, href, "").Header().Get("ETag")
 	zipped := getAsset(t, assets, href, "gzip").Header().Get("ETag")
 	cases := []struct {
@@ -180,8 +180,11 @@ func TestEachEncodingRevalidatesOnItsOwnETag(t *testing.T) {
 func TestEveryFiestaFileIsServedMinified(t *testing.T) {
 	theme, _ := fiesta.ThemeCSS(fiesta.ThemeNames()[0])
 	files := map[string][]byte{
-		"tokens.css": fiesta.TokensCSS(), "shell.css": fiesta.ShellCSS(),
-		"theme.css": theme,
+		"core.css": fiesta.CoreCSS(), "extras.css": fiesta.ExtrasCSS(),
+		"theme.css": theme, "data.css": fiesta.DataCSS(),
+	}
+	for _, kind := range fiesta.ShellNames() {
+		files["shell-"+kind+".css"], _ = fiesta.ShellCSS(kind)
 	}
 	for _, name := range fiesta.ScriptNames() {
 		files[name], _ = fiesta.Script(name)
@@ -222,12 +225,12 @@ func TestALiveDirectoryEditIsMinifiedAgain(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(dir, "static"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	css := filepath.Join(dir, "static", "tokens.css")
+	css := filepath.Join(dir, "static", "core.css")
 	if err := os.WriteFile(css, []byte(commentedCSS), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	assets := NewAssets(os.DirFS(dir))
-	before := assets.Path("static/tokens.css")
+	before := assets.Path("static/core.css")
 	edited := "/* new note */\nmain {\n  color: blue;\n}\n"
 	if err := os.WriteFile(css, []byte(edited), 0o644); err != nil {
 		t.Fatal(err)
@@ -236,7 +239,7 @@ func TestALiveDirectoryEditIsMinifiedAgain(t *testing.T) {
 	if err := os.Chtimes(css, future, future); err != nil {
 		t.Fatal(err)
 	}
-	after := assets.Path("static/tokens.css")
+	after := assets.Path("static/core.css")
 	body := getAsset(t, assets, after, "").Body.String()
 	if after == before || !strings.Contains(body, "blue") ||
 		strings.Contains(body, "note") {
@@ -248,9 +251,9 @@ func TestALiveDirectoryEditIsMinifiedAgain(t *testing.T) {
 func TestAFileTheMinifierEmptiesIsServedAsWritten(t *testing.T) {
 	written := "/* only a note */\nbody {}\n"
 	assets := NewAssets(fstest.MapFS{
-		"static/tokens.css": {Data: []byte(written)},
+		"static/core.css": {Data: []byte(written)},
 	})
-	recorder := getAsset(t, assets, assets.Path("static/tokens.css"), "")
+	recorder := getAsset(t, assets, assets.Path("static/core.css"), "")
 	if recorder.Body.String() != written {
 		t.Errorf("got %q, want the file as written", recorder.Body.String())
 	}
@@ -272,7 +275,7 @@ func (tree *editingFS) Open(name string) (fs.File, error) {
 func (tree *editingFS) Stat(name string) (fs.FileInfo, error) {
 	tree.mu.Lock()
 	defer tree.mu.Unlock()
-	if name != "static/tokens.css" {
+	if name != "static/core.css" {
 		return nil, fs.ErrNotExist
 	}
 	tree.stats++
@@ -300,7 +303,7 @@ func TestAnImmutableAnswerCarriesTheBytesItsURLNames(t *testing.T) {
 		before: []byte("a{color:red}"), after: []byte("b{color:blue}"),
 	}
 	assets := NewAssets(tree)
-	href := assets.Path("static/tokens.css")
+	href := assets.Path("static/core.css")
 	recorder := getAsset(t, assets, href, "")
 	immutable := strings.Contains(
 		recorder.Header().Get("Cache-Control"), "immutable")

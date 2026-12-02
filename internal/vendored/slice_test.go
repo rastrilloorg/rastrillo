@@ -5,6 +5,7 @@ import (
 	"compress/gzip"
 	"errors"
 	"maps"
+	"path"
 	"slices"
 	"testing"
 
@@ -50,6 +51,8 @@ func TestSliceKeepsTheRulesAPageCanShow(t *testing.T) {
 		{`@counter-style x{system:cyclic}`, nil,
 			`@counter-style x{system:cyclic}`},
 		{`@page{margin:0}`, nil, `@page{margin:0}`},
+		{`@view-transition{navigation:auto}`, nil,
+			`@view-transition{navigation:auto}`},
 		{`@media (min-width:40rem)` + media, []string{"rst-a"},
 			`@media (min-width:40rem){[rst-a]{a:b}}`},
 		{`@media (min-width:40rem)` + media, nil, ``},
@@ -275,18 +278,29 @@ func TestStyledHooksNamesEveryHookInASelector(t *testing.T) {
 	}
 }
 
-// TestSliceOfTheShippedTokensCSS holds the slicer to the stylesheet it
-// exists for. Every hook keeps the file byte for byte, which catches a
-// reader that misplaces a rule's edges, and the named hooks being
-// non-empty catches one that silently reads nothing.
-func TestSliceOfTheShippedTokensCSS(t *testing.T) {
-	minified, err := vendored.Minify("tokens.css", ui.TokensCSS())
+// TestSliceOfEveryShippedStylesheet holds the slicer to the
+// stylesheets it exists for, every one a page links a slice of: core
+// and extras, the shells' and data.css. Every hook keeps each file
+// byte for byte, which catches a reader that misplaces a rule's edges,
+// and the named hooks being non-empty catches one that silently reads
+// nothing.
+func TestSliceOfEveryShippedStylesheet(t *testing.T) {
+	files, _ := ui.VendoredAssets(ui.ThemeNames()[0])
+	for name, body := range files {
+		if path.Ext(name) == ".css" && name != "theme.css" {
+			checkShippedSlice(t, name, body)
+		}
+	}
+}
+
+func checkShippedSlice(t *testing.T, name string, body []byte) {
+	minified, err := vendored.Minify(name, body)
 	if err != nil {
-		t.Fatal(err)
+		t.Fatalf("%s: %v", name, err)
 	}
 	sliced, err := vendored.Slice(minified, nil)
 	if err != nil {
-		t.Fatal(err)
+		t.Fatalf("%s: %v", name, err)
 	}
 	var compressed bytes.Buffer
 	zipper := gzip.NewWriter(&compressed)
@@ -297,21 +311,22 @@ func TestSliceOfTheShippedTokensCSS(t *testing.T) {
 		t.Fatal(err)
 	}
 	if compressed.Len() >= 2000 {
-		t.Errorf("hookless slice is %d bytes gzipped, want under 2000",
-			compressed.Len())
+		t.Errorf("%s: hookless slice is %d bytes gzipped, "+
+			"want under 2000", name, compressed.Len())
 	}
 	hooks, err := vendored.StyledHooks(minified)
 	if err != nil {
-		t.Fatal(err)
+		t.Fatalf("%s: %v", name, err)
 	}
 	if len(hooks) == 0 {
-		t.Fatal("tokens.css styles no hooks")
+		t.Fatalf("%s styles no hooks", name)
 	}
 	whole, err := vendored.Slice(minified, hooks)
 	if err != nil {
-		t.Fatal(err)
+		t.Fatalf("%s: %v", name, err)
 	}
 	if !bytes.Equal(whole, minified) {
-		t.Errorf("every hook kept %d of %d bytes", len(whole), len(minified))
+		t.Errorf("%s: every hook kept %d of %d bytes", name, len(whole),
+			len(minified))
 	}
 }

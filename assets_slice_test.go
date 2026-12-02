@@ -14,13 +14,13 @@ import (
 const twoHookCSS = "[rst-a]{color:red}[rst-b]{color:blue}"
 
 func twoHookTree(css string) fstest.MapFS {
-	return fstest.MapFS{"static/tokens.css": {Data: []byte(css)}}
+	return fstest.MapFS{"static/core.css": {Data: []byte(css)}}
 }
 
 func TestStylesheetLinksASliceAndServesIt(t *testing.T) {
 	assets := NewAssets(twoHookTree(twoHookCSS))
-	href := assets.Stylesheet("static/tokens.css", []string{"rst-a"})
-	whole := assets.Path("static/tokens.css")
+	href := assets.Stylesheet("static/core.css", []string{"rst-a"})
+	whole := assets.Path("static/core.css")
 	if href == whole || !hashedCSS.MatchString(href) {
 		t.Fatalf("Stylesheet gave %q, want a hashed URL other than %q",
 			href, whole)
@@ -60,9 +60,9 @@ func TestStylesheetLinksASliceAndServesIt(t *testing.T) {
 func TestStylesheetSharesASliceBetweenEqualHookSets(t *testing.T) {
 	assets := NewAssets(twoHookTree(twoHookCSS))
 	first := assets.Stylesheet(
-		"static/tokens.css", []string{"rst-a", "rst-b"})
+		"static/core.css", []string{"rst-a", "rst-b"})
 	second := assets.Stylesheet(
-		"static/tokens.css", []string{"rst-b", "rst-a"})
+		"static/core.css", []string{"rst-b", "rst-a"})
 	if first != second {
 		t.Errorf("equal hook sets linked %s and %s", first, second)
 	}
@@ -86,10 +86,10 @@ func TestAnUnreadableStylesheetIsLinkedWhole(t *testing.T) {
 	} {
 		logged.Reset()
 		assets := NewAssets(twoHookTree(unreadable))
-		whole := assets.Path("static/tokens.css")
+		whole := assets.Path("static/core.css")
 		served := getAsset(t, assets, whole, "").Body.String()
 		for _, hooks := range [][]string{{"rst-a"}, {"rst-b"}} {
-			href := assets.Stylesheet("static/tokens.css", hooks)
+			href := assets.Stylesheet("static/core.css", hooks)
 			body := getAsset(t, assets, href, "").Body.String()
 			if href != whole || body != served {
 				t.Errorf("%s: Stylesheet(%v) linked %s serving %q, "+
@@ -109,23 +109,23 @@ func TestAnUnreadableStylesheetIsLinkedWhole(t *testing.T) {
 // than arriving empty or cut short.
 func TestAnUnclosedBlockIsClosedNotCutShort(t *testing.T) {
 	assets := NewAssets(twoHookTree("[rst-a]{color:red"))
-	href := assets.Stylesheet("static/tokens.css", []string{"rst-a"})
+	href := assets.Stylesheet("static/core.css", []string{"rst-a"})
 	body := getAsset(t, assets, href, "").Body.String()
 	if body != "[rst-a]{color:red}" {
 		t.Errorf("%s served %q, want the rule closed", href, body)
 	}
 }
 
-// Review Focus 3: an app serving a live directory edits tokens.css
+// Review Focus 3: an app serving a live directory edits core.css
 // while running. The next page links a new slice, and the old slice's
 // URL is never again answered as a year-cached copy of the old rules.
 func TestAnEditedStylesheetGetsANewSliceURL(t *testing.T) {
 	tree := twoHookTree(twoHookCSS)
 	assets := NewAssets(tree)
 	hooks := []string{"rst-a"}
-	before := assets.Stylesheet("static/tokens.css", hooks)
+	before := assets.Stylesheet("static/core.css", hooks)
 	edited := "[rst-a]{color:green}[rst-b]{color:blue}"
-	tree["static/tokens.css"] = &fstest.MapFile{
+	tree["static/core.css"] = &fstest.MapFile{
 		Data: []byte(edited), ModTime: time.Unix(1, 0),
 	}
 	checkStale := func(when string) {
@@ -139,7 +139,7 @@ func TestAnEditedStylesheetGetsANewSliceURL(t *testing.T) {
 		}
 	}
 	checkStale("before the next page asks for a slice")
-	after := assets.Stylesheet("static/tokens.css", hooks)
+	after := assets.Stylesheet("static/core.css", hooks)
 	if after == before {
 		t.Fatalf("after the edit Stylesheet still gave %s", before)
 	}
@@ -150,8 +150,8 @@ func TestAnEditedStylesheetGetsANewSliceURL(t *testing.T) {
 // broken deploy, so the page links the whole file instead.
 func TestAnEmptySliceIsLinkedWhole(t *testing.T) {
 	assets := NewAssets(twoHookTree(twoHookCSS))
-	href := assets.Stylesheet("static/tokens.css", []string{"rst-c"})
-	if whole := assets.Path("static/tokens.css"); href != whole {
+	href := assets.Stylesheet("static/core.css", []string{"rst-c"})
+	if whole := assets.Path("static/core.css"); href != whole {
 		t.Errorf("Stylesheet gave %s, want the whole file's %s", href, whole)
 	}
 }
@@ -159,9 +159,9 @@ func TestAnEmptySliceIsLinkedWhole(t *testing.T) {
 func TestHasNamesOnlyFilesInTheTree(t *testing.T) {
 	assets := NewAssets(twoHookTree(twoHookCSS))
 	for name, want := range map[string]bool{
-		"static/tokens.css": true,
-		"static/light.js":   false,
-		"static":            false,
+		"static/core.css": true,
+		"static/light.js": false,
+		"static":          false,
 	} {
 		if got := assets.Has(name); got != want {
 			t.Errorf("Has(%q) = %v, want %v", name, got, want)

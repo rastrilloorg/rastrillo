@@ -5,8 +5,11 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
+
+	"amadan.net/rastrillo/rastrillo"
 )
 
 var dataLink = regexp.MustCompile(
@@ -222,5 +225,144 @@ func TestADataTablePageKeepsEveryVariantOfTheTable(t *testing.T) {
 	}
 	if strings.Contains(rules, "rst-chart") {
 		t.Error("a table's slice keeps the charts' rules")
+	}
+}
+
+var shellLink = regexp.MustCompile(
+	`<link rel="stylesheet" href="[^"]*/static/(shell-[a-z]+)\.[^"]*">`)
+
+// linkedShells is the shell file each of a page's shell links names, as
+// "shell-<kind>".
+func linkedShells(page string) []string {
+	var shells []string
+	for _, match := range shellLink.FindAllStringSubmatch(page, -1) {
+		shells = append(shells, match[1])
+	}
+	return shells
+}
+
+// sidebarNav and consoleNav are rules only the sidebar's and the
+// console's files hold, as Assets serves them.
+const sidebarNav, consoleNav = "[rst-shell-sidebar] [rst-shell-nav] a",
+	"[rst-shell-console] [rst-shell-nav] a"
+
+// shellApp is an app with a console page and a live sidebar page, so
+// the union of its pages' hooks names both roots.
+func shellApp(t *testing.T) (map[string]string, *rastrillo.Assets) {
+	t.Helper()
+	own := `{{define "layout"}}<head>` +
+		`<link rel="stylesheet" href="{{path $ pageStylesheet}}">` +
+		`{{range pageComponentStylesheets}}` +
+		`<link rel="stylesheet" href="{{path $ .}}">{{end}}</head>` +
+		`{{block "content" .}}{{end}}{{end}}`
+	assets := appAssets()
+	pages := renderPagesWith(t, []byte(own), map[string]string{
+		"console": content(`<div rst-shell-console>` +
+			`<nav rst-shell-nav><a href="/">Home</a></nav>` +
+			`<main rst-shell-main><table rst-table></table></main></div>`),
+		"live": content(`<div rst-shell-sidebar>`+
+			`<nav rst-shell-nav><a href="/">Home</a></nav></div>`) +
+			`{{define "region:items"}}<p>Running</p>{{end}}`,
+	}, sliced(assets, ""))
+	return pages, assets
+}
+
+// On a page built with Assets, the shell's rules ride in the core.css
+// slice, one gzip stream with core.css's, and the page links no shell
+// file of its own: a second stream cost a sidebar list page 845 bytes.
+func TestASlicedPageCarriesItsShellInItsCoreSlice(t *testing.T) {
+	pages, assets := shellApp(t)
+	console := linkedCore(pages["console"])
+	if console == "" || console == linkedCore(pages["live"]) {
+		t.Fatalf("the console and sidebar pages link %q and %q, want "+
+			"a core.css slice each", console, linkedCore(pages["live"]))
+	}
+	if got := linkedShells(pages["console"]); len(got) != 0 {
+		t.Errorf("the console page links %q beside its slice", got)
+	}
+	rules := fetchSlice(t, assets.Handler(), console)
+	if !strings.Contains(rules, consoleNav) ||
+		strings.Contains(rules, sidebarNav) {
+		t.Errorf("the console page's core.css slice holds the console's "+
+			"rules %v and the sidebar's %v, want only the console's",
+			strings.Contains(rules, consoleNav),
+			strings.Contains(rules, sidebarNav))
+	}
+}
+
+// Review Focus 2: a live page's slices cover every page's hooks, but
+// its shell is its own: the union of this app's hooks names both
+// roots, and the live sidebar page's slice carries the sidebar's rules
+// alone.
+func TestLivePageLinksItsOwnShellFile(t *testing.T) {
+	pages, assets := shellApp(t)
+	if got := linkedShells(pages["live"]); len(got) != 0 {
+		t.Errorf("the live page links %q beside its slice", got)
+	}
+	rules := fetchSlice(t, assets.Handler(), linkedCore(pages["live"]))
+	if !strings.Contains(rules, sidebarNav) ||
+		strings.Contains(rules, consoleNav) {
+		t.Errorf("the live sidebar page's slice holds the sidebar's "+
+			"rules %v and the console's %v, want only the sidebar's",
+			strings.Contains(rules, sidebarNav),
+			strings.Contains(rules, consoleNav))
+	}
+	if links := linkedData(pages["live"]); len(links) != 1 {
+		t.Errorf("the live page links data.css %q, want the slice of "+
+			"every page's hooks", links)
+	}
+}
+
+var stylesheetLink = regexp.MustCompile(
+	`<link rel="stylesheet" href="([^"]*)">`)
+
+// linkedStylesheets is every stylesheet a page links, in order.
+func linkedStylesheets(page string) []string {
+	var links []string
+	for _, match := range stylesheetLink.FindAllStringSubmatch(page, -1) {
+		links = append(links, match[1])
+	}
+	return links
+}
+
+// One URL cannot carry two files, so a page built without Assets links
+// core.css whole, and extras.css whole after the theme: the themes set
+// only custom properties extras.css does not, so the order costs
+// nothing.
+func TestPagesWithoutAssetsLinkExtrasAfterTheTheme(t *testing.T) {
+	layout, _ := Layout("sidebar")
+	pages := renderPagesWith(t, layout, withSales(dataContents),
+		shellSetup{})
+	want := []string{"/static/core.css", "/static/theme.css",
+		"/static/extras.css", "/static/shell-sidebar.css"}
+	if got := linkedStylesheets(pages["plain"]); !slices.Equal(got, want) {
+		t.Errorf("the plain page links %q, want %q", got, want)
+	}
+}
+
+// A render outside ui.Pages cannot read its page, and linking every
+// shell's file would opt a column or stage page into the phone's view
+// transitions, so it links no shell file: extras.css, then data.css.
+// A render in a shell layout binds its own pageComponentStylesheets.
+func TestARenderOutsidePagesLinksNoShellFile(t *testing.T) {
+	for _, shell := range []string{"console", "stage"} {
+		layout, _ := Layout(shell)
+		set := template.Must(template.New("layout").Funcs(Funcs()).Funcs(
+			template.FuncMap{"asset": func(name string) string {
+				return "/" + name
+			}}).ParseFS(Templates(), "*.html"))
+		template.Must(set.Parse(string(layout)))
+		template.Must(set.Parse(shellContents["plain"]))
+		var page strings.Builder
+		if err := set.ExecuteTemplate(&page, "layout", nil); err != nil {
+			t.Fatal(err)
+		}
+		want := []string{"/static/core.css", "/static/theme.css",
+			"/static/extras.css", "/static/data.css"}
+		if got := linkedStylesheets(page.String()); !slices.Equal(got,
+			want) {
+			t.Errorf("outside Pages the %s layout links %q, want %q",
+				shell, got, want)
+		}
 	}
 }

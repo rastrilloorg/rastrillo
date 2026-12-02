@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"io"
+	"strings"
 )
 
 // printFile puts a held file's note directly under its own line, where
@@ -43,11 +44,12 @@ func (findings *report) printFile(output io.Writer, file vendoredFile) {
 // fixSummary puts the layout advice after the file lines, because it
 // is about the files --fix has just left.
 func (findings *report) fixSummary(
-	output io.Writer, force bool, wrote, skipped int,
+	output io.Writer, force bool, wrote []vendoredFile, skipped int,
 ) error {
 	fmt.Fprintln(output)
 	findings.adviseFiestaJS(output, force)
-	if wrote == 0 {
+	changed := len(findings.upgradeChanges())
+	if len(wrote) == 0 && changed == 0 {
 		fmt.Fprintf(output, "Nothing re-copied (%s left alone).\n",
 			plural(skipped, "file"))
 		if skipped > 0 {
@@ -55,21 +57,61 @@ func (findings *report) fixSummary(
 		}
 		return findings.exit()
 	}
-	fmt.Fprintf(output, "Re-copied %s from %s — still yours, so read the "+
-		"diff before you commit it.\n", plural(wrote, "file"),
-		findings.cliVersion)
+	if len(wrote) > 0 {
+		fmt.Fprintln(output, findings.wroteSummary(wrote))
+	}
+	if changed > 0 {
+		fmt.Fprintf(output, doctorFixedUpgraded+"\n",
+			plural(changed, "file"))
+	}
+	if len(wrote) == 0 {
+		fmt.Fprintln(output, doctorReadTheDiff)
+	}
 	return nil
 }
 
+// wroteSummary counts a file that was not there apart from one written
+// over: an upgrade writes Fiesta 2's new files, and calling them
+// re-copied sends the reader looking for a copy that was never there.
+func (findings *report) wroteSummary(wrote []vendoredFile) string {
+	added := 0
+	for _, file := range wrote {
+		if file.state == fileAbsent || file.state == fileRemoved {
+			added++
+		}
+	}
+	recopied := len(wrote) - added
+	switch {
+	case recopied == 0:
+		return fmt.Sprintf(doctorWroteSummary, plural(added, "file"),
+			findings.cliVersion)
+	case added == 0:
+		return fmt.Sprintf(doctorRecopiedSummary,
+			plural(recopied, "file"), findings.cliVersion)
+	}
+	return fmt.Sprintf(doctorWroteAndRecopiedSummary, plural(added, "file"),
+		plural(recopied, "file"), findings.cliVersion)
+}
+
 // printWritten says what --fix wrote over: a person owns these files,
-// so each line says whether one was missing, removed or re-copied.
+// so each line says whether one was missing, removed or re-copied, or
+// what Fiesta 2 had --fix remove or edit.
 func (findings *report) printWritten(output io.Writer, file vendoredFile) {
 	path := rel(findings.dir, file.path)
-	switch file.state {
-	case fileAbsent:
+	switch {
+	case file.remove:
+		fmt.Fprintf(output, "  removed     %s (%s)\n", path,
+			doctorRemovedCopy)
+	case file.state == fileEdited && strings.HasSuffix(path, "_test.go"):
+		fmt.Fprintf(output, "  edited      %s (%s)\n", path,
+			doctorEditedTest)
+	case file.state == fileEdited:
+		fmt.Fprintf(output, "  edited      %s (%s)\n", path,
+			doctorEditedLayout)
+	case file.state == fileAbsent:
 		fmt.Fprintf(output, "  wrote       %s (%s, was missing)\n",
 			path, size(len(file.lib)))
-	case fileRemoved:
+	case file.state == fileRemoved:
 		fmt.Fprintf(output, "  wrote       %s (%s, was removed)\n",
 			path, size(len(file.lib)))
 	default:

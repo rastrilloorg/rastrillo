@@ -19,7 +19,7 @@ import (
 // and the harness sees no console error.
 func TestLightJSOnAnOldThemeWritesOntoNothingItPaints(t *testing.T) {
 	oldTokens, oldTheme := legacyFile(t, "tokens-v028.css"), legacyFile(t, "day-v028.css")
-	rig := legacyRig(t, oldTokens, oldTheme, TokensCSS(), oldTheme, true)
+	rig := legacyRig(t, oldTokens, oldTheme, everyFiestaRule(), oldTheme, true)
 	ctx, cancel := context.WithTimeout(rig.Context(), 120*time.Second)
 	defer cancel()
 	shots := map[string][2][]byte{}

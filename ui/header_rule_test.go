@@ -7,8 +7,8 @@ import (
 )
 
 // The rake line is retired (design doc §6-v2.2), and "retired" has to
-// mean one place. tokens.css is the single stylesheet every rastrillo
-// page links, so a pseudo-element declared there once, as content:none,
+// mean one place. core.css is the stylesheet every rastrillo page
+// links, so a pseudo-element declared there once, as content:none,
 // is a pseudo-element that draws nothing anywhere — provided nothing
 // else in the shipped CSS declares one too.
 //
@@ -22,13 +22,15 @@ import (
 // header_rule_browser_test.go's. This is the cheap half, and it runs in
 // the ordinary suite.
 func TestTheRakeLineIsDeclaredRetiredExactlyOnce(t *testing.T) {
-	// The rule as it now stands, spelled in both markup vocabularies
-	// because tokens.css pairs a class selector with every attribute one
-	// until stage 3 of the migration.
-	const retired = ".rst-page-header::after, [rst-page-header]::after {\n  content: none;\n}"
-	css := string(TokensCSS())
-	if got := strings.Count(css, retired); got != 1 {
-		t.Errorf("tokens.css declares the retired header pseudo-element %d times as\n%s\nwant exactly 1 — the whole point of retiring it in one file is that there is one place to look", got, retired)
+	// The rule as it now stands, in core.css and nowhere else.
+	const retired = "[rst-page-header]::after {\n  content: none;\n}"
+	css := string(everyFiestaRule())
+	if got := strings.Count(css, retired); got != 1 ||
+		!strings.Contains(string(CoreCSS()), retired) {
+		t.Errorf("Fiesta declares the retired header pseudo-element %d "+
+			"times as\n%s\nwant exactly once, in core.css — the whole "+
+			"point of retiring it in one file is that there is one "+
+			"place to look", got, retired)
 	}
 
 	// Nothing else may draw one. The pattern is deliberately loose (any
@@ -42,7 +44,9 @@ func TestTheRakeLineIsDeclaredRetiredExactlyOnce(t *testing.T) {
 		if strings.TrimSpace(m) == ".rst-page-header::after" || strings.TrimSpace(m) == "[rst-page-header]::after" {
 			continue
 		}
-		t.Errorf("tokens.css draws %q on the page header; the header's one decoration is its rule, and that lives on the theme axis as --rst-header-rule", m)
+		t.Errorf("Fiesta draws %q on the page header; the header's one "+
+			"decoration is its rule, and that lives on the theme axis "+
+			"as --rst-header-rule", m)
 	}
 	for _, name := range ThemeNames() {
 		theme, ok := ThemeCSS(name)
@@ -53,7 +57,10 @@ func TestTheRakeLineIsDeclaredRetiredExactlyOnce(t *testing.T) {
 		// and two toggle rules — so any mention of the header at all is
 		// the beginning of this bug.
 		if strings.Contains(string(theme), "page-header") {
-			t.Errorf("themes/%s.css mentions the page header. A theme sets --rst-header-rule and stops there: structure is tokens.css's, and a theme that styles a component has started a second stylesheet", name)
+			t.Errorf("themes/%s.css mentions the page header. A theme "+
+				"sets --rst-header-rule and stops there: structure is "+
+				"core.css's, and a theme that styles a component has "+
+				"started a second stylesheet", name)
 		}
 	}
 }

@@ -46,10 +46,13 @@ func VendoredAssets(theme string) (map[string][]byte, bool) {
 		return nil, false
 	}
 	assets := map[string][]byte{
-		"tokens.css": TokensCSS(),
+		"core.css":   CoreCSS(),
+		"extras.css": ExtrasCSS(),
 		"theme.css":  themeCSS,
-		"shell.css":  ShellCSS(),
 		"data.css":   DataCSS(),
+	}
+	for _, kind := range ShellNames() {
+		assets["shell-"+kind+".css"], _ = ShellCSS(kind)
 	}
 	for _, name := range VendoredNames() {
 		if path.Ext(name) == ".js" {

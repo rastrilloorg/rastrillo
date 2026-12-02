@@ -22,7 +22,7 @@ import (
 )
 
 // powSubmitCase is one pow form an app writes, drawn on the stage
-// shell with the slice of tokens.css ui.Pages links for it.
+// shell with the slice of core.css ui.Pages links for it.
 type powSubmitCase struct {
 	name, content string
 	forced        bool // under forced colours
@@ -38,15 +38,6 @@ var powSubmitCases = []powSubmitCase{
 		`{{template "form-foot" dict "L" (localizer $) "Submit" "Send" ` +
 		`"Proof" .Proof}}` +
 		`</form>{{.Proof.Script}}`},
-	// markup-spelling: old-spelling begin — a button in the class
-	// spelling, which pow's spinner must match as well.
-	{name: "a class-spelled submit", content: `<form class="rst-form" ` +
-		`method="post" action="/submit" data-busy="false" ` +
-		`{{.Proof.Attrs}}>{{.Proof.Fields}}` +
-		`<button class="rst-btn rst-btn--primary" type="submit" disabled ` +
-		`data-pow-submit>Send</button>{{.Proof.StatusLine "Reload"}}` +
-		`</form>{{.Proof.Script}}`},
-	// markup-spelling: old-spelling end
 	{name: "a form-foot submit under forced colours", forced: true},
 }
 

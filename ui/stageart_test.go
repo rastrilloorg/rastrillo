@@ -36,7 +36,9 @@ func TestStageArtIsSmallDecorativeAndPaintedOnlyByCSS(t *testing.T) {
 			t.Errorf("seed %q: %d bytes, want under 4 KB", seed, len(out))
 		}
 		if m := forbidden.FindString(out); m != "" {
-			t.Errorf("seed %q: output carries %q; colour comes from tokens.css so the art follows the theme and scheme", seed, m)
+			t.Errorf("seed %q: output carries %q; colour comes from "+
+				"core.css so the art follows the theme and scheme",
+				seed, m)
 		}
 		for _, want := range []string{`<svg rst-stage-art aria-hidden="true" focusable="false"`, "<g rst-stage-art-glow>", "<g rst-stage-art-lines "} {
 			if !strings.Contains(out, want) {
@@ -83,11 +85,12 @@ func TestStageShellCarriesTheBackdropSlot(t *testing.T) {
 // printout does not need it. The stylesheet is the only place this can
 // happen, because the art carries no style of its own.
 func TestStageArtIsHiddenUnderForcedColoursAndInPrint(t *testing.T) {
-	css := string(TokensCSS())
+	css := string(CoreCSS())
 	for _, media := range []string{"@media (forced-colors: active)", "@media print"} {
-		re := regexp.MustCompile(regexp.QuoteMeta(media) + ` \{\s*\.rst-stage-art, \[rst-stage-art\] \{ display: none; \}\s*\}`)
+		re := regexp.MustCompile(regexp.QuoteMeta(media) +
+			` \{\s*\[rst-stage-art\] \{ display: none; \}\s*\}`)
 		if !re.MatchString(css) {
-			t.Errorf("tokens.css does not hide [rst-stage-art] under %s", media)
+			t.Errorf("core.css does not hide [rst-stage-art] under %s", media)
 		}
 	}
 }

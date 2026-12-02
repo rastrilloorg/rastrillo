@@ -634,7 +634,8 @@ func renderGallery(mount, theme, locale string) (map[string][]byte, error) {
 	if err != nil {
 		return nil, fmt.Errorf("parsing partials: %w", err)
 	}
-	tmpl.Funcs(template.FuncMap{"asset": assetFunc(mount, theme)})
+	links, shown := linkFuncs(mount, theme)
+	tmpl.Funcs(links)
 	if _, err := tmpl.Parse(pageTemplate); err != nil {
 		return nil, fmt.Errorf("parsing the page frame: %w", err)
 	}
@@ -710,17 +711,16 @@ func renderGallery(mount, theme, locale string) (map[string][]byte, error) {
 			view.Rows, view.Demos = indexRows(view.Nav)
 		}
 
-		body, err := renderBody(tmpl, pk.Kind, view)
+		frame := view
+		view.Body, err = renderBody(tmpl, pk.Kind, frame)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", pk.File, err)
 		}
-		view.Body = body
-
-		var buf strings.Builder
-		if err := tmpl.ExecuteTemplate(&buf, "ds-page", view); err != nil {
+		page, err := executeLinked(tmpl, "ds-page", frame, view, shown)
+		if err != nil {
 			return nil, fmt.Errorf("%s: %w", pk.File, err)
 		}
-		out[pk.File] = []byte(buf.String())
+		out[pk.File] = []byte(page)
 	}
 	// The preview files share the directory with the pages. A preview
 	// whose path a page also takes would replace that page silently.
@@ -1544,7 +1544,7 @@ var previewMobileHeights = map[string]int{
 // box that fits the closed state is a box they cannot use.
 //
 // A menu's box has a second job, and it is easy to get wrong: dvh
-// inside a frame is THE FRAME, so tokens.css's menu cap
+// inside a frame is THE FRAME, so extras.css's menu cap
 // (min(20rem, max(100dvh - 6rem, 8rem))) is computed against these
 // numbers and not against the reader's window. The 8rem floor means no
 // frame here can collapse a menu to nothing any more — ui's
@@ -1750,7 +1750,7 @@ func previewDocStyled(mount, theme, locale, title, style, body string) string {
 	// a screen reader announces on entering the frame, so the two names
 	// agreeing is the point rather than a coincidence.
 	b.WriteString("<title>" + template.HTMLEscapeString(title) + "</title>\n")
-	b.WriteString(`<link rel="stylesheet" href="` + assetURL(mount, "tokens.css") + `">` + "\n")
+	b.WriteString(stylesheetLink(assetURL(mount, "core.css")))
 	b.WriteString(`<link rel="stylesheet" href="` + assetURL(mount, "theme-"+theme+".css") + `">` + "\n")
 	b.WriteString(componentStylesheetLinks(mount, body))
 	// A component sample gets breathing room; a whole-page sample —
@@ -2061,8 +2061,7 @@ func renderShell(mount, theme, locale, shell string) (map[string][]byte, error) 
 	if !ok {
 		return nil, fmt.Errorf("no shell %q", shell)
 	}
-	funcs := galleryFuncs(locale)
-	shellAssets(funcs, mount, theme)
+	funcs, shown := shellFuncs(locale, mount, theme)
 	tmpl, err := template.New("designsystem").Funcs(funcs).ParseFS(ui.Templates(), "*.html")
 	if err != nil {
 		return nil, fmt.Errorf("parsing partials: %w", err)
@@ -2103,11 +2102,11 @@ func renderShell(mount, theme, locale, shell string) (map[string][]byte, error) 
 		if err != nil {
 			return nil, err
 		}
-		var buf strings.Builder
-		if err := run.ExecuteTemplate(&buf, "layout", d.data); err != nil {
+		page, err := executeLinked(run, "layout", d.data, d.data, shown)
+		if err != nil {
 			return nil, fmt.Errorf("%s: %w", d.file, err)
 		}
-		out[d.file] = []byte(buf.String())
+		out[d.file] = []byte(page)
 	}
 	return out, nil
 }
@@ -2146,12 +2145,12 @@ func renderModal(mount, theme, locale string) ([]byte, error) {
 	if err != nil {
 		return nil, fmt.Errorf("parsing partials: %w", err)
 	}
-	tmpl.Funcs(template.FuncMap{"asset": assetFunc(mount, theme)})
+	links, shown := linkFuncs(mount, theme)
+	tmpl.Funcs(links)
 	if _, err := tmpl.Parse(modalTemplate); err != nil {
 		return nil, fmt.Errorf("parsing the modal demo: %w", err)
 	}
-	var buf strings.Builder
-	err = tmpl.ExecuteTemplate(&buf, "ds-modal", modalData{
+	data := modalData{
 		Title:  galleryTitle(locale, "", "The modal route"),
 		Theme:  theme,
 		Locale: locale,
@@ -2159,11 +2158,12 @@ func renderModal(mount, theme, locale string) ([]byte, error) {
 		Mount:  mount,
 		Index:  indexHref(mount, theme, locale),
 		Self:   modalHref(mount, theme, locale),
-	})
+	}
+	page, err := executeLinked(tmpl, "ds-modal", data, data, shown)
 	if err != nil {
 		return nil, err
 	}
-	return []byte(buf.String()), nil
+	return []byte(page), nil
 }
 
 // ── The demo application ─────────────────────────────────────────────
@@ -2245,8 +2245,7 @@ func renderDemo(mount, theme, locale string) (map[string][]byte, error) {
 	if !ok {
 		return nil, fmt.Errorf("no shell %q to build the demo application in", demoShell)
 	}
-	funcs := galleryFuncs(locale)
-	shellAssets(funcs, mount, theme)
+	funcs, shown := shellFuncs(locale, mount, theme)
 	tmpl, err := template.New("designsystem").Funcs(funcs).ParseFS(ui.Templates(), "*.html")
 	if err != nil {
 		return nil, fmt.Errorf("parsing partials: %w", err)
@@ -2273,8 +2272,7 @@ func renderDemo(mount, theme, locale string) (map[string][]byte, error) {
 		if err != nil {
 			return nil, err
 		}
-		var buf strings.Builder
-		err = run.ExecuteTemplate(&buf, "layout", demoData{
+		data := demoData{
 			Locale:    locale,
 			Dir:       rastrillo.Dir(locale),
 			Mount:     mount,
@@ -2288,11 +2286,12 @@ func renderDemo(mount, theme, locale string) (map[string][]byte, error) {
 			Dashboard: demoPageHref(mount, theme, locale, "dashboard"),
 			Requests:  demoPageHref(mount, theme, locale, "requests"),
 			Request:   demoPageHref(mount, theme, locale, "request"),
-		})
+		}
+		page, err := executeLinked(run, "layout", data, data, shown)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", file, err)
 		}
-		out[file] = []byte(buf.String())
+		out[file] = []byte(page)
 	}
 	return out, nil
 }
@@ -2554,7 +2553,7 @@ const startedLead = "Rastrillo apps get Fiesta's stylesheets and " +
 // The frame is the sidebar layout an app is scaffolded with
 // (ui/layouts/sidebar.html), attribute for attribute: below 800px the
 // Overview is the index and every other page a content page with the
-// shell's up link, and shell.js and shell.css give the slide, Back
+// shell's up link, and shell.js and shell-sidebar.css give the slide, Back
 // through history and the focus return with nothing written here. Two
 // departures, each for a reason: the index's pieces are on the Overview
 // only, and the controls live in a bar pinned over main on a wide
@@ -2655,10 +2654,10 @@ const pageTemplate = `{{define "ds-controls"}}<nav rst-seg-tabs aria-label="{{P 
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width">
 <title>{{.DocTitle}}</title>
-<link rel="stylesheet" href="{{asset "tokens.css"}}">
+<link rel="stylesheet" href="{{pageStylesheet}}">
 <link rel="stylesheet" href="{{asset "theme.css"}}">
-<link rel="stylesheet" href="{{asset "shell.css"}}">
-<link rel="stylesheet" href="{{asset "gallery.css"}}">
+{{range pageComponentStylesheets}}<link rel="stylesheet" href="{{.}}">
+{{end}}<link rel="stylesheet" href="{{asset "gallery.css"}}">
 <script src="{{asset "gallery.js"}}"></script>
 <script defer src="{{asset "fiesta.js"}}"></script>
 <script defer blocking="render" src="{{asset "shell.js"}}"></script>
@@ -2745,25 +2744,25 @@ const gettingStartedBody = `{{define "ds-body-getting-started"}}
 <p class="ds-lead">{{.Started.FiestaLine}}</p>
 
 <h2 class="ds-sub">{{P "In a new rastrillo app"}}</h2>
-<p class="ds-lead">{{P "rastrillo new writes the stylesheets and scripts into the app's static directory and links them from the layout, with tokens.css first. They're yours from then on: edit them, or delete what you don't use."}}</p>
+<p class="ds-lead">{{P "rastrillo new writes the stylesheets and scripts into the app's static directory and links them from the layout. Edit or delete the files as you need."}}</p>
 <pre class="ds-src rst-mono" tabindex="0"><code>{{.Started.Scaffold}}</code></pre>
 <p class="ds-lead">{{P "The theme is pinned twice. --theme decides which shipped theme is copied to static/theme.css, and logged at app generation time."}}</p>
 <pre class="ds-src rst-mono" tabindex="0"><code>{{.Started.Pin}}</code></pre>
 
 <h2 class="ds-sub">{{P "Upgrading"}}</h2>
-<p class="ds-lead">{{P "The trap worth knowing before it costs you an afternoon: tokens.css is copied into the app's static directory at scaffold time and frozen there, while the partials it styles keep upgrading with the module. An app can quietly run new markup against old CSS. Re-copy tokens.css when you upgrade, and the theme and the scripts with it."}}</p>
+<p class="ds-lead">{{P "The trap worth knowing before it costs you an afternoon: Fiesta's stylesheets are copied into the app's static directory at scaffold time and frozen there, while the partials they style keep upgrading with the module. An app can quietly run new markup against old CSS. Re-copy them when you upgrade, and the theme and the scripts with them."}}</p>
 <p class="ds-note">{{P "rastrillo doctor will compare an app's frozen files against the module's and offer to re-copy."}}</p>
 {{end}}`
 
 // iconsBody is every slug rastrillo.IconSlugs() answers, drawn at 1em —
-// the size tokens.css gives .icon, which is the size a component draws
+// the size core.css gives .icon, which is the size a component draws
 // it at. The grid is shaped like a token list, because an icon here is
 // a token-shaped thing: a name, a value and a call.
 //
 // Nothing in this constant names an icon or counts them. Both numbers
 // in the sentence under the grid are interpolated from the set.
 const iconsBody = `{{define "ds-body-icons"}}
-<p class="ds-lead">{{P "{total} slugs, vendored as inline SVG and compiled into the binary: no build step, no second origin, and they work with no network at all. Each one is sized from the text beside it by tokens.css's own .icon rule, which is the size you are looking at here. A slug nothing answers renders nothing, so a typo costs a missing icon rather than a page that died mid-response." "total" .Icons.Total}}</p>
+<p class="ds-lead">{{P "{total} slugs, vendored as inline SVG and compiled into the binary. They need no build step, second origin or network connection. core.css sizes each slug from the text beside it with its .icon rule. A slug with no match renders nothing, so a typo leaves a missing icon instead of stopping the page response." "total" .Icons.Total}}</p>
 <ul class="ds-toks ds-icons">{{range .Icons.List}}
 <li class="ds-tok" id="{{.ID}}" data-ds-anchor><span class="ds-chip ds-chip--icon">{{.Markup}}</span><span class="ds-tok__text rst-mono"><span class="ds-tok__name">{{.Slug}}</span><span class="ds-tok__value">{{.Call}}</span><span class="ds-tok__value">{{.Provenance}}</span></span></li>{{end}}
 </ul>
@@ -2875,7 +2874,7 @@ const shellTemplate = `
 	topbarMenuContent + `{{else}}
 {{template "page-header" dict "Title" (P "Posts") "Sub" (P "A representative screen, so the chrome around it has something to frame.") "ActionHref" "#" "ActionLabel" (P "Write a post") "ActionIcon" "plus"}}
 <div rst-box-head><h2>{{P "This page"}}</h2><a rst-btn href="{{.Index}}">{{P "Back to Rastrillo components"}}</a></div>
-<section rst-box><p>{{P "This is the {shell} shell, one of the shells ui.Layout ships. A screen is a column: a page header, then a section heading and its card, then the next one. Everything you see here is the shell, tokens.css and two partials." "shell" .Name}}</p></section>
+<section rst-box><p>{{P "This is the {shell} shell, one of the shells ui.Layout ships. A screen is a column: a page header, then a section heading and its card, then the next section. This screen uses the shell, Fiesta's stylesheets and two partials." "shell" .Name}}</p></section>
 <div rst-box-head><h2>{{P "Recent"}}</h2></div>
 <div rst-card style="--rst-cols: 2fr 110px 32px">
 <div rst-lrow="head"><span>{{P "Post"}}</span><span class="rst-m-hide">{{P "Status"}}</span><span></span></div>
@@ -2925,9 +2924,10 @@ const modalTemplate = `{{define "ds-modal"}}<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width">
 <title>{{.Title}}</title>
-<link rel="stylesheet" href="{{asset "tokens.css"}}">
+<link rel="stylesheet" href="{{pageStylesheet}}">
 <link rel="stylesheet" href="{{asset "theme.css"}}">
-</head>
+{{range pageComponentStylesheets}}<link rel="stylesheet" href="{{.}}">
+{{end}}</head>
 <body>
 <div rst-backdrop inert>
 <main rst-page id="main">

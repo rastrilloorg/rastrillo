@@ -6,17 +6,22 @@ import (
 	"amadan.net/rastrillo/rastrillo/internal/vendored"
 )
 
-// componentStylesheetLinks links each component stylesheet a preview's
-// body shows, after its theme, as an app's layout does: data.css on a
-// table's or a chart's preview, and on no other.
+// componentStylesheetLinks links each stylesheet a preview's body
+// asks for after its theme, as an app's layout does (afterTheme):
+// extras.css, then the shell file of a shell's preview and data.css on
+// a table's or a chart's.
 func componentStylesheetLinks(mount, body string) string {
 	var links strings.Builder
 	shown := vendored.HooksIn([]byte(body))
-	for _, sheet := range vendored.NeededStylesheets(shown) {
-		links.WriteString(`<link rel="stylesheet" href="` +
-			assetURL(mount, sheet) + `">` + "\n")
+	for _, sheet := range afterTheme(mount, shown) {
+		links.WriteString(stylesheetLink(sheet))
 	}
 	return links.String()
+}
+
+// stylesheetLink is a preview's link to the stylesheet at href.
+func stylesheetLink(href string) string {
+	return `<link rel="stylesheet" href="` + href + `">` + "\n"
 }
 
 // dataFamily is the data table and the three charts, a page of their

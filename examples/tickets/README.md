@@ -93,7 +93,7 @@ even applies — there is no generator input to trip over.
   regen against the committed `gen/` byte-for-byte — see
   `generatecheck_test.go`'s own doc comment for the one thing it
   deliberately doesn't cover: sqlc's own compiled store output).
-- `static/tokens.css` — copied from `ui.TokensCSS()`, unedited.
+- `static/core.css`, `extras.css` and `data.css` — copied from `ui`, unedited.
 
 ## Development
 

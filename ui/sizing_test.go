@@ -33,7 +33,7 @@ const bareZoomFloor = ":where(input:not([type=checkbox]):not([type=radio]):not([
 // this rewrite exists to remove). Moving any floor one rule up or down
 // fails here.
 func TestTheZoomFloorsSitWhereTheyCannotBeResetOrWin(t *testing.T) {
-	css := stripCSSComments(string(TokensCSS()))
+	css := stripCSSComments(string(everyFiestaRule()))
 	floors := map[string][2]int{}
 	for _, m := range zoomFloorRule.FindAllStringSubmatchIndex(css, -1) {
 		sel := collapseSpace(css[m[2]:m[3]])
@@ -60,9 +60,10 @@ func TestTheZoomFloorsSitWhereTheyCannotBeResetOrWin(t *testing.T) {
 		return loc[0], loc[1] + close + 1
 	}
 	for _, c := range []struct{ floor, after, before string }{
-		{".rst-input, [rst-input]", ".rst-input, [rst-input]", `.rst-input--primary, [rst-input~="primary"]`},
-		{".rst-textarea, [rst-textarea]", ".rst-textarea, [rst-textarea]", ""},
-		{`.rst-search input[type="search"], [rst-search] input[type="search"]`, `.rst-search input[type="search"], [rst-search] input[type="search"]`, ""},
+		{"[rst-input]", "[rst-input]", `[rst-input~="primary"]`},
+		{"[rst-textarea]", "[rst-textarea]", ""},
+		{`[rst-search] input[type="search"]`,
+			`[rst-search] input[type="search"]`, ""},
 	} {
 		at, ok := floors[c.floor]
 		if !ok {
@@ -93,7 +94,7 @@ func TestTheZoomFloorsSitWhereTheyCannotBeResetOrWin(t *testing.T) {
 // The type step itself (§1.2), read as text so a desktop-only edit
 // cannot move it: the four tokens, in the touch query, at :root.
 func TestTheTypeScaleMovesUpOneStepOnSmallOrTouchScreens(t *testing.T) {
-	css := stripCSSComments(string(TokensCSS()))
+	css := stripCSSComments(string(everyFiestaRule()))
 	re := regexp.MustCompile(regexp.QuoteMeta(touchQuery) + `\s*:root\s*\{([^{}]*)\}`)
 	m := re.FindStringSubmatch(css)
 	if m == nil {
@@ -109,7 +110,7 @@ func TestTheTypeScaleMovesUpOneStepOnSmallOrTouchScreens(t *testing.T) {
 	}
 	// The two components that spelled the xs step as a literal paint
 	// with the token now, or they would stay 11.5px on a phone.
-	for _, sel := range []string{".rst-lrow--head, [rst-lrow~=\"head\"]", ".rst-tip::after, [rst-tip]::after"} {
+	for _, sel := range []string{`[rst-lrow~="head"]`, "[rst-tip]::after"} {
 		loc := strings.Index(css, sel+" {")
 		if loc < 0 {
 			t.Fatalf("no rule %q", sel)
@@ -128,7 +129,7 @@ func TestTheTypeScaleMovesUpOneStepOnSmallOrTouchScreens(t *testing.T) {
 // --rst-tap directly would be 44px on a desktop too, or, moved out of
 // the touch query, the 32px desktop floor would never reach it.
 func TestTheTargetFloorIsOneToken(t *testing.T) {
-	css := stripCSSComments(string(TokensCSS()))
+	css := stripCSSComments(string(everyFiestaRule()))
 	root := regexp.MustCompile(`(?m)^:root \{([^{}]*)\}`).FindStringSubmatch(css)
 	if root == nil || !regexp.MustCompile(`--rst-target:\s*2rem;`).MatchString(root[1]) {
 		t.Error("the top-level :root does not declare --rst-target: 2rem, the desktop floor")
@@ -181,17 +182,39 @@ func TestTheTargetFloorIsOneToken(t *testing.T) {
 	}
 }
 
-// floorBlock cuts the every-width floor block out of tokens.css: the
-// css without it, and the block's own text.
+// floorBlock cuts the every-width floor blocks out of Fiesta's
+// stylesheets, each file's ending where its utilities begin: every rule
+// joined without them, and the blocks' own text.
 func floorBlock(t *testing.T) (without, block string) {
 	t.Helper()
-	css := string(TokensCSS())
-	start := strings.Index(css, "/* ── Target floors, at every width")
-	end := strings.Index(css, "/* ---------------------------------------------------------------------\n   Utilities, last on purpose.")
-	if start < 0 || end < start {
-		t.Fatal("tokens.css has no floor block between its heading and the utilities; the markers this test cuts on have moved")
+	var rest, blocks []string
+	for _, sheet := range fiestaStylesheets() {
+		css := string(sheet.css)
+		start := strings.Index(css, "/* ── Target floors, at every width")
+		if start < 0 {
+			rest = append(rest, css)
+			continue
+		}
+		end := len(css)
+		for _, utilities := range []string{
+			"/* " + strings.Repeat("-", 69) +
+				"\n   Utilities, last on purpose.",
+			"/* Repeated from ",
+		} {
+			if at := strings.Index(css[start:], utilities); at >= 0 {
+				end = min(end, start+at)
+			}
+		}
+		rest = append(rest, css[:start]+css[end:])
+		blocks = append(blocks, css[start:end])
 	}
-	return css[:start] + css[end:], css[start:end]
+	if !slices.ContainsFunc(blocks, func(block string) bool {
+		return strings.Contains(block, "[rst-btn]")
+	}) {
+		t.Fatal("no stylesheet has a floor block holding the button's; " +
+			"the markers this test cuts on have moved")
+	}
+	return strings.Join(rest, "\n"), strings.Join(blocks, "\n")
 }
 
 // floorDeclarations is every property the every-width floor block may
@@ -378,6 +401,8 @@ var tapExempt = map[string]string{
 	".rst-lrow > a.rst-person":   "the class spelling of the same stretched person link",
 	"[rst-no-match] a":           "a link in running text, WCAG 2.5.8's inline exception (spec §1.4, Exempt)",
 	".rst-sr-only:focus-visible": "the hidden search submit: it exists for the keyboard and un-hides on focus; no pointer reaches it",
+	"[rst-row] a": "only turns off the tap highlight on a row's links, " +
+		"each sized as the stretched or inline link it is",
 }
 
 // iconFree are the inventory's controls that hold no icon of their own,
@@ -404,10 +429,11 @@ var iconFree = map[string]string{
 // icon at whatever size its text happens to be, which is what the 16px
 // rule exists to stop.
 func TestEveryControlSizesTheIconInIt(t *testing.T) {
+	// Each file sizes the icons in its own controls.
 	var sel string
-	for _, r := range leafRules(stripCSSComments(string(TokensCSS()))) {
+	for _, r := range leafRules(stripCSSComments(string(everyFiestaRule()))) {
 		if strings.HasPrefix(r.selector, ":where(") && strings.Contains(r.selector, ") .icon") && strings.Contains(r.body, "block-size: 1rem") {
-			sel = collapseSpace(r.selector)
+			sel += collapseSpace(r.selector) + "\n"
 		}
 	}
 	if sel == "" {
@@ -473,7 +499,9 @@ func interactiveCSSRules(css string) []leafRule {
 // table above (or an exemption with a reason), and every idiom in the
 // table has to be on the page the browser drive measures.
 func TestEveryInteractiveRuleIsInTheTapInventory(t *testing.T) {
-	rules := interactiveCSSRules(string(TokensCSS()))
+	// data.css's sort links and chart summaries sit outside the
+	// inventory, as they did when it was first drawn up.
+	rules := interactiveCSSRules(string(everyFiestaRuleBut("data.css")))
 	if len(rules) < 40 {
 		t.Fatalf("found only %d interactive rules in tokens.css; the reader is broken, not the file", len(rules))
 	}

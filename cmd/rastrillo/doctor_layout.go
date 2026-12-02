@@ -1,8 +1,10 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -43,21 +45,40 @@ func oldPhoneMenu(src string) bool {
 	return old
 }
 
-// adviseOnLayout records which advisories the app's layout earns. The
-// layout is read once, and a layout that cannot be read earns none.
+// adviseOnLayout records which advisories the app's layout earns, and
+// the edit -fix makes to it. The layout is read once. A layout that
+// cannot be read earns none, and keeps the retired files it may link.
 func (rep *report) adviseOnLayout(dir, layout string) {
 	body, err := os.ReadFile(layout)
 	if err != nil {
+		if !errors.Is(err, fs.ErrNotExist) {
+			rep.cannotRead(dir, layout, err)
+		}
 		return
 	}
-	src := string(body)
+	src, where := string(body), rel(dir, layout)
+	pages := pagesBeside(layout)
+	if !rep.upgradesLayout(dir, layout, src) && lacksComponentLine(src) {
+		if leavesDataUnstyled(src, pages) {
+			rep.dataAdvice = where
+		} else {
+			rep.componentAdvice = where
+		}
+	}
 	if oldPhoneMenu(src) {
-		rep.phoneAdvice = rel(dir, layout)
+		rep.phoneAdvice = where
 	}
 	if oldShellLayout(src) {
-		rep.layoutAdvice = rel(dir, layout)
+		rep.layoutAdvice = where
 		return
 	}
+	if profileAdvisory(src, pages) {
+		rep.profileAdvice = where
+	}
+}
+
+// pagesBeside reads the templates in the layout's directory.
+func pagesBeside(layout string) map[string]string {
 	pages := map[string]string{}
 	names, _ := filepath.Glob(filepath.Join(filepath.Dir(layout), "*.html"))
 	for _, name := range names {
@@ -68,12 +89,7 @@ func (rep *report) adviseOnLayout(dir, layout string) {
 			pages[name] = string(page)
 		}
 	}
-	if profileAdvisory(src, pages) {
-		rep.profileAdvice = rel(dir, layout)
-	}
-	if leavesDataUnstyled(src, pages) {
-		rep.dataAdvice = rel(dir, layout)
-	}
+	return pages
 }
 
 // printLayoutAdvice prints the one line each layout advisory earns.
@@ -83,9 +99,11 @@ func (rep *report) printLayoutAdvice(out io.Writer) {
 		{rep.profileAdvice, doctorProfileAdvisory},
 		{rep.phoneAdvice, doctorPhoneMenuAdvisory},
 		{rep.dataAdvice, doctorDataAdvisory},
+		{rep.componentAdvice, doctorComponentLineLeft},
 	} {
 		if advice.file != "" {
 			fmt.Fprintf(out, "%s: %s\n\n", advice.file, advice.line)
 		}
 	}
+	rep.printUpgradeAdvice(out)
 }
