@@ -52,6 +52,12 @@ On a phone, the shells now slide only between an index and its pages: by a link,
 - `ui.VendoredAssets` and `ui.VendoredNames` list the new files in place of `tokens.css` and `shell.css`.
 - `Assets.StylesheetWith(name, also, hooks)` is new: `Stylesheet` with more files joined to the slice under one URL. `ui.Pages` uses it to put a page's shell rules in its `core.css` slice.
 
+## v0.52.1
+
+This release is v0.52.0 with the OAuth device flow below, and nothing else. It is cut from v0.52.0 so apps on Fiesta 1 can take it without the Fiesta 2 upgrade in v0.53.0. On main it is under Unreleased, for the next release after v0.53.0.
+
+**Added: the OAuth device flow (RFC 8628), off by default.** With `oauth.Config.Devices`, an agent that is not the person's browser can connect: it posts to `/oauth/device_authorization` for a device code and an eight-letter user code, the person types the code at `/oauth/device` (or opens `verification_uri_complete`) and approves it on the same approval page, and the agent polls `/oauth/token` with the `urn:ietf:params:oauth:grant-type:device_code` grant. A device code gives tokens once; asking again ends the connection. The server metadata gains `device_authorization_endpoint`, and registration takes the device grant with no `redirect_uris`. `Routes` adds three routes, two of them `Browser`. `Page` gains the kinds `"device"` and `"approved"` and the fields `Device` and `UserCode`: an app that turns devices on must draw them. Migration `oauth/0002_devices` adds the `oauth_devices` table and `oauth_pending.device`, and runs whether or not devices are on. `Store` gains `SaveDevice`, `DeviceByUser`, `AnswerDevice` and `PollDevice`, so another `Store` implementation must add them.
+
 ## v0.52.0
 
 **Upgrade order: sites first, then the root sends plans.** A roster snapshot can now carry the account's plan, when it last lapsed and when the plan stops granting. A receiver older than this release refuses a snapshot that sets any of these fields. Release this version, upgrade every instance, and only then let the root put these fields in snapshots. A snapshot with all three fields zero has the same bytes as before, so older sites still accept it.
