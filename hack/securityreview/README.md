@@ -70,7 +70,7 @@ neither list stops the run with its name, so add a new package to
 | a2 | `a2-authorization.md` | scoping, operations, CSRF, tenancy, storage |
 | a3 | `a3-api.md` | API, tokens, OAuth, OIDC, MCP |
 | a4 | `a4-rendering.md` | template escaping, ui, live, forms, uploads |
-| a5 | `a5-supply-chain.md` | outbox, jobs, the CLI, scaffold, release |
+| a5 | `a5-supply-chain.md` | jobs, the CLI, scaffold, release |
 | a6 | `a6-apps.md` | one app, with `SR_TARGET` |
 | a7 | `a7-guidance.md` | skill, docs; runs after A1 to A6 are triaged |
 

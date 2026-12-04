@@ -1,7 +1,7 @@
 # Area A5: background, CLI, supply chain
 
 What runs without a request, and what the `rastrillo` command writes and
-runs on a developer's machine: the outbox and jobs, the CLI's `new`,
+runs on a developer's machine: jobs, the CLI's `new`,
 `doctor -fix` and `generate`, the scaffold templates, release signing
 and the build pins.
 
@@ -22,9 +22,6 @@ Look first at:
   `hack/sign-ssh.sh`, `hack/allowed_signers`, `Makefile`: what is
   signed, whether checksums cover every artifact, tag verification, and
   tool versions pinned by hash rather than by name.
-- **Outbox replay.** `outbox/`: a row delivered twice after a crash or a
-  concurrent drain, a retry storm against a down relay, a message
-  rendered with data from another tenant, retention that keeps secrets.
 - **Jobs and background work.** `jobs/`, `background/`, `eventlog/`:
   job IDs a stranger can guess and poll, work an unauthenticated caller
   can start, goroutines that never end.

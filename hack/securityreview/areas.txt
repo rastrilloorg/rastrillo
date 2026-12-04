@@ -125,7 +125,6 @@ a5 internal/localecheck
 a5 internal/routelist
 a5 internal/tmplmigrate
 a5 jobs
-a5 outbox
 
 # A7 guidance (runs after triage, in T14)
 a7 AGENTS.md
@@ -142,7 +141,6 @@ skip handoff/handofftest test helper
 skip harness browser test rig
 skip internal/basepathe2e browser test of scaffolded apps
 skip internal/checkconfig/guardtest test of the guard
-skip internal/joinedcss tests only
 skip internal/scaffoldcheck tests of scaffolded apps
 skip internal/tablerows test helper
 skip locales/localestest/crosspack locale fallback tests
