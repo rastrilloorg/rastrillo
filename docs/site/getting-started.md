@@ -138,3 +138,5 @@ It is a middle layer, not a full-stack framework. There is no ORM of its
 own, no template language of its own, and no router of its own. When you
 need to do something it has no opinion about, you write Go and nothing
 gets in the way.
+
+Before you deploy, ask for a [security review](/docs/security).

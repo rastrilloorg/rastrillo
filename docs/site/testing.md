@@ -72,6 +72,8 @@ gitleaks, `budget`, `code`, `routes`, `csp`, `test`, `perf` and
 are executable steps that call the same Makefile targets, so the CI
 runner and your terminal cannot disagree about what passing means.
 
+It also prints the app's [security review](/docs/security) status, and never fails on it.
+
 staticcheck runs at a pinned version through `go run`, so there is nothing
 to install. Raise that version in the Makefile when you raise the `go`
 line in go.mod: a staticcheck older than your Go does not know that

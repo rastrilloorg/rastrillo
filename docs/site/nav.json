@@ -149,6 +149,11 @@
           "blurb": "Agents act for a person: who the token names, what the audit trail records, and the sidecar loop."
         },
         {
+          "slug": "security",
+          "label": "Security review",
+          "blurb": "Ask a second model to review your app: when it is due, the log, and the command."
+        },
+        {
           "slug": "testing",
           "label": "Testing",
           "blurb": "The scaffolded harness, serving without a listener, and the one gate definition."
