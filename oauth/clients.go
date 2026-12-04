@@ -40,7 +40,10 @@ type clients struct {
 	now   func() time.Time
 	// hops is how many proxies sit in front of the app, for clientip.
 	hops int
-	log  *slog.Logger
+	// devices is Config.Devices: whether a client may register for the
+	// device grant.
+	devices bool
+	log     *slog.Logger
 
 	mu     sync.Mutex
 	pruned time.Time
@@ -90,13 +93,22 @@ func (registry *clients) register(
 			"Registration limit reached. Try again in one minute.")
 		return
 	}
-	req, ok := readRegistration(response, request)
+	req, ok := readRegistration(response, request, registry.devices)
 	if !ok {
 		return
 	}
-	// The answer says what every client gets, whatever was asked.
-	req.GrantTypes = []string{"authorization_code", "refresh_token"}
-	req.ResponseType = []string{"code"}
+	// The answer says what the client gets, whatever was asked: the
+	// code flow with a redirect, the device grant if it asked for it.
+	device := slices.Contains(req.GrantTypes, deviceGrant)
+	req.GrantTypes, req.ResponseType = []string{"refresh_token"}, []string{}
+	if len(req.RedirectURIs) > 0 {
+		req.GrantTypes = append([]string{"authorization_code"},
+			req.GrantTypes...)
+		req.ResponseType = []string{"code"}
+	}
+	if device {
+		req.GrantTypes = append(req.GrantTypes, deviceGrant)
+	}
 	req.AuthMethod = "none"
 	id, err := newID()
 	if err == nil {
@@ -120,7 +132,7 @@ func (registry *clients) register(
 // readRegistration reads and checks the metadata. Otherwise it has
 // answered with the error.
 func readRegistration(
-	response http.ResponseWriter, request *http.Request,
+	response http.ResponseWriter, request *http.Request, devices bool,
 ) (registration, bool) {
 	var req registration
 	body := http.MaxBytesReader(response, request.Body, maxRegistered)
@@ -135,7 +147,7 @@ func readRegistration(
 				"client metadata.")
 		return req, false
 	}
-	if code, msg := req.problem(); code != "" {
+	if code, msg := req.problem(devices); code != "" {
 		oauthError(response, http.StatusBadRequest, code, msg)
 		return req, false
 	}
@@ -143,14 +155,20 @@ func readRegistration(
 }
 
 // problem returns the RFC 7591 error code and a description for the
-// first thing wrong with the metadata, or no code.
-func (metadata registration) problem() (code, description string) {
+// first thing wrong with the metadata, or no code. With devices, a
+// client may ask for the device grant, and then needs no redirect.
+func (metadata registration) problem(devices bool) (code, description string) {
+	grants := []string{"authorization_code", "refresh_token"}
+	device := devices && slices.Contains(metadata.GrantTypes, deviceGrant)
+	if devices {
+		grants = append(grants, deviceGrant)
+	}
 	if !validName(metadata.ClientName) {
 		return "invalid_client_metadata",
 			"client_name is required and must be 100 characters or " +
 				"fewer, with no control characters."
 	}
-	if len(metadata.RedirectURIs) == 0 ||
+	if len(metadata.RedirectURIs) == 0 && !device ||
 		len(metadata.RedirectURIs) > maxRedirects {
 		return "invalid_redirect_uri",
 			"redirect_uris must contain 1 to 10 entries."
@@ -163,9 +181,9 @@ func (metadata registration) problem() (code, description string) {
 				"a fragment, whitespace, quotes, or angle brackets."
 		}
 	}
-	if !subset(metadata.GrantTypes, "authorization_code", "refresh_token") {
+	if !subset(metadata.GrantTypes, grants...) {
 		return "invalid_client_metadata", "grant_types may contain only " +
-			"authorization_code and refresh_token."
+			strings.Join(grants, ", ") + "."
 	}
 	if !subset(metadata.ResponseType, "code") {
 		return "invalid_client_metadata",
@@ -271,6 +289,24 @@ type limiter struct {
 }
 
 const maxKeys = 4096
+
+// full is whether key has used its every hit in the window, without
+// counting this as one.
+func (limits *limiter) full(key string, now time.Time) bool {
+	limits.mu.Lock()
+	defer limits.mu.Unlock()
+	el, ok := limits.keys[key]
+	if !ok {
+		return false
+	}
+	recent := 0
+	for _, hit := range el.Value.(*bucket).hits {
+		if now.Sub(hit) < limits.window {
+			recent++
+		}
+	}
+	return recent >= limits.max
+}
 
 func (limits *limiter) allow(key string, now time.Time) bool {
 	limits.mu.Lock()
