@@ -39,6 +39,36 @@ type Pending struct {
 	Return    string
 	Requested rastrillo.Access
 	Expires   time.Time
+	// Device is the device request this approval answers, its hash in
+	// hex; empty for the code flow, which redirects.
+	Device string
+}
+
+// DeviceStatus is where a device request has got to.
+type DeviceStatus string
+
+// The states a device request moves through: waiting for the person,
+// then approved or denied, and taken once its tokens are given.
+const (
+	DeviceWaiting  DeviceStatus = "waiting"
+	DeviceApproved DeviceStatus = "approved"
+	DeviceDenied   DeviceStatus = "denied"
+	DeviceTaken    DeviceStatus = "taken"
+)
+
+// Device is a device authorization request (RFC 8628), held by the
+// hash of its device code and found by the hash of its user code.
+type Device struct {
+	Hash, UserHash                 []byte
+	ClientID, ClientName, Resource string
+	Requested                      rastrillo.Access
+	Expires                        time.Time
+	// Polled is when the client last asked for its tokens; zero before
+	// the first time.
+	Polled time.Time
+	Status DeviceStatus
+	// Connection is the one an approval made.
+	Connection string
 }
 
 // Code is an authorization code, held by hash.

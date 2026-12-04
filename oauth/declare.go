@@ -16,6 +16,14 @@ func declare(set *migrate.Set) *migrate.Set {
 			"connection is audited",
 		Erase: migrate.EraseRow,
 	}).Declare(migrate.Data{
+		Name:  "oauth_devices",
+		Key:   []string{"hash"},
+		Kind:  migrate.Personal,
+		Owner: migrate.Via("connection", "oauth_connections"),
+		NotAudited: "device requests that live for minutes; the " +
+			"connection an approval makes is audited",
+		Erase: migrate.EraseRow,
+	}).Declare(migrate.Data{
 		Name:     "oauth_connections",
 		Key:      []string{"id"},
 		Kind:     migrate.Personal,
