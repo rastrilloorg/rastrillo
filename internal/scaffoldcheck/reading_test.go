@@ -116,7 +116,10 @@ import (
 // the recipe's admin lines added 21 bytes to each app's README: 1,118
 // and 396. The A7 fixes then spent 311 bytes of magicapp's room on
 // their own branch (the live hub's viewer and the hop count's trim),
-// so merged with them 707 went over.
+// so merged with them 707 went over. On the v0.52.1 line, where these
+// fixes were backported, each app was exactly at its limit before them,
+// not 4 bytes under as on main, so the same files go 4 further over:
+// 1,122 and 711.
 var before = map[string]struct {
 	total, agents, cutPercent, migrationCheck, defaultSignin,
 	lintGate, auditCheck, headEarly, connectors, dataSheets,
@@ -124,11 +127,11 @@ var before = map[string]struct {
 }{
 	// plainapp was 41 bytes under its limit, so 508 of the 549 went over.
 	"plainapp": {73438, 6536, 25, 508, 0, 1244, 409, 94, 234, 85, 425, 0,
-		28, 1118},
+		28, 1122},
 	// magicapp was already 495 bytes under its limit, so only 54 of the
 	// 549 went over.
 	"magicapp": {91400, 7360, 19, 54, 5151, 1284, 485, 202, 147, 170,
-		425, 1762, 28, 707},
+		425, 1762, 28, 711},
 }
 
 // securityLog and securityPrompt are the eighth allowance, for the
