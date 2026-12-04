@@ -346,6 +346,12 @@ func (t *tree) handle(rt Route, w http.ResponseWriter, r *http.Request) {
 	// it, which is After's to do.
 	rc.Actor, _ = rastrillo.ActorFromContext(r.Context())
 	rc.Authorize = t.cfg.Authorize
+	// Before Handle, so a hand-written handler that forgets op.Check
+	// cannot write for a caller the policy refuses.
+	if err := op.Check(r.Context(), &rc, rt.Op.Operation); err != nil {
+		Refuse(w, r, err)
+		return
+	}
 	t.disclose(r.Context(), rt, rc)
 	// One line per request that reaches a handler, with the actor's
 	// audit string and the agent's own session and harness claims. An

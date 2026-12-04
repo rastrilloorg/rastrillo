@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -60,4 +62,96 @@ func TestEndOthersRefused(t *testing.T) {
 	}
 	tf.works(tokens.AccessToken)
 	tf.issued(tf.token(refreshForm(tokens.RefreshToken)))
+}
+
+func TestRevokingAllTokensEndsTheConnections(t *testing.T) {
+	ctx := context.Background()
+	tf := newTokenFlow(t)
+	tf.nameClient("Claude Code")
+	first := tf.connect("write")
+	if _, err := tf.tokens.RevokeAll(ctx, "ana"); err != nil {
+		t.Fatal(err)
+	}
+	tf.dead(first.AccessToken)
+	if got := tf.token(refreshForm(first.RefreshToken)); got.Code ==
+		http.StatusOK {
+		t.Fatal("after Revoke all, the connection's refresh token " +
+			"minted a new access token")
+	}
+	if left := tf.connections(); len(left) != 0 {
+		t.Fatalf("after Revoke all, %d connections are live", len(left))
+	}
+}
+
+func TestRevokingAnAgentEndsOnlyItsConnections(t *testing.T) {
+	ctx := context.Background()
+	tf := newTokenFlow(t)
+	tf.nameClient("Claude Code")
+	claude := tf.connect("write")
+	tf.nameClient("Codex")
+	codex := tf.connect("write")
+	if _, err := tf.tokens.RevokeAgent(ctx, "ana", "Claude Code"); err != nil {
+		t.Fatal(err)
+	}
+	tf.refusedWith(tf.token(refreshForm(claude.RefreshToken)),
+		http.StatusBadRequest, "invalid_grant")
+	tf.works(codex.AccessToken)
+	tf.issued(tf.token(refreshForm(codex.RefreshToken)))
+}
+
+// A connection exists from the approval on, before its first token, so
+// revoking must end it from the connection store, not from the tokens.
+func TestRevokingAllEndsAConnectionAwaitingItsFirstToken(t *testing.T) {
+	tf := newTokenFlow(t)
+	tf.nameClient("Claude Code")
+	code := tf.approve("write")
+	if _, err := tf.tokens.RevokeAll(context.Background(), "ana"); err != nil {
+		t.Fatal(err)
+	}
+	tf.refusedWith(tf.token(exchangeForm(code)),
+		http.StatusBadRequest, "invalid_grant")
+}
+
+// failingEnd fails to end the first connection asked of it.
+type failingEnd struct {
+	oauth.Store
+	failed bool
+}
+
+func (store *failingEnd) EndConnection(
+	ctx context.Context, id string, at time.Time,
+) error {
+	if !store.failed {
+		store.failed = true
+		return errors.New("disk on fire")
+	}
+	return store.Store.EndConnection(ctx, id, at)
+}
+
+func TestRevokingGoesOnPastAConnectionItCannotEnd(t *testing.T) {
+	tf := newTokenFlow(t, func(config *oauth.Config) {
+		config.Store = &failingEnd{Store: config.Store}
+	})
+	tf.connect("write")
+	tf.now = tf.now.Add(time.Minute)
+	tf.connect("read")
+	_, err := tf.tokens.RevokeAll(context.Background(), "ana")
+	if err == nil || !strings.Contains(err.Error(), "disk on fire") {
+		t.Fatalf("RevokeAll = %v, want the failure reported", err)
+	}
+	if left := tf.connections(); len(left) != 1 {
+		t.Fatalf("%d connections live after one failed to end; want "+
+			"the other ended", len(left))
+	}
+}
+
+func TestConnectedAgentsNamesEachOnce(t *testing.T) {
+	tf := newTokenFlow(t)
+	tf.nameClient("Claude Code")
+	tf.connect("write")
+	tf.connect("read")
+	agents, err := tf.srv.ConnectedAgents(context.Background(), "ana")
+	if err != nil || !slices.Equal(agents, []string{"Claude Code"}) {
+		t.Fatalf("ConnectedAgents = %v, %v", agents, err)
+	}
 }

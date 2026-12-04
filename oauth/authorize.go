@@ -208,7 +208,7 @@ func (server *Server) signedIn(
 		return sess, false
 	}
 	if !sessions.Fresh(sess, server.cfg.Fresh, server.cfg.Now()) {
-		http.Redirect(response, request, server.cfg.SignIn(returnTo, true),
+		http.Redirect(response, request, server.stepUp(sess, returnTo),
 			http.StatusSeeOther)
 		return sess, false
 	}

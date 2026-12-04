@@ -32,12 +32,14 @@ func New(cfg Config) (*Hub, error)
 type Allow func(r *http.Request, key string) bool
 
 type Config struct {
-	Path          string
-	Topics        map[string]Allow
-	MaxStreams    int
-	Lifetime      time.Duration
-	Heartbeat     time.Duration
-	WriteDeadline time.Duration
+	Path                string
+	Topics              map[string]Allow
+	MaxStreams          int
+	MaxStreamsPerViewer int
+	Viewer              func(*http.Request) string
+	Lifetime            time.Duration
+	Heartbeat           time.Duration
+	WriteDeadline       time.Duration
 }
 ```
 
@@ -53,11 +55,26 @@ boot ID. It errors when:
 | `Path` | Where you mount the stream handler. `View.Head` puts it in the page. Required. | none |
 | `Topics` | Each declared topic name and its `Allow` check. | none |
 | `MaxStreams` | Open streams allowed per process. | 1000 |
+| `MaxStreamsPerViewer` | Open streams allowed per viewer, so one client cannot take every stream. A value you set is kept. | 32, or half of `MaxStreams` when that is smaller (at least 1) |
+| `Viewer` | Names who opened a stream, for `MaxStreamsPerViewer`. | `ViewerByAddress`, see below |
 | `Lifetime` | How long one connection lasts. | 5 minutes |
 | `Heartbeat` | The quiet-stream `: ping` interval. | 15 seconds |
 | `WriteDeadline` | How long one write may take. | 5 seconds |
 
 A zero value takes the default.
+
+```go
+func ViewerByAddress(hops int) func(*http.Request) string
+```
+
+The default `Viewer` is the address the request came from, read by
+`ViewerByAddress`. On CARLOS it trusts the one `X-Forwarded-For`
+element the edge adds; anywhere else it uses the connection's peer.
+An IPv6 address counts by its `/64`, so one client cannot get a cap
+for each address in its block. Behind a proxy of your own, every
+visitor would share the proxy's address: set
+`Viewer: live.ViewerByAddress(1)`, one for each proxy you run, or
+return the signed-in person's subject.
 
 `Lifetime` is how a revoked session loses its stream. The connection
 ends cleanly, the page reconnects, and your auth runs again. Keep it
@@ -210,6 +227,7 @@ let a page quietly lose updates.
 | 403 | a topic is undeclared, or its `Allow` said no |
 | 405 | not a `GET` (with an `Allow: GET` header) |
 | 500 | the response writer cannot flush |
+| 429 | the viewer already has `MaxStreamsPerViewer` streams open |
 | 503 | the hub is at `MaxStreams`, or closed |
 
 A refusal is the status text alone. It never says which topics exist.
@@ -379,6 +397,19 @@ When the answer is a navigation (a form's redirect to another page, or
 a GET for regions this page lacks), `data` is not called at all, so the
 flash waits for the page you land on.
 
+A fragment answer carries only regions the whole page shows. `Render`
+runs the whole page and sends each region asked for as the element
+the page rendered with that region's name as its `id`, the id live.js
+swaps by. A region the page wraps in a check, such as
+`{{if .Admin}}{{template "region:audit" .}}{{end}}`, is not sent to
+someone the check refuses, and does not run for them at all. When the
+page hides every region asked for, a GET is answered by navigating,
+and a form gets the whole page with its status, as when the page lacks
+the regions. A page nested deeper than 512 elements, which the HTML
+parser refuses, is answered as one that lacks the regions: a GET
+navigates, which live.js follows by reloading the page, and a form
+gets the whole page with its status.
+
 Everything renders into a buffer first. An error from `data` or from a
 template comes back with nothing written, so you can send your own 500.
 An error while writing the response can come after the status and
@@ -464,6 +495,11 @@ func ExecuteRegions(w io.Writer, t Templates, names []string, data any) (rendere
 
 Renders each name the template defines as `region:<name>`, in order, and
 skips the rest. It returns the names it rendered.
+
+It renders each region alone, so a check the page puts around a region
+does not run. `Render` applies that check for you; if you call
+`ExecuteRegions` or `WriteRegions` yourself, put the check inside the
+region.
 
 It buffers everything and writes to `w` only when every region
 succeeded. `html/template` writes as it executes, so a failure halfway

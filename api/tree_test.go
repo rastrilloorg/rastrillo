@@ -227,13 +227,23 @@ func TestPathValueReachesHandler(t *testing.T) {
 func TestHandlerAuthorizeIsConfigAuthorize(t *testing.T) {
 	policy := errors.New("the app's own policy")
 	cfg := config()
-	cfg.Authorize = func(context.Context, rastrillo.Actor, rastrillo.Operation) error { return policy }
+	// The route's own operation passes, so the handler runs to ask
+	// about another.
+	cfg.Authorize = func(
+		_ context.Context, _ rastrillo.Actor, asked rastrillo.Operation,
+	) error {
+		if asked.ID == "things.other" {
+			return policy
+		}
+		return nil
+	}
 	var got error
 	h := mustNew(t, cfg, getThing(func(ctx context.Context, rc *rastrillo.Ctx, w http.ResponseWriter, _ *http.Request) {
 		if rc.Authorize == nil {
 			got = errors.New("rc.Authorize is nil")
 		} else {
-			got = rc.Authorize(ctx, rc.Actor, rastrillo.Operation{})
+			got = rc.Authorize(ctx, rc.Actor,
+				rastrillo.Operation{ID: "things.other"})
 		}
 		Write(w, http.StatusOK, struct{}{})
 	}))

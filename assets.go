@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"path"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -174,7 +175,11 @@ func (assets *Assets) Handler() http.Handler {
 	return http.HandlerFunc(func(
 		writer http.ResponseWriter, request *http.Request,
 	) {
-		name := strings.TrimPrefix(path.Clean(request.URL.Path), "/")
+		name, ok := assetName(request.URL.Path)
+		if !ok {
+			http.NotFound(writer, request)
+			return
+		}
 		if assets.serveFile(writer, request, name, "") {
 			return
 		}
@@ -192,6 +197,20 @@ func (assets *Assets) Handler() http.Handler {
 			http.NotFound(writer, request)
 		}
 	})
+}
+
+// assetName is the FS name a request path asks for. A ".." element is
+// refused rather than cleaned away: an escaped slash ("..%2f") reaches
+// here past the router's own cleaning, and resolving it would serve
+// the files an app embeds beside static/, such as its templates.
+func assetName(urlPath string) (string, bool) {
+	elements := strings.FieldsFunc(urlPath, func(char rune) bool {
+		return char == '/' || char == '\\'
+	})
+	if slices.Contains(elements, "..") {
+		return "", false
+	}
+	return strings.TrimPrefix(path.Clean(urlPath), "/"), true
 }
 
 // serveFile writes name's content, reporting whether name resolved to a

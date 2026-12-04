@@ -66,6 +66,15 @@ written.
 Mount the resource behind `sessions.Require` or `auth.RequireSession`.
 The generated queries carry the filter; they do not authenticate.
 
+A resource with no `scope` has no owner, so it needs a rule instead.
+Mount it behind the session guard too. If you do not set `Authorize`,
+`op.DefaultPolicy` refuses it to anyone who has not signed in,
+including for reads, and allows it to anyone who has. A new app's
+`authorize` goes further: only the addresses in `<APP>_ADMINS` may use
+it. To show it to visitors, use `op.PublicReads` (see
+[op](/docs/reference/op)), and mount it behind `sessions.Middleware`
+instead. Without that check, a signed-in admin counts as a visitor.
+
 Adding `scope = "user"` to a resource that already has rows gives every
 existing row an empty owner, and a row with no owner is shown to nobody.
 Assign owners to those rows in a migration of your own, written with

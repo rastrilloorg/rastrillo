@@ -181,15 +181,17 @@ func navigateAs(
 	return recorder
 }
 
-// The chooser, opened from each way, offers the next: every way is on.
+// The chooser, opened from each way, offers the next, and never an
+// authenticator code alone, which is off.
 func TestSigninOffersEveryWay(t *testing.T) {
 	t.Parallel()
 	handler := newApp(t)
-	everyWay := []string{"email", "passkey", "authenticator", "passphrase"}
+	everyWay := []string{"email", "passkey", "passphrase"}
 	for index, name := range everyWay {
 		opener := everyWay[(index+1)%len(everyWay)]
 		page := get(t, handler, "/signin?ways=1&way="+opener).Body.String()
-		if !strings.Contains(page, `href="/signin?way=`+name+`"`) {
+		if !strings.Contains(page, `href="/signin?way=`+name+`"`) ||
+			strings.Contains(page, "way=authenticator") {
 			t.Errorf("the chooser from %s lacks %s:\n%s", opener, name, page)
 		}
 	}
@@ -207,22 +209,39 @@ func TestFirstLinkSignInShowsTheOffer(t *testing.T) {
 		t.Fatalf("/account = %d to %q, want the offer", recorder.Code, href)
 	}
 	page := navigateAs(t, handler, href, cookie).Body.String()
-	for _, name := range []string{"passkey", "authenticator", "passphrase"} {
+	for _, name := range []string{"passkey", "passphrase"} {
 		if !strings.Contains(page, `href="/signin/add/`+name) {
 			t.Errorf("the offer lacks %s:\n%s", name, page)
 		}
 	}
 }
 
-// A key made up at each start would strand every authenticator, so
-// without one that way is off. Not parallel: it changes the variable
-// the other tests' apps read.
-func TestNoInstanceKeyLeavesTheAuthenticatorOff(t *testing.T) {
-	t.Setenv("__ENV___INSTANCE_KEY", "")
-	t.Setenv("CARLOS_INSTANCE_KEY", "")
-	page := get(t, newApp(t), "/signin?ways=1&way=email").Body.String()
-	if strings.Contains(page, "way=authenticator") ||
-		!strings.Contains(page, `href="/signin?way=passkey"`) {
-		t.Errorf("with no instance key the chooser offers:\n%s", page)
+// Behind a proxy, a visitor who spends their 20 links pauses nobody
+// else. Not parallel: it sets a variable New reads.
+func TestBehindAProxyEachVisitorHasTheirOwnBudget(t *testing.T) {
+	t.Setenv("__ENV___TRUSTED_PROXY_HOPS", "1")
+	mux, client := newApp(t), "198.51.100.6"
+	handler := http.HandlerFunc(func(response http.ResponseWriter,
+		request *http.Request) {
+		request.Header.Set("X-Forwarded-For", client)
+		mux.ServeHTTP(response, request)
+	})
+	var got []*httptest.ResponseRecorder
+	for range 21 {
+		got = append(got, get(t, handler, "/signin"))
+	}
+	time.Sleep(600 * time.Millisecond) // past the guard's MinAge
+	var target string
+	for index, page := range got {
+		if index == 20 {
+			client = "203.0.113.7"
+		}
+		address := strings.Repeat("a", index+1) + "@example.com"
+		form := powtest.Fill(t, page.Body.Bytes(),
+			url.Values{"force": {"1"}, "address": {address}})
+		target = post(t, handler, "/signin", form).Header().Get("Location")
+	}
+	if strings.Contains(target, "err=rate") {
+		t.Errorf("the second visitor was paused: %s", target)
 	}
 }

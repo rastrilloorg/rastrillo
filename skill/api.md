@@ -17,9 +17,8 @@ which builds the API and MCP from one `api.Config`):
 and `routes.Mount("/api/v1", app.api, "api")`, outside the page group,
 never inside it: `csrf.Protect` refuses a write with no browser headers, and
 `csrf.Exempt` matches exact paths only and still runs sessions. Add
-`apitoken.Schema` to `BootSchema`. `api.New` errors at boot without
-`Verify`, `Ctx` or `Authorize`. `mcp.New` errors at boot without
-`Gate.Verify`, `Ctx` or `Authorize`.
+`apitoken.Schema` to `BootSchema`. `api.New` and `mcp.New` error at
+boot without `Verify` (`Gate.Verify`), `Ctx` or `Authorize`.
 
 **One policy for both doors.** Pass the same `authorize` as
 `api.Config.Authorize` and as `Ctx.Authorize` in the page ctx factory;
@@ -30,26 +29,26 @@ person's own token too); a read-only token on a `Write` op is
 `Ctx.Authorize` (nil means `op.DefaultPolicy`). `Admit` runs human-only,
 then read-only, then `RequireAgentSession`.
 `nil` allows; refuse with `op.Forbidden{Reason}` (logged, never sent)
-or `op.NotFound` (403 or 404 on both doors). The error comes back
-unchanged, so the API maps any refusal it knows (`op.Conflict` is 409)
-and answers 500 only for an error it does not recognise. `op.DefaultPolicy`
+or `op.NotFound` (403 or 404 on both doors). The API maps any refusal
+it knows (`op.Conflict` is 409) and answers 500 for any other error.
+`op.DefaultPolicy`
 allows scoped ops (the owner filter limits rows), allows unscoped ops
-for sessions, anonymous callers and the app, and **refuses every token
-on an unscoped op, even with `expose = true`**. The API cannot see
+for sessions and the app, and **refuses anonymous callers (reads too)
+and every token on an unscoped op, even with `expose = true`**;
+`op.PublicReads(authorize, "<name>")` opens reads. The API cannot see
 page middleware: put role, suspension and admin rules in `authorize`,
 matching `operation.ID` (`"ticket_types.create"`), `operation.Resource`,
 `operation.Access`, `actor.IsToken()`, `actor.Agent`, and end with
 `return op.DefaultPolicy(ctx, actor, operation)`.
 
 **Actor.** `rastrillo.Actor{Subject, Agent, Credential, Access,
-Session, Harness, Grant}`; `Human` and `Name` are gone. `Grant` is nil
-unless a connection service's verifier sets it (ID, issuers, audience,
-`Teams`, `Scopes`); the framework never reads `Teams` or `Scopes`, your
-`authorize` does. Zero value = the app.
-Pages: `sessions.ActorFrom(r)` (Write access), filled by the generated
-router when the factory leaves `Actor` zero. API: `Subject`, `Agent`,
-`Credential`, `Access` come from the verified token, never the
-request. `String()` is what `eventlog` stores: `app`, `user:<s>`,
+Session, Harness, Grant, Anonymous}`. `Grant` is nil unless a
+connection service's verifier sets it (ID, issuers, audience, `Teams`,
+`Scopes`); the framework never reads `Teams` or `Scopes`, your
+`authorize` does. Zero value = the app. Pages: `sessions.PageActor`
+(stamped, factory, session person, else `Anonymous: true`), never zero.
+API: all but `Session` and `Harness` come from the verified token.
+`String()` is what `eventlog` stores: `app`, `anonymous`, `user:<s>`,
 `user:<s> token:<id>`, `agent:<a> for user:<s> token:<id>`; old rows
 say `human` or `agent:<name>`, so never compare with `"human"`.
 `LogAttrs()` for `slog`. On a page, `{{actor $L .Actor}}` or
@@ -81,8 +80,9 @@ write without `Agent-Session`. Each request that reaches a handler logs
 `agent_harness`.
 
 **Checked answers.** Every answer is held whole before it is sent.
-`apitoken`'s store is an `api.Rechecker`, so before the headers and
-each 64 KiB the gate checks the token again and reruns authorization,
+The gate reads a body whole, checks the token again and runs the
+handler as that fresh actor. `apitoken`'s store is an `api.Rechecker`,
+so before the headers and each 64 KiB it checks again and reruns
 `Admit` and `op.Check`, plus `Config.Guard` for MCP. A failure before
 the headers is 401, 403 or 503; a failure after the headers cuts the
 connection. Test API answers through `httptest.NewServer` with a client
@@ -106,7 +106,7 @@ unauthorized 401, forbidden 403, human_only 403 (a person only), not_found
 unsupported_media_type 415, invalid 422, response_too_large 422 (an
 answer over 2 MiB: ask for a smaller result), rate_limited 429, internal
 500, unavailable 503. A handler you write uses `api.Decode`,
-`api.Write`, `api.Refuse`.
+`api.Write`, `api.Refuse`; the tree runs `op.Check` before it.
 
 **Exposing.** `scope = "user"` resources are on the API; unscoped are
 not. Override in the manifest with `[api]` then `expose = true` or

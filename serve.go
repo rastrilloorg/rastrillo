@@ -641,13 +641,13 @@ func liveBase(next http.Handler) http.Handler {
 // scheduled tick or a socket call on Host carlos.
 //
 // Having no session there is not enough to make the view read-only. An
-// unscoped generated action writes with no session at all
-// (op.DefaultPolicy allows an unscoped op for any caller without a
-// credential, op/check.go:41-44), and csrf passes a same-origin POST
-// from the direct host, so a visitor to the instance's own hostname
-// could write. It wraps the app rather than matching paths because an
-// app may own /_theme itself (schemeSwitchUnlessApp), and that handler
-// must be refused too. The scaffold mounts /api/v1 inside the app mux,
+// app's Authorize may let an anonymous caller write an unscoped
+// resource (op.DefaultPolicy does not, but an app can say so), and
+// csrf passes a same-origin POST from the direct host, so a visitor to
+// the instance's own hostname could write. It wraps the app rather
+// than matching paths because an app may own /_theme itself
+// (schemeSwitchUnlessApp), and that handler must be refused too. The
+// scaffold mounts /api/v1 inside the app mux,
 // so an API client's bearer write gets the same 405: the served view
 // is read-only for everyone, and its writes belong on the product path.
 func readOnlyDirect(next http.Handler) http.Handler {

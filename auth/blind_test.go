@@ -386,7 +386,9 @@ func assertBlindTables(t *testing.T, harness *blindHarness) {
 	err = harness.store.database.QueryRow(`SELECT group_concat(name, ',')
  FROM pragma_table_info('sessions')`).Scan(&columns)
 	requireBlindSuccess(t, err)
-	want := "token_hash,subject,method,auth_time,created_at,expires_at"
+	// parent_hash names another row's token hash, never an address.
+	want := "token_hash,subject,method,auth_time,created_at,expires_at," +
+		"parent_hash"
 	if columns != want {
 		t.Fatalf("unexpected session fields: %s", columns)
 	}

@@ -11,6 +11,8 @@ import (
 	"os/signal"
 	"syscall"
 	"time"
+
+	"amadan.net/rastrillo/rastrillo/mail"
 )
 
 // serveThenClose listens, serves until stopped, and then runs closeAll,
@@ -34,6 +36,9 @@ func serveThenClose(
 	if err != nil {
 		return fmt.Errorf("rastrillo: listen: %w", err)
 	}
+	// Only an app under rastrillo dev, on loopback alone, may log
+	// sign-in links unsent.
+	mail.ListeningOn(listener.Addr())
 	logger.Info("rastrillo: serving",
 		"addr", listener.Addr().String(), "version", BuildVersion)
 	return serveUntilStopped(newServer(opts, handler), listener,

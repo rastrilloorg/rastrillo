@@ -7,6 +7,10 @@
 #   hack/release.sh -check         list tags whose release is missing or
 #                                  incomplete
 #   hack/release.sh -files vX.Y.Z  print the files tag's release carries
+#   hack/release.sh -build vX.Y.Z DIR [GOOS/GOARCH...]
+#                                  build tag's files into a new DIR, for
+#                                  every platform or those named, without
+#                                  checking its signature or any forge
 #   hack/release.sh -sign CMD -try-sign
 #                                  sign and verify a scratch file with CMD
 #   hack/release.sh -tidy-sbom F   drop the SBOM tool's hashes of itself
@@ -29,7 +33,8 @@
 # amadan has no verb to delete a release, edit its notes or replace a
 # file, so a wrong release there is permanent. Everything that can fail
 # runs before the first publish: the tag must be on origin, the notes
-# must be non-empty, and every binary's build info must name the tag.
+# must be non-empty, and every binary must be built from the signed
+# commit's source (vouch).
 #
 # A forge can end up holding part of a release: the release is created
 # before its files are uploaded, and an upload can fail. So a re-run
@@ -49,6 +54,7 @@
 # where the CHANGELOG starts.
 set -eu
 
+here=$(cd "$(dirname "$0")" && pwd)
 AMADAN_REPO=${AMADAN_REPO:-rastrillo/rastrillo}
 GITHUB_REPO=${GITHUB_REPO:-rastrilloorg/rastrillo}
 MIRROR_REMOTE=${MIRROR_REMOTE:-github}
@@ -78,6 +84,15 @@ newer() {
 has_sbom() { newer "$1" "$SBOM_AFTER"; }
 signed() { [ -n "$SIGN_AFTER" ] && newer "$1" "$SIGN_AFTER"; }
 
+# release_tag reports whether $1 is shaped like a release tag, v1.2.3 or
+# v1.2.3-rc.1. Git allows $, backticks and ; in a tag name, and the name
+# goes on to git, curl and both forges' CLIs.
+release_tag() {
+	case $1 in *[!0-9A-Za-z.-]*) return 1 ;; esac
+	printf '%s' "$1" |
+		grep -Eqx 'v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?'
+}
+
 # section prints tag's section of the CHANGELOG at rev, without its
 # heading, HTML comments (notes to the gate, not to readers) or the
 # blank lines around it.
@@ -90,8 +105,9 @@ section() {
 		     seen { blank++ }'
 }
 
+# notes prints tag $1's release notes, from its CHANGELOG at rev $2.
 notes() {
-	n=$(section "$1" "$1")
+	n=$(section "$1" "$2")
 	[ -n "$n" ] || n=$(section "$1" refs/remotes/origin/main)
 	[ -z "$n" ] || printf '%s\n' "$n"
 }
@@ -150,7 +166,7 @@ lacking() {
 # CHANGELOG has a section for it.
 released() {
 	for t in $(git tag -l 'v*' --sort=v:refname); do
-		[ -n "$(notes "$t")" ] && echo "$t"
+		[ -n "$(notes "$t" "$t")" ] && echo "$t"
 	done
 	return 0
 }
@@ -189,7 +205,8 @@ check() {
 	echo "every tag with a CHANGELOG section has a full release on both forges"
 }
 
-# build writes the tarballs and checksums.txt for tag into dir. It
+# build writes the tarballs and checksums.txt for tag into dir, from
+# the tag's commit, resolved once by the caller. It
 # builds the way the README installs, go install of the module at the
 # tag, so each binary's build info names the tag. A go build in a
 # checkout of this repo stamps no version (Go drops the VCS info here)
@@ -198,9 +215,9 @@ check() {
 # GOPATH is the scratch directory, so nothing lands in your own bin;
 # GOMODCACHE stays shared.
 build() {
-	t=$1 dir=$2
-	mod=$(git show "$t:go.mod" | awk '$1 == "module" { print $2; exit }')
-	when=$(git log -1 --format=%ct "$t")
+	t=$1 dir=$2 commit=$3
+	mod=$(git show "$commit:go.mod" | awk '$1 == "module" { print $2; exit }')
+	when=$(git log -1 --format=%ct "$commit")
 	! has_sbom "$t" || cyclonedx "$dir"
 	for p in $PLATFORMS; do
 		os=${p%/*} arch=${p#*/}
@@ -212,7 +229,7 @@ build() {
 		name=rastrillo_${t}_${os}_${arch}
 		mkdir "$dir/$name"
 		mv "$bin" "$dir/$name/"
-		git show "$t:LICENSE" >"$dir/$name/LICENSE"
+		git show "$commit:LICENSE" >"$dir/$name/LICENSE"
 		chmod 644 "$dir/$name/LICENSE"
 		chmod 755 "$dir/$name" "$dir/$name/rastrillo"
 		got=$(go version -m "$dir/$name/rastrillo" |
@@ -226,9 +243,52 @@ build() {
 	done
 	chmod -R u+w "$dir/gopath"
 	rm -rf "$dir/gopath"
-	! has_sbom "$t" || sbom_module "$t" "$dir"
+	vouch "$t" "$commit" "$dir"
+	! has_sbom "$t" || sbom_module "$t" "$dir" "$commit"
 	rm -rf "$dir/tools"
 	(cd "$dir" && sha256sum $(payload "$t") >checksums.txt)
+}
+
+# vouch stops the run unless every binary in dir's tarballs for tag was
+# built from commit's source (hack/modsum). go install compiles what
+# the module proxy and cache hold for the version, and they keep
+# whatever they first saw under it, such as a tag pushed, fetched and
+# then moved. Binaries copied from a forge are checked too, since a
+# release signed before this check could carry other source. Each
+# tarball unpacks into a directory of its own, so one archive cannot
+# hide or replace another's binary, and each binary must be built for
+# its tarball's platform.
+vouch() {
+	t=$1 commit=$2 dir=$3
+	set --
+	for p in $PLATFORMS; do
+		name=rastrillo_${t}_${p%/*}_${p#*/}
+		mkdir -p "$dir/vouch/$name"
+		tar -C "$dir/vouch/$name" -xzf "$dir/$name.tar.gz"
+		# A symlink in the archive could lead the binary's path out of
+		# this directory, to a file another archive or nobody unpacked.
+		inside=$(cd -P "$dir/vouch/$name" && pwd -P)/$name
+		[ "$(cd -P "$dir/vouch/$name/$name" 2>/dev/null && pwd -P)" = \
+			"$inside" ] ||
+			die "$name.tar.gz's $name directory leads outside the archive"
+		bin=$dir/vouch/$name/$name/rastrillo
+		[ -f "$bin" ] && [ ! -L "$bin" ] ||
+			die "$name.tar.gz has no binary at $name/rastrillo"
+		[ "$(platform "$bin")" = "$p" ] ||
+			die "$name.tar.gz holds a binary for $(platform "$bin"), not $p"
+		set -- "$@" "$bin"
+	done
+	repo=$PWD
+	(cd "$here/.." && go run ./hack/modsum "$repo" "$commit" "$t" "$@") ||
+		die "$t's binaries are not built from its signed source; do not release $t, tag a new version"
+	rm -r "$dir/vouch"
+}
+
+# platform prints the GOOS/GOARCH binary $1 was built for.
+platform() {
+	go version -m "$1" | awk '$1 == "build" && $2 ~ /^GOOS=/ { os = substr($2, 6) }
+		$1 == "build" && $2 ~ /^GOARCH=/ { arch = substr($2, 8) }
+		END { print os "/" arch }'
 }
 
 # cyclonedx builds the SBOM tool into dir/tools. go run would do for
@@ -282,6 +342,8 @@ tidy_sbom() {
 sbom_module() {
 	git -c advice.detachedHead=false clone -q --depth 1 --branch "$1" \
 		"file://$(git rev-parse --show-toplevel)" "$2/src"
+	[ "$(git -C "$2/src" rev-parse HEAD)" = "$3" ] ||
+		die "$1 moved during the release; run it again"
 	(cd "$2/src" && "$2/tools/cyclonedx-gomod" mod -json -licenses \
 		-type library -short-purls -noserial -notimestamp \
 		-output "$2/rastrillo_$1_module.cdx.json" .)
@@ -340,6 +402,24 @@ seal() {
 		echo "$t: rehearsed: $SIGNATURE signed and verified, not published"
 }
 
+# authentic stops the run unless the files fetched from forge $2 into
+# dir are the ones tag's signed checksums.txt lists, checked before
+# anything is unpacked: the signature first, when the tag needs one,
+# then that checksums.txt names every file and they all match.
+authentic() {
+	if signed "$1"; then
+		[ -n "$SIGNER" ] || die "$1 needs -sign CMD to check $2's signature"
+		$SIGNER verify "$3/checksums.txt" "$3/$SIGNATURE" ||
+			die "$1: $2's $SIGNATURE does not verify against its checksums.txt"
+	fi
+	for f in $(payload "$1"); do
+		awk '{ print $2 }' "$3/checksums.txt" | grep -Fqx "$f" ||
+			die "$1: $2's checksums.txt does not list $f"
+	done
+	(cd "$3" && sha256sum -c --quiet checksums.txt) ||
+		die "$1: $2's files do not match its checksums.txt"
+}
+
 # held fetches the signature a forge's partial release already has.
 held() {
 	for forge in amadan github; do
@@ -353,6 +433,8 @@ held() {
 
 publish() {
 	t=$1 dry=$2
+	release_tag "$t" ||
+		die "$t is not a release tag; name one like v1.2.3 or v1.2.3-rc.1"
 	[ -z "$SIGNER" ] || signed "$t" || [ "$dry" = 1 ] ||
 		die "$t needs no signature until SIGN_AFTER covers it; drop -sign"
 	o=$(git ls-remote origin "refs/tags/$t" | cut -f1)
@@ -361,11 +443,16 @@ publish() {
 	[ -z "$m" ] || [ "$m" = "$o" ] ||
 		die "$t is $o on origin and $m on $MIRROR_REMOTE"
 	git fetch -q origin main "refs/tags/$t:refs/tags/$t"
+	# The tag is read once, as an object id, and everything after uses
+	# it, so a tag moved during the run cannot pass the signature check
+	# as one commit and be built as another.
+	object=$(git rev-parse --verify -q "refs/tags/$t") || die "no tag $t"
+	commit=$(git rev-parse --verify -q "$object^{commit}") ||
+		die "$t does not tag a commit"
 	# A signed release must come from a tag the same key signed, or the
 	# files would vouch for a commit nobody vouched for.
 	if signed "$t"; then
-		"$(git rev-parse --show-toplevel)/hack/sign-ssh.sh" verify-tag "$t" \
-			>/dev/null 2>&1 ||
+		"$here/sign-ssh.sh" verify-tag "$t" "$object" >/dev/null 2>&1 ||
 			die "$t is not signed by the release key; tag it with hack/sign-ssh.sh tag"
 	fi
 
@@ -387,17 +474,17 @@ publish() {
 		trap 'rm -rf "$dir"' EXIT
 		trap 'exit 130' INT TERM
 	fi
-	notes "$t" >"$dir/notes.md"
+	notes "$t" "$commit" >"$dir/notes.md"
 	[ -s "$dir/notes.md" ] || die "$t has no section in its CHANGELOG"
 	if [ -z "$a" ] || [ -z "$g" ]; then
 		from=amadan
 		[ -z "$a" ] || from=github
 		for f in $(files "$t"); do fetch $from "$t" "$f" "$dir"; done
-		(cd "$dir" && sha256sum -c --quiet checksums.txt) ||
-			die "$t: $from's files do not match its checksums.txt"
+		authentic "$t" "$from" "$dir"
+		vouch "$t" "$commit" "$dir"
 		echo "$t: copying $from's files"
 	else
-		build "$t" "$dir"
+		build "$t" "$dir" "$commit"
 	fi
 	if signed "$t" || [ -n "$SIGNER" ]; then
 		seal "$t" "$dir" "$a" "$g" "$dry"
@@ -457,20 +544,40 @@ try_sign() {
 	seal rehearsal "$dir" none none 1
 }
 
+# build_only is -build: tag's files in a new directory, which it makes
+# so that build's clean-up can only ever remove what it made, for the
+# platforms named or all of them. A publishing run always builds all
+# four, or checksums.txt would be signed over part of a release.
+build_only() {
+	[ $# -ge 2 ] || die "usage: -build vX.Y.Z DIR [GOOS/GOARCH...]"
+	release_tag "$1" || die "$1 is not a release tag"
+	mkdir "$2" || die "-build makes DIR itself; $2 must not exist"
+	# Resolved as mkdir resolved it: a logical cd takes link/.. to the
+	# link's own parent, which may be a directory that already exists.
+	t=$1 out=$(cd -P "$2" && pwd -P)
+	shift 2
+	[ $# = 0 ] || PLATFORMS="$*"
+	commit=$(git rev-parse --verify -q "refs/tags/$t^{commit}") ||
+		die "no tag $t"
+	build "$t" "$out" "$commit"
+}
+
 dry=0 SIGNER=
 while [ $# -gt 0 ]; do
 	case $1 in
 	-check) check; exit ;;
 	-files) shift; for t; do files "$t"; done; exit ;;
+	-build) shift; build_only "$@"; exit ;;
 	-tidy-sbom) shift; for f; do tidy_sbom "$f"; done; exit ;;
 	-try-sign) try_sign; exit ;;
 	-n) dry=1 ;;
 	-sign) [ $# -gt 1 ] || die "-sign needs a command"; SIGNER=$2; shift ;;
+	--) shift; break ;;
 	-*) die "unknown flag $1" ;;
 	*) break ;;
 	esac
 	shift
 done
 [ $# -gt 0 ] ||
-	die "usage: hack/release.sh [-n] [-sign CMD] vX.Y.Z... | -check"
+	die "usage: hack/release.sh [-n] [-sign CMD] [--] vX.Y.Z... | -check"
 for t; do publish "$t" $dry; done

@@ -69,7 +69,8 @@ than a full re-sign-in, and for what the confirm page should offer.
 | `Gate.Hold` | The identity plugins' `SecondFactor` hook. No factor enrolled → `(false, nil)` and the plugin signs in exactly as before. Enrolled → store the half-session, remember a same-site `return_to`, redirect to the confirm page, `(true, nil)`. Under a base path → `(false, sessions.ErrPathRouted)`, and nothing is held. |
 | `Gate.Pending` | Resolves the request's cookie to its live half-session — expiry-checked, **not** consumed. The confirm page and every factor's sign-in endpoint start here. |
 | `Gate.Complete` | Consumes the half-session (`DELETE ... RETURNING`, so a raced second finish loses with `ErrConsumed`), clears the cookie, and mints the real session. |
-| `Gate.Strike` | Records a failed guess. The last strike of the budget deletes the row and returns `ErrExhausted`. |
+| `Gate.Guess` | Checks a guessable proof against the half-session's five guesses: it counts the guess before the check runs, so parallel guesses each see the others, and ends the half-session with `ErrExhausted` once a miss spends the last. A check that returns an error gets its guess back. |
+| `Gate.Strike` | Records a failed guess after the check. Prefer `Guess`: guesses racing past a `Strike` are all checked first. The last strike deletes the row and returns `ErrExhausted`. |
 | `Gate.ConfirmPath` | Where `Hold` redirects, exposed so a factor's own failure redirect lands on the same page. |
 
 `Pending` is one live half-session: `Subject`, the `Method` its first
@@ -82,9 +83,9 @@ itself with a method of its own — `"device"` for a remembered browser,
 say — and the same rule applies: nothing is minted unless a factor
 completes it.
 
-Only a factor whose proof can be guessed needs `Strike`. A signature
-over a fresh challenge cannot be, so passkey never calls it; totp calls
-it on every wrong code.
+Only a factor whose proof can be guessed needs `Guess`. A signature
+over a fresh challenge cannot be, so passkey never calls it; totp and
+the recovery form check every code through it.
 
 Under a [`basepath`](/docs/reference/basepath), and on the app's direct host, `Hold` and `Complete` return `sessions.ErrPathRouted` and `SignInRecovery` answers 404, so nothing is held or minted: a tenant there signs people in through its hub.
 
@@ -116,7 +117,8 @@ app can spot to nudge enrolling a replacement factor.
 
 `ErrConsumed` is `Complete`'s refusal when the half-session was already
 redeemed or has expired. `ErrExhausted` is `Strike`'s report that the
-budget is spent and the person must start again from the first factor.
+budget is spent and the person must start again from the first factor;
+`Guess` returns it too.
 
 `Sweep` deletes expired half-session rows. Correctness never depends on
 it — `Pending` checks expiry itself — so call it from boot, from a

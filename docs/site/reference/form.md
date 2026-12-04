@@ -14,9 +14,10 @@ func Parse(r *http.Request, fields ...Field) *Parsed
 
 Reads and validates every declared field in one pass.
 
-It reads through `r.PostFormValue`, which parses the form on first use.
-If you want a body-size cap or a 400 on a malformed body, wrap `r.Body`
-and call `r.ParseForm` first, as the generated actions do.
+It reads through `r.PostFormValue`, which parses the form on first use
+and caps nothing: a multipart post of any size is spooled to disk. Wrap
+`r.Body` in `http.MaxBytesReader` and call `r.ParseForm` first, as the
+generated actions do, or use `visit.ReadForm` in an action.
 
 ## Field and Kind
 

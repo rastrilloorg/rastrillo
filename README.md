@@ -367,9 +367,10 @@ the meantime. This list is their union. **Built:**
   and a deterministic default merge order pinned by JSON vectors.
 - **`rastrillo/blobs`** — content-addressed bytes: `S3FromEnv()` over
   the platform's object-storage primitive (`CARLOS_STORE_*`), a
-  hand-rolled SigV4 signer + presigned GET/PUT pinned against the
-  official AWS vectors, `Dir` and `Inline` backends (with the 4 KiB
-  rule: bigger belongs in the object store), and `Sealed()` for E2EE.
+  hand-rolled SigV4 signer pinned against the official AWS vectors,
+  presigned downloads and staged uploads, `Dir` and `Inline` backends
+  (with the 4 KiB rule: bigger belongs in the object store), and
+  `Sealed()` for E2EE.
 - **`rastrillo/mail`** — the one outbound-email surface (SMTP, CARLOS
   mail submission, or loudly-logged fallback, header-injection
   refused), signature-compatible with signin's Mailer.
@@ -614,13 +615,18 @@ the same one. If you mean to ship uncommitted work, say so out loud:
 make release VERSION=v0.1.0-wip
 ```
 
+It also refuses a version containing anything other than letters, digits
+and `. _ + -`. A git tag name can hold shell commands, and `make
+release` runs on the machine that holds your deploy keys.
+
 `make build` is untouched: the compile check is not a build, and
 `rastrillo dev` neither stamps nor strips, because the dev loop exists
 to give you a binary you can debug.
 
 Apps scaffolded before v0.23.0 have the old target and report `dev`
-forever. Re-scaffold, or copy the `VERSION` line and the `version-check`
-target across.
+forever. Re-scaffold, or copy the `VERSION` lines and the `release` and
+`version-check` targets across. Copy them too if your `release` target
+reads `$(VERSION)`, because it runs a tag name as shell.
 
 Stripping is worth having because the compressed artifact is what gets
 transferred. Measured across this family's own apps (titogo, amadan,
@@ -752,7 +758,7 @@ the proxy serves only tags cut after the move.
 
 Then edit an action, save, refresh — `rastrillo dev` regenerates,
 rebuilds, and restarts for you. For a one-off build without the watch
-loop: `go build ./cmd/myapp && ./myapp -addr :8080`.
+loop: `go build ./cmd/myapp && ./myapp -addr 127.0.0.1:8080`.
 
 Or via Homebrew: `brew install carlosframework/tap/rastrillo`.
 

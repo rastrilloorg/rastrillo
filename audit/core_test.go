@@ -13,6 +13,7 @@ import (
 	"amadan.net/rastrillo/rastrillo/oauth"
 	"amadan.net/rastrillo/rastrillo/passkey"
 	"amadan.net/rastrillo/rastrillo/pow"
+	"amadan.net/rastrillo/rastrillo/ratelimit"
 	"amadan.net/rastrillo/rastrillo/rootcall"
 	"amadan.net/rastrillo/rastrillo/roster"
 	"amadan.net/rastrillo/rastrillo/secondfactor"
@@ -24,8 +25,8 @@ import (
 func coreSchema() *migrate.Set {
 	return migrate.Merge(sessions.Schema, auth.Schema, apitoken.Schema,
 		blobs.Schema, eventlog.Schema, handoff.Schema, oauth.Schema,
-		passkey.Schema, pow.Schema, rootcall.Schema, roster.Schema,
-		secondfactor.Schema, signin.Schema, totp.Schema)
+		passkey.Schema, pow.Schema, ratelimit.Schema, rootcall.Schema,
+		roster.Schema, secondfactor.Schema, signin.Schema, totp.Schema)
 }
 
 func TestCoreSchemasAreDeclared(t *testing.T) {

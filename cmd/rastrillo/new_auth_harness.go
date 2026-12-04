@@ -7,8 +7,7 @@ import "path/filepath"
 
 // harness: every caller in the tests passes a group it stops and a
 // mailer: the harness an outbox a test can open links from, the rest
-// the logger. The tests run with an instance key, without which the
-// app leaves the authenticator way off.
+// the logger. The tests run with an instance key, as a deployment does.
 func (edit *magicAuth) harness() {
 	harness := filepath.Join(edit.appDir, "harness_test.go")
 	edit.swap(harness, "func newApp(t *testing.T) http.Handler {\n"+
@@ -28,7 +27,7 @@ func (edit *magicAuth) harness() {
 	edit.swap(harness, "\treturn mux\n}", "\treturn mux, box\n}")
 	edit.swap(harness, "func TestMain(suite *testing.M) {\n",
 		edit.fill("func TestMain(suite *testing.M) {\n"+
-			"\t// A lasting key, as a deployment sets, turns every way on.\n"+
+			"\t// A lasting key, as a deployment sets.\n"+
 			"\tif err := os.Setenv(\"__ENV___INSTANCE_KEY\",\n"+
 			"\t\t\"a key for tests, not a secret\"); err != nil {\n"+
 			"\t\tpanic(err)\n\t}\n"))

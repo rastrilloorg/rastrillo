@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"log/slog"
 	"net/http"
+	"time"
 
 	"amadan.net/rastrillo/rastrillo/basepath"
 	"amadan.net/rastrillo/rastrillo/crypto"
@@ -81,16 +82,16 @@ type EnrolAnswer struct {
 }
 
 // EnrolEntry is what the home stores in the person's servers blob:
-// this instance's origin and the fresh Method:"vault" session token
-// that will re-admit them here.
+// this instance's origin and the session token, a copy of the enrolling
+// session, that will re-admit them here.
 type EnrolEntry struct {
 	URL   string `json:"url"`
 	Token string `json:"token"`
 }
 
 // Handoff is the instance's two handlers for the vault handoff. Mount
-// Enrol behind sessions.Require and Restore on the signed-out router;
-// both under the app-wide csrf middleware like every other POST.
+// Enrol behind sessions.RequireFresh and Restore on the signed-out
+// router; both under the app-wide csrf middleware like every other POST.
 type Handoff struct {
 	// Sessions is the app's session store — Enrol mints through it,
 	// Restore adopts through it.
@@ -106,6 +107,10 @@ type Handoff struct {
 
 	// SigninPath is where a failed restore lands. Default "/signin".
 	SigninPath string
+
+	// EnrolWithin is how recently the session must have been proved
+	// for Enrol to mint a token. Default 10 minutes.
+	EnrolWithin time.Duration
 }
 
 // pathRouted answers 404 under a base path or on its direct host, and
@@ -125,9 +130,12 @@ func pathRouted(w http.ResponseWriter, r *http.Request) bool {
 }
 
 // Enrol answers the payload a signed-in browser carries to the home's
-// enrol page: a fresh Method:"vault" session token for this instance
-// — never the browser's own cookie — plus the origin the entry names.
-// POST only; mount behind sessions.Require.
+// enrol page: a session token for this instance — never the browser's
+// own cookie — plus the origin the entry names. The token is a copy of
+// the browser's session (sessions.MintFor): the same method and proof
+// time, so it opens nothing the session could not, and it ends when the
+// session expires or is revoked. POST only; mount behind
+// sessions.RequireFresh.
 func (h Handoff) Enrol(w http.ResponseWriter, r *http.Request) {
 	if pathRouted(w, r) {
 		return
@@ -136,12 +144,12 @@ func (h Handoff) Enrol(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "POST required", http.StatusMethodNotAllowed)
 		return
 	}
-	sess, ok := sessions.Current(r)
+	sess, ok := h.enrolling(w, r)
 	if !ok {
-		http.Error(w, "sign in first", http.StatusForbidden)
 		return
 	}
-	token, err := h.Sessions.Mint(sessions.Session{Subject: sess.Subject, Method: "vault"})
+	token, err := h.Sessions.MintFor(r, sessions.Session{
+		Subject: sess.Subject, Method: sess.Method, AuthTime: sess.AuthTime})
 	if err != nil {
 		http.Error(w, "could not mint", http.StatusInternalServerError)
 		return
@@ -184,6 +192,7 @@ func (h Handoff) Restore(w http.ResponseWriter, r *http.Request) {
 	if signin == "" {
 		signin = "/signin"
 	}
+	r.Body = http.MaxBytesReader(w, r.Body, maxRestoreBytes)
 	token := r.PostFormValue("token")
 	if token == "" {
 		http.Redirect(w, r, signin, http.StatusSeeOther)

@@ -285,12 +285,27 @@ import (
 // localised numbers, money and dates are in every app from day one).
 // An agent asked to take a number in a form, or to write a date, finds
 // its topic by those words; the file lands at 9,617.
+//
+// Raised 9,700 -> 9,900 on 2026-12-03 for security review (Design:
+// 2026-12-03-security-review): an index row for skill/security.md and
+// one line telling every session to run `rastrillo security` and offer
+// a review when it is due. That line is a rule every task needs, since
+// nothing in the work in front of an agent sends it to the topic when a
+// review falls due by date or upgrade. No line nearby restates another,
+// so nothing was trimmed; the file lands at 9,861 and the ceiling is
+// the next hundred.
+//
+// Raised 9,900 -> 10,000 on 2026-12-04 for the v0.52.1 backport of
+// those two lines. The v0.52 line is on Fiesta 1, where a hook may
+// still be a class, so its Never rule keeps "whether as an attribute
+// or a class", which main dropped with Fiesta 2; the file lands at
+// 9,918 and the ceiling is the next hundred.
 const (
 	// skillCoreBudget holds SKILL.md near its 2026-10-22 size (6,660
 	// bytes) with room for the index to grow by a few topics. Raising
 	// it means moving something into a topic, which is almost always
 	// the right answer, so raise it only for a rule every task needs.
-	skillCoreBudget = 9_700
+	skillCoreBudget = 10_000
 	// skillTopicBudget is per topic file. A topic that outgrows it
 	// splits in two, each with its own index line.
 	skillTopicBudget = 9_000
@@ -314,6 +329,21 @@ const (
 	// line charts and the sparkline, whose keys a Go reader takes and
 	// so are in each summary, which took it to 11,075.
 	skillPartialsBudget = 11_100
+	// skillSecurityBudget is skill/security.md's own. Most of the topic
+	// is the brief, one fenced block handed to a reviewer verbatim, so
+	// it cannot split as other topics do: half a brief is a review that
+	// skips the other half. Set on 2026-12-03 when the first security
+	// review's confirmed classes went into the brief as things to check
+	// in an app (shared-row checks in the write, per-owner quotas, a
+	// per-client and per-target limit on public forms, release
+	// scripts), which took it to 9,528; the ceiling is the next hundred.
+	// Raised the same day for review round 1: a typed address on a
+	// public form is unverified until proven, and blobs shared by hash
+	// are deleted only by a sweep, which took it to 9,836; round 2's
+	// reference-first order for those blobs took it to 9,876, and the
+	// final rule (no deletes from handlers; a sweep shares one lock
+	// with uploads) to 9,890.
+	skillSecurityBudget = 9_900
 )
 
 // skillFiles are SKILL.md and every topic, by path.
@@ -345,6 +375,8 @@ func TestSkillStaysWithinBudget(t *testing.T) {
 			budget = skillCoreBudget
 		case partialsPath:
 			budget = skillPartialsBudget
+		case "skill/security.md":
+			budget = skillSecurityBudget
 		}
 		if len(s) > budget {
 			t.Errorf("%s is %d bytes, %d over its %d budget: move detail into a topic, or split the topic",
@@ -518,4 +550,105 @@ func readSkillPage(t *testing.T, path string) string {
 		t.Fatal(err)
 	}
 	return string(text)
+}
+
+// TestSkillSecurityTopic holds the review guidance in place. The
+// topic's brief is what an app owner hands a reviewer, so it names the
+// log, the cadence and the command, and no model: names go stale, and
+// the advice is a provider other than the one that wrote the code. The
+// core carries the one line every session needs, outside the table,
+// because a topic is read only when the work in front of the agent
+// sends it there, and nothing does when a review is merely due.
+func TestSkillSecurityTopic(t *testing.T) {
+	files := skillFiles(t)
+	topic, ok := files["skill/security.md"]
+	if !ok {
+		t.Fatal("skill/security.md does not exist")
+	}
+	for _, want := range []string{
+		"## When", "## The brief", "## Recording",
+		".rastrillo/security-reviews.txt", "90 days",
+		"different provider", "rastrillo security",
+	} {
+		if !strings.Contains(topic, want) {
+			t.Errorf("skill/security.md does not say %q", want)
+		}
+	}
+	// The fenced block is what a reviewer is handed, so the coverage
+	// section it must end with is asked for there, not beside it.
+	brief := firstFence(sectionOf(topic, "## The brief"))
+	if !strings.Contains(brief, "## Coverage") {
+		t.Error("the brief's fenced block does not ask for `## Coverage`")
+	}
+	// A proof-of-work guard in its no-work mode passed the first
+	// review's public-form check as written, so the brief names it.
+	for _, want := range []string{"per-client", "per-target", "NoProof"} {
+		if !strings.Contains(brief, want) {
+			t.Errorf("the brief's public-form check does not say %q", want)
+		}
+	}
+	// Coverage names the items by number, so it follows the last one.
+	items := regexp.MustCompile(`(?m)^(\d+)\. `).FindAllStringSubmatch(
+		brief, -1)
+	if len(items) == 0 {
+		t.Fatal("the brief has no numbered checks")
+	}
+	last := items[len(items)-1][1]
+	if !strings.Contains(brief, "which of 1 to "+last+" ") {
+		t.Errorf("the brief's coverage does not ask for 1 to %s", last)
+	}
+	// The log is committed, often before a high finding's fix is
+	// released, so it carries a count and the details stay private.
+	if !strings.Contains(sectionOf(topic, "## Recording"), "private") {
+		t.Error("## Recording does not keep findings in a private record")
+	}
+	model := regexp.MustCompile(
+		`(?i)claude|gpt|gemini|glm|opus|sonnet|fable|astra|luna`)
+	if found := model.FindString(topic); found != "" {
+		t.Errorf("skill/security.md names a model, %q", found)
+	}
+	var body []string
+	for _, line := range strings.Split(files["SKILL.md"], "\n") {
+		if !strings.HasPrefix(line, "|") {
+			body = append(body, line)
+		}
+	}
+	joined := strings.Join(strings.Fields(strings.Join(body, " ")), " ")
+	for _, want := range []string{"make security", "rastrillo security"} {
+		if !strings.Contains(joined, want) {
+			t.Errorf("SKILL.md's always-read part does not say %q", want)
+		}
+	}
+}
+
+// sectionOf is text from heading to the next second-level heading
+// outside a fence, or to the end.
+func sectionOf(text, heading string) string {
+	_, rest, found := strings.Cut(text, "\n"+heading+"\n")
+	if !found {
+		return ""
+	}
+	var lines []string
+	fenced := false
+	for _, line := range strings.Split(rest, "\n") {
+		if strings.HasPrefix(line, "```") {
+			fenced = !fenced
+		}
+		if !fenced && strings.HasPrefix(line, "## ") {
+			break
+		}
+		lines = append(lines, line)
+	}
+	return strings.Join(lines, "\n")
+}
+
+// firstFence is the body of the first fenced block in text.
+func firstFence(text string) string {
+	_, rest, found := strings.Cut(text, "```")
+	if !found {
+		return ""
+	}
+	_, body, _ := strings.Cut(rest, "\n")
+	body, _, _ = strings.Cut(body, "\n```")
+	return body
 }

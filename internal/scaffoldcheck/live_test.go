@@ -222,3 +222,96 @@ func send(
 	return recorder
 }
 `
+
+// Behind a proxy, the hub counts streams per visitor through the same
+// hop count sign-in reads, so one visitor's 32 streams leave a second
+// visitor room. With no hop count, every stream comes from the proxy
+// and the second visitor is refused.
+func TestBehindAProxyEachLiveViewerHasTheirOwnStreams(t *testing.T) {
+	t.Parallel()
+	directory := buildableApp(t, "hopsapp", "--auth=magic")
+	app := filepath.Join(directory, "internal", "hopsapp", "app.go")
+	source := readFile(t, app)
+	empty := "Topics: map[string]live.Allow{},"
+	if !strings.Contains(source, empty) {
+		t.Fatalf("app.go's hub has no empty Topics to declare one in:\n%s",
+			source)
+	}
+	write(t, app, strings.Replace(source, empty, "Topics: map[string]"+
+		"live.Allow{\"t\": func(*http.Request, string) bool "+
+		"{ return true }},", 1))
+	formatEvery(t, app)
+	write(t, filepath.Join(directory, "internal", "hopsapp",
+		"hops_extra_test.go"), liveHopsTest)
+	runTests(t, directory, "./internal/hopsapp/",
+		"TestEachViewerBehindTheProxyHasTheirOwnStreams",
+		"TestABlankHopCountTrustsNoForwardedAddress")
+}
+
+const liveHopsTest = `package hopsapp_test
+
+import (
+	"context"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+)
+
+func TestEachViewerBehindTheProxyHasTheirOwnStreams(t *testing.T) {
+	t.Setenv("HOPSAPP_TRUSTED_PROXY_HOPS", "1")
+	first, second := openStreams(t)
+	if first != http.StatusTooManyRequests {
+		t.Errorf("the first visitor's 33rd stream = %d, want 429", first)
+	}
+	if second != http.StatusOK {
+		t.Errorf("a second visitor's stream = %d, want 200: the hub "+
+			"counted every visitor as the proxy", second)
+	}
+}
+
+// A blank setting is unset, which off CARLOS trusts no proxy: a
+// forwarded address the visitor wrote names nobody new.
+func TestABlankHopCountTrustsNoForwardedAddress(t *testing.T) {
+	t.Setenv("HOPSAPP_TRUSTED_PROXY_HOPS", "  ")
+	t.Setenv("CARLOS_CONTROL_SOCKET", "")
+	if _, second := openStreams(t); second != http.StatusTooManyRequests {
+		t.Errorf("with a blank hop count, a stream naming another "+
+			"forwarded address = %d, want 429", second)
+	}
+}
+
+// openStreams opens 32 streams as one visitor, then answers what a 33rd
+// from that visitor and one from a second visitor got.
+func openStreams(t *testing.T) (first, second int) {
+	t.Helper()
+	handler, box := newAppWithMail(t)
+	cookie := signIn(t, handler, box, "ada@example.com")
+	server := httptest.NewServer(handler)
+	defer server.Close()
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	open := func(client string) int {
+		request, err := http.NewRequestWithContext(ctx, http.MethodGet,
+			server.URL+"/live?t=t@0", nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		request.AddCookie(cookie)
+		request.Header.Set("X-Forwarded-For", client)
+		response, err := server.Client().Do(request)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if response.StatusCode != http.StatusOK {
+			response.Body.Close()
+		}
+		return response.StatusCode
+	}
+	for index := range 32 {
+		if code := open("198.51.100.6"); code != http.StatusOK {
+			t.Fatalf("stream %d of the first visitor = %d", index, code)
+		}
+	}
+	return open("198.51.100.6"), open("203.0.113.7")
+}
+`

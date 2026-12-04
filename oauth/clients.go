@@ -29,7 +29,9 @@ const (
 	pruneEvery     = time.Hour
 	maxRegistered  = 64 << 10
 	maxRedirects   = 10
-	maxNameRunes   = 100
+	// maxRedirectBytes bounds what one anonymous registration stores.
+	maxRedirectBytes = 4 << 10
+	maxNameRunes     = 100
 )
 
 // clients finds the client behind a client_id and registers new ones.
@@ -101,6 +103,13 @@ func (req *registration) granted() {
 func (registry *clients) register(
 	response http.ResponseWriter, request *http.Request,
 ) {
+	// Read first, so a junk body costs its sender nothing and cannot
+	// spend the limit for everyone behind the same proxy; the clock is
+	// read after, so a slow body is charged to the window it ends in.
+	req, ok := readRegistration(response, request, registry.devices)
+	if !ok {
+		return
+	}
 	now := registry.now()
 	address := clientip.From(request, registry.hops)
 	if !registry.limit.allow(limitKey(address), now) {
@@ -108,10 +117,6 @@ func (registry *clients) register(
 			strconv.Itoa(int(registerWindow/time.Second)))
 		oauthError(response, http.StatusTooManyRequests, "rate_limited",
 			"Registration limit reached. Try again in one minute.")
-		return
-	}
-	req, ok := readRegistration(response, request, registry.devices)
-	if !ok {
 		return
 	}
 	req.granted()
@@ -178,6 +183,10 @@ func (metadata registration) problem(devices bool) (code, description string) {
 		return "invalid_redirect_uri",
 			"redirect_uris must contain 1 to 10 entries."
 	}
+	if redirectBytes(metadata.RedirectURIs) > maxRedirectBytes {
+		return "invalid_redirect_uri",
+			"redirect_uris must total 4096 bytes or fewer."
+	}
 	for _, uri := range metadata.RedirectURIs {
 		if _, ok := parseRedirect(uri); !ok {
 			return "invalid_redirect_uri", "Each redirect_uris entry " +
@@ -199,6 +208,14 @@ func (metadata registration) problem(devices bool) (code, description string) {
 			`token_endpoint_auth_method must be "none".`
 	}
 	return "", ""
+}
+
+func redirectBytes(uris []string) int {
+	total := 0
+	for _, uri := range uris {
+		total += len(uri)
+	}
+	return total
 }
 
 func subset(got []string, allowed ...string) bool {
@@ -318,6 +335,10 @@ func (limits *limiter) allow(key string, now time.Time) bool {
 	if len(counter.hits) >= limits.max {
 		return false
 	}
-	counter.hits = append(counter.hits, now)
+	// In order, though two requests may read the clock in one order and
+	// get here in the other: the expiry loop above stops at the first
+	// hit still inside the window.
+	at, _ := slices.BinarySearchFunc(counter.hits, now, time.Time.Compare)
+	counter.hits = slices.Insert(counter.hits, at, now)
 	return true
 }

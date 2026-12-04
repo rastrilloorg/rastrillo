@@ -94,6 +94,9 @@ func Open(db *sql.DB, writer string) (*Log, error) {
 	if writer == "" {
 		return nil, errors.New("rastrillo/eventlog: writer identity must not be empty")
 	}
+	if err := requireUTF8(db); err != nil {
+		return nil, err
+	}
 	col, err := payloadColumn(db)
 	if err != nil {
 		return nil, err
@@ -261,47 +264,6 @@ func (l *Log) streamsUnder(ctx context.Context, q querier, prefix string) ([]str
 	return out, rows.Err()
 }
 
-// streamsUnderQuery is the SELECT behind streamsUnder and its bound
-// arguments, so a test can ask SQLite for its plan. The prefix is a
-// binary range on the primary key, not a LIKE: LIKE is
-// case-insensitive, so it cannot use a BINARY index and scans the whole
-// log, and this query runs under the write lock, where that scan
-// (about 70 ms per million unrelated events) stalled every other
-// writer. The range visits only this prefix's own rows. The upper
-// bound (prefixBound) is the first string in byte order that no stream
-// under the prefix can reach: the rightmost byte below 0xFF raised by
-// one, with everything after it dropped, as a carry. Only an empty or
-// all-0xFF prefix has no such string and takes the open range.
-func streamsUnderQuery(prefix string) (string, []any) {
-	upper, ok := prefixBound(prefix)
-	if !ok {
-		return `SELECT DISTINCT stream FROM eventlog WHERE stream >= ? ORDER BY stream`, []any{prefix}
-	}
-	return `SELECT DISTINCT stream FROM eventlog WHERE stream >= ? AND stream < ? ORDER BY stream`, []any{prefix, upper}
-}
-
-// prefixBound is the first string in byte order that no string with
-// prefix can reach: the rightmost byte below 0xFF raised by one, with
-// everything after it dropped, as a carry. Raising only the last byte
-// left "a\xff" with no bound, and every later stream ("b/1") came
-// through the range. Only a prefix that is all 0xFF has no bound, and
-// then ok is false.
-func prefixBound(prefix string) (string, bool) {
-	for i := len(prefix) - 1; i >= 0; i-- {
-		if prefix[i] != 0xFF {
-			return prefix[:i] + string([]byte{prefix[i] + 1}), true
-		}
-	}
-	return "", false
-}
-
-// likePrefix is prefix as a LIKE pattern that matches it literally:
-// LIKE's metacharacters (%, _) are escaped, so "a_b/" never matches
-// "axb/…", and "bookmarks/" never matches "bookmarksarchive/…".
-func likePrefix(prefix string) string {
-	return strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(prefix) + "%"
-}
-
 // txQuerier is what both a *sql.Tx and a pinned *sql.Conn offer, so
 // Append and AppendChecked stamp and insert an event the same way.
 type txQuerier interface {
@@ -367,13 +329,14 @@ func (l *Log) Events(ctx context.Context, stream string) ([]Event, error) {
 // order Events uses ((lamport, ts, writer, seq) across the whole
 // result); a set Log.Order is applied per stream group, matching
 // Events' own per-stream semantics — one stream's events reorder among
-// themselves, never across streams. The prefix matches literally
-// (likePrefix).
+// themselves, never across streams. The prefix matches byte for byte
+// (underPrefix).
 func (l *Log) EventsByPrefix(ctx context.Context, prefix string) ([]Event, error) {
+	where, args := underPrefix(prefix)
 	out, err := l.queryEvents(ctx, l.db,
 		`SELECT stream, writer, seq, lamport, ts, actor, kind, `+l.col+`
-		 FROM eventlog WHERE stream LIKE ? ESCAPE '\'
-		 ORDER BY lamport, ts, writer, seq`, likePrefix(prefix))
+		 FROM eventlog WHERE `+where+`
+		 ORDER BY lamport, ts, writer, seq`, args...)
 	if err != nil {
 		return nil, err
 	}

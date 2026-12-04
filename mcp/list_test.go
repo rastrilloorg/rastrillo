@@ -139,10 +139,9 @@ func TestListPerCallerConcurrent(t *testing.T) {
 // and sending it. Recomputing the list then would quietly drop the
 // write tools and pass; the frozen list refuses instead.
 func TestListFrozenOnRecheck(t *testing.T) {
-	checker := &fakeRechecker{}
+	checker := &narrowingLater{fakeRechecker: &fakeRechecker{}}
 	config := countedConfig(checker).config
 	url := serve(t, config, bookmarks()...)
-	checker.narrowed.Store(true)
 	answer := post(t, http.MethodPost, url, writerToken, "2025-06-18",
 		listBody)
 	var refused struct{ Error api.Error }
@@ -155,6 +154,19 @@ func TestListFrozenOnRecheck(t *testing.T) {
 	if checker.rechecks.Load() == 0 {
 		t.Error("the answer was never rechecked")
 	}
+}
+
+// narrowingLater narrows the token after its first recheck, the one
+// once the body is in, so the list is built for a writer and sent to a
+// reader.
+type narrowingLater struct{ *fakeRechecker }
+
+func (checker narrowingLater) Recheck(
+	ctx context.Context, request *http.Request, was rastrillo.Actor,
+) (rastrillo.Actor, error) {
+	fresh, err := checker.fakeRechecker.Recheck(ctx, request, was)
+	checker.narrowed.Store(true)
+	return fresh, err
 }
 
 // TestListDisclosureRuns pins that the list's Disclosed check runs at

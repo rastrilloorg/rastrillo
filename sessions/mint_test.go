@@ -1,6 +1,7 @@
 package sessions_test
 
 import (
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -81,4 +82,118 @@ func TestAdoptRefusesDeadTokens(t *testing.T) {
 			t.Fatalf("%s: Adopt set a cookie on refusal", name)
 		}
 	}
+}
+
+// A copy MintFor makes ends with the session it copies, however that
+// session ends: here through the inventory's Revoke, and a copy made
+// with no session to copy is refused.
+func TestMintForEndsWhenItsParentIsRevoked(t *testing.T) {
+	store, _ := newTestSessions(t, nil)
+	response := httptest.NewRecorder()
+	err := store.SignIn(response, httptest.NewRequest("POST", "/", nil),
+		sessions.Session{Subject: "7", AuthTime: time.Now()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	parent := response.Result().Cookies()[0]
+	request := httptest.NewRequest("POST", "/", nil)
+	request.AddCookie(parent)
+	token, err := store.MintFor(request,
+		sessions.Session{Subject: "7", AuthTime: time.Now()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := store.Revoke("7", sessions.HashToken(parent.Value)); err != nil {
+		t.Fatal(err)
+	}
+	copied := httptest.NewRequest("GET", "/", nil)
+	copied.AddCookie(&http.Cookie{Name: store.CookieName(), Value: token})
+	if _, ok := store.From(copied); ok {
+		t.Fatal("the copy outlived its parent's revocation")
+	}
+	_, err = store.MintFor(httptest.NewRequest("POST", "/", nil),
+		sessions.Session{Subject: "7"})
+	if !errors.Is(err, sessions.ErrNoParent) {
+		t.Fatalf("MintFor with no session = %v, want ErrNoParent", err)
+	}
+}
+
+// A copy of a copy, a session restored from the vault and enrolled
+// again say, ends with the original too, however the original ends.
+func TestMintForCopiesOfCopiesEndWithTheOriginal(t *testing.T) {
+	for name, end := range map[string]func(*sessions.Sessions, *http.Cookie){
+		"sign out": func(store *sessions.Sessions, original *http.Cookie) {
+			request := httptest.NewRequest("POST", "/", nil)
+			request.AddCookie(original)
+			store.SignOut(httptest.NewRecorder(), request)
+		},
+		"revoke": func(store *sessions.Sessions, original *http.Cookie) {
+			_ = store.Revoke("7", sessions.HashToken(original.Value))
+		},
+	} {
+		store, _ := newTestSessions(t, nil)
+		original := signedIn(t, store)
+		grandchild := mintFrom(t, store, mintFrom(t, store, original))
+		end(store, original)
+		if _, ok := store.From(withSession(grandchild)); ok {
+			t.Errorf("%s: a copy of a copy outlived the original", name)
+		}
+	}
+}
+
+// An empty handle names no session: Revoke refuses it, as it always
+// did, and ends none of the sessions that copy nothing.
+func TestRevokeWithAnEmptyHandleEndsNothing(t *testing.T) {
+	store, _ := newTestSessions(t, nil)
+	session := signedIn(t, store)
+	if err := store.Revoke("7", ""); !errors.Is(err, sessions.ErrNotYours) {
+		t.Fatalf("Revoke(\"7\", \"\") = %v, want ErrNotYours", err)
+	}
+	if _, ok := store.From(withSession(session)); !ok {
+		t.Fatal("Revoke with an empty handle ended a session")
+	}
+}
+
+// A revoked or expired session has nothing left to copy.
+func TestMintForRefusesASessionThatHasEnded(t *testing.T) {
+	store, _ := newTestSessions(t, nil)
+	original := signedIn(t, store)
+	_ = store.Revoke("7", sessions.HashToken(original.Value))
+	_, err := store.MintFor(withSession(original),
+		sessions.Session{Subject: "7", AuthTime: time.Now()})
+	if !errors.Is(err, sessions.ErrNoParent) {
+		t.Fatalf("MintFor from a revoked session = %v, want ErrNoParent",
+			err)
+	}
+}
+
+// signedIn signs subject 7 in now and returns the session cookie.
+func signedIn(t *testing.T, store *sessions.Sessions) *http.Cookie {
+	t.Helper()
+	response := httptest.NewRecorder()
+	err := store.SignIn(response, httptest.NewRequest("POST", "/", nil),
+		sessions.Session{Subject: "7", AuthTime: time.Now()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return response.Result().Cookies()[0]
+}
+
+// mintFrom copies parent's session and returns the copy as a cookie.
+func mintFrom(
+	t *testing.T, store *sessions.Sessions, parent *http.Cookie,
+) *http.Cookie {
+	t.Helper()
+	token, err := store.MintFor(withSession(parent),
+		sessions.Session{Subject: "7", AuthTime: time.Now()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return &http.Cookie{Name: store.CookieName(), Value: token}
+}
+
+func withSession(cookie *http.Cookie) *http.Request {
+	request := httptest.NewRequest("POST", "/", nil)
+	request.AddCookie(cookie)
+	return request
 }

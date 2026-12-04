@@ -10,6 +10,7 @@ import (
 	"amadan.net/rastrillo/rastrillo/migrate"
 	"amadan.net/rastrillo/rastrillo/oauth"
 	"amadan.net/rastrillo/rastrillo/passkey"
+	"amadan.net/rastrillo/rastrillo/ratelimit"
 	"amadan.net/rastrillo/rastrillo/secondfactor"
 	"amadan.net/rastrillo/rastrillo/sessions"
 	"amadan.net/rastrillo/rastrillo/signin"
@@ -82,6 +83,14 @@ var frozenChecksums = map[string]string{
 	// column: no deployed ledger holds the earlier value.
 	"signin/0001_init": "54bd5d7a79daf05ac3787b78c9ac8ae7" +
 		"94219746df8e2b9987d58088673957e7",
+	"ratelimit/0001_init": "682e3e3a5700eb6bd4d7af4c8cf04354" +
+		"969399a4233683d561833b052b8ffc5a",
+	"sessions/0002_parent": "8f78d496aaf27c35f828ffe7c7cc7e0a" +
+		"c7b1fe4ad6025479f828711c0426ae9c",
+	"totp/0002_guesses": "a60afe264a620934d561ed2586b1fd75" +
+		"707fa7fddc531986d1f89ce77a33963e",
+	"ratelimit/0002_expires": "47121acc40719a6133febc141fd36373" +
+		"47944bf743555c7873152b9fc9966099",
 }
 
 func TestFrameworkMigrationsAreFrozen(t *testing.T) {
@@ -91,6 +100,7 @@ func TestFrameworkMigrationsAreFrozen(t *testing.T) {
 		passkey.Schema, secondfactor.Schema, totp.Schema, apitoken.Schema,
 		oauth.Schema,
 		signin.Schema,
+		ratelimit.Schema,
 	} {
 		for _, m := range s.All() {
 			seen[m.ID] = true

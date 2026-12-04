@@ -36,8 +36,9 @@ type PageData struct {
 	// expired ones included.
 	Tokens []Row
 	// Agents is each agent name that still has a live token, once, in
-	// Tokens' order: one "revoke all for this agent" button per agent,
-	// not one per row. Worked out here because a template cannot
+	// Tokens' order, then any other agent with a live OAuth connection
+	// (Config.Connected): one "revoke all for this agent" button per
+	// agent, not one per row. Worked out here because a template cannot
 	// dedupe a list.
 	Agents []string
 	// Created is set only in the response to a successful Create. It
@@ -301,13 +302,15 @@ func (h *Handlers) show(w http.ResponseWriter, r *http.Request, subject string, 
 		}
 	}
 	now := h.cfg.Store.now()
-	d.Agents = settle(d.Tokens, now)
-	if d.Created != nil {
-		// The reveal holds its own copy of the row, outside the list.
-		one := []Row{d.Created.Token}
-		settle(one, now)
-		d.Created.Token = one[0]
+	d.Agents, err = h.cfg.Store.connectedAgents(r.Context(), subject,
+		settle(d.Tokens, now))
+	// As for the list: the reveal is the only copy of the secret.
+	if err != nil && d.Created == nil {
+		http.Error(w, "could not list the connections",
+			http.StatusInternalServerError)
+		return
 	}
+	settleReveal(d.Created, now)
 	d.CSRFOK = true
 	// Only a non-200 status is written here: once WriteHeader has run,
 	// a header Render sets (its Content-Type, say) is dropped, so the
@@ -317,6 +320,17 @@ func (h *Handlers) show(w http.ResponseWriter, r *http.Request, subject string, 
 		w.WriteHeader(status)
 	}
 	h.cfg.Render(w, r, d)
+}
+
+// settleReveal settles the reveal's own copy of the new token's row,
+// which sits outside the list.
+func settleReveal(created *Created, now time.Time) {
+	if created == nil {
+		return
+	}
+	one := []Row{created.Token}
+	settle(one, now)
+	created.Token = one[0]
 }
 
 // row names the token's actor in the page's language, in Go rather

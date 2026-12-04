@@ -4,6 +4,8 @@ import (
 	"context"
 	"log/slog"
 	"net/http"
+	"os"
+	"strings"
 
 	"amadan.net/rastrillo/rastrillo"
 	"amadan.net/rastrillo/rastrillo/api"
@@ -57,7 +59,26 @@ func newDoors(
 func authorize(
 	ctx context.Context, actor rastrillo.Actor, operation rastrillo.Operation,
 ) error {
+	// Admin rules go here. A resource with no scope belongs to nobody,
+	// so a person must be an admin to use it. DefaultPolicy answers the
+	// rest: it refuses tokens there and anyone who has not signed in.
+	if !operation.Scoped && actor.Subject != "" && !isAdmin(actor) {
+		return op.Forbidden{Reason: "only an admin may " + operation.ID}
+	}
 	return op.DefaultPolicy(ctx, actor, operation)
+}
+
+// isAdmin is true for the sign-in addresses listed, separated by
+// commas, in %[4]s_ADMINS.
+func isAdmin(actor rastrillo.Actor) bool {
+	admins := os.Getenv("%[4]s_ADMINS")
+	for admin := range strings.SplitSeq(admins, ",") {
+		admin = strings.TrimSpace(admin)
+		if admin != "" && admin == actor.Subject {
+			return true
+		}
+	}
+	return false
 }
 
 // newTokens is the one store, so the page and the API share a prefix.

@@ -300,8 +300,7 @@ func (a *Auth) Forget(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
-	if !a.sameOrigin(r) {
-		http.Error(w, "cross-origin form submission refused", http.StatusForbidden)
+	if !a.acceptsForm(w, r) {
 		return
 	}
 	a.jar.Clear(w)

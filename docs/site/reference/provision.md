@@ -110,6 +110,8 @@ attached, err := console.AttachDomain(ctx, "blog.example.org", instanceHost)
 
 On a platform that asks for proof of ownership, `attached.Verified` is false and `attached.Verify` is the TXT record the owner publishes at `_carlos-challenge.<host>`. There is no separate verify call: attach again once the record is published. Attaching a hostname the app already holds is safe to repeat, and moves it to the new `route`. A hostname another app or account holds is `ErrConflict`, and the platform never says who holds it.
 
+The platform sees one app, not your tenants, so it will move a hostname from one tenant's instance to another's. If tenants manage their own domains, record which tenant holds each hostname, and refuse an attach or a detach of a hostname another tenant holds.
+
 `Domain(ctx, host)` reads one hostname. `State` is the platform's word for it, with a machine-readable `Reason`:
 
 | `State` | Meaning |

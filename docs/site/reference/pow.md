@@ -16,7 +16,7 @@ The proof of work makes every submission cost the sender some CPU time. A person
 
 The browser half ships from this module alongside the Go half. The solver in the page and the verifier in Go must hash byte-identical input, and when they disagree the visitor's proof is refused with nothing on the page or in the log to explain it. A browser test runs the shipped solver in Chromium against the Go verifier, and serving both from one module means they can't be different versions of each other.
 
-What it doesn't do: proof of work prices out scripted abuse and nothing more. Even 18 bits is under a millisecond on a commodity GPU, so an attacker who pays for the solves gets through. The defence against that is a persisted budget on whatever the form spends (mail per address, rows per hour, money), and `pow` has none. Its own counters live in memory and reset on restart.
+What it doesn't do: proof of work prices out scripted abuse and nothing more. Even 18 bits is under a millisecond on a commodity GPU, so an attacker who pays for the solves gets through. The defence against that is a persisted budget on whatever the form spends (mail per address, rows per hour, money), and `pow` has none. Its own counters live in memory and reset on restart. Keep that budget with [`ratelimit`](/docs/reference/ratelimit): one per visitor and one per target.
 
 ## Wiring it up
 

@@ -21,9 +21,8 @@ names actions/index.GET.go Handle/r 1
 names actions/index.GET.go Handle/w 1
 names actions/posts/[id]/index.GET.go Handle/r 1
 names actions/posts/[id]/index.GET.go Handle/w 1
-columns cmd/blog/main.go 212e61256978 1
 columns cmd/blog/main.go fdc331cb4b5d 1
-func cmd/blog/main.go main 79
+func cmd/blog/main.go main 77
 names gen/actions/admin/posts/id/delete_post/delete.POST.go Handle/r 1
 names gen/actions/admin/posts/id/delete_post/delete.POST.go Handle/w 1
 columns gen/actions/admin/posts/id/publish_post/publish.POST.go d029fd62b74b 1
@@ -160,7 +159,6 @@ columns internal/blogtest/coexistence_test.go f34ebdb149e3 1
 names internal/blogtest/coexistence_test.go TestCoexistenceRoundTrip/n 1
 columns internal/blogtest/harness_test.go 0f411763e3f8 1
 columns internal/blogtest/harness_test.go 31e8ca4f40b0 1
-columns internal/blogtest/harness_test.go 502b808560f9 1
 columns internal/blogtest/harness_test.go c42d357f1ca8 1
 columns internal/blogtest/harness_test.go d28810707764 1
 columns internal/blogtest/harness_test.go d56d0dde6fa3 1

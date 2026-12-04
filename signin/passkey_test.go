@@ -163,3 +163,32 @@ func TestNewNeedsAuthorizeWithLookupAndPasskeys(t *testing.T) {
 		t.Fatalf("New with Lookup and no passkeys: %v", err)
 	}
 }
+
+// The passkey button's begin needs no session and writes a challenge
+// row, so the sweep the app already runs for signin must clear the
+// ones nobody finished, or a script can grow the table for ever.
+func TestSweepForgetsAbandonedPasskeyChallenges(t *testing.T) {
+	test := newRig(t, nil)
+	for range 20 {
+		request := httptest.NewRequest(http.MethodPost,
+			testOrigin+string(PasskeyBeginPath), nil)
+		response := httptest.NewRecorder()
+		test.signins.discoverBegin(response, request)
+		if response.Code != http.StatusOK {
+			t.Fatalf("discover begin answered %d", response.Code)
+		}
+	}
+	if err := test.signins.Sweep(time.Now().Add(time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	var left int
+	err := test.database.QueryRow(
+		`SELECT COUNT(*) FROM passkey_challenges`).Scan(&left)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if left != 0 {
+		t.Fatalf("%d expired passkey challenges survived signin's sweep",
+			left)
+	}
+}

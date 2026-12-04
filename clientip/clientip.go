@@ -24,6 +24,8 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+
+	"amadan.net/rastrillo/rastrillo/carlos"
 )
 
 // DefaultHops is the hop count for an app with exactly one proxy
@@ -78,6 +80,20 @@ func From(r *http.Request, hops int) string {
 		return host
 	}
 	return r.RemoteAddr
+}
+
+// Hops resolves a TrustedProxyHops setting, so sign-in and an app's own
+// limits count the same client. A value set wins, 0 included. Unset is
+// DefaultHops on CARLOS, whose edge adds exactly one element, and 0
+// anywhere else, where nothing says a proxy is there.
+func Hops(setting *int) int {
+	switch {
+	case setting != nil:
+		return *setting
+	case carlos.Running():
+		return DefaultHops
+	}
+	return 0
 }
 
 // ParseHops reads a configured hop count, typically from an

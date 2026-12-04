@@ -23,7 +23,6 @@ package mail
 
 import (
 	"context"
-	"crypto/tls"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -139,6 +138,8 @@ const defaultTimeout = 30 * time.Second
 // SMTP returns a Sender that dials host:port. Auth is PlainAuth when
 // user is non-empty, none otherwise (a relay accepting anonymous
 // submission from its own network). Port defaults to 587 when empty.
+// A relay other than localhost must offer STARTTLS; FromEnv's
+// <prefix>_SMTP_PLAINTEXT=1 lifts that for a network you trust.
 func SMTP(host, port, from, user, pass string) Sender {
 	if port == "" {
 		port = defaultPort
@@ -148,6 +149,8 @@ func SMTP(host, port, from, user, pass string) Sender {
 
 type smtpSender struct {
 	host, port, from, user, pass string
+	plaintext                    bool
+	dial                         dialFunc
 }
 
 func (s *smtpSender) Send(ctx context.Context, to, subject, body string) error {
@@ -167,21 +170,20 @@ func (s *smtpSender) SendList(ctx context.Context, m ListMessage) error {
 
 func (s *smtpSender) Delivers() bool { return true }
 
-// deliver runs the SMTP conversation net/smtp.SendMail runs, with one
-// difference: it dials through the context and holds the connection
-// itself. SendMail cannot be given a context and dials with no
-// deadline at all, so the only way to honour one is to own every step.
-// The STARTTLS-if-offered and refuse-AUTH-if-unoffered rules below are
-// SendMail's, kept identical on purpose — PlainAuth's own refusal to
-// hand credentials to an unencrypted, non-localhost connection still
-// applies, since it lives in the auth mechanism rather than here.
+// deliver runs the SMTP conversation net/smtp.SendMail runs, with two
+// differences: it dials through the context and holds the connection
+// itself, because SendMail cannot be given a context and dials with no
+// deadline at all; and it refuses the clear to a relay elsewhere
+// (secure). The refuse-AUTH-if-unoffered rule below is SendMail's, and
+// PlainAuth's own refusal to hand credentials to an unencrypted,
+// non-localhost connection still applies.
 func (s *smtpSender) deliver(ctx context.Context, to string, msg []byte) error {
 	if _, ok := ctx.Deadline(); !ok {
 		var cancel context.CancelFunc
 		ctx, cancel = context.WithTimeout(ctx, defaultTimeout)
 		defer cancel()
 	}
-	conn, err := (&net.Dialer{}).DialContext(ctx, "tcp", net.JoinHostPort(s.host, s.port))
+	conn, err := s.dialContext(ctx, net.JoinHostPort(s.host, s.port))
 	if err != nil {
 		return err
 	}
@@ -200,10 +202,8 @@ func (s *smtpSender) deliver(ctx context.Context, to string, msg []byte) error {
 		return err
 	}
 	defer c.Close()
-	if ok, _ := c.Extension("STARTTLS"); ok {
-		if err := c.StartTLS(&tls.Config{ServerName: s.host}); err != nil {
-			return err
-		}
+	if err := s.secure(c); err != nil {
+		return err
 	}
 	if s.user != "" {
 		if ok, _ := c.Extension("AUTH"); !ok {
@@ -232,47 +232,11 @@ func (s *smtpSender) deliver(ctx context.Context, to string, msg []byte) error {
 	return c.Quit()
 }
 
-// Logged returns a Sender that writes the message to the log instead of
-// sending it — the dev/unconfigured fallback. The log line carries the
-// full body: for the magic-link flow that is a live credential, which is
-// exactly why every Logged line is labelled unmistakably and FromEnv
-// warns when it falls back to this. It answers Delivers false, so bulk
-// mail can refuse to run against it rather than log a list.
-func Logged(logger *slog.Logger) Sender {
-	if logger == nil {
-		logger = slog.Default()
-	}
-	return loggedSender{logger}
-}
-
-type loggedSender struct{ logger *slog.Logger }
-
-func (l loggedSender) Send(_ context.Context, to, subject, body string) error {
-	l.logger.Warn("rastrillo/mail: NOT SENT (no SMTP configured) — logging instead",
-		"to", to, "subject", subject, "body", body)
-	return nil
-}
-
-func (l loggedSender) SendList(_ context.Context, m ListMessage) error {
-	// Validate anyway. A dev instance is where a bad List-Unsubscribe
-	// gets written, and finding out only on the box that has a relay
-	// is finding out from a mailbox provider.
-	if _, err := message("logged@invalid", m, time.Now()); err != nil {
-		return err
-	}
-	l.logger.Warn("rastrillo/mail: NOT SENT (no SMTP configured) — logging instead",
-		"to", m.To, "subject", m.Subject, "body", m.Body,
-		"list_id", m.ListID, "unsubscribe", m.Unsubscribe, "message_id", m.MessageID)
-	return nil
-}
-
-func (l loggedSender) Delivers() bool { return false }
-
 // FromEnv builds the Sender an app can start without: CARLOS mail once
 // it is on (carlosSubmit), else <prefix>_SMTP_{HOST,PORT,FROM,USER,PASS}.
 // HOST and FROM are the two values with no sane default: with either
 // missing the instance has no relay, and FromEnv returns Logged with a
-// loud warning rather than an error — an unconfigured standalone
+// loud warning, once, rather than an error — an unconfigured standalone
 // instance is the expected common case, not a misconfiguration
 // (vitogo's rule). Ask IsConfigured if a caller needs to know which it
 // got.
@@ -286,15 +250,15 @@ func FromEnv(prefix string, logger *slog.Logger) Sender {
 	host := strings.TrimSpace(os.Getenv(prefix + "_SMTP_HOST"))
 	from := strings.TrimSpace(os.Getenv(prefix + "_SMTP_FROM"))
 	if host == "" || from == "" {
-		logger.Warn("rastrillo/mail: SMTP not configured — outbound email will be logged, not sent",
+		logger.Warn(notConfigured,
 			"want_env", prefix+"_SMTP_HOST and "+prefix+"_SMTP_FROM")
 		return Logged(logger)
 	}
-	return SMTP(host,
+	return trustingFromEnv(prefix, SMTP(host,
 		strings.TrimSpace(os.Getenv(prefix+"_SMTP_PORT")),
 		from,
 		os.Getenv(prefix+"_SMTP_USER"),
-		os.Getenv(prefix+"_SMTP_PASS"))
+		os.Getenv(prefix+"_SMTP_PASS")))
 }
 
 // message builds a minimal RFC 5322 plain-text email. Every header

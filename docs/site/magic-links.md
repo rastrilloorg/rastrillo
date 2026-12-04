@@ -7,7 +7,7 @@ It is the framework's turnkey option. You get the whole flow (link
 minting, single-use redemption, rate limiting, sessions and CSRF) and a
 sign-in screen to use as it is or replace with your own.
 
-Starting a new app? `rastrillo new --scaffold accounts <name>` sets all of this up, along with the passkey, authenticator app and passphrase people can add later: see [The default sign-in](/docs/signin). This page is for adding links to an app you already have, and for how they work.
+Starting a new app? `rastrillo new --scaffold accounts <name>` sets all of this up, along with the passkey and passphrase people can add later: see [The default sign-in](/docs/signin). This page is for adding links to an app you already have, and for how they work.
 
 If you read nothing else on this page, read
 [the trap](#the-trap-do-not-use-sessions-userid-here). It costs people
@@ -191,7 +191,10 @@ attributes.
 
 `Mailer` is a `mail.Sender`. Leave it nil and you get `mail.Logged` with
 a warning on every send, because an emailed link is a live credential
-and logging it is a development-only convenience.
+and logging it is a development-only convenience: the link is in the
+log only under `rastrillo dev`, while the app listens on loopback. A
+live app behind a proxy on the same server logs no link, and nobody
+can sign in by link until you give it a real `Mailer`.
 
 `Authorize func(address string) bool` is the admission gate: given a
 verified address, may it have a session? Nil admits every verified

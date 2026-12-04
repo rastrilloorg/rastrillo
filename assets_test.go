@@ -235,3 +235,32 @@ func TestHandlerETagFollowsTheContent(t *testing.T) {
 		t.Error("the ETag did not change with the content")
 	}
 }
+
+// The scaffold embeds templates/ beside static/ in one FS. An escaped
+// slash ("..%2f") passes the router's own path cleaning, so Handler
+// must refuse a ".." itself rather than resolve it to a file outside
+// the directory it is mounted for.
+func TestHandlerServesNothingOutsideItsDirectory(t *testing.T) {
+	assets := NewAssets(fstest.MapFS{
+		"static/core.css": {Data: []byte("body{}")},
+		"templates/layout.html": {
+			Data: []byte(`{{if .Admin}}secret{{end}}`)},
+	})
+	mux := http.NewServeMux()
+	mux.Handle("GET /static/", assets.Handler())
+	for _, target := range []string{
+		"/static/..%2ftemplates%2flayout.html",
+		"/static/%2e%2e%2ftemplates%2flayout.html",
+		"/static/..%5ctemplates%5clayout.html",
+		"/static/x%2f..%2f..%2ftemplates%2flayout.html",
+	} {
+		recorder := httptest.NewRecorder()
+		mux.ServeHTTP(recorder,
+			httptest.NewRequest(http.MethodGet, target, nil))
+		if recorder.Code != http.StatusNotFound ||
+			strings.Contains(recorder.Body.String(), "secret") {
+			t.Errorf("GET %s: %d %q, want a 404", target,
+				recorder.Code, recorder.Body.String())
+		}
+	}
+}

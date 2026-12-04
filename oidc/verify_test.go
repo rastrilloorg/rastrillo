@@ -310,14 +310,6 @@ func TestAdmittedRefusesDeniedVerified(t *testing.T) {
 	}
 }
 
-func TestAdmittedAllowsUnstatedVerified(t *testing.T) {
-	p, _ := ProviderFor(Microsoft) // Microsoft never asserts the claim
-	err := Admitted(p, Connection{}, Identity{Address: "a@b.com", AddressVerified: Unstated})
-	if err != nil {
-		t.Fatalf("expected Unstated to be let through, got %v", err)
-	}
-}
-
 func TestAdmittedRequiresHostedDomainForGoogleLikeProvider(t *testing.T) {
 	p, _ := ProviderFor(Google)
 	conn := Connection{AllowedDomains: []string{"firm.example"}}

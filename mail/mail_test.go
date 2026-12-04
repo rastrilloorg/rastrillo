@@ -205,6 +205,7 @@ func TestSMTPSenderRefusesInjectionBeforeDialing(t *testing.T) {
 }
 
 func TestLoggedSenderLabelsItself(t *testing.T) {
+	listenOnLoopback(t)
 	var buf bytes.Buffer
 	logger := slog.New(slog.NewTextHandler(&buf, nil))
 	if err := Logged(logger).Send(context.Background(), "who@example.com", "Sub", "Body"); err != nil {
@@ -389,4 +390,48 @@ func fakeRelay(t *testing.T) (<-chan string, string) {
 		got <- seen.String()
 	}()
 	return got, ln.Addr().String()
+}
+
+// A relay that offers no STARTTLS takes the message in the clear, a
+// sign-in link say, for anyone on the path to read, and anyone on the
+// path can also strip the offer from a relay that makes it.
+func TestSMTPRefusesTheClearToARelayElsewhere(t *testing.T) {
+	seen, address := fakeRelay(t)
+	sender := relayElsewhere(SMTP("relay.example.com", "587",
+		"app@example.com", "", ""), address)
+	err := sender.Send(context.Background(), "who@example.com",
+		"Your sign-in link", "https://app.example.com/verify?token=secret")
+	wire := <-seen
+	if err == nil || strings.Contains(wire, "token=secret") {
+		t.Fatalf("Send = %v; a relay elsewhere with no STARTTLS saw:\n%s",
+			err, wire)
+	}
+}
+
+// An operator whose relay shares a network they trust, a sidecar say,
+// says so, and the message goes in the clear.
+func TestSMTPSendsInTheClearWhenTheOperatorTrustsTheNetwork(t *testing.T) {
+	t.Setenv("CARLOS_MAIL", "")
+	t.Setenv("APP_SMTP_HOST", "relay.example.com")
+	t.Setenv("APP_SMTP_FROM", "app@example.com")
+	t.Setenv("APP_SMTP_PLAINTEXT", "1")
+	seen, address := fakeRelay(t)
+	sender := relayElsewhere(FromEnv("APP", nil), address)
+	err := sender.Send(context.Background(), "who@example.com", "s", "b")
+	if wire := <-seen; err != nil || !strings.Contains(wire, "DATA") {
+		t.Fatalf("Send = %v with APP_SMTP_PLAINTEXT=1; the relay saw:\n%s",
+			err, wire)
+	}
+}
+
+// relayElsewhere is sender dialling the test's relay at address while
+// it believes it is talking to its configured host.
+func relayElsewhere(sender Sender, address string) *smtpSender {
+	relay := sender.(*smtpSender)
+	relay.dial = func(
+		ctx context.Context, network, _ string,
+	) (net.Conn, error) {
+		return (&net.Dialer{}).DialContext(ctx, network, address)
+	}
+	return relay
 }

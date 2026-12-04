@@ -130,8 +130,15 @@ func startErr(t *testing.T, migrations []string, before func(*sql.DB) error) (ht
 			if err != nil {
 				return nil, err
 			}
+			// Every request here is anonymous; the flow is about
+			// money, not the policy, so it allows them.
+			allow := func(context.Context, rastrillo.Actor,
+				rastrillo.Operation) error {
+				return nil
+			}
 			app := gen.Router(booted, func(*http.Request) *rastrillo.Ctx {
-				return &rastrillo.Ctx{DB: d, Logger: logger, Render: render}
+				return &rastrillo.Ctx{DB: d, Logger: logger, Render: render,
+					Authorize: allow}
 			})
 			mux := http.NewServeMux()
 			mux.Handle("/", pages.Middleware(app))

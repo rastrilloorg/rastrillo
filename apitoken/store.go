@@ -35,9 +35,26 @@ type Config struct {
 	Grant func(
 		ctx context.Context, connection string, access rastrillo.Access,
 	) (*rastrillo.Grant, error)
+	// End ends subject's OAuth connections held by agent, or all of
+	// them when agent is AllAgents, so their refresh tokens cannot mint
+	// another token: wire oauth's Server.EndAgent. RevokeAgent and
+	// RevokeAll call it. Required with Grant.
+	End func(ctx context.Context, subject string, agent AgentName) error
+	// Connected names the agents holding subject's live OAuth
+	// connections, so the token page offers to revoke them: wire
+	// oauth's Server.ConnectedAgents. Required with Grant.
+	Connected func(ctx context.Context, subject string) ([]string, error)
 	// Now is the clock. Default time.Now.
 	Now func() time.Time
 }
+
+// AgentName is the agent a token is for, as Mint stored it. It is a
+// type of its own so that End, which once took a connection ID, cannot
+// be wired to a function that still expects one.
+type AgentName string
+
+// AllAgents is End's agent for every connection the person has.
+const AllAgents AgentName = ""
 
 // Token is one row of api_tokens: everything about a token except its
 // secret, which is never stored.
@@ -88,6 +105,12 @@ func New(cfg Config) (*Store, error) {
 	}
 	if !prefixRE.MatchString(cfg.Prefix) {
 		return nil, fmt.Errorf("rastrillo/apitoken: Config.Prefix %q must match %s; DerivePrefix makes one from the app name", cfg.Prefix, prefixRE)
+	}
+	if cfg.Grant != nil && (cfg.End == nil || cfg.Connected == nil) {
+		return nil, errors.New("rastrillo/apitoken: Config.End and " +
+			"Connected are required with Grant: wire oauth's " +
+			"Server.EndAgent and ConnectedAgents, so revoking an " +
+			"agent's tokens ends its connections too")
 	}
 	if cfg.Now == nil {
 		cfg.Now = time.Now
@@ -313,23 +336,35 @@ func (s *Store) Revoke(ctx context.Context, subject, id string) error {
 	return nil
 }
 
-// RevokeAgent ends every live token subject made for agent, and returns
-// how many. The name is matched as stored, after the same trimming
-// Mint does. An empty name is refused: it would otherwise revoke the
-// person's own tokens, which is not what a per-agent kill switch says.
+// RevokeAgent ends every live token subject made for agent, and every
+// OAuth connection that agent holds, and returns how many tokens. The
+// name is matched as stored, after the same trimming Mint does. An
+// empty name is refused: it would otherwise revoke the person's own
+// tokens, which is not what a per-agent kill switch says.
 func (s *Store) RevokeAgent(ctx context.Context, subject, agent string) (int64, error) {
 	name, ok := ValidAgentName(agent)
 	if !ok {
 		return 0, errors.New("rastrillo/apitoken: RevokeAgent needs an agent name")
 	}
-	return s.revoke(ctx, `UPDATE api_tokens SET revoked_at = ? WHERE subject = ? AND agent = ? AND revoked_at IS NULL`,
+	revoked, err := s.revoke(ctx, `UPDATE api_tokens SET revoked_at = ?
+		 WHERE subject = ? AND agent = ? AND revoked_at IS NULL`,
 		formatTime(s.now()), subject, name)
+	if err != nil {
+		return revoked, err
+	}
+	return revoked, s.endConnections(ctx, subject, AgentName(name))
 }
 
-// RevokeAll ends every live token subject owns, and returns how many.
+// RevokeAll ends every live token subject owns, and every OAuth
+// connection, and returns how many tokens.
 func (s *Store) RevokeAll(ctx context.Context, subject string) (int64, error) {
-	return s.revoke(ctx, `UPDATE api_tokens SET revoked_at = ? WHERE subject = ? AND revoked_at IS NULL`,
+	revoked, err := s.revoke(ctx, `UPDATE api_tokens SET revoked_at = ?
+		 WHERE subject = ? AND revoked_at IS NULL`,
 		formatTime(s.now()), subject)
+	if err != nil {
+		return revoked, err
+	}
+	return revoked, s.endConnections(ctx, subject, AllAgents)
 }
 
 func (s *Store) revoke(ctx context.Context, query string, args ...any) (int64, error) {

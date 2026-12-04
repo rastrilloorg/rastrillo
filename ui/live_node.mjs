@@ -100,6 +100,17 @@ function page({ regions = [], meta = { content: "/live", "data-paused": "Paused"
         const h = { "rastrillo-location": n.nav.to };
         return Promise.resolve({ status: 204, url: n.nav.url, headers: { get: (k) => h[k.toLowerCase()] ?? null } });
       }
+      // A server's own answer, replayed: n.replay is { status, headers,
+      // body } as live.Render wrote it, and the Response's url is the
+      // fetched one, as a browser fills it.
+      if (n.replay) {
+        const h = Object.fromEntries(Object.entries(n.replay.headers).map(([k, v]) => [k.toLowerCase(), v]));
+        return Promise.resolve({
+          status: n.replay.status, url: new URL(url, "http://app.test").href,
+          headers: { get: (k) => h[k.toLowerCase()] ?? null },
+          text: () => Promise.resolve(n.replay.body),
+        });
+      }
       if (!n.answer) return Promise.reject(new TypeError("Failed to fetch"));
       const h = { "rastrillo-regions": n.answer };
       return Promise.resolve({ status: 200, headers: { get: (k) => h[k.toLowerCase()] ?? null }, text: () => Promise.resolve("") });
@@ -249,6 +260,18 @@ const scenarios = {
   },
   // Where a 204 sends the page: the URL it came from, or the header's
   // local path when the Response reports none, or nowhere.
+  // A stream refetch answered with the server's answer given as JSON in
+  // the second argument: what the page then did, navigated, retried or
+  // paused.
+  async replay() {
+    const p = page({ regions: [region("list", "a@1")] });
+    p.n.replay = JSON.parse(process.argv[3]);
+    p.latest().fire("open");
+    p.latest().fire("change", { data: "a@2", lastEventId: "b00t a@2" });
+    await p.settle();
+    return { navigated: p.n.assigned, retries: p.retries(), notice: p.notice.textContent };
+  },
+
   async navigate() {
     const out = {};
     const legs = {

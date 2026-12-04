@@ -22,6 +22,12 @@ type Identity struct {
 	// within this tenant (the token's `sub`). It is RECORDED and does not
 	// by itself resolve an app's own account — see Config.Admit's doc
 	// comment for why the app's own subject is a separate decision.
+	//
+	// Admit should key a person on (Issuer, Subject), which the
+	// provider never reassigns. Never link a new pair to an existing
+	// account by Address: an admin can set or reassign it. Link only a
+	// pair the operator provisioned, or one the person confirmed while
+	// signed in to that account another way.
 	Subject string
 
 	// Issuer is the issuer that signed the token, as verified.
@@ -47,8 +53,16 @@ type Identity struct {
 	// and the three states are kept apart on purpose: Google asserts the
 	// claim, Microsoft Entra never emits it at all, and folding silence
 	// into "false" would refuse every Entra sign-in while folding it into
-	// "true" asserts something nobody said.
+	// "true" asserts something nobody said. Admitted lets Unstated
+	// through only at one of Connection.AllowedDomains, or with
+	// DomainVerified.
 	AddressVerified Tristate
+
+	// DomainVerified is Entra's optional xms_edov claim, for an address
+	// from `email`: whether the tenant has verified that domain. It is
+	// about the domain, not the person, so it admits but is never a
+	// reason to link an existing account by the address.
+	DomainVerified Tristate
 
 	// Name is the display name, where one was released. Used to describe
 	// a sign-in in a register and for nothing else — never to decide
@@ -108,4 +122,12 @@ func (t Tristate) String() string {
 	default:
 		return "the provider did not say"
 	}
+}
+
+// unixTime is a claim's time, or the zero time where it gave none.
+func unixTime(seconds int64) time.Time {
+	if seconds == 0 {
+		return time.Time{}
+	}
+	return time.Unix(seconds, 0).UTC()
 }

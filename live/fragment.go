@@ -167,7 +167,10 @@ func Has(t Templates, names []string) bool {
 // everything and writes nothing on error, because html/template writes
 // as it executes and a failure halfway would leave a torn fragment
 // under a 200. It is for apps with their own template map; ui.Pages
-// has a method that checks the localizer first.
+// has a method that checks the localizer first. Each region renders
+// alone, so a check the page puts around one does not run: Render
+// applies it (writeShownRegions), and a caller of this puts the check
+// inside the region.
 func ExecuteRegions(
 	w io.Writer, t Templates, names []string, data any,
 ) (rendered []string, err error) {

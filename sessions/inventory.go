@@ -88,14 +88,16 @@ func (s *Sessions) List(subject string) ([]Info, error) {
 	return out, rows.Err()
 }
 
-// Revoke ends one of subject's sessions by its Info.Hash. The subject
+// Revoke ends one of subject's sessions by its Info.Hash, and every
+// copy MintFor made from it, copies of copies too. The subject
 // is part of the key on purpose: a handle from List is only ever
 // redeemed against the person who listed it.
 func (s *Sessions) Revoke(subject, hash string) error {
 	if s.cfg.Signed != nil {
 		return ErrSigned
 	}
-	res, err := s.cfg.DB.Exec(`DELETE FROM sessions WHERE token_hash = ? AND subject = ?`, hash, subject)
+	res, err := s.cfg.DB.Exec(revokeTree+` AND subject = ?`,
+		hash, hash, subject)
 	if err != nil {
 		return err
 	}

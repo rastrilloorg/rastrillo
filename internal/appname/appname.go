@@ -46,7 +46,8 @@ var taken = strings.Fields(`
 	schema send servingOptions sessions signedInTokenPage signIn
 	signInOver signins signinStore skip slog started staticDir step
 	string strings suite sync t target template TestAPIAnswersInJSON
-	TestBareAssetNameStaysFresh TestBrowserWalk
+	TestBareAssetNameStaysFresh TestBehindAProxyEachVisitorHasTheirOwnBudget
+	TestBrowserWalk
 	TestErrorPageRendersFrameworkPartial TestFirstLinkSignInShowsTheOffer
 	TestIndexLinksFingerprintedStylesheet TestIndexRenders testing
 	TestMain TestMenuRenders TestModelsMatchMigrations

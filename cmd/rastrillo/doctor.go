@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"amadan.net/rastrillo/rastrillo/internal/localecheck"
@@ -656,6 +657,7 @@ func themeIdentity(flag, pinned string, css []byte) (name, from string) {
 // fixing suppresses the closing advice, since a run that is already
 // re-copying does not need to be told how to.
 func (r *report) print(w io.Writer, fixing bool) {
+	defer r.printSecurity(w)
 	if r.preMove != "" {
 		r.printPreMove(w)
 		return
@@ -1039,4 +1041,12 @@ func rel(base, path string) string {
 		return path
 	}
 	return r
+}
+
+// printSecurity ends the report with whether a security review is due.
+// It informs only: nothing here reaches doctor's exit code.
+func (r *report) printSecurity(w io.Writer) {
+	mod := requirement{version: r.appVersion, replaced: r.replaced}
+	fmt.Fprintln(w)
+	readSecurityReviews(r.dir, mod, time.Now()).print(w)
 }

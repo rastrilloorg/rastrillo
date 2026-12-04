@@ -45,6 +45,13 @@ halves need distinct `Name`s. docs/site/forms.md
 keys too). Link a stored one only through `{{with safeHref .Site}}`,
 show it with `displayURL`; never `<input type="url">`.
 
+**Uploads:** `visit.ReadForm` caps the whole post at 1 MiB. For a
+larger file, cap the body before anything reads it:
+`request.Body = http.MaxBytesReader(visit.Response(), request.Body,
+limit)`; then stream the part from `request.MultipartReader()` into
+`Put` (skill/data.md), and answer 413 past `limit`. Uncapped,
+`FormFile` spools a post of any size to disk.
+
 **After a mutation:** `visit.Flash("...")`, then `visit.Redirect(path)`,
 a 303. The next page shows it in the layout's notice:
 `render.go`'s `renderPage` takes it on a page drawn with 200, as
@@ -85,3 +92,16 @@ inside an open tx. After a refusal render `g.Recovery(now, scope)`
 the visitor's answers (refilling those is the app's risk and needs an
 idempotent write). Tests fill a challenge with `powtest.Fill`.
 docs/site/reference/pow.md
+
+**`pow` is friction, not a limit**, and `NoProof` costs a script
+nothing. A public form whose post stores a row, sends mail or queues
+work for a person also takes `rastrillo/ratelimit` budgets before the
+write, one per visitor and one per target (team, address or queue):
+`limits.Take(ctx, now, Budget{Key: "ip:" + clientip.From(r,
+clientip.Hops(hops)), Limit: 5}, Budget{Key: "team:" + id, Limit:
+100})`, `hops` being the `TrustedProxyHops` auth gets. Cap a queue in
+the insert itself (`INSERT ... SELECT ... WHERE (SELECT count(*) ...)
+< cap`). At a limit, or with the queue full, say so where the visitor
+sees it and ask them to try later; never answer "sent" for a request
+you dropped.
+docs/site/reference/pow.md, docs/site/reference/ratelimit.md

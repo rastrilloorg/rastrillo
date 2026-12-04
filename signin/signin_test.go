@@ -399,3 +399,22 @@ func answered(response *httptest.ResponseRecorder) answer {
 	return answer{response.Code, response.Header().Get("Location"),
 		strings.Join(names, ",")}
 }
+
+// Secrets sealed under a key made up for this run are lost at the next
+// start, so the authenticator way is refused on one, with the setting
+// that fixes it named; without that way the key may be made up.
+func TestNewRefusesTheAuthenticatorOnAKeyThatDoesNotLast(t *testing.T) {
+	database := schema.Open(t)
+	config := baseConfig(t, database, newAuth(t, database, nil),
+		&clock{time.Now()})
+	config.EphemeralKey = true
+	_, err := New(config)
+	if err == nil || !strings.Contains(err.Error(), "_INSTANCE_KEY") {
+		t.Fatalf("New with the authenticator on a made-up key: %v, want "+
+			"a refusal naming the instance key to set", err)
+	}
+	config.Ways = Passkey | Passphrase
+	if _, err := New(config); err != nil {
+		t.Fatalf("New without the authenticator on a made-up key: %v", err)
+	}
+}

@@ -6,7 +6,9 @@ import (
 	"database/sql"
 	"errors"
 	"log/slog"
+	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -47,6 +49,59 @@ func TestOpenWALAndPing(t *testing.T) {
 // shipping WAL frames will already have read it. Measured by writing a
 // value, deleting it and grepping the raw bytes; the conclusion is in
 // SKILL.md because the fix is "do not write it", not a pragma.
+// The event log's stream prefixes are byte ranges, which SQLite's
+// text order matches only in UTF-8, so Open refuses a UTF-16 file, and
+// still opens a UTF-8 one. The refusal and the docs offer no command to
+// convert it: .dump and .recover cut text at a NUL in any column, and a
+// path pasted into a shell line would be read as shell.
+func TestOpenRefusesAUTF16Database(t *testing.T) {
+	for encoding, refused := range map[string]bool{
+		"UTF-16le": true, "UTF-16be": true, "UTF-8": false,
+	} {
+		path := filepath.Join(t.TempDir(), "app.db")
+		raw, err := sql.Open("sqlite", path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, err = raw.Exec(`PRAGMA encoding = '` + encoding + `';
+			CREATE TABLE fixes_the_encoding (x)`)
+		raw.Close()
+		if err != nil {
+			t.Fatal(err)
+		}
+		opened, err := Open(path, nil)
+		if err == nil {
+			opened.Close()
+		}
+		if refused && (err == nil ||
+			!strings.Contains(err.Error(), strconv.Quote(path)) ||
+			!strings.Contains(err.Error(), "#a-utf-16-database") ||
+			!strings.Contains(err.Error(), "do not convert it")) {
+			t.Errorf("Open on a %s database: %v, want a refusal naming "+
+				"the quoted path and the docs", encoding, err)
+		}
+		if !refused && err != nil {
+			t.Errorf("Open on a %s database: %v", encoding, err)
+		}
+	}
+	page, err := os.ReadFile("../docs/site/reference/db.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, section, found := strings.Cut(string(page),
+		"\n### A UTF-16 database\n")
+	section, _, _ = strings.Cut(section, "\n## ")
+	if !found {
+		t.Fatal("the refusal links a section db.md does not have")
+	}
+	if strings.Contains(section, "```") ||
+		!strings.Contains(section, "Do not convert") ||
+		!strings.Contains(section, "open an issue") {
+		t.Errorf("db.md's UTF-16 section must say keep the file and open "+
+			"an issue, with no command to convert it:\n%s", section)
+	}
+}
+
 func TestSecureDeleteOnTheWriterSticks(t *testing.T) {
 	d, err := Open(filepath.Join(t.TempDir(), "app.db"), nil)
 	if err != nil {

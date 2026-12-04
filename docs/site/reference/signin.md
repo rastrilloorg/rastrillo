@@ -25,6 +25,7 @@ type Config struct {
 	DB        *sql.DB
 	Origin    string
 	Key       [32]byte // seals authenticator secrets
+	EphemeralKey bool  // Key is from a made-up instance key
 	Issuer    string   // the name beside the code in the app
 	Ways      Ways
 	Steps     []Step
@@ -55,6 +56,9 @@ var Schema *migrate.Set
 `Sessions` left nil is auth's own store, `auth.Sessions()`, so every way
 mints the same cookie; set it only to that same store. Derive `Key` from the instance key with
 `crypto.Derive`; `New` refuses a zero key with the authenticator on.
+`EphemeralKey` says the instance key was made up for this run; `New`
+then refuses the authenticator way, naming `<APP>_INSTANCE_KEY`, since
+the next start could not open its secrets.
 `Proof` is auth's unbound `pow.Guard`, because the sign-in forms carry
 auth's challenge; set `ProofOff` only where auth's is off too.
 `TrustedProxyHops` is auth's, so the limiter counts the same client
@@ -62,7 +66,11 @@ address.
 
 `Ways` is the set beyond the link, which is always on and has no bit.
 `Name` is a single way's word, `"passkey"`, `"authenticator"` or
-`"passphrase"`, and `""` for a set.
+`"passphrase"`, and `""` for a set. `Authenticator` signs a person in
+with an address and a six-digit code alone, so the code is the whole
+proof: a scaffolded app leaves it off, and
+[the guide](/docs/signin#signing-in-with-a-code-alone) says what turning
+it on risks.
 
 `New` refuses an `auth` it cannot build on: records mode, `BlindLinks`
 or a `SecondFactor` (see `auth.Assembles`). When auth's `SubjectFor` is
@@ -81,8 +89,10 @@ var BootSchema = migrate.Merge(sessions.Schema, auth.Schema,
 ```
 
 Its tables are the passphrases, the dismissed offers and the misses the
-limiter counts. `Signins.Sweep` forgets misses too old to count; call
-it from the loop that sweeps auth.
+limiter counts; a code's budget is in totp's tables. `Signins.Sweep`
+forgets misses too old to count, code budgets that are full again and,
+with the passkey way on, passkey challenges nobody finished; call it
+from the loop that sweeps auth.
 
 ## Mounting
 
@@ -151,10 +161,15 @@ the screen's own problem (`auth.ProblemCode`, `auth.ProblemPassphrase`).
 A request over its budget is answered `auth.ProblemPaused` without the
 secret being checked, so it costs less, for an unknown address and a
 known one alike.
-Five misses against one subject in fifteen minutes, whichever of its
-addresses they came through, or thirty from one client address, pause
-that subject or client; an address that signs in as nobody has its own
-five. A success gives its attempt back.
+Five wrong passphrases against one subject in fifteen minutes,
+whichever of its addresses they came through, or thirty misses of
+either kind from one client address, pause that subject or client.
+Codes draw on the subject's guess budget in
+[totp](/docs/reference/totp#guessing) instead: five at once, then one
+every twenty minutes, which slows a guesser and never locks the owner
+out. An address that signs in as nobody has budgets of its own. A
+success gives its attempt back, and no budget here touches the emailed
+link.
 
 `ShowOffer` goes on to `return_to` once the offer is no longer due, so
 a bookmark never shows it twice. `LaterOffer` is "Not now",

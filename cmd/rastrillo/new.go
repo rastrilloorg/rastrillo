@@ -152,7 +152,7 @@ func writeSingle(options newOpts) error {
 		pages.action)
 	files[inApp("render.go")] = fmt.Sprintf(renderTemplate, name, pkg,
 		pages.names)
-	files[inApp("api.go")] = fmt.Sprintf(apiTemplate, pkg, name, prefix)
+	files[inApp("api.go")] = fmt.Sprintf(apiTemplate, pkg, name, prefix, env)
 	files[inApp("tokens.go")] = fmt.Sprintf(tokensTemplate, pkg)
 	files[inApp("templates", "tokens.html")] = scaffoldFile("tokens.html")
 	files[inApp("templates", "layout.html")] = string(layoutHTML)
@@ -177,9 +177,10 @@ func writeSingle(options newOpts) error {
 		scaffoldFile("audit_test.go.tmpl"), name, pkg)
 	files[atRoot(".gitleaks.toml")] = scaffoldFile("gitleaks.toml")
 	files[atRoot(".rastrillo", "budgets.txt")] = budgetsTxtTemplate
+	files[atRoot(securityLog)] = securityReviewsTemplate
 	files[atRoot("README.md")] = fmt.Sprintf(readmeTemplate, name, pkg, env)
 	files[atRoot("manifest", "README.md")] = fmt.Sprintf(manifestReadme,
-		name, pkg)
+		name, pkg, env)
 	files[atRoot("manifest", "app.toml")] = fmt.Sprintf(appTOMLTemplate,
 		code)
 	files[atRoot("Makefile")] = fmt.Sprintf(makefileTemplate, name,
@@ -525,7 +526,7 @@ var runnerSteps = []struct{ file, target string }{
 	{"21-fix", "fix-check"}, {"25-staticcheck", "staticcheck"},
 	{"26-govulncheck", "govulncheck"}, {"27-gitleaks", "gitleaks"},
 	{"28-lint", "lint"}, {"30-test", "test"}, {"35-perf", "perf"},
-	{"45-generate-check", "generate-check"},
+	{"45-generate-check", "generate-check"}, {"46-security", "security"},
 }
 
 // amadanStep emits one .amadan/ci.d/ step: exec a Makefile target, so

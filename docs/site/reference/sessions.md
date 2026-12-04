@@ -57,9 +57,8 @@ type Session struct {
 so plugins never have to agree on a numeric type. `Method` names how the
 credential was verified, in the plugin's vocabulary — `"password"`,
 `"magiclink"`, `"magiclink+passkey"`. `AuthTime` is when the credential
-was verified, zero if the plugin does not know it (`auth` stamps every
-way but a Keymail server that reports none). `At` is when this
-row was created.
+was verified, zero if the plugin does not know it (a Keymail server
+that reports no `auth_time`). `At` is when this row was created.
 
 ## Signing in and out
 
@@ -96,6 +95,17 @@ refuses without touching any cookie, so a failed restore falls through
 to ordinary sign-in.
 Under a base path, `Adopt` refuses every token and sets no cookie.
 
+```go
+func (s *Sessions) MintFor(r *http.Request, sess Session) (token string, err error)
+```
+
+`MintFor` is `Mint` for a copy of the session `r` carries. The copy
+expires no later than that session, and signing that session out,
+revoking it or rotating it ends the copy too, and any copy made from
+the copy. Pass the session's own `Subject`, `Method` and `AuthTime`, so
+the copy is worth no more than its source. With no live session on `r`
+it returns `ErrNoParent`.
+
 ## Middleware
 
 ```go
@@ -125,11 +135,26 @@ func Fresh(sess Session, maxAge time.Duration, now time.Time) bool
 The predicate `RequireFresh` applies, for a handler stepping up in code
 rather than per route.
 
-Freshness is measured from `AuthTime` when set and from `At` otherwise.
-A session is only ever minted at credential verification, so `At` is an
-honest lower bound, and the fallback is what stops a session with no
-`AuthTime` (a Keymail server that reports none, for one) from
-redirect-looping forever.
+Freshness is measured from `AuthTime` alone. A zero `AuthTime` means the
+sign-in method did not record when the person proved themselves. So does
+`oidc`'s timestamp one second after the start of 1970, used when a
+provider sent no `auth_time`. A time ahead of the clock is not proof
+either, so none of these sessions is fresh. A session from a passkey
+that only found somebody present, `passkey.MethodUnverified`, is not
+fresh: it proves possession of the key, not who the person is, so it
+cannot satisfy a step-up, however recent. `At` is never used: a refresh
+or a copy moves it with no proof.
+
+```go
+func StepUp(sess Session) string
+func ReauthByLink(sess Session) bool
+```
+
+`StepUp` is the query a freshness gate adds to the sign-in URL for a
+stale session: `reauth=1`, plus `force=1` where `ReauthByLink` holds, a
+Keymail sign-in with no `auth_time`. `force=1` asks for an emailed link,
+because Keymail would report no time again. Other ways, OpenID
+providers included, can sign the person in again themselves.
 
 ## Reading the viewer
 
@@ -137,7 +162,7 @@ redirect-looping forever.
 func Current(r *http.Request) (Session, bool)
 func UserID(r *http.Request) (int64, bool)
 func WithSession(r *http.Request, sess Session) *http.Request
-func ActorFrom(r *http.Request) (rastrillo.Actor, bool)
+func PageActor(r *http.Request, built rastrillo.Actor) rastrillo.Actor
 ```
 
 `Current` gives you the whole session. `UserID` parses `Subject` as an
@@ -151,10 +176,15 @@ after verifying, and it is also what makes a session visible to code
 called outside the middleware, which is how a generated store sees the
 viewer.
 
-`ActorFrom` is the signed-in person as a `rastrillo.Actor`, with `Write`
-access. The generated router uses it when your ctx factory leaves `Actor`
-empty. `ok` is false with no session, or with a session that has no
-`Subject`.
+`PageActor` is who a page request runs as, given the `Actor` your ctx
+factory built. The generated router and `action.Routes` both call it.
+An actor stamped on the request (`rastrillo.WithActor`) comes first,
+then your factory's, then the signed-in person with `Write` access, and
+otherwise an actor with `Anonymous` set. An actor that names nobody (no
+subject, credential or agent) never wins, so a page request is never
+the empty `Actor`, which means the app itself. It replaced `ActorFrom`:
+a `gen/router.go` that still calls that fails to build until you run
+`rastrillo generate`.
 
 ## SafeReturn
 

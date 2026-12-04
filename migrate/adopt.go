@@ -19,10 +19,11 @@ import (
 // stamps every migration as applied and returns their count: the
 // caller runs nothing. Failing that, it is compared against a replay
 // of the set WITHOUT its post-adoption migrations (Migration.
-// PostAdoption): a match there is a database from before those
-// migrations existed, so everything else is stamped, the count says
-// how many, and the caller runs the post-adoption ones — which is how
-// an adoption-era table gains a column. No match at all is a refusal.
+// PostAdoption), then with only those a known prior schema had run
+// (adoptedBefore): a match there is a database from before the rest
+// existed, so everything else is stamped, the count says how many, and
+// the caller runs the ones left out — which is how an adoption-era
+// table gains a column. No match at all is a refusal.
 func adopt(ctx context.Context, conn *sql.Conn, ms []Migration) (int, error) {
 	empty, err := isEmpty(ctx, conn)
 	if err != nil {
@@ -45,23 +46,8 @@ func adopt(ctx context.Context, conn *sql.Conn, ms []Migration) (int, error) {
 		return len(ms), Stamp(ctx, conn, ms, "")
 	}
 
-	var base []Migration
-	for _, m := range ms {
-		if !m.PostAdoption {
-			base = append(base, m)
-		}
-	}
-	if len(base) < len(ms) {
-		baseLines, err := adoptionDiff(ctx, live, base)
-		if err != nil {
-			return 0, err
-		}
-		if len(baseLines) == 0 {
-			// Stamp only the base: the post-adoption migrations are
-			// left unrecorded for the caller to run, in order, each in
-			// its own transaction like any pending migration.
-			return len(base), stampOnly(ctx, conn, base)
-		}
+	if stamped, done, err := adoptBefore(ctx, conn, live, ms); done {
+		return stamped, err
 	}
 
 	texts := make([]string, 0, len(lines))

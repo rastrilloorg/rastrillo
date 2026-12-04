@@ -14,9 +14,11 @@ assertion before a session exists.
 A passkey signs someone in on its own only through the discover
 endpoints, and only by proving it holds a key registered here: a
 stolen credential id on its own opens no door. Step-up endpoints
-demand a valid session; stale is fine, absent is not. The sign-in pair
-demands a live pending half-session, which only a verified first factor
-mints.
+demand a valid session; stale is fine, absent is not. The register pair
+demands a session proved within `Config.RegisterWithin`, ten minutes by
+default, and not by a passkey without user verification, and answers
+401 otherwise. The sign-in pair demands a live
+pending half-session, which only a verified first factor mints.
 
 ## New, Config and Schema
 
@@ -57,9 +59,12 @@ a fresh `AuthTime` — exactly what `sessions.RequireFresh` checks — and a
 method that says how the authenticator checked the person: `Method`
 (`"passkey"`) when it verified them with a PIN, fingerprint or face,
 `MethodUnverified` (`"passkey-nouv"`) when it only found somebody
-present. A finished registration rotates the session the same way: the
-ceremony proved the new passkey as surely as an assertion would. The Gate
-flow suffixes the same two words onto the first factor.
+present. A `MethodUnverified` session never satisfies `RequireFresh`: it
+proves that the person holds the key, not who they are, so they must
+prove their identity another way, such as with an emailed link. A
+finished registration rotates the session the same way: the ceremony
+proved the new passkey as surely as an assertion would. The Gate flow
+suffixes the same two words onto the first factor.
 
 Under a [`basepath`](/docs/reference/basepath), and on the app's direct host, every endpoint answers 404 and logs an error, because a tenant there signs people in through its hub.
 
@@ -76,7 +81,9 @@ way — the roster check the app's other doors take.
 An assertion WITHOUT user verification is a weaker proof. With
 `Config.OtherFactor` reporting another factor for the subject, the
 sign-in is held at the Gate as `MethodUnverified` for that factor to
-complete, and the JSON answer's `"to"` is the confirm page; with nothing
+complete, and the JSON answer's `"to"` is the confirm page. The sign-in
+pair refuses to complete it with a passkey, since another assertion
+proves only possession again. With nothing
 else to prove, the person is signed in at the weaker method and it is
 the app's job to nudge. Verified or not, the answer carries `"to"`, the
 same-site `return_to` or `Config.SignedInPath`.
@@ -183,5 +190,6 @@ force far below any practical odds inside that window.
 func Sweep(db *sql.DB, now time.Time) error
 ```
 
-Deletes expired challenges and pending half-sessions. Both are refused
-on read once expired, so this is hygiene rather than enforcement.
+Deletes expired challenges. They are refused on read once expired, but
+`DiscoverBegin` writes one for anyone who asks, so call `Sweep` on a
+timer wherever the discover pair is mounted. `signin`'s `Sweep` calls it.

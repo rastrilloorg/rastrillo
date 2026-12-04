@@ -54,7 +54,8 @@ type Operation struct {
 // Actor identifies who is calling: the person, and the agent acting for
 // them when there is one. Every caller is attributed, so an audit trail
 // can say who did what honestly. The zero Actor is the app itself: a
-// sidecar, a job, a migration.
+// sidecar, a job, a migration. A page visitor who has not signed in is
+// never zero: the page doors mark them Anonymous.
 //
 // An API request's Subject, Agent, Credential and Access all come from
 // the verified token, never from the request, so an agent cannot claim
@@ -78,6 +79,10 @@ type Actor struct {
 	Harness string
 	// Grant is nil for a browser session and a personal token.
 	Grant *Grant
+	// Anonymous is a page request from someone who has not signed in.
+	// The page doors (action.Routes and the generated router) set it,
+	// so a policy can tell that visitor from the app itself.
+	Anonymous bool
 }
 
 // Grant is what a connection service's token carries beyond a person:
@@ -104,6 +109,7 @@ type Grant struct {
 // stores on every appended event:
 //
 //	app
+//	anonymous
 //	user:<subject>
 //	user:<subject> token:<public id>
 //	agent:<agent> for user:<subject> token:<public id>
@@ -117,6 +123,9 @@ type Grant struct {
 // string.
 func (a Actor) String() string {
 	if a.Subject == "" && a.Agent == "" && a.Credential == "" {
+		if a.Anonymous {
+			return "anonymous"
+		}
 		return "app"
 	}
 	who := "user:" + a.Subject

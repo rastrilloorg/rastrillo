@@ -28,6 +28,7 @@ Connections: func(ctx context.Context, kind oidc.Kind, key oidc.ConnectionKey) (
             ClientID:     os.Getenv("TEST_ENTRA_CLIENT_ID"),
             ClientSecret: os.Getenv("TEST_ENTRA_CLIENT_SECRET"),
             RedirectURI:  origin + "/signin/oidc/microsoft/return",
+            AllowedDomains: strings.Split(os.Getenv("TEST_ENTRA_ALLOWED_DOMAINS"), ","),
         }, true, nil
     case oidc.Google:
         return oidc.Connection{
@@ -41,7 +42,9 @@ Connections: func(ctx context.Context, kind oidc.Kind, key oidc.ConnectionKey) (
     return oidc.Connection{}, false, nil
 },
 Admit: func(ctx context.Context, conn oidc.Connection, id oidc.Identity) (string, error) {
-    return "test-subject-" + id.Address, nil // admit everyone for this checklist only
+    // Admits everyone, keyed on the provider's pair, for this checklist
+    // only. A real app never links an account by the address.
+    return "test-subject-" + id.Issuer + "|" + id.Subject, nil
 },
 ```
 
@@ -53,7 +56,9 @@ Admit: func(ctx context.Context, conn oidc.Connection, id oidc.Identity) (string
 2. Add a Web redirect URI matching `RedirectURI` above, exactly.
 3. Create a client secret. Set `TEST_ENTRA_CLIENT_ID`,
    `TEST_ENTRA_CLIENT_SECRET`, `TEST_ENTRA_TENANT` (the Directory/tenant
-   ID — a GUID, not the domain) from the registration's Overview page.
+   ID — a GUID, not the domain) from the registration's Overview page,
+   and `TEST_ENTRA_ALLOWED_DOMAINS` (comma-separated, the tenant's
+   verified domains, under Custom domain names).
 4. Add `openid`, `email`, `profile` under API permissions (these are
    the default `scope` this package requests and are usually granted by
    default).
@@ -65,6 +70,8 @@ Admit: func(ctx context.Context, conn oidc.Connection, id oidc.Identity) (string
 | Sign in with a Microsoft personal account (not in the tenant) | Refused — Entra itself should refuse this at its own consent screen before returning, since the app registration is single-tenant | |
 | Configure the connection with `/common` as the directory value | `Admitted`/`Discover` refuses it (this package's own multi-tenant placeholder check) before any real sign-in attempt | |
 | Check `Identity.AddressVerified` | `Unstated` — confirm Entra really does omit `email_verified`, as the design assumes | |
+| With `TEST_ENTRA_ALLOWED_DOMAINS` empty, sign in again | Refused by `Admitted`: the address is `Unstated` and at no allowed domain | |
+| Release the `xms_edov` optional claim on the registration, then sign in with `TEST_ENTRA_ALLOWED_DOMAINS` still empty | Admitted, with `Identity.DomainVerified == Asserted` and `Identity.AddressVerified == Unstated` | |
 | Check `Identity.Address` | Comes from `email`, or `upn`/`preferred_username` if `email` is absent — confirm which one a REAL Entra token actually carries for your tenant's account shape | |
 
 ### Google Workspace

@@ -278,12 +278,9 @@ func (server *Server) serverError(doing string, err error) *problem {
 func (server *Server) mint(
 	ctx context.Context, connection Connection, access rastrillo.Access,
 ) (string, apitoken.Token, error) {
-	agent, ok := apitoken.ValidAgentName(connection.ClientName)
-	if !ok {
-		agent = "Agent"
-	}
 	return server.cfg.Tokens.Mint(ctx, connection.Subject, apitoken.MintInput{
-		Agent: agent, Access: access, TTL: accessLife,
+		Agent: string(agentOf(connection)), Access: access,
+		TTL:        accessLife,
 		Connection: connection.ID,
 	})
 }

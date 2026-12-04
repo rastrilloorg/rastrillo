@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"testing/fstest"
 
 	"amadan.net/rastrillo/rastrillo/apitoken"
 	"amadan.net/rastrillo/rastrillo/auth"
@@ -14,6 +15,7 @@ import (
 	"amadan.net/rastrillo/rastrillo/migrate"
 	"amadan.net/rastrillo/rastrillo/migrate/modeldiff"
 	"amadan.net/rastrillo/rastrillo/passkey"
+	"amadan.net/rastrillo/rastrillo/ratelimit"
 	"amadan.net/rastrillo/rastrillo/secondfactor"
 	"amadan.net/rastrillo/rastrillo/sessions"
 	"amadan.net/rastrillo/rastrillo/signin"
@@ -224,6 +226,7 @@ func TestPackagesApplyToEmptyDatabase(t *testing.T) {
 		"totp":         totp.Schema,
 		"apitoken":     apitoken.Schema,
 		"signin":       signin.Schema,
+		"ratelimit":    ratelimit.Schema,
 	} {
 		t.Run(name, func(t *testing.T) {
 			d, err := db.Open(filepath.Join(t.TempDir(), name+".db"), nil)
@@ -270,9 +273,29 @@ func TestAuthAdoptsLegacyDatabase(t *testing.T) {
 	if err != nil {
 		t.Fatalf("a database built from the shipped Migrations must adopt cleanly: %v", err)
 	}
-	if !r.Adopted || len(r.Applied) != 0 {
-		t.Fatalf("Result = %+v, want adopted with zero DDL applied", r)
+	composed := migrate.Merge(sessions.Schema, auth.Schema)
+	if !r.Adopted || ranBeyondPostAdoption(composed, r.Applied) {
+		t.Fatalf("Result = %+v, want adopted with no DDL but the "+
+			"post-adoption migrations applied", r)
 	}
+}
+
+// ranBeyondPostAdoption reports whether applied names a migration of
+// set that is not post-adoption: the only kind adoption may run against
+// a live database, the one way an adoption-era table gains a column.
+func ranBeyondPostAdoption(set *migrate.Set, applied []string) bool {
+	later := map[string]bool{}
+	for _, migration := range set.All() {
+		if migration.PostAdoption {
+			later[migration.ID] = true
+		}
+	}
+	for _, id := range applied {
+		if !later[id] {
+			return true
+		}
+	}
+	return false
 }
 
 // storeMigrations stands in for a manifest resource's generated
@@ -379,11 +402,13 @@ func TestWholeAppAdoptsItsComposedBootSchema(t *testing.T) {
 	if !r.Adopted {
 		t.Fatalf("Result = %+v, want Adopted", r)
 	}
-	if len(r.Applied) != 0 {
-		t.Fatalf("Applied = %v, want none — adoption runs zero DDL against a live database", r.Applied)
+	if ranBeyondPostAdoption(boot, r.Applied) {
+		t.Fatalf("Applied = %v, want only post-adoption migrations — "+
+			"adoption runs no other DDL against a live database", r.Applied)
 	}
-	if r.Skipped != len(boot.All()) {
-		t.Fatalf("Skipped = %d, want all %d stamped", r.Skipped, len(boot.All()))
+	if r.Skipped+len(r.Applied) != len(boot.All()) {
+		t.Fatalf("Skipped = %d and applied %d, want all %d accounted for",
+			r.Skipped, len(r.Applied), len(boot.All()))
 	}
 	for _, table := range []string{"app_notes", "invoices"} {
 		var n int64
@@ -412,4 +437,118 @@ func namespaced(ns string, s *migrate.Set) *migrate.Set {
 		out.Add(m)
 	}
 	return out
+}
+
+// A ledger-less database can already hold one package's post-adoption
+// columns and not another's: here sessions as it shipped before
+// parent_hash, beside passkey with its credential details. It matches
+// neither the whole set nor the set without every post-adoption
+// migration, and must still adopt, running only sessions' 0002.
+func TestAdoptionRunsOnlyThePostAdoptionMigrationsADatabaseLacks(
+	t *testing.T,
+) {
+	database, err := db.Open(filepath.Join(t.TempDir(), "prior.db"), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer database.Close()
+	prior := append([]string{}, legacySQL["sessions"]...)
+	for _, migration := range passkey.Schema.All() {
+		prior = append(prior, migration.SQL)
+	}
+	for _, statement := range prior {
+		if err := database.G.Exec(statement).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	set := migrate.Merge(sessions.Schema, passkey.Schema)
+	result, err := migrate.Apply(context.Background(), database, set)
+	if err != nil {
+		t.Fatalf("the prior sessions-and-passkey schema must adopt: %v", err)
+	}
+	if !result.Adopted || len(result.Applied) != 1 ||
+		result.Applied[0] != "sessions/0002_parent" {
+		t.Fatalf("Result = %+v, want adopted with sessions/0002_parent "+
+			"applied and nothing else", result)
+	}
+	if err := database.G.Exec(
+		`SELECT parent_hash FROM sessions LIMIT 1`).Error; err != nil {
+		t.Fatalf("parent_hash is missing after adoption: %v", err)
+	}
+}
+
+// A post-adoption backfill must run on a database from before it, even
+// when replaying it alone would leave the schema just as the database
+// has it: a backfill changes rows, not tables, so the schema cannot say
+// whether it ran. Here 0002 adds a column and 0003 rewrites old rows;
+// the database has neither, so both run.
+func TestAdoptionNeverStampsABackfillItDidNotRun(t *testing.T) {
+	set := migrate.MustFromFS(fstest.MapFS{
+		"migrations/0001_init.sql": {Data: []byte(
+			`CREATE TABLE notes (body TEXT NOT NULL);`)},
+		"migrations/0002_shade.sql": {Data: []byte(
+			"-- rastrillo: post-adoption\n" +
+				`ALTER TABLE notes ADD COLUMN shade TEXT;`)},
+		"migrations/0003_rename.sql": {Data: []byte(
+			"-- rastrillo: post-adoption\n" +
+				`UPDATE notes SET body = 'new' WHERE body = 'old';`)},
+	}, "notes")
+	database, err := db.Open(filepath.Join(t.TempDir(), "notes.db"), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer database.Close()
+	for _, statement := range []string{
+		`CREATE TABLE notes (body TEXT NOT NULL);`,
+		`INSERT INTO notes (body) VALUES ('old');`,
+	} {
+		if err := database.G.Exec(statement).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	result, err := migrate.Apply(context.Background(), database, set)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var body string
+	if err := database.G.Raw(`SELECT body FROM notes`).Scan(&body).
+		Error; err != nil || body != "new" {
+		t.Fatalf("Result = %+v; the row reads %q (%v), want the backfill "+
+			"run and \"new\"", result, body, err)
+	}
+}
+
+// An app's own migration can depend on a post-adoption column, as an
+// index on passkey's label does, so the set without the post-adoption
+// migrations will not even replay. That is no match, not a refusal:
+// adoption goes on to the known prior schema, which this database has.
+func TestAdoptionGoesOnPastABaseThatWillNotReplay(t *testing.T) {
+	database, err := db.Open(filepath.Join(t.TempDir(), "app.db"), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer database.Close()
+	index := `CREATE INDEX passkey_label ON passkey_credentials (label);`
+	app := migrate.MustFromFS(fstest.MapFS{
+		"migrations/0001_label_index.sql": {Data: []byte(index)},
+	}, "app")
+	prior := append([]string{}, legacySQL["sessions"]...)
+	for _, migration := range passkey.Schema.All() {
+		prior = append(prior, migration.SQL)
+	}
+	for _, statement := range append(prior, index) {
+		if err := database.G.Exec(statement).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	set := migrate.Merge(sessions.Schema, passkey.Schema, app)
+	result, err := migrate.Apply(context.Background(), database, set)
+	if err != nil {
+		t.Fatalf("the prior schema with the app's index must adopt: %v", err)
+	}
+	if !result.Adopted || len(result.Applied) != 1 ||
+		result.Applied[0] != "sessions/0002_parent" {
+		t.Fatalf("Result = %+v, want adopted with sessions/0002_parent "+
+			"applied and nothing else", result)
+	}
 }

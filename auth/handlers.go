@@ -64,8 +64,7 @@ func (a *Auth) Begin(w http.ResponseWriter, r *http.Request) {
 	if a.pathRouted(w, r) {
 		return
 	}
-	if !a.sameOrigin(r) {
-		http.Error(w, "cross-origin form submission refused", http.StatusForbidden)
+	if !a.acceptsForm(w, r) {
 		return
 	}
 	recovered, ok := a.frontDoor(w, r)
@@ -287,8 +286,7 @@ func (a *Auth) AnswerAsSent(w http.ResponseWriter, r *http.Request) {
 	if a.pathRouted(w, r) {
 		return
 	}
-	if !a.sameOrigin(r) {
-		http.Error(w, "cross-origin form submission refused", http.StatusForbidden)
+	if !a.acceptsForm(w, r) {
 		return
 	}
 	if _, ok := a.frontDoor(w, r); !ok {
@@ -383,8 +381,7 @@ func (a *Auth) Verify(w http.ResponseWriter, r *http.Request) {
 // carrying no browser evidence of same-origin submission (a scanner
 // that decided to submit the form out of band, say) is refused.
 func (a *Auth) redeem(w http.ResponseWriter, r *http.Request) {
-	if !a.sameOrigin(r) {
-		http.Error(w, "cross-origin form submission refused", http.StatusForbidden)
+	if !a.acceptsForm(w, r) {
 		return
 	}
 	id, err := a.flow.CompleteMagicLink(r.Context(), r.FormValue("token"))
@@ -402,8 +399,7 @@ func (a *Auth) Signout(w http.ResponseWriter, r *http.Request) {
 	if a.pathRouted(w, r) {
 		return
 	}
-	if !a.sameOrigin(r) {
-		http.Error(w, "cross-origin form submission refused", http.StatusForbidden)
+	if !a.acceptsForm(w, r) {
 		return
 	}
 	a.sessions.SignOut(w, r)
@@ -440,8 +436,7 @@ func (a *Auth) SignoutEverywhere(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
-	if !a.sameOrigin(r) {
-		http.Error(w, "cross-origin form submission refused", http.StatusForbidden)
+	if !a.acceptsForm(w, r) {
 		return
 	}
 	if a.sessions.RefreshIfExpired(w, r) {
@@ -518,7 +513,7 @@ func (a *Auth) RequireSession(next http.Handler) http.Handler {
 			if a.sessions.RefreshIfExpired(w, r) {
 				return
 			}
-			a.refuseSession(w, r, false)
+			a.refuseSession(w, r, "")
 			return
 		}
 		r = sessions.WithSession(r, s)
@@ -530,7 +525,8 @@ func (a *Auth) RequireSession(next http.Handler) http.Handler {
 // must have been verified within maxAge (the AuthTime Admit stamped,
 // keymail's own auth_time, or with none the session's minting time —
 // see sessions.Fresh). A stale-but-valid page request redirects to the
-// sign-in page with reauth=1 so it can say "confirm it's you";
+// sign-in page with sessions.StepUp's query, so it can say "confirm
+// it's you" and, for Keymail with no auth_time, offer a link;
 // re-verifying rotates the session fresh. Against a keymail deployment
 // that advertises reauth, signin sends prompt=login, so the ceremony
 // really re-authenticates rather than silently reusing the inbox
@@ -543,7 +539,7 @@ func (a *Auth) RequireFreshSession(maxAge time.Duration) func(http.Handler) http
 				if a.sessions.RefreshIfExpired(w, r) {
 					return
 				}
-				a.refuseSession(w, r, false)
+				a.refuseSession(w, r, "")
 				return
 			}
 			// Records mode judges on the clock the cookie was minted and
@@ -553,48 +549,13 @@ func (a *Auth) RequireFreshSession(maxAge time.Duration) func(http.Handler) http
 				now = a.now()
 			}
 			if !sessions.Fresh(s, maxAge, now) {
-				a.refuseSession(w, r, true)
+				a.refuseSession(w, r, sessions.StepUp(s))
 				return
 			}
 			r = sessions.WithSession(r, s)
 			next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), identityCtxKey{}, identityFrom(s))))
 		})
 	}
-}
-
-// refuseSession sends a page request to the sign-in page with a
-// return_to naming the page that was asked for, plus reauth=1 when a
-// stale session needs step-up, and answers anything else 403. The same
-// shape as sessions.refuse, so a page guarded through auth and one
-// guarded through sessions send a visitor back the same way.
-func (a *Auth) refuseSession(w http.ResponseWriter, r *http.Request, reauth bool) {
-	page := r.Method == http.MethodGet || r.Method == http.MethodHead
-	if page && basepath.OnDirectHost(r) {
-		// As sessions.refuse does: the direct host carries no session
-		// (spec §7.3) and SigninPath answers 404 there, so the reader
-		// goes to the product path, where the hub's session lives.
-		if basepath.PlatformCall(r) {
-			// The wake check's client follows redirects, and an https
-			// product URL on a plain socket fails the wake.
-			http.Error(w, "signed out", http.StatusForbidden)
-			return
-		}
-		a.redirect(w, r, basepath.ProductURL(r))
-		return
-	}
-	if page {
-		to := a.cfg.SigninPath + "?return_to=" + url.QueryEscape(r.URL.RequestURI())
-		if reauth {
-			to += "&reauth=1"
-		}
-		a.redirect(w, r, to)
-		return
-	}
-	if reauth {
-		http.Error(w, "re-authentication required", http.StatusForbidden)
-		return
-	}
-	http.Error(w, "signed out", http.StatusForbidden)
 }
 
 // From returns the identity RequireSession resolved for this request.

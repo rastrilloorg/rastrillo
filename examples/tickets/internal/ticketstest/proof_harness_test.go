@@ -93,7 +93,7 @@ func newProofAppWith(
 			factory := func(*http.Request) *rastrillo.Ctx {
 				ctx := &rastrillo.Ctx{
 					DB: opened, Logger: logger,
-					Actor: rastrillo.Actor{}, Render: app.Render,
+					Authorize: tickets.OpenToEveryone, Render: app.Render,
 				}
 				if setup.database != nil {
 					ctx.DB = setup.database(opened)

@@ -87,6 +87,7 @@ subject.
 
 If `Scoped` is false, `op.DefaultPolicy` refuses every token, because
 your page middleware may guard the operation in a way the API can't see.
+It also refuses visitors who have not signed in, including for reads.
 To let tokens call it, say so in your `Authorize`, and call
 `DefaultPolicy` for everything else:
 
@@ -110,30 +111,27 @@ including a person's own, because an agent may be holding that token.
 ## The page calls Call
 
 ```go
-func (app *App) publishPost(
-	response http.ResponseWriter, request *http.Request,
-) {
-	id, _ := strconv.ParseInt(request.PathValue("id"), 10, 64)
-	_, err := posts.Publish.Call(request.Context(), app.ctxFor(request),
+func (app *App) publishPost(visit *action.Visit) {
+	id, err := visit.PathID("id")
+	if visit.Refused(err) {
+		return
+	}
+	_, err = posts.Publish.Call(visit.Context(), visit.Ctx(),
 		posts.PublishInput{ID: id})
-	var invalid op.Invalid
-	if errors.As(err, &invalid) {
-		app.showErrors(response, request, invalid.Fields)
+	if visit.Refused(err) {
 		return
 	}
-	if err != nil {
-		app.fail(response, request, err)
-		return
-	}
-	http.Redirect(response, request, "/posts", http.StatusSeeOther)
+	visit.Redirect("/posts")
 }
 ```
 
 A page does four things:
 
 1. Read the form into the input type.
-2. Call `Call` with the page's `Ctx`. It runs `op.Check`, then your
-   function.
+2. Call `Call` with `visit.Ctx()`, the page's `Ctx`. It runs
+   `op.Check`, then your function. Never build a `Ctx` yourself in a
+   handler: the router sets who is calling, and a `Ctx` with an empty
+   `Actor` is the app itself.
 3. On `op.Invalid`, show each message beside its field. `Fields` is
    keyed by the Go name.
 4. On any other error, answer as your pages already do. On success,

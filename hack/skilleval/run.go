@@ -80,6 +80,9 @@ func runOne(ctx context.Context, c config, bin, export, vdir, tasksDir, task str
 	if _, err := scaffold(ctx, bin, export, dir, appName, c.newArgs, logf); err != nil {
 		return fail("setup", err)
 	}
+	if err := seedApp(ctx, tasksDir, task, app, logf); err != nil {
+		return fail("setup script", err)
+	}
 	r.Base, _ = gitOut(ctx, app, "rev-parse", "HEAD") // for the record; nothing is compared through the app's git
 	// The harness keeps its own copy of the scaffold, outside the app and
 	// without its .git. Every diff and check compares with it, so nothing
@@ -202,10 +205,38 @@ func runOne(ctx context.Context, c config, bin, export, vdir, tasksDir, task str
 		}
 	}
 
-	r.CI = grade(ctx, dir, graded, filepath.Join(dir, "ci.log"), 25*time.Minute, nil, "make", "-f", "Makefile", "ci")
+	r.CI = grade(ctx, dir, graded, filepath.Join(dir, "ci.log"),
+		25*time.Minute, nil, "make", "-f", "Makefile", "ci")
 	reap(dir)
-	r.Check = gradeCheck(ctx, dir, graded, tasksDir, task, scaffoldCopy)
+	r.Check = gradeCheck(ctx, dir, graded, tasksDir, task, scaffoldCopy,
+		filepath.Join(dir, "transcript.jsonl"))
 	return r
+}
+
+// seedApp runs the task's optional <task>.setup.sh in the app before
+// the agent starts, then commits what it left, so the scaffold copy
+// and every diff already hold it. It is for state a scenario needs
+// that a scaffold does not have, such as an old review log.
+func seedApp(
+	ctx context.Context, tasksDir, task, app string, logf *os.File,
+) error {
+	script := filepath.Join(tasksDir, task+".setup.sh")
+	if _, err := os.Stat(script); err != nil {
+		return nil
+	}
+	for _, step := range [][]string{
+		{"sh", script},
+		{"git", "add", "-A"},
+		{"git", "-c", "user.name=skilleval",
+			"-c", "user.email=skilleval@localhost",
+			"-c", "core.hooksPath=/dev/null", "-c", "commit.gpgsign=false",
+			"commit", "-qm", "setup"},
+	} {
+		if err := runIn(ctx, app, nil, logf, step[0], step[1:]...); err != nil {
+			return fmt.Errorf("%s: %w", strings.Join(step, " "), err)
+		}
+	}
+	return nil
 }
 
 // removeChild deletes dir/name, and only that.

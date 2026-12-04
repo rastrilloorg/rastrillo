@@ -273,9 +273,11 @@ generator should emit a 404 fallback for it.
 *Fixed:* the generator anchors the root index to GET /{$}, so unmatched GETs fall to the mux's own 404; this app's hand guard is gone from actions/index.GET.go.
 
 **F7 — no auth, because there is none to use.** The `/admin/…` subtree is
-open. A real deployment would put it behind an authenticated session and
-set `Ctx.Actor` from it instead of this app's hardcoded human actor;
-nothing else about the app would change shape.
+open, because the app names `blog.OpenToEveryone` as its policy. A real
+deployment would protect it with an authenticated session and an
+`Authorize` policy that admits only admins. The hand-written actions under
+`actions/admin/posts` write through the store, not an operation, so
+they need that session guard too.
 
 **F8 — static serving is relative to the working directory.** The
 scaffolded line is `http.FileServer(http.Dir("static"))`, so the binary

@@ -389,10 +389,10 @@ func TestFlowRevokedMidAnswer(t *testing.T) {
 	})
 	revocation := fixture.snapshot(2, roster.Active, owner())
 	counted.afterAnswer = func(answered int) {
-		// Verify's, then the recheck before the headers: revoking now
-		// lets the headers and the first chunk go, and the next
-		// recheck finds the grant gone.
-		if answered == 2 {
+		// Verify's, the recheck once the body is in, then the one
+		// before the headers: revoking now lets the headers and the
+		// first chunk go, and the next recheck finds the grant gone.
+		if answered == 3 {
 			fixture.deliver(revocation)
 		}
 	}

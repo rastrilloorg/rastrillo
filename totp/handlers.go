@@ -6,7 +6,6 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
-	"net/url"
 	"sync"
 	"time"
 
@@ -58,14 +57,19 @@ type Config struct {
 	StepUpFailedPath string
 
 	Logger *slog.Logger
+
+	// Now is the clock the guess budget runs on; nil is time.Now.
+	// Codes are always checked against the real time.
+	Now func() time.Time
 }
 
 // Handlers is the wired factor: an app builds one at boot (New),
 // registers it with the Gate and mounts its methods. One per process:
-// the step-up limiter's state lives on the value.
+// the enrolment limiter's state lives on the value.
 type Handlers struct {
-	cfg   Config
-	limit *limiter
+	cfg     Config
+	limit   *limiter
+	guesses guesses
 }
 
 // New validates cfg and returns a ready *Handlers.
@@ -86,7 +90,11 @@ func New(cfg Config) (*Handlers, error) {
 	if cfg.Logger == nil {
 		cfg.Logger = slog.Default()
 	}
-	return &Handlers{cfg: cfg, limit: newLimiter()}, nil
+	if cfg.Now == nil {
+		cfg.Now = time.Now
+	}
+	return &Handlers{cfg: cfg, limit: newLimiter(),
+		guesses: guesses{database: cfg.DB, now: cfg.Now}}, nil
 }
 
 // Enrolment is what a set-up page shows: the key for typing in by
@@ -194,11 +202,11 @@ func (h *Handlers) Confirm(subject, submitted string) (bool, error) {
 
 // Check spends subject's current code for a caller that signs the
 // person in itself (the signin package, by address and code). true
-// means a live step was spent, so the same code never works twice;
-// it has no budget of its own, so the caller must bring a limiter.
+// means a live step was spent, so the same code never works twice.
+// Each call is one of the subject's guesses; ErrSlowed means none is
+// left yet.
 func (h *Handlers) Check(subject, submitted string) (bool, error) {
-	step, err := h.verify(subject, submitted, true)
-	return step >= 0, err
+	return h.CheckAs(subject, subject, submitted)
 }
 
 // Disable removes subject's authenticator, confirmed or not. From a
@@ -261,111 +269,12 @@ func (h *Handlers) pathRouted(w http.ResponseWriter, r *http.Request) bool {
 	return true
 }
 
-// SignIn is POST /totp/signin: verify the form's "code" against the
-// pending half-session's subject and complete it through the Gate —
-// the real session is the first factor's method plus "+totp". A miss
-// is a Strike: the half-session survives until its fifth, then the
-// person starts again from the first factor. Misses redirect to the
-// Gate's confirm page with ?totp=failed, or ?totp=exhausted once the
-// budget is spent; which digits were wrong is never said.
-func (h *Handlers) SignIn(w http.ResponseWriter, r *http.Request) {
-	if h.pathRouted(w, r) {
-		return
-	}
-	if r.Method != http.MethodPost {
-		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
-		return
-	}
-	if h.cfg.Gate == nil {
-		http.Error(w, "signed out", http.StatusForbidden)
-		return
-	}
-	p, ok := h.cfg.Gate.Pending(r)
-	if !ok {
-		http.Error(w, "signed out", http.StatusForbidden)
-		return
-	}
-	step, err := h.verify(p.Subject, r.PostFormValue("code"), true)
-	if err != nil {
-		h.fail(w, "verify", err)
-		return
-	}
-	if step < 0 {
-		h.cfg.Logger.Warn("rastrillo/totp: sign-in code refused")
-		to := h.cfg.Gate.ConfirmPath() + "?totp=failed"
-		if err := h.cfg.Gate.Strike(w, p); errors.Is(err, secondfactor.ErrExhausted) {
-			to = h.cfg.Gate.ConfirmPath() + "?totp=exhausted"
-		}
-		http.Redirect(w, r, to, http.StatusSeeOther)
-		return
-	}
-	if err := h.cfg.Gate.Complete(w, r, p, Method); err != nil {
-		if errors.Is(err, secondfactor.ErrConsumed) {
-			http.Redirect(w, r, h.cfg.Gate.ConfirmPath()+"?totp=failed", http.StatusSeeOther)
-			return
-		}
-		h.fail(w, "mint session", err)
-		return
-	}
-	http.Redirect(w, r, p.ReturnTo, http.StatusSeeOther)
-}
-
-// StepUp is POST /totp/stepup: verify the form's "code" for the
-// caller — whose session may be stale; that is the point — and rotate
-// the session fresh, Method "totp", AuthTime now, which is what
-// satisfies sessions.RequireFresh again. Success redirects to the
-// form's same-site return_to (else "/"); a miss to StepUpFailedPath
-// with return_to carried along, after the per-subject budget.
-func (h *Handlers) StepUp(w http.ResponseWriter, r *http.Request) {
-	if h.pathRouted(w, r) {
-		return
-	}
-	if r.Method != http.MethodPost {
-		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
-		return
-	}
-	sess, ok := sessions.Current(r)
-	if !ok {
-		sess, ok = h.cfg.Sessions.From(r)
-	}
-	if !ok {
-		http.Error(w, "signed out", http.StatusForbidden)
-		return
-	}
-	failed := h.cfg.StepUpFailedPath
-	if to := sessions.SafeReturn(r, ""); to != "" {
-		failed += "&return_to=" + url.QueryEscape(to)
-	}
-	now := time.Now()
-	if h.limit.blocked(sess.Subject, now) {
-		http.Redirect(w, r, failed, http.StatusSeeOther)
-		return
-	}
-	step, err := h.verify(sess.Subject, r.PostFormValue("code"), true)
-	if err != nil {
-		h.fail(w, "verify", err)
-		return
-	}
-	if step < 0 {
-		h.limit.fail(sess.Subject, now)
-		h.cfg.Logger.Warn("rastrillo/totp: step-up code refused")
-		http.Redirect(w, r, failed, http.StatusSeeOther)
-		return
-	}
-	h.limit.clear(sess.Subject)
-	if err := h.cfg.Sessions.SignIn(w, r, sessions.Session{Subject: sess.Subject, Method: Method, AuthTime: now}); err != nil {
-		h.fail(w, "rotate session", err)
-		return
-	}
-	http.Redirect(w, r, sessions.SafeReturn(r, "/"), http.StatusSeeOther)
-}
-
 func (h *Handlers) fail(w http.ResponseWriter, what string, err error) {
 	h.cfg.Logger.Error("rastrillo/totp: "+what, "err", err)
 	http.Error(w, "something went wrong", http.StatusInternalServerError)
 }
 
-// ── the step-up and enrolment budget ────────────────────────────────
+// ── the enrolment budget ────────────────────────────────────────────
 
 const (
 	limitFailures = 10
@@ -373,9 +282,9 @@ const (
 )
 
 // limiter is a per-subject sliding window of failures, in memory:
-// the password plugin's shape. It guards the two paths that verify
-// against a session or a settings page rather than a half-session,
-// where secondfactor's Strike does the same job.
+// the password plugin's shape. It guards Confirm, which checks a
+// secret nobody has confirmed yet; every check of a live one draws on
+// the subject's guesses instead (guesses.go).
 type limiter struct {
 	mu       sync.Mutex
 	failures map[string][]time.Time

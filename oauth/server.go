@@ -14,6 +14,7 @@ import (
 	rastrillo "amadan.net/rastrillo/rastrillo"
 	"amadan.net/rastrillo/rastrillo/api"
 	"amadan.net/rastrillo/rastrillo/apitoken"
+	"amadan.net/rastrillo/rastrillo/clientip"
 	"amadan.net/rastrillo/rastrillo/sessions"
 )
 
@@ -50,10 +51,12 @@ type Config struct {
 	// someone else started can be phished (RFC 8628 §5.4); an app that
 	// turns it on draws the "device" and "approved" pages too.
 	Devices bool
-	// Hops is how many proxies sit in front of the app, for clientip.
-	Hops   int
-	Logger *slog.Logger
-	Now    func() time.Time
+	// TrustedProxyHops is auth's: how many proxies stand in front of
+	// the app, for the address the registration limit counts. Nil
+	// means 1 on CARLOS and 0 elsewhere; a value you set wins.
+	TrustedProxyHops *int
+	Logger           *slog.Logger
+	Now              func() time.Time
 }
 
 // Route is one route the server answers, for the app to register.
@@ -103,7 +106,7 @@ func New(config Config) (*Server, error) {
 	if config.Logger == nil {
 		config.Logger = slog.Default()
 	}
-	cl := newClients(config.Store, config.Hops)
+	cl := newClients(config.Store, clientip.Hops(config.TrustedProxyHops))
 	cl.now, cl.log, cl.devices = config.Now, config.Logger, config.Devices
 	if config.Fetcher != nil {
 		cl.fetch = config.Fetcher

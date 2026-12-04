@@ -90,6 +90,7 @@ func bareFiles(
 		filepath.Join(name, "go.mod"):     bare("go.mod"),
 		filepath.Join(name, "README.md"):  bare("README" + plain + ".md"),
 		filepath.Join(name, ".gitignore"): bare("gitignore"),
+		filepath.Join(name, securityLog):  securityReviewsTemplate,
 		filepath.Join(name, "cmd", name, "main.go"): bare(
 			"main" + plain + ".go"),
 		filepath.Join(appDir, "app.go"): bare("app" + plain + ".go"),

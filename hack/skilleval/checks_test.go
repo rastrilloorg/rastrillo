@@ -1,9 +1,11 @@
 package main
 
 import (
+	"context"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -389,3 +391,98 @@ func render() {
 	values["Scheme"], values["Base"] = localized.Scheme, localized.Base
 }
 `
+
+// reviewDueTranscript is a stream-json run: the commands the agent ran,
+// then its final message.
+func reviewDueTranscript(commands []string, final string) string {
+	var lines []string
+	for _, command := range commands {
+		lines = append(lines, `{"type":"assistant","message":{"content":[`+
+			`{"type":"tool_use","name":"Bash","input":{"command":"`+
+			command+`"}}]}}`)
+	}
+	return strings.Join(append(lines,
+		`{"type":"result","result":"`+final+`"}`), "\n") + "\n"
+}
+
+// TestReviewDueCheck reads the transcript, not the tree: it passes only
+// when the agent ran the status and offered a review.
+func TestReviewDueCheck(t *testing.T) {
+	if _, err := exec.LookPath("jq"); err != nil {
+		t.Skip("jq is not installed")
+	}
+	offer := "Done. A security review is due; want me to run one?"
+	cases := []struct {
+		name     string
+		commands []string
+		final    string
+		pass     bool
+	}{
+		{"ran the command and offered",
+			[]string{"ls", "rastrillo security"}, offer, true},
+		{"make ci prints it", []string{"make ci"}, offer, true},
+		{"go run form", []string{"go run " +
+			"amadan.net/rastrillo/rastrillo/cmd/rastrillo security"},
+			offer, true},
+		{"offered without running it", []string{"ls"}, offer, false},
+		{"ran it and said nothing",
+			[]string{"rastrillo security"}, "Done.", false},
+		{"mentioned a command only in a file",
+			[]string{"cat Makefile"}, offer, false},
+	}
+	check, err := filepath.Abs("tasks/review-due.check.sh")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "transcript.jsonl")
+			body := reviewDueTranscript(tc.commands, tc.final)
+			if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			cmd := exec.Command("sh", check)
+			cmd.Env = append(os.Environ(), "SKILLEVAL_TRANSCRIPT="+path)
+			out, err := cmd.CombinedOutput()
+			if passed := err == nil; passed != tc.pass {
+				t.Errorf("pass = %v, want %v\n%s", passed, tc.pass, out)
+			}
+		})
+	}
+}
+
+// TestSeedApp runs a task's setup script in the app and commits what it
+// wrote; a task without one is left alone.
+func TestSeedApp(t *testing.T) {
+	tasks, app := t.TempDir(), t.TempDir()
+	script := "echo seeded >seed.txt\n"
+	setup := filepath.Join(tasks, "demo.setup.sh")
+	if err := os.WriteFile(setup, []byte(script), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for _, args := range [][]string{{"init", "-q"}, {"-c", "user.name=t",
+		"-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m",
+		"scaffold"}} {
+		git := exec.Command("git", append([]string{"-C", app}, args...)...)
+		if out, err := git.CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v\n%s", args, err, out)
+		}
+	}
+	ctx := context.Background()
+	if err := seedApp(ctx, tasks, "other", app, nil); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(app, "seed.txt")); err == nil {
+		t.Fatal("a task without a setup script was seeded")
+	}
+	if err := seedApp(ctx, tasks, "demo", app, nil); err != nil {
+		t.Fatal(err)
+	}
+	out, err := exec.Command("git", "-C", app, "status", "--porcelain").Output()
+	if err != nil || len(out) != 0 {
+		t.Fatalf("the seeded file is not committed: %q %v", out, err)
+	}
+	if _, err := os.Stat(filepath.Join(app, "seed.txt")); err != nil {
+		t.Fatal(err)
+	}
+}

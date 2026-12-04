@@ -1,15 +1,15 @@
 # 🤖 The default sign-in
 
 A new app with accounts signs people in by emailed link, and lets each
-person add a faster way in afterwards: a passkey, an authenticator app
-or a passphrase. The next time they come back, the sign-in screen leads
-with whichever way that browser used last.
+person add a faster way in afterwards: a passkey or a passphrase. The
+next time they come back, the sign-in screen leads with whichever way
+that browser used last.
 
 `rastrillo new --scaffold accounts <name>` sets all of it up. The
 `signin` package does the assembling, on top of
-[magic links](/docs/magic-links), [passkeys](/docs/passkeys) and
-[authenticator apps](/docs/second-factors#totp), so this page is mostly
-about what people see and the few things you are likely to change.
+[magic links](/docs/magic-links) and [passkeys](/docs/passkeys), so
+this page is mostly about what people see and the few things you are
+likely to change.
 
 ## What a new app gets
 
@@ -18,8 +18,8 @@ inbox, the person goes straight to Keymail to approve the sign-in;
 anyone else gets a link by email. Nothing on the screen names Keymail.
 
 After a link, a person with no other way in sees "Sign in faster next
-time". It offers a passkey first, marked as recommended, then an
-authenticator app, then a passphrase, and "Not now". Once they add a
+time". It offers a passkey first, marked as recommended, then a
+passphrase, and "Not now". Once they add a
 way or say "Not now", it never asks again. Someone who signed in with
 Keymail never sees the offer, because Keymail already protects their
 account with a passkey.
@@ -43,7 +43,7 @@ and which address signed in. It leads with that way:
 |---|---|
 | Email link or Keymail | "Continue as" the address, one tap |
 | Passkey | "Sign in with your passkey" |
-| Authenticator app | The address, filled in, and a field for the code |
+| Authenticator app, if the app turns it on | The address, filled in, and a field for the code |
 | Passphrase | The address, filled in, and a field for the passphrase |
 
 Under it, "Other ways to sign in" opens a list of every way the app
@@ -56,9 +56,12 @@ exactly as it would for an address with no account.
 Signing out does not forget the way, so the person who just left finds
 their way first when they come back. The memory lasts 400 days, renewed by each sign-in.
 A wrong code or passphrase counts against the account, whichever of its
-addresses was typed: after five misses in fifteen minutes it rests for
-a while, and the screen tells
-them to email themselves a link, which always works.
+addresses was typed. After five wrong passphrases in fifteen minutes
+the passphrase rests for a while; after five wrong codes the next code
+is checked twenty minutes later, and one more every twenty minutes
+after that. Either way, the screen tells them to email themselves a link
+instead. Wrong codes and passphrases do not count against the separate
+limit on how many links can be sent.
 
 ## Adding a sign-up step
 
@@ -104,6 +107,9 @@ yourself:
 
 ```go
 func (app *App) saveName(visit *action.Visit) {
+	if visit.Refused(visit.ReadBody()) { // caps the post at 1 MiB
+		return
+	}
 	request := visit.Request()
 	profile := Profile{Owner: ownerOf(request),
 		Name: strings.TrimSpace(request.PostFormValue("name"))}
@@ -129,12 +135,12 @@ who has an account, and someone using Keymail never sees a link.
 ## Turning ways off
 
 `Config.Ways` says which ways an app offers beyond the link. A new app
-has all three:
+has two:
 
 ```go
 return signin.New(signin.Config{
 	// ...
-	Ways: signin.Passkey | signin.Authenticator | signin.Passphrase,
+	Ways: signin.Passkey | signin.Passphrase,
 })
 ```
 
@@ -144,6 +150,31 @@ the app signs in by link alone, and the offer and Sign-in options pages
 are not mounted at all. If you turn off a way people already use, their
 browsers fall back to the email field and the stored credentials stay
 in the database, unused.
+
+## Signing in with a code alone
+
+`signin.Authenticator` lets a person sign in with their address and the
+six-digit code from an authenticator app, and nothing else. A new app
+leaves it off, because the code is then the whole proof. Anyone who
+knows an address can guess: five codes at once, then one every twenty
+minutes, about 77 a day, each with a three-in-a-million chance. That is
+roughly a one-in-4,000 chance each day of getting into a given account,
+for as long as someone keeps trying. Turn it on only if your people need
+it. Its secrets are sealed under the instance key. A new app passes
+`EphemeralKey` when it made up a key for this run, and `New` then
+refuses to start with this way on. Set `<APP>_INSTANCE_KEY` to keep
+authenticator secrets available after a restart.
+
+```go
+return signin.New(signin.Config{
+	// ...
+	Ways: signin.Passkey | signin.Authenticator | signin.Passphrase,
+})
+```
+
+As a second step after a link or a password, an authenticator code is
+much safer, because a guesser must first get past that step: see
+[second factors](/docs/second-factors#totp).
 
 ## Keymail
 

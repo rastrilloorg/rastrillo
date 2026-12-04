@@ -1,0 +1,287 @@
+# Which review area covers each package, one line per package.
+#
+#   <area> <path>            a package from `go list ./...` at the review
+#                            sha, or a file or directory reviewed with it
+#   skip <path> <reason>     a package no area reviews, and why
+#
+# "." is the root package. run.sh refuses to start while a package is in
+# neither list, or a line names a path the tree does not have.
+# examples/, bench/, hack/ and testdata are outside the inventory.
+
+# A1 identity and sessions
+a1 auth
+a1 clientip
+a1 crypto
+a1 flash
+a1 internal/returnto
+a1 internal/sealedcookie
+a1 keyring
+a1 lastsignin
+a1 mail
+a1 passkey
+a1 password
+a1 pow
+a1 secondfactor
+a1 sessions
+a1 signin
+a1 totp
+a1 vault
+a1 webauthn
+a1 internal/sqllimit
+a1 ratelimit
+
+# A2 authorization and tenancy
+a2 .
+a2 action
+a2 audit
+a2 basepath
+a2 carlos
+a2 csrf
+a2 currency/replay
+a2 currency/sqlmoney
+a2 db
+a2 gormlite
+a2 handoff
+a2 instance
+a2 internal/generate
+a2 internal/generate/bootgen
+a2 internal/generate/handfile
+a2 internal/generate/lint
+a2 internal/generate/opsgen
+a2 internal/generate/shape
+a2 internal/manifest
+a2 internal/opsnames
+a2 migrate
+a2 migrate/dump
+a2 migrate/gormfn
+a2 migrate/modeldiff
+a2 objrec
+a2 op
+a2 perf
+a2 privacy
+a2 provision
+a2 rootcall
+a2 roster
+a2 route
+a2 scope
+
+# A3 API, tokens, OAuth, MCP
+a3 api
+a3 apitoken
+a3 assertion
+a3 granttoken
+a3 internal/generate/apigen
+a3 internal/generate/contract
+a3 internal/sigv4
+a3 internal/wire
+a3 internal/wirename
+a3 mcp
+a3 oauth
+a3 oidc
+
+# A4 rendering and client
+a4 blobs
+a4 chart
+a4 currency
+a4 dates
+a4 form
+a4 internal/catalog
+a4 internal/cspallow
+a4 internal/cspcheck
+a4 internal/htmlctx
+a4 internal/numeral
+a4 internal/tmplc
+a4 internal/tmplescape
+a4 internal/tmplgen
+a4 internal/vendored
+a4 live
+a4 locales
+a4 money
+a4 number
+a4 pdf
+a4 table
+a4 tmpl
+a4 tmpl/tmplrt
+a4 ui
+a4 view
+a4 xlsx
+
+# A5 background, CLI, supply chain
+a5 Makefile
+a5 background
+a5 cmd/rastrillo
+a5 eventlog
+a5 hack/allowed_signers
+a5 hack/release.sh
+a5 hack/sign-ssh.sh
+a5 internal/appname
+a5 internal/apppackage
+a5 internal/capturemode
+a5 internal/checkconfig
+a5 internal/devloop
+a5 internal/generate/prune
+a5 internal/iconsets
+a5 internal/localecheck
+a5 internal/routelist
+a5 internal/tmplmigrate
+a5 jobs
+a5 outbox
+
+# A7 guidance (runs after triage, in T14)
+a7 AGENTS.md
+a7 README.md
+a7 SKILL.md
+a7 docs/site
+a7 skill
+
+# Not reviewed: test helpers, linked only into tests
+skip auth/blindtest test helper
+skip basepath/basepathtest test helper
+skip dbtest test helper
+skip handoff/handofftest test helper
+skip harness browser test rig
+skip internal/basepathe2e browser test of scaffolded apps
+skip internal/checkconfig/guardtest test of the guard
+skip internal/joinedcss tests only
+skip internal/scaffoldcheck tests of scaffolded apps
+skip internal/tablerows test helper
+skip locales/localestest/crosspack locale fallback tests
+skip locales/localestest/gallery locale fallback tests
+skip nodetest runs Node from Go tests
+skip paritytest test helper; route parity is A2's route package
+skip perf/perftest CI performance gate
+skip pow/powtest test helper
+skip provision/provisiontest fake console for tests
+skip tmpl/internal/corpus equivalence test corpus
+skip tmpl/internal/corpus/cmd/corpuscapture corpus capture command
+skip tmpl/internal/tmplhook test hook for compiled templates
+skip vectors golden vectors for app tests
+skip webauthn/authtest test authenticator
+
+# Not reviewed: generator tests and generated non-security data
+skip currency/normalizeprop property test
+skip internal/generate/catalogs locale catalog completeness check
+skip internal/generate/packs blank imports of locale packs
+skip internal/generate/paritygen emits parity tests
+skip internal/generate/scratch scratch apps for generator tests
+skip internal/manifesterr one sentinel error
+skip internal/tmplgen/cmd/tmplgen-corpus regenerates the test corpus
+
+# Not reviewed: framework developer tooling and the website build
+skip budget test time budgets
+skip cmd/dsgen components gallery generator
+skip cmd/tourgen website tour generator
+skip internal/budgetfile test time budgets
+skip internal/budgetrun test time budgets
+skip internal/budgetsize line budgets
+skip internal/codelimits readability limits
+skip internal/codeview gallery source view
+skip internal/copyedit gallery copy codemod
+skip internal/designsystem components gallery
+skip internal/docsite documentation gate
+skip internal/markup markup codemod
+skip tour website tours
+
+# Not reviewed: CLDR data packs (generated tables; the lookup is A4's locales)
+skip locales/af CLDR data
+skip locales/ak CLDR data
+skip locales/am CLDR data
+skip locales/ar CLDR data
+skip locales/as CLDR data
+skip locales/az CLDR data
+skip locales/ba CLDR data
+skip locales/be CLDR data
+skip locales/bg CLDR data
+skip locales/bn CLDR data
+skip locales/bs CLDR data
+skip locales/ca CLDR data
+skip locales/chr CLDR data
+skip locales/cs CLDR data
+skip locales/cv CLDR data
+skip locales/cy CLDR data
+skip locales/da CLDR data
+skip locales/de CLDR data
+skip locales/dsb CLDR data
+skip locales/el CLDR data
+skip locales/en CLDR data
+skip locales/es CLDR data
+skip locales/et CLDR data
+skip locales/eu CLDR data
+skip locales/fa CLDR data
+skip locales/fi CLDR data
+skip locales/fil CLDR data
+skip locales/fr CLDR data
+skip locales/ga CLDR data
+skip locales/gd CLDR data
+skip locales/gl CLDR data
+skip locales/gu CLDR data
+skip locales/ha CLDR data
+skip locales/he CLDR data
+skip locales/hi CLDR data
+skip locales/hr CLDR data
+skip locales/hsb CLDR data
+skip locales/ht CLDR data
+skip locales/hu CLDR data
+skip locales/hy CLDR data
+skip locales/id CLDR data
+skip locales/ig CLDR data
+skip locales/is CLDR data
+skip locales/it CLDR data
+skip locales/ja CLDR data
+skip locales/jv CLDR data
+skip locales/ka CLDR data
+skip locales/kk CLDR data
+skip locales/km CLDR data
+skip locales/kn CLDR data
+skip locales/ko CLDR data
+skip locales/kok CLDR data
+skip locales/ky CLDR data
+skip locales/lo CLDR data
+skip locales/lt CLDR data
+skip locales/lv CLDR data
+skip locales/mk CLDR data
+skip locales/ml CLDR data
+skip locales/mn CLDR data
+skip locales/modern CLDR data
+skip locales/mr CLDR data
+skip locales/ms CLDR data
+skip locales/my CLDR data
+skip locales/nb CLDR data
+skip locales/ne CLDR data
+skip locales/nl CLDR data
+skip locales/nn CLDR data
+skip locales/no CLDR data
+skip locales/or CLDR data
+skip locales/pa CLDR data
+skip locales/pcm CLDR data
+skip locales/pl CLDR data
+skip locales/ps CLDR data
+skip locales/pt CLDR data
+skip locales/qu CLDR data
+skip locales/rm CLDR data
+skip locales/ro CLDR data
+skip locales/ru CLDR data
+skip locales/sd CLDR data
+skip locales/shn CLDR data
+skip locales/si CLDR data
+skip locales/sk CLDR data
+skip locales/sl CLDR data
+skip locales/so CLDR data
+skip locales/sq CLDR data
+skip locales/sr CLDR data
+skip locales/sv CLDR data
+skip locales/sw CLDR data
+skip locales/ta CLDR data
+skip locales/te CLDR data
+skip locales/th CLDR data
+skip locales/ti CLDR data
+skip locales/tk CLDR data
+skip locales/tr CLDR data
+skip locales/uk CLDR data
+skip locales/ur CLDR data
+skip locales/uz CLDR data
+skip locales/vi CLDR data
+skip locales/yo CLDR data
+skip locales/yue CLDR data
+skip locales/zh CLDR data
+skip locales/zu CLDR data

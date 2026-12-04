@@ -48,6 +48,15 @@ func newTokenFlow(t *testing.T, edits ...func(*oauth.Config)) *tokenFlow {
 		) (*rastrillo.Grant, error) {
 			return tf.srv.Grant(ctx, id, access)
 		},
+		End: func(
+			ctx context.Context, subject string, agent apitoken.AgentName,
+		) error {
+			return tf.srv.EndAgent(ctx, subject, agent)
+		},
+		Connected: func(ctx context.Context, subject string) (
+			[]string, error) {
+			return tf.srv.ConnectedAgents(ctx, subject)
+		},
 	})
 	if err != nil {
 		t.Fatal(err)

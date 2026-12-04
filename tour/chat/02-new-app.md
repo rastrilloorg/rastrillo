@@ -8,7 +8,7 @@ check = "You'll find `cmd`, `internal`, `Makefile` and `AGENTS.md` in the new `c
 `rastrillo new` bootstraps your app. It builds, its tests pass
 and it serves before you write a line. `--scaffold accounts` gives it
 sign-in: people get in with a link emailed to them, and can add a
-passkey, an authenticator app or a passphrase later.
+passkey or a passphrase later.
 
 The files you will edit live in `internal/chat/`:
 

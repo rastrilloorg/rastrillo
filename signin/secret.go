@@ -2,6 +2,7 @@ package signin
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/url"
 	"strings"
@@ -13,6 +14,7 @@ import (
 	"amadan.net/rastrillo/rastrillo/lastsignin"
 	"amadan.net/rastrillo/rastrillo/pow"
 	"amadan.net/rastrillo/rastrillo/sessions"
+	"amadan.net/rastrillo/rastrillo/totp"
 )
 
 // secretWay is what tells the two secret ways in apart: the door the
@@ -26,6 +28,10 @@ type secretWay struct {
 	// request's.
 	identity auth.Identity
 	check    secretCheck
+	// slows is a check that draws on the account's own guess budget,
+	// which slows a guesser rather than pausing the account, so the
+	// limiter counts only the client's misses.
+	slows bool
 }
 
 // SignInWithCode is POST CodePath: an address and the code its
@@ -41,7 +47,7 @@ func (signins *Signins) SignInWithCode(
 		way: auth.WayAuthenticator, problem: auth.ProblemCode,
 		field:    "code",
 		identity: auth.Identity{Method: lastsignin.MethodTOTP},
-		check:    signins.checkCode,
+		check:    signins.checkCode, slows: true,
 	})
 }
 
@@ -80,7 +86,7 @@ func (signins *Signins) signInWithSecret(
 		return
 	}
 	held, paused, err := signins.limit.reserve(ctx, now,
-		signins.budgets(request, subject, address))
+		signins.budgets(request, subject, address, way))
 	if signins.failed(response, err) {
 		return
 	}
@@ -88,12 +94,12 @@ func (signins *Signins) signInWithSecret(
 		signins.sendBack(response, request, way, auth.ProblemPaused, false)
 		return
 	}
-	matched, err := signins.matches(request, subject, way)
+	problem, err := signins.matches(request, subject, address, way)
 	if signins.failed(response, err) {
 		return
 	}
-	if !matched {
-		signins.sendBack(response, request, way, way.problem, false)
+	if problem != "" {
+		signins.sendBack(response, request, way, problem, false)
 		return
 	}
 	if err := signins.limit.release(ctx, held); err != nil {
@@ -104,29 +110,47 @@ func (signins *Signins) signInWithSecret(
 	signins.config.Auth.Admit(response, request, identity, subject)
 }
 
-// budgets are the two an attempt counts against: the account's and the
-// client's.
+// budgets are the ones an attempt counts against: the client's, and
+// the account's unless the way's check slows the account itself.
 func (signins *Signins) budgets(
-	request *http.Request, subject, address string,
+	request *http.Request, subject, address string, way secretWay,
 ) []bucket {
-	return []bucket{accountBucket(subject, address),
-		clientBucket(clientip.From(request, signins.hops))}
+	client := clientBucket(clientip.From(request, signins.hops))
+	if way.slows {
+		return []bucket{client}
+	}
+	return []bucket{accountBucket(subject, address), client}
 }
 
-// matches is whether the posted secret is subject's. An unknown address
-// still runs the check, against no subject.
+// matches is the problem with the posted secret, "" when it is
+// subject's. An unknown address still runs the check, against no
+// subject, and a code its account's budget has no room for is a pause.
 func (signins *Signins) matches(
-	request *http.Request, subject string, way secretWay,
-) (bool, error) {
+	request *http.Request, subject, address string, way secretWay,
+) (auth.SigninProblem, error) {
 	secret := request.PostFormValue(way.field)
-	matched, err := way.check(request.Context(), subject, secret)
-	return matched && subject != "", err
+	matched, err := way.check(request.Context(),
+		accountBucket(subject, address).Key, subject, secret)
+	switch {
+	case errors.Is(err, totp.ErrSlowed):
+		return auth.ProblemPaused, nil
+	case err != nil:
+		return "", err
+	case !matched || subject == "":
+		return way.problem, nil
+	}
+	return "", nil
 }
+
+// maxFormBytes bounds a secret door's form: an address, a secret, a
+// return_to and a proof come to a few KiB, and anyone may post one.
+const maxFormBytes = 64 << 10
 
 // admitsTheRequest is auth.Begin's front door for the secret ways: a
 // tenant under a base path signs nobody in, a cross-site post is
-// refused, and the proof is checked before any field is read, as auth
-// does, so a malformed body cannot slip past the guard's bounds.
+// refused, the body is bounded, and the proof is checked before any
+// field is read, as auth does, so a malformed body cannot slip past the
+// guard's bounds.
 func (signins *Signins) admitsTheRequest(
 	response http.ResponseWriter, request *http.Request, way secretWay,
 ) bool {
@@ -139,6 +163,7 @@ func (signins *Signins) admitsTheRequest(
 			http.StatusForbidden)
 		return false
 	}
+	request.Body = http.MaxBytesReader(response, request.Body, maxFormBytes)
 	if signins.config.Proof == nil {
 		return true
 	}

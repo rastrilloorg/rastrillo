@@ -82,7 +82,11 @@ Releases after v0.47.0 are signed with the release key, an SSH key in
 1Password's "Rastrillo Release" vault (discussion #417). Make the tag
 with `hack/sign-ssh.sh tag vX.Y.Z <sha>`, not `git tag -a`: it signs the
 tag with that key and checks it. `make release` then signs
-checksums.txt with the same key, and refuses a tag the key did not sign.
+checksums.txt with the same key, and refuses a tag the key did not sign
+or whose signed name is another tag's. It builds the CLI through the
+module proxy, so `hack/modsum` refuses a binary not built from the
+signed commit's source, go.mod and go.sum: if the proxy holds other
+source for the version, tag a new one.
 The signer reads the key through a service account whose token is in
 `~/.config/agent-secrets/rastrillo-release.op-token`; the key goes into
 a private ssh-agent for five minutes and never touches disk.

@@ -27,13 +27,18 @@ behind its own limiter.
 
 ```go
 func (h *Handlers) Check(subject, submitted string) (bool, error)
+func (h *Handlers) CheckAs(account, subject, submitted string) (bool, error)
 func (h *Handlers) NewDecoy() ([]byte, error)
 func (h *Handlers) CheckDecoy(decoy []byte, submitted string) error
 ```
 
 `Check` spends the subject's current code: true means a live step was
-spent, so the same code never works twice. It has no budget of its own,
-so bring a limiter. For an address with no authenticator, run
+spent, so the same code never works twice. Each call is one of the
+subject's guesses (see [Guessing](#guessing)), and `ErrSlowed` means
+none is left yet: nothing was checked, so answer it as a pause.
+`CheckAs(account, subject, code)` draws on `account`'s budget instead,
+so an address nobody holds can be slowed exactly as a known one. For an
+address with no authenticator, run
 `CheckDecoy` against a decoy made once at boot with `NewDecoy`: it does
 the same work and matches nothing, so the time an answer takes says
 nothing about who has enrolled.
@@ -49,12 +54,15 @@ shared second-factor seam — leaving it nil keeps enrolment and step-up
 working and makes sign-in refuse. `Issuer` names the app in the
 authenticator's list, so make it the name people know the app by:
 they will see it beside the code for years. `StepUpFailedPath` defaults
-to `/signin?reauth=1&totp=failed`, and `Logger` is optional.
+to `/signin?reauth=1&totp=failed`, and `Logger` is optional. `Now` is
+the guess budget's clock, for tests; codes are always checked against
+the real time.
 
-Merge `Schema` into your boot set. It is one table: a sealed secret per
-subject, confirmed or not, and the last step it verified at.
+Merge `Schema` into your boot set. It is two tables: a sealed secret
+per subject, confirmed or not, and the last step it verified at; and
+each account's guess budget, keyed by a hash.
 
-`Handlers` is one per process — the step-up limiter's state lives on the
+`Handlers` is one per process — the enrolment limiter's state lives on the
 value. Register it with the gate, `g.Add(tp)`, so `Handlers.Enrolled`
 answers the `secondfactor.Factor` contract.
 
@@ -100,17 +108,20 @@ Mount them behind `csrf.Protect` like every other mutating route:
 
 `SignIn` verifies the code against the pending half-session's subject
 and completes it through the gate, so the real session carries the first
-factor's method plus `+totp`. A miss is a `secondfactor.Gate.Strike`:
-the half-session survives until the fifth, redirecting to the confirm
-page with `?totp=failed`, then `?totp=exhausted` once the budget is
-spent. Which digits were wrong is never said.
+factor's method plus `+totp`. Each code is one of the half-session's
+five guesses (`secondfactor.Gate.Guess`) and one of the subject's own.
+A miss redirects to the confirm page with `?totp=failed`; the fifth miss
+redirects with `?totp=exhausted`. If the subject's budget has no room
+for a code, the page gets `?totp=wait`. That does not use up a
+half-session guess, so say there have been too many tries and to wait a
+few minutes. Which digits were wrong is never said.
 
 `StepUp` verifies a code for the caller — whose session may be stale,
 which is the point — and rotates the session fresh with `Method`
 (`"totp"`) and `AuthTime` now, which is what satisfies
 `sessions.RequireFresh` again. Success redirects to the form's same-site
-`return_to`, else `/`; a miss to `Config.StepUpFailedPath` with
-`return_to` carried along.
+`return_to`, else `/`; a miss, or a code the subject's budget had no
+room for, to `Config.StepUpFailedPath` with `return_to` carried along.
 
 Under a [`basepath`](/docs/reference/basepath), and on the app's direct host, both answer 404 and log an error, because a tenant there signs people in through its hub.
 
@@ -118,12 +129,22 @@ Under a [`basepath`](/docs/reference/basepath), and on the app's direct host, bo
 
 Six digits is a million-code space, and a code stays valid for the
 current 30-second step plus one either side, so a guess is worth three
-in a million. At sign-in the budget is the half-session's — five misses
-and the person starts again from the first factor. At step-up and
-enrolment it is a per-subject budget of ten misses in fifteen minutes,
+in a million. Every check of a live authenticator, at sign-in, at
+step-up or through `Check`, draws on one budget per subject, kept in
+SQL: five guesses at once, then one more every twenty minutes, 77 in a
+day at most. Opening a fresh half-session buys no fresh guesses. A
+right code gives its guess back. The budget slows a guesser down and
+never locks anyone out: the next guess is at most twenty minutes away.
+At sign-in the half-session also holds five guesses, counted before
+each code is checked, so parallel guesses cannot slip past it; after
+the fifth miss the person starts again from the first factor.
+Enrolment keeps a budget of ten misses in fifteen minutes per subject,
 in memory, the [password](/docs/reference/password) plugin's shape. A
 verified code's step is remembered and never accepted twice, so a code
 read over a shoulder is spent the moment its owner uses it.
+
+`Handlers.Sweep(now)` forgets budgets that are full again; call it from
+the app's sweep loop. Correctness never depends on it.
 
 ```go
 func Code(key string, t time.Time) (string, error)
