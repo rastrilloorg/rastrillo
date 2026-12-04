@@ -10,7 +10,17 @@ backwards from commits is a guess wearing a date.
 
 ## Unreleased
 
-### Added: `push`, a client for CARLOS platform push submission (on the v0.45.0 line)
+## v0.45.1
+
+This release is v0.45.0 with the `push` package below, and nothing else.
+It is for apps pinned to v0.45.0 that send pushes through CARLOS.
+
+`make govulncheck` on this tag reports GO-2026-6940 in
+`github.com/gobwas/ws` v1.4.0, as it does on v0.45.0. Only the separate
+`bench/agent` module uses it; no package an app imports does. main
+carries v1.5.0.
+
+### Added: `push`, a client for CARLOS platform push submission
 
 `push` is the client for the platform's push verb: an app on CARLOS holds
 no APNs key and hands each notification to `POST /v1/push` on its control
