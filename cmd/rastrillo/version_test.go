@@ -68,8 +68,6 @@ func TestFallbackVersionMatchesTheChangelog(t *testing.T) {
 // source tarball has no tags, and a gate that cannot run is not
 // evidence of a problem.
 func TestFallbackVersionIsNotBehindTheNewestTag(t *testing.T) {
-	// Tags this commit descends from: a patch line cut from an older
-	// tag (v0.44.1, v0.52.1) is behind main's newer tags by design.
 	cmd := exec.Command("git", "tag", "--list", "--merged", "HEAD", "v*")
 	cmd.Dir = repoRootForVersion(t)
 	out, err := cmd.Output()

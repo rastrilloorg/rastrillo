@@ -106,31 +106,39 @@ func (store *sqlStore) AnswerDevice(
 			`DELETE FROM oauth_pending WHERE id = ?`, id); err != nil {
 			return err
 		}
-		if connection == nil {
-			_, err = tx.ExecContext(ctx,
-				`UPDATE oauth_devices SET status = ? WHERE hash = ?`,
-				string(DeviceDenied), device.Hash)
-			return err
-		}
-		if _, err := tx.ExecContext(ctx, `
-INSERT INTO oauth_connections (`+connectionColumns+`)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)`,
-			connection.ID, connection.Subject, connection.ClientID,
-			connection.ClientName, connection.ReturnHost,
-			connection.Resource, connection.Access.String(),
-			formatTime(connection.Created),
-			formatTime(connection.LastUsed)); err != nil {
-			return err
-		}
-		_, err = tx.ExecContext(ctx, `
-UPDATE oauth_devices SET status = ?, connection = ? WHERE hash = ?`,
-			string(DeviceApproved), connection.ID, device.Hash)
-		return err
+		return settleDevice(ctx, tx, device.Hash, connection)
 	})
 	if err != nil {
 		return Device{}, err
 	}
 	return device, nil
+}
+
+// settleDevice marks a device request denied, with no connection, or
+// makes the connection and marks it approved with it.
+func settleDevice(
+	ctx context.Context, tx *sql.Conn, hash []byte, connection *Connection,
+) error {
+	if connection == nil {
+		_, err := tx.ExecContext(ctx,
+			`UPDATE oauth_devices SET status = ? WHERE hash = ?`,
+			string(DeviceDenied), hash)
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, `
+INSERT INTO oauth_connections (`+connectionColumns+`)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)`,
+		connection.ID, connection.Subject, connection.ClientID,
+		connection.ClientName, connection.ReturnHost,
+		connection.Resource, connection.Access.String(),
+		formatTime(connection.Created),
+		formatTime(connection.LastUsed)); err != nil {
+		return err
+	}
+	_, err := tx.ExecContext(ctx, `
+UPDATE oauth_devices SET status = ?, connection = ? WHERE hash = ?`,
+		string(DeviceApproved), connection.ID, hash)
+	return err
 }
 
 func (store *sqlStore) PollDevice(

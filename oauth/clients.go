@@ -80,6 +80,23 @@ type registration struct {
 	AuthMethod   string   `json:"token_endpoint_auth_method"`
 }
 
+// granted sets what the answer says the client gets, whatever was
+// asked: the code flow with a redirect, the device grant if it asked
+// for it, and no secret.
+func (req *registration) granted() {
+	device := slices.Contains(req.GrantTypes, deviceGrant)
+	req.GrantTypes, req.ResponseType = []string{"refresh_token"}, []string{}
+	if len(req.RedirectURIs) > 0 {
+		req.GrantTypes = append([]string{"authorization_code"},
+			req.GrantTypes...)
+		req.ResponseType = []string{"code"}
+	}
+	if device {
+		req.GrantTypes = append(req.GrantTypes, deviceGrant)
+	}
+	req.AuthMethod = "none"
+}
+
 // register answers POST /oauth/register (RFC 7591) for public clients.
 func (registry *clients) register(
 	response http.ResponseWriter, request *http.Request,
@@ -97,19 +114,7 @@ func (registry *clients) register(
 	if !ok {
 		return
 	}
-	// The answer says what the client gets, whatever was asked: the
-	// code flow with a redirect, the device grant if it asked for it.
-	device := slices.Contains(req.GrantTypes, deviceGrant)
-	req.GrantTypes, req.ResponseType = []string{"refresh_token"}, []string{}
-	if len(req.RedirectURIs) > 0 {
-		req.GrantTypes = append([]string{"authorization_code"},
-			req.GrantTypes...)
-		req.ResponseType = []string{"code"}
-	}
-	if device {
-		req.GrantTypes = append(req.GrantTypes, deviceGrant)
-	}
-	req.AuthMethod = "none"
+	req.granted()
 	id, err := newID()
 	if err == nil {
 		err = registry.store.SaveClient(request.Context(), Client{
