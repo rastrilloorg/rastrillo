@@ -36,18 +36,22 @@ const (
 	// nothing that reads as another letter.
 	userAlphabet = "BCDFGHJKLMNPQRSTVWXZ"
 	userLength   = 8
-	// wrongCodes is how many codes a person may get wrong in
-	// wrongWindow before the page asks them to wait.
-	wrongCodes  = 10
-	wrongWindow = 10 * time.Minute
+	// codeTries is how many codes a person may enter in tryWindow,
+	// right or wrong, before the page asks them to wait.
+	codeTries = 10
+	tryWindow = 10 * time.Minute
+	// pollSlack is how early a poll may come and still not be told to
+	// slow down: polls are stored to the second, and a client polling
+	// at the interval meets network jitter.
+	pollSlack = time.Second
 )
 
 // What the device page tells the person.
 const (
 	msgWrongCode = "That code isn't right, or it has expired. Check the " +
 		"code your app shows and try again."
-	msgTooManyCodes = "Too many codes didn't match. Wait ten minutes, then " +
-		"try again."
+	msgTooManyCodes = "You've entered too many codes. Wait ten minutes, " +
+		"then try again."
 )
 
 // What the token endpoint tells a polling client.
@@ -69,14 +73,14 @@ const (
 type devices struct {
 	// ask limits device authorization requests per client address.
 	ask *limiter
-	// wrong counts the codes each person got wrong.
-	wrong *limiter
+	// tries counts the codes each person entered.
+	tries *limiter
 }
 
 func newDevices() *devices {
 	return &devices{
 		ask:   &limiter{max: registerLimit, window: registerWindow},
-		wrong: &limiter{max: wrongCodes, window: wrongWindow},
+		tries: &limiter{max: codeTries, window: tryWindow},
 	}
 }
 
@@ -232,7 +236,10 @@ func userHash(code string) []byte {
 }
 
 // devicePage answers GET /oauth/device: the field for the code, or,
-// with user_code, the approve page for it.
+// with user_code, the approve page for it. A user_code arriving from
+// another site, or a sibling subdomain, only fills the field: looking
+// it up would let any page spend the person's tries, ten links locking
+// them out, and save approvals in their name.
 func (server *Server) devicePage(
 	response http.ResponseWriter, request *http.Request,
 ) {
@@ -241,11 +248,24 @@ func (server *Server) devicePage(
 		return
 	}
 	typed, ok := one(request.URL.Query(), "user_code")
-	if !ok || typed == "" {
-		server.render(response, request, http.StatusOK, server.devicePageOf(""))
+	if !ok || typed == "" || !direct(request) {
+		page := server.devicePageOf("")
+		page.UserCode = typed
+		server.render(response, request, http.StatusOK, page)
 		return
 	}
 	server.approveDevice(response, request, sess, typed)
+}
+
+// direct is whether a request came from this origin's own page or from
+// the person (an address typed or opened from another app), not from
+// another site. A browser without Fetch Metadata counts as direct.
+func direct(request *http.Request) bool {
+	switch request.Header.Get("Sec-Fetch-Site") {
+	case "", "same-origin", "none":
+		return true
+	}
+	return false
 }
 
 // deviceEnter answers POST /oauth/device: the code the person typed.
@@ -276,15 +296,15 @@ func (server *Server) devicePageOf(problem string) Page {
 
 // approveDevice finds the waiting request a typed code names and shows
 // the approve page for it, with an approval saved as authorize saves
-// one. A code that names nothing counts against the person, and once
-// they have got too many wrong no code is looked up at all.
+// one. Every code entered counts against the person, before it is
+// looked up, so concurrent guesses can't outrun the count; past the
+// limit no code is looked up at all.
 func (server *Server) approveDevice(
 	response http.ResponseWriter, request *http.Request,
 	sess sessions.Session, typed string,
 ) {
 	ctx, now := request.Context(), server.cfg.Now()
-	wrong := server.devices.wrong
-	if wrong.full(sess.Subject, now) {
+	if !server.devices.tries.allow(sess.Subject, now) {
 		server.render(response, request, http.StatusTooManyRequests,
 			server.devicePageOf(msgTooManyCodes))
 		return
@@ -296,7 +316,6 @@ func (server *Server) approveDevice(
 		device, err = server.cfg.Store.DeviceByUser(ctx, userHash(code), now)
 	}
 	if errors.Is(err, ErrNotFound) {
-		wrong.allow(sess.Subject, now)
 		server.render(response, request, http.StatusBadRequest,
 			server.devicePageOf(msgWrongCode))
 		return
@@ -415,7 +434,7 @@ func (server *Server) poll(
 	case expired:
 		return tokenAnswer{}, refuse("expired_token", msgDeviceExpired)
 	case !device.Polled.IsZero() &&
-		now.Sub(device.Polled) < deviceInterval*time.Second:
+		now.Sub(device.Polled) < deviceInterval*time.Second-pollSlack:
 		return tokenAnswer{}, refuse("slow_down", msgSlowDown)
 	}
 	return tokenAnswer{}, refuse("authorization_pending", msgPending)

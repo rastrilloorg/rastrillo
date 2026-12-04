@@ -290,24 +290,6 @@ type limiter struct {
 
 const maxKeys = 4096
 
-// full is whether key has used its every hit in the window, without
-// counting this as one.
-func (limits *limiter) full(key string, now time.Time) bool {
-	limits.mu.Lock()
-	defer limits.mu.Unlock()
-	el, ok := limits.keys[key]
-	if !ok {
-		return false
-	}
-	recent := 0
-	for _, hit := range el.Value.(*bucket).hits {
-		if now.Sub(hit) < limits.window {
-			recent++
-		}
-	}
-	return recent >= limits.max
-}
-
 func (limits *limiter) allow(key string, now time.Time) bool {
 	limits.mu.Lock()
 	defer limits.mu.Unlock()
