@@ -30,8 +30,8 @@ const (
 	msgBadBody = "The request body must be form-encoded " +
 		"(application/x-www-form-urlencoded) and 64 KiB or less."
 	msgRepeated  = "Each parameter may be sent only once."
-	msgGrantType = "grant_type must be authorization_code or " +
-		"refresh_token."
+	msgGrantType = "grant_type must be authorization_code, " +
+		"refresh_token, or, where offered, " + deviceGrant + "."
 	msgBadCode = "The authorization code is invalid, expired, or its " +
 		"connection has ended."
 	msgCodeReused = "This authorization code was already used, so its " +
@@ -98,6 +98,12 @@ func (server *Server) token(
 			tokens, fail = server.exchange(request.Context(), form)
 		case "refresh_token":
 			tokens, fail = server.refresh(request.Context(), form)
+		case deviceGrant:
+			if !server.cfg.Devices {
+				fail = refuse("unsupported_grant_type", msgGrantType)
+				break
+			}
+			tokens, fail = server.poll(request.Context(), form)
 		default:
 			fail = refuse("unsupported_grant_type", msgGrantType)
 		}

@@ -253,6 +253,10 @@ func (server *Server) answer(
 	if sess, ok = server.signedIn(response, request, pending.Return); !ok {
 		return
 	}
+	if pending.Device != "" {
+		server.decideDevice(response, request, pending, form, now)
+		return
+	}
 	pending, err = server.cfg.Store.TakePending(ctx, form.pending,
 		sess.Subject, now)
 	if err != nil {

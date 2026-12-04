@@ -44,6 +44,12 @@ type Config struct {
 		page Page) error
 	// Fetcher fetches client metadata documents; nil uses NewFetcher.
 	Fetcher *Fetcher
+	// Devices turns on the device authorization grant (RFC 8628): an
+	// agent that is not the person's browser asks for a code, which the
+	// person approves at /oauth/device. Off by default, since a code
+	// someone else started can be phished (RFC 8628 §5.4); an app that
+	// turns it on draws the "device" and "approved" pages too.
+	Devices bool
 	// Hops is how many proxies sit in front of the app, for clientip.
 	Hops   int
 	Logger *slog.Logger
@@ -63,6 +69,7 @@ type Server struct {
 	cfg     Config
 	issuer  string
 	clients *clients
+	devices *devices
 }
 
 // New checks config and builds the server.
@@ -97,12 +104,12 @@ func New(config Config) (*Server, error) {
 		config.Logger = slog.Default()
 	}
 	cl := newClients(config.Store, config.Hops)
-	cl.now, cl.log = config.Now, config.Logger
+	cl.now, cl.log, cl.devices = config.Now, config.Logger, config.Devices
 	if config.Fetcher != nil {
 		cl.fetch = config.Fetcher
 	}
 	return &Server{cfg: config, issuer: config.Origin + config.Base,
-		clients: cl}, nil
+		clients: cl, devices: newDevices()}, nil
 }
 
 // checkOrigin wants scheme and host alone: https, or http on loopback.
@@ -187,6 +194,15 @@ func (server *Server) Routes() []Route {
 			http.HandlerFunc(server.clients.register), reason, false},
 		{"POST", base + "/oauth/revoke",
 			http.HandlerFunc(server.revoke), reason, false},
+	}
+	if server.cfg.Devices {
+		routes = append(routes,
+			Route{"POST", base + "/oauth/device_authorization",
+				http.HandlerFunc(server.deviceAuthorization), reason, false},
+			Route{"GET", base + "/oauth/device",
+				noFrame(http.HandlerFunc(server.devicePage)), human, true},
+			Route{"POST", base + "/oauth/device",
+				noFrame(http.HandlerFunc(server.deviceEnter)), human, true})
 	}
 	for index := range routes {
 		routes[index].Handler = noStore(routes[index].Handler)
