@@ -473,3 +473,50 @@ func TestDeviceRoutes(t *testing.T) {
 		t.Errorf("device routes %v", device)
 	}
 }
+
+// A link from another site only fills the field: it neither spends the
+// person's tries nor saves an approval in their name.
+func TestDeviceLinkFromElsewhere(t *testing.T) {
+	t.Parallel()
+	tf := newDeviceFlow(t)
+	start := tf.start("write")
+	path := strings.TrimPrefix(start.VerificationURIComplete, "https://a.test")
+	fromElsewhere := func(target, site string) *httptest.ResponseRecorder {
+		tf.page = nil
+		request := httptest.NewRequest(http.MethodGet, target, nil)
+		request.Header.Set("Sec-Fetch-Site", site)
+		recorder := httptest.NewRecorder()
+		tf.mux.ServeHTTP(recorder, request)
+		return recorder
+	}
+	for _, site := range []string{"cross-site", "same-site"} {
+		recorder := fromElsewhere(path, site)
+		if recorder.Code != http.StatusOK || tf.page.Kind != "device" ||
+			tf.page.UserCode != start.UserCode || tf.page.Error != "" {
+			t.Fatalf("%s: status %d, page %+v", site, recorder.Code, tf.page)
+		}
+	}
+	for range 20 {
+		fromElsewhere("/oauth/device?user_code=BBBB-BBBB", "cross-site")
+	}
+	if recorder := fromElsewhere(path, "none"); recorder.Code !=
+		http.StatusOK || tf.page.Kind != "approve" {
+		t.Fatalf("opened directly: status %d, page %+v", recorder.Code,
+			tf.page)
+	}
+}
+
+// A poll a little early, as a client at the interval meets jitter, is
+// not told to slow down; one well inside the interval is.
+func TestDevicePollSlack(t *testing.T) {
+	t.Parallel()
+	tf := newDeviceFlow(t)
+	start := tf.start("write")
+	tf.refusedWith(tf.poll(start), http.StatusBadRequest,
+		"authorization_pending")
+	tf.now = tf.now.Add(4 * time.Second)
+	tf.refusedWith(tf.poll(start), http.StatusBadRequest,
+		"authorization_pending")
+	tf.now = tf.now.Add(3 * time.Second)
+	tf.refusedWith(tf.poll(start), http.StatusBadRequest, "slow_down")
+}

@@ -56,7 +56,7 @@ Then `POST {base}/oauth/token` with
 
 | State | Answer |
 | --- | --- |
-| waiting, polled sooner than the interval | `slow_down` |
+| waiting, polled more than a second sooner than the interval | `slow_down` |
 | waiting | `authorization_pending` |
 | denied | `access_denied` |
 | expired | `expired_token` |
@@ -84,8 +84,12 @@ recently as for authorize (`Config.Fresh`) and allowed
   request the person started themselves, just now; there is no
   `ReturnHost`.
 - A code that names nothing waiting draws the `device` page again with
-  `Error`. Each person may get ten wrong codes in ten minutes; then the
-  page says to wait. With 20⁸ codes, ten minutes of life and a fresh
+  `Error`. Each person may enter ten codes in ten minutes, each counted
+  before it is looked up so parallel guesses can't outrun the count;
+  then the page says to wait. A `user_code` on a GET from another site
+  (`Sec-Fetch-Site` cross-site or same-site) only fills the field, so a
+  page elsewhere can neither spend the person's tries nor save an
+  approval in their name. With 20⁸ codes, ten minutes of life and a fresh
   sign-in needed per person, guessing someone else's live code is out
   of reach.
 
