@@ -10,6 +10,24 @@ backwards from commits is a guess wearing a date.
 
 ## Unreleased
 
+### Added: `push`, a client for CARLOS platform push submission (on the v0.45.0 line)
+
+`push` is the client for the platform's push verb: an app on CARLOS holds
+no APNs key and hands each notification to `POST /v1/push` on its control
+socket. `push.FromCarlos(os.Getenv)` returns the submit `Sender` when the
+agent sets `CARLOS_PUSH=submit`, and `(nil, nil)` otherwise, so the app
+chooses its own transport. `Send` refuses a malformed notification before
+any round trip, by the platform's own rules; retries a platform 503 at most
+twice after its Retry-After (`push.NoRetry()` turns that off for an app
+whose queue retries); never retries a 429; and never retries an answer
+from Apple: `Result` carries Apple's status (`Delivered`, `Gone`), and the
+retry of an Apple 5xx belongs to the caller's queue. The payload is sent
+compacted and never HTML-escaped. No device token or payload is ever
+logged or put in an error. `push.Logged` is the development sender.
+
+The package is byte-identical to `feat/push-submission`'s `push/` at
+7f8cbb03, for apps pinned to v0.45.0 (Equipo). Nothing else changes.
+
 ## v0.45.0
 
 ### Added: a default sign-in for new apps

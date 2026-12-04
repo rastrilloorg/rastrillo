@@ -66,6 +66,7 @@ var referencePages = map[string]string{
 	"carlos":        "reference/carlos",
 	"eventlog":      "reference/eventlog",
 	"mail":          "reference/mail",
+	"push":          "reference/push",
 	"gormlite":      "reference/gormlite",
 	"vault":         "reference/vault",
 	"vectors":       "reference/vectors",

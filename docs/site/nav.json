@@ -359,6 +359,11 @@
           "blurb": "One pack of CLDR data per language, the boot check on the languages you offer, and the probe that runs it."
         },
         {
+          "slug": "reference/push",
+          "label": "push",
+          "blurb": "Send a push through the CARLOS platform, which holds the APNs key."
+        },
+        {
           "slug": "reference/mail",
           "label": "mail",
           "blurb": "One Sender interface, SMTP, and a logging fallback that warns."
