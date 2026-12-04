@@ -1,0 +1,841 @@
+# crypto v2: post-quantum sealing and signing
+
+2026-12-04. Asked for by Paul after NSA's advisory of 1 December and
+Filippo Valsorda's reading of it (https://words.filippo.io/nsa-advisory/).
+Design only. Written by Claude Opus 5.5; reviewed independently by Fable
+5.2 and gpt-6-Astra (both "approve after edits",
+`~/amadan.net/oficina/polish-audit/contra-pq/review-{fable,astra}.md`);
+revision 2 applies every finding from both and records Paul's decisions of
+the same day (end of this spec). Revision 3 applies the second round
+(Fable: approve; Astra: approve after edits; no P1, so reviews stop). Then it is built in the slices of
+section 12.
+
+The first consumer is Contra, whose own adoption spec is
+`docs/superpowers/specs/2026-12-04-pq-v2.md` on carlos/contra branch
+`spec/pq-v2`. The advisors' reports behind both specs are
+`~/amadan.net/oficina/polish-audit/contra-pq/{fable,astra}.md`.
+
+Marks: **[V]** verified here by reading source, `go doc`, the SDK interface or
+`openssl list`; **[B]** believed, not checked. Nothing was built or run.
+
+## The problem
+
+`crypto` is entirely P-256 (package doc, `crypto/crypto.go`):
+
+- `Seal`/`Open`: ephemeral ECDH P-256 → HKDF-SHA256 → AES-256-GCM,
+  `ephPub(65) ‖ iv(12) ‖ ct`.
+- `Sign`/`Verify`: ECDSA P-256 over SHA-256(context ‖ 0x00 ‖ msg), raw r‖s.
+
+Under Filippo's reading of the advisory, 256-bit elliptic curves (P-256 and
+the Curve25519 family) are suspect to a classical attack, P-384 and RSA-3072
+"might be fine as an interim", and ML-KEM and ML-DSA are sound. Anything
+sealed with `Seal` and stored is a harvest-now-decrypt-later target: the
+ciphertext and the recipient's public key are both at rest.
+
+`Seal` also has a second spelling (#419): the ephemeral point is in neither
+the HKDF input nor the GCM AAD, so negating its Y gives a different byte
+string that opens to the same plaintext. And `Seal` takes no caller AAD,
+which is why Contra's grants had to put every binding inside a signed
+payload (Contra decision 15).
+
+Two smaller facts found while writing this:
+
+- v1 signatures have a second spelling too: ECDSA accepts both (r, s) and
+  (r, n−s), and Go's `ecdsa.Verify` does not normalise s **[B]**. Nothing in
+  this repo keys on signature bytes. v2 does not make signatures unique
+  either (section 2): hedged ML-DSA gives many valid signatures per
+  message, so signature bytes never identify a message in any version.
+- The Makefile holds the gate on Go 1.26 "deliberately" because x/tools
+  before v0.50.0 could not read 1.27 export data. go.mod now requires
+  x/tools v0.53.0 **[V]**, so that blocker is gone; the comment is stale.
+
+## Paul's rulings (2026-12-04), which this spec works within
+
+1. Sealing is hybrid ML-KEM-1024 + ECDH P-384 as **standard HPKE (RFC 9180)
+   with the MLKEM1024-P384 KEM that Go 1.27's `crypto/hpke` implements**,
+   not a home-made combiner. Every public input is bound, caller AAD is
+   supported, and #419 is fixed.
+2. Signatures are **ML-DSA-65 alone**, with FIPS 204 context strings for
+   domain separation, seed-derived where the caller derives from a seed.
+3. (Contra) Account Key and recovery code stay 128-bit.
+4. Browsers: native WebCrypto ML-KEM/ML-DSA where present (feature-detected;
+   Chrome 155+), otherwise **one vendored, pinned noble-post-quantum file**
+   with its exact version, hash and audit status recorded and checked
+   against OpenSSL-generated vectors. P-384 ECDH is native WebCrypto
+   everywhere. No build step, no CDN.
+
+   Refined the same day, once both reviewers found that upstream ships no
+   standalone file (section 5.3): the file is **a reproducible single-file
+   ESM bundle we build once** from pinned npm packages, with the bundler,
+   its version, the exact command, every input hash, the licences and the
+   output hash recorded, checked in CI, and verified against the OpenSSL
+   vectors. Apps vendor it with no build step.
+
+Also decided with both advisors: rastrillo crypto v2 first, Contra adopts;
+separate sign and KEM keys; the symmetric layer stays (AES-256-GCM,
+HKDF-SHA256, SealSym, Derive); Go 1.27.x in rastrillo; OpenSSL ≥ 3.5 for
+vectors; a version and suite byte in every envelope, signature and key so
+the next change is versioned.
+
+## v2 in one table
+
+| | v1 (kept, legacy) | v2 |
+|---|---|---|
+| Seal | ECDH P-256, HKDF-SHA256, AES-256-GCM, no AAD | HPKE base mode, KEM MLKEM1024-P384 (0x0051), KDF HKDF-SHA256 (0x0001), AEAD AES-256-GCM (0x0002), caller AAD |
+| Seal layout | `ephPub(65) ‖ iv(12) ‖ ct` | `02 01 ‖ enc(1665) ‖ ct` |
+| Seal overhead | 93 bytes | 1,683 bytes |
+| Sign | ECDSA P-256, SHA-256(ctx ‖ 0 ‖ msg) | ML-DSA-65, pure, hedged, FIPS 204 ctx |
+| Signature | 64 bytes, raw r‖s | `02 02 ‖ sig(3309)` = 3,311 bytes |
+| Sign public key | 65-byte point | `02 02 ‖ pk(1952)` = 1,954 bytes |
+| Box public key | 65-byte point | `02 01 ‖ pk(1665)` = 1,667 bytes |
+| Private keys | two P-256 scalars, hex JSON | two 32-byte seeds, hex JSON with `"v":2` |
+| Second spelling of one envelope | yes (#419) | no |
+| Second valid signature for one message | yes (ECDSA's s; random k) | yes, by design (hedged); no forgery without the key |
+| Symmetric (`Derive`, `SealSym`, `OpenSym`, `NewKey`, invites) | unchanged | unchanged, shared |
+
+## 1. Sealing
+
+### 1.1 Mode: HPKE base
+
+Base mode (`mode_base`, 0x00). The alternatives:
+
+- **Auth mode** needs a KEM with `AuthEncap`, which only DH-based KEMs have.
+  draft-ietf-hpke-pq's ML-KEM and hybrid KEMs do not, and Go's `crypto/hpke`
+  implements no auth mode at all **[V, `go doc crypto/hpke`: `NewSender(pk,
+  kdf, aead, info)` only]**. Even with a DH KEM, auth mode's sender
+  authentication would rest on P-384 alone, so it would not be post-quantum,
+  and it is open to key-compromise impersonation by design.
+- **PSK mode** needs a secret both sides already share. None of our uses
+  has one; where one exists, `SealSym` is the tool.
+
+Where the recipient must know who sealed, the caller signs with ML-DSA-65
+and seals `message ‖ signature` (sign-then-seal), binding the recipient's
+key id inside the signed bytes so the recipient cannot re-seal the signed
+message to somebody else and pass it off as addressed to them. Contra's
+grants already do exactly this (`recipient_fingerprint`). v2 documents the
+pattern; it does not add a combined helper, because each caller's signed
+format already exists and a second canonical format would be one more
+thing to pin.
+
+### 1.2 Suite
+
+| Part | Choice | HPKE id |
+|---|---|---|
+| KEM | MLKEM1024-P384, draft-ietf-hpke-pq, combiner per draft-irtf-cfrg-concrete-hybrid-kems-04 | 0x0051 |
+| KDF | HKDF-SHA256 | 0x0001 |
+| AEAD | AES-256-GCM | 0x0002 |
+
+The KEM, exactly as Go 1.27.3 implements it **[V, `src/crypto/hpke/pq.go`]**:
+
+- **Private key**: a 32-byte seed. `SHAKE256(seed)` is read in order: 64
+  bytes for ML-KEM-1024 (`d ‖ z`, FIPS 203 `KeyGen_internal`), then 48-byte
+  candidates for the P-384 scalar until one is in [1, n−1]. A rejection has
+  probability below 2^-190, so no vector can exercise it; every twin must
+  still read the next 48 bytes of the same stream, as Go does, rather than
+  fail. (draft-04 is loose here; Go is the reference.)
+- **Public key** (Nek 1665): ML-KEM-1024 encapsulation key (1568) ‖ P-384
+  uncompressed point (97).
+- **Encapsulation** (Nenc 1665): ML-KEM-1024 ciphertext (1568) ‖ P-384
+  ephemeral uncompressed point (97).
+- **Shared secret**: `SHA3-256(ss_MLKEM ‖ ss_P384 ‖ ct_P384 ‖ ek_P384 ‖
+  "MLKEM1024-P384")`, where `ss_P384` is the **X coordinate only** (48
+  bytes), as draft-04 §3.1.1 says and as WebCrypto's ECDH `deriveBits` and
+  Go's `ecdh` return **[V draft text; V Go source]**.
+
+**Why HKDF-SHA256 and not HKDF-SHA384.** The ruling keeps the symmetric
+layer on SHA-256, and this is the one hash the whole family already pins.
+The published MLKEM1024-P384 test vector in draft-ietf-hpke-pq uses KDF
+0x0002 and AEAD 0x0002 **[V, Go's `testdata/hpke-pq.json`]**, so no
+published vector covers our exact triple. That is acceptable because the
+two halves are checked separately (section 6): the KEM against the
+published vector's `shared_secret`, and the SHA-256 key schedule against
+the DHKEM(P-256, HKDF-SHA256), AES-256-GCM base-mode vector (0x0010,
+0x0001, 0x0002). That vector is in the CFRG companion JSON that Go copies
+as `testdata/rfc9180.json`, not in RFC 9180's printed appendix. The KEM's
+secret is 32 bytes, so SHA-384 would add no strength (Fable). Paul
+confirmed SHA-256 (decision 1, end of spec).
+
+**Suite 0x01 is defined by our vectors, not by an RFC.** MLKEM1024-P384
+rests on two drafts (draft-ietf-hpke-pq, draft-irtf-cfrg-concrete-hybrid-kems).
+So `golden-v2.json` is the definition of suite 0x01, pinned with the
+draft revisions and vector-file hashes it was checked against (section 6).
+If a future Go release, a browser or a draft revision changes a single
+byte of MLKEM1024-P384, the gate fails; the answer is a new suite byte
+with its own vectors, never a quiet change to 0x01.
+
+### 1.3 Wire format
+
+```
+sealed = 0x02 (version) ‖ 0x01 (suite) ‖ enc (1665) ‖ ct (len(plaintext) + 16)
+```
+
+One message per HPKE context, sequence 0, so the AEAD nonce is HPKE's
+`base_nonce` and no nonce travels. Go: `hpke.NewSender` then
+`Sender.Seal(aad, plaintext)`, and `hpke.NewRecipient` then
+`Recipient.Open(aad, ct)`. Not the one-shot `hpke.Seal`/`hpke.Open`, which
+take no AAD **[V]**.
+
+### 1.4 Binding every public input
+
+```
+key_id(pub) = SHA-256("rastrillo/crypto/v2/key-id" ‖ 0x00 ‖ pub)
+              where pub is the tagged public key, 1,667 or 1,954 bytes
+
+info = "rastrillo/crypto/v2/seal" ‖ 0x00
+       ‖ be32(len(context)) ‖ context
+       ‖ be32(32) ‖ key_id(recipient box public key)
+
+aad  = "rastrillo/crypto/v2/seal-aad" ‖ 0x00
+       ‖ be32(2) ‖ 0x02 0x01
+       ‖ be32(1665) ‖ enc
+       ‖ be32(len(caller_aad)) ‖ caller_aad
+```
+
+`context` is 1 to 255 bytes, each 0x21 to 0x7e (printable ASCII, no space
+or NUL), the same rule as an ML-DSA context so one string can serve both.
+`caller_aad` is 0 to 65,536 bytes and the plaintext 0 to 16 MiB
+(`ErrTooLargeV2` above that: v2 seals keys and messages, and bulk data
+belongs under `SealSym` with a sealed key). Length prefixes make both encodings
+injective; the domain tags keep them from being confused with any other
+length-prefixed structure.
+
+What each input is bound by:
+
+| Public input | Bound by |
+|---|---|
+| Version and suite | AAD, and parsing (an unknown pair is refused before any key work) |
+| Context | `info`, so the key schedule differs per context |
+| Recipient public key, all of it | `key_id` in `info`; its P-384 half also in the KEM combiner |
+| Ephemeral P-384 point | KEM combiner (`ct_P384`) and AAD |
+| ML-KEM ciphertext | ML-KEM's re-encryption check (a changed ciphertext decapsulates to an unrelated key), and AAD |
+| Caller AAD | AAD |
+
+**#419 is fixed by construction.** Negating the ephemeral Y changes
+`ct_P384`, so the combiner gives a different key, and it changes `enc` in
+the AAD; either alone makes GCM refuse. Every single-byte change to a v2
+envelope fails. The AAD binding of `enc` is belt and braces: it makes
+uniqueness a property a reviewer can check in one line, without an
+argument about KEM binding notions.
+
+A sealed blob is still not a deduplication key: sealing the same plaintext
+twice gives two blobs. What v2 removes is a second spelling of *one* blob.
+
+### 1.5 Opening
+
+1. Exactly `0x02 0x01`, or `ErrUnsupportedV2` (a distinct error, so an app
+   can say "made by a newer version" rather than "tampered").
+2. Length at least 2 + 1665 + 16.
+3. Parse `enc`: the P-384 half must be an uncompressed (0x04) point on the
+   curve and not the identity (`ecdh.P384().NewPublicKey` refuses the rest).
+4. Decapsulate. ML-KEM never fails here (implicit rejection); a wrong key
+   or a forged ciphertext surfaces at step 6.
+5. Key schedule with `info`.
+6. AES-256-GCM open with `aad`. Any failure after step 2 is one opaque
+   error.
+
+### 1.6 What v2 sealing does not do
+
+- Authenticate the sender (sign inside; 1.1).
+- Protect against later theft of the recipient's private key: a harvested
+  envelope opens with the key whenever it is stolen. Rotation is the
+  caller's.
+- **Commit to a key. No key commitment is claimed.** AES-GCM is not
+  key-committing, and an attacker who controls two recipients' seeds knows
+  both decapsulation outputs, the implicit-rejection secret included, so it
+  can build one envelope that opens, to different plaintexts, under both
+  (a GCM multicollision; Astra). Against honest recipients whose seeds the
+  attacker does not hold this gives nothing, but a caller whose security
+  depends on "this envelope could only have opened one way for anybody"
+  must not rely on v2 for it: sign inside, binding the recipient's key id
+  (1.1).
+- Stream or seal several messages per context. Single-shot only; no
+  `Export`.
+
+## 2. Signing
+
+- **Algorithm**: ML-DSA-65 (FIPS 204), pure (no pre-hash, no HashML-DSA).
+  Ruling 2. Level 65 over 87: category 3 is ample for live-only uses, and
+  signatures are 3,309 bytes rather than 4,627 (Astra's reasoning, Paul's
+  ruling). No hybrid with ECDSA: every signature use in the family is
+  live-only, so a classical leg buys little and doubles the formats.
+- **Context**: the caller's context string becomes the FIPS 204 context
+  `ctx` (1 to 255 printable ASCII bytes, 1.4's rule). The message is signed
+  as given. v1's `SHA-256(context ‖ 0x00 ‖ msg)` pre-digest goes; the ctx
+  does that job inside the standard.
+- **Signing is hedged** (FIPS 204's default; Go's `PrivateKey.Sign`
+  ignores its reader and randomises internally **[V]**). Hedged signing
+  resists fault and side-channel attacks that deterministic signing does
+  not. No deterministic signing is exposed; tests reach it through
+  `mldsa.PrivateKey.SignDeterministic` directly.
+- **Layout**: signature `0x02 0x02 ‖ sig(3309)`; public key
+  `0x02 0x02 ‖ pk(1952)`; private key the 32-byte seed ξ
+  (`mldsa.NewPrivateKey(MLDSA65(), seed)`).
+- **Verification**: the *key's* tag chooses the algorithm, never the
+  signature's. The signature's tag must equal the key's, lengths must be
+  exact, then `mldsa.Verify(pk, msg, sig, &mldsa.Options{Context: ctx})`.
+  Returns a bool, as v1 does.
+- **Not unique.** ML-DSA is strongly unforgeable: without the key, nobody
+  can make a new valid signature, even for a message already signed. But
+  hedged signing deliberately gives many valid signatures for one message,
+  so a signature's bytes identify nothing, exactly as in v1. The fuzz
+  oracle (section 7) is written for that.
+
+## 3. Keys
+
+Sign and box keys are always separate, each from its own seed. Neither is
+derived from the other, and one seed never feeds both.
+
+| Key | Seed | Public | Notes |
+|---|---|---|---|
+| Sign (ML-DSA-65) | 32 bytes, ξ | 1,954 bytes tagged | Seed-derived where the caller derives from a seed (Contra's login keys) |
+| Box (MLKEM1024-P384) | 32 bytes | 1,667 bytes tagged | Random in every known use |
+
+**Input validation of public keys**: tag and exact length; for box keys,
+`hpke.MLKEM1024P384().NewPublicKey` (FIPS 203 modulus check on the ML-KEM
+half, on-curve check on the P-384 half) **[V]**; for sign keys,
+`mldsa.NewPublicKey` (FIPS 204 has no validity check beyond decoding).
+
+**MarshalKeypairV2** writes, and UnmarshalKeypairV2 accepts only:
+
+```json
+{"v":2,"sign_seed":"<64 lower-case hex>","box_seed":"<64 lower-case hex>"}
+```
+
+Unknown fields, duplicate members (at any case folding `encoding/json`
+would merge), upper-case hex, other lengths and any `v` but 2 are refused. `UnmarshalKeypair` (v1) gains one check: a document with `"v":2`
+is refused with "a v2 keypair: use UnmarshalKeypairV2" instead of the
+confusing zero-scalar error it would give today. v1 documents keep loading
+exactly as now. A v2 document holds 64 bytes of secret against v1's 64, so
+files stay the same order of size.
+
+## 4. Go API
+
+New files beside `crypto.go`, each under the 400-line limit with functions
+under 40 lines: `v2.go` (tags, lengths, `KeyID`, errors), `v2_keys.go`,
+`v2_seal.go`, `v2_sign.go`. The names carry a `V2` suffix: greppable, and
+the deprecation of the unsuffixed names later is a plain search.
+
+```go
+const (
+	VersionV2 byte = 0x02
+	SuiteSeal byte = 0x01 // HPKE base, MLKEM1024-P384, HKDF-SHA256, AES-256-GCM
+	SuiteSign byte = 0x02 // ML-DSA-65, pure, hedged
+
+	SeedLenV2         = 32
+	BoxPublicKeyLenV2  = 2 + 1665
+	SignPublicKeyLenV2 = 2 + 1952
+	SignatureLenV2     = 2 + 3309
+	SealOverheadV2     = 2 + 1665 + 16
+)
+
+var ErrUnsupportedV2 = errors.New("rastrillo/crypto: unsupported version or suite")
+var ErrTooLargeV2 = errors.New("rastrillo/crypto: plaintext over 16 MiB")
+
+type SignKey struct{ /* *mldsa.PrivateKey */ }
+func NewSignKey() (*SignKey, error)
+func SignKeyFromSeed(seed []byte) (*SignKey, error)
+func (k *SignKey) Seed() []byte      // a copy
+func (k *SignKey) Public() []byte    // tagged, 1,954 bytes
+
+type BoxKey struct{ /* hpke.PrivateKey and its tagged public key */ }
+func NewBoxKey() (*BoxKey, error)
+func BoxKeyFromSeed(seed []byte) (*BoxKey, error)
+func (k *BoxKey) Seed() []byte
+func (k *BoxKey) Public() []byte     // tagged, 1,667 bytes
+
+type KeypairV2 struct {
+	Sign *SignKey
+	Box  *BoxKey
+}
+func GenerateV2() (*KeypairV2, error)
+func MarshalKeypairV2(kp *KeypairV2) ([]byte, error)
+func UnmarshalKeypairV2(b []byte) (*KeypairV2, error)
+
+func KeyID(pub []byte) ([32]byte, error) // either tagged public key
+
+func SealV2(recipientBoxPub []byte, context string, aad, plaintext []byte) ([]byte, error)
+func OpenV2(key *BoxKey, context string, aad, sealed []byte) ([]byte, error)
+
+func SignV2(key *SignKey, context string, msg []byte) ([]byte, error)
+func VerifyV2(signPub []byte, context string, msg, sig []byte) bool
+```
+
+Unchanged and not deprecated: `Derive`, `NewKey`, `SealSym`, `OpenSym`,
+`DeriveInvite`, `WrapKey`, `UnwrapKey`. They are symmetric and already
+256-bit.
+
+The package doc is rewritten so the first thing an agent reads is v2; v1
+moves to a "Legacy (v1)" section that keeps its byte format, the #419
+note, and who still relies on it. `SKILL.md` gains the v2 lines and loses
+nothing load-bearing (it is byte-budgeted; raise the ceiling if needed and
+say why in its test).
+
+## 5. The JS twin
+
+### 5.1 Files and how apps serve them
+
+| File | Job | Rough size |
+|---|---|---|
+| `crypto/js/crypto-v2.mjs` | The API, the tagged formats, `info`/`aad`, the HPKE key schedule over WebCrypto HMAC-SHA256, AES-256-GCM | 250 lines |
+| `crypto/js/pq.mjs` | Backend choice per primitive, the known-answer self-test, adapters over WebCrypto and noble | 200 lines |
+| `crypto/js/vendor/noble-pq-0.7.1.mjs` | Our reproducible bundle of the pinned noble packages (5.3) | recorded at S4 |
+
+`crypto-v2.mjs` imports `./pq.mjs`, which imports the vendored file with a
+dynamic `import()` only when a native primitive is missing or fails its
+self-test. A new `crypto.JSV2() fs.FS` holds the three files; an app serves
+them under one mount, the same sibling-import contract `keyring` and
+`vault` already use with `crypto.JS()`. `crypto.JS()` (v1) is unchanged.
+
+The API mirrors Go, all bytes as `Uint8Array`:
+
+```js
+generateV2()                         // {signSeed, boxSeed, signPub, boxPub}
+signKeyFromSeed(seed)                // {seed, pub}
+boxKeyFromSeed(seed)                 // {seed, pub}
+marshalKeypairV2(kp) / unmarshalKeypairV2(json)
+keyId(pub)
+sealV2(recipientBoxPub, context, aad, plaintext)
+openV2(boxKey, context, aad, sealed)
+signV2(signKey, context, msg)
+verifyV2(signPub, context, msg, sig)  // false, never throws, on bad input
+backends()                            // which backend each primitive uses, for diagnostics
+```
+
+The HPKE key schedule (RFC 9180 §5.1, `mode_base`, empty PSK) is about 60
+lines: `LabeledExtract` and `LabeledExpand` over WebCrypto HMAC-SHA256
+(WebCrypto's HKDF cannot run Extract alone), `suite_id = "HPKE" ‖ 0x0051 ‖
+0x0001 ‖ 0x0002`, then `key` (32) and `base_nonce` (12).
+
+### 5.2 Native first, per primitive
+
+| Primitive | Native (WebCrypto, WICG modern algorithms) | Fallback |
+|---|---|---|
+| Whole KEM | `"MLKEM1024-P384"`, raw-seed (32) import, `encapsulateBits`/`decapsulateBits` | the composition below |
+| ML-KEM-1024 | `"ML-KEM-1024"`, raw-seed (64, `d ‖ z`) import | noble `ml_kem1024` |
+| P-384 ECDH | `ECDH` P-384, every browser | none needed |
+| P-384 public point from the seed's scalar (keygen and key load only) | `SubtleCrypto.getPublicKey` (WICG) where supported; else PKCS#8 import without the public half, then export as JWK (Chromium accepts this; Safari did not when `p256.js` was written) | noble's P-384 |
+| SHAKE256 (seed expansion), SHA3-256 (combiner) | `cSHAKE256` with empty N and S, `SHA3-256` digest | noble's sha3 |
+| ML-DSA-65 | `"ML-DSA-65"`, raw-seed (32) import, `sign`/`verify` with `context` | noble `ml_dsa65` |
+| HMAC/HKDF-SHA256, SHA-256, AES-256-GCM | every browser | none needed |
+
+The WICG draft names the hybrid `MLKEM1024-P384` with a 32-byte raw seed
+and gives ML-DSA a `context` of at most 255 bytes **[V, draft text]**. It
+does not say whether its ML-DSA signing is hedged; verification does not
+care, and our vectors check native signing by verifying, not by bytes.
+
+**Detection** is `SubtleCrypto.supports(operation, algorithm)` where it
+exists, else an import of a known seed inside try/catch.
+
+**Then admission, per backend, before first use.** A positive-only probe
+would admit a verifier that always says yes (Astra), and hedged paths have
+no known answer, so each backend must pass all of these:
+
+| Check | Must |
+|---|---|
+| Keygen from a vector seed (KEM and DSA) | equal the vector's public key |
+| Decapsulate the vector `enc` | equal the vector's shared secret |
+| Decapsulate the vector `enc` with one bit flipped **inside its first 1,568 bytes** (the ML-KEM ciphertext) | give a *different* secret (implicit rejection, not an error and not the same) |
+| Decapsulate the vector `enc` with its P-384 point made invalid (off the curve, compressed, the identity) | refuse with an error: a malformed point is a rejection case, not implicit rejection (Go: `crypto/hpke/pq.go:333-347`) |
+| Encapsulate to the vector key, then decapsulate | agree (the hedged sender path) |
+| Verify the vector signature | accept |
+| Verify it under the wrong context, and with one bit flipped | refuse both |
+| Sign a fixed message, then verify | accept (the hedged signer path) |
+
+A native primitive that fails any row (a browser on an older draft, say)
+is not used; the fallback takes over and the console gets one warning. If
+the fallback also fails, or cannot load, **the module fails closed**:
+every v2 call throws `BackendUnavailable` and nothing is sealed, opened,
+signed or verified by an unproven path. Results are cached for the page.
+
+The noble path signs hedged, its default. `extraEntropy: false`
+(deterministic) is used only by tests, to reproduce vector bytes.
+
+**noble's own `ml_kem1024_p384` is not used in production, but is a
+test-only third opinion.** Revision 1 of this spec said its combiner hashes
+the full P-384 point. That was wrong: `hybrid.ts:887-888` calls
+`getSharedSecret` without its third argument, noble-curves 2.4.0 defaults
+to the compressed encoding (`weierstrass.ts:1211-1214`), and dropping the
+prefix leaves X alone, as in Go; the doc comment at `hybrid.ts:858` saying
+`x ‖ y` is stale (both reviewers, read in source, not run). Reading source
+does not prove interoperability, so the JS tests run noble's hybrid against
+`golden-v2.json` as a third implementation. We still compose the hybrid
+ourselves, for the rulings' reasons: P-384 ECDH must be native WebCrypto
+everywhere, and noble throws when the first P-384 candidate is rejected
+where Go reads the next 48 bytes.
+
+### 5.3 The vendored file: our reproducible bundle
+
+**There is no upstream standalone file** (both reviewers). Releases 0.5.2
+to 0.7.1 carry no JS assets, only source archives and an attestation; the
+last `noble-post-quantum.js` shipped with 0.5.1 (August 2025), though the
+README still advertises it. The npm package is ESM modules with bare
+imports of `@noble/hashes`, `@noble/curves` and `@noble/ciphers` 2.4.0, and
+its root `index.ts:27` throws on import. Revision 1 assumed an unmodified
+upstream file; that plan cannot ship.
+
+**Paul's decision (2026-12-04)**: we build one single-file ESM bundle,
+once, from pinned npm packages, and every app vendors that file with no
+build step.
+
+| | |
+|---|---|
+| Inputs | `@noble/post-quantum` 0.7.1 and the exact versions of `@noble/hashes`, `@noble/curves` (and `@noble/ciphers`, if the bundler does not drop it) that 0.7.1's `package.json` pins (2.4.0 at review). Each tarball's npm `integrity` (SHA-512) and its SHA-256 are recorded |
+| Entry | `crypto/js/vendor/entry.mjs`, a few lines, exporting only what 5.2 needs: `ml_kem1024`, `ml_dsa65`, `shake256`, `sha3_256`, P-384 public-key derivation, and `ml_kem1024_p384` for tests (section 6). Nothing else is reachable |
+| Bundler | esbuild at an exact version. esbuild ships one binary package per platform, so `RECORD.md` holds one tarball hash for CI's platform (linux-x64 or linux-arm64, whichever hub CI runs) and one for the Mac (darwin-arm64), besides the `esbuild` package itself; ESM output, no minification (so it can be read and diffed), no source map, `--format=esm --bundle --platform=browser --target=es2022` plus a fixed banner. S4 records the exact command |
+| Output | `crypto/js/vendor/noble-pq-0.7.1.mjs` and `crypto/js/vendor/RECORD.md` (inputs, hashes, licences, command, bundler, output SHA-256, provenance checks) |
+| Reproduction | `make -C crypto/js/vendor bundle` fetches the tarballs by URL, refuses any whose integrity differs, runs the pinned bundler and compares the output byte for byte with the checked-in file. A CI step (`ci.d`, beside the gate) runs it, and so **needs network access to the npm registry** on the runner (pinned by integrity, so the registry can refuse but not substitute); the Go test pins the output's SHA-256 against the embedded bytes |
+| Licences | MIT for all four noble packages and for esbuild (build tool only, not shipped); the bundle keeps each package's licence header, and `RECORD.md` lists them |
+| Provenance | Release tags signed by the maintainer's key 697079DA6878B89B; npm Trusted Publishing provenance **[V, release page]**. S4 verifies both for every input and records the commands |
+| Audit | **Not independently audited.** Self-audited at 0.6.1 (April 2026). An ACVP reproducibility study against 0.7.0 exists, which its authors call "not an audit" **[V, README]** |
+| Constant time | Not claimed, for ML-DSA signing in particular **[V, README]** |
+| Checked by | `golden-v2.json` (OpenSSL), with every JS test also run with the backend forced to noble; the Wycheproof ML-KEM-1024 decapsulation and ML-DSA-65 verification files, test-only |
+
+Upgrading noble is a rastrillo change that re-runs this table: new pins,
+new output hash, the vectors again.
+
+### 5.4 Caveats, said in the package doc
+
+- Pure JS is not constant-time: BigInt and typed-array arithmetic, and a
+  JIT that can change timing. noble's own caveat names hostile co-tenancy
+  and shared hardware, not only hostile script in the same page (Astra):
+  another tab, process or VM on the same machine that can measure timing
+  or cache effects may learn secret-dependent bits. We do not claim
+  resistance to that on the fallback path. Native paths are preferred for
+  this reason.
+- On browsers without native ML-KEM or `getPublicKey` (Safari and Firefox
+  today), the long-term box key's P-384 scalar goes through noble's BigInt
+  scalar multiplication at every key load, and ML-DSA signing runs in
+  noble every time. Those are the exposed operations.
+- Seeds held as `Uint8Array` can be zeroed by the caller; seeds that ever
+  became hex strings cannot be.
+- The server serves this JS. SRI does not apply to a dynamic `import()`
+  in any shipping browser **[B]**, so the vendored file has exactly the
+  trust of every other script the app serves.
+
+## 6. Golden vectors
+
+`crypto/testdata/golden-v2.json`, generated by a C program against OpenSSL,
+in `crypto/testdata/gen/` (Makefile target `golden-v2`; not on the Go
+build path; scratch binaries in `$TMPDIR`, removed by a trap). OpenSSL ≥ 3.5
+is required; 4.0.3 is installed here **[V]**.
+
+**Why C and composition.** OpenSSL's HPKE has no post-quantum KEMs as of
+4.0.3 (`hpke.h` lists 0x0010-0x0021 only) **[V]**, and `SecP384r1MLKEM1024`
+in `openssl list -kem-algorithms` is the TLS hybrid group, a different
+construction. So the generator composes the suite from OpenSSL primitives:
+ML-KEM-1024 (keygen from a 64-byte seed, deterministic encapsulation with
+`ikme`), EC P-384, SHAKE256, SHA3-256, HMAC-SHA256, AES-256-GCM and
+ML-DSA-65 (keygen from seed, deterministic signing with a context).
+
+**Before it writes a byte**, the generator recomputes published vectors and
+aborts on any difference, so "independent" means "agrees with the
+standards", not only "differs from our code":
+
+- draft-ietf-hpke-pq's MLKEM1024-P384 vector (the copy in Go's
+  `crypto/hpke/testdata/hpke-pq.json`): `pkRm` from the seed, `enc` and
+  `shared_secret` from `ikmE`, and its encryptions with its own KDF 0x0002
+  and AEAD 0x0002, which also exercises the generator's key schedule.
+  `ikmE` is 80 bytes: 32 for ML-KEM's `m`, then a raw 48-byte P-384
+  ephemeral scalar, as Go's `setupDerandomizedEncap` reads it (Fable);
+- the CFRG companion dataset to RFC 9180 (Go's `testdata/rfc9180.json`),
+  in full, and in particular its DHKEM(P-256, HKDF-SHA256), AES-256-GCM
+  base-mode vector, for the SHA-256 key schedule we actually use;
+- FIPS 203 ML-KEM-1024 and FIPS 204 ML-DSA-65 ACVP samples (keygen from
+  seed; deterministic signing with a context).
+
+**Pinned revisions.** `golden-v2.json` records what it was checked
+against, and the generator refuses inputs whose hash differs: the draft
+revisions (draft-ietf-hpke-pq at the revision Go 1.27.3 implements, and
+draft-irtf-cfrg-concrete-hybrid-kems-04, both by name and revision);
+`hpke-pq.json` from go1.27.3, SHA-256
+`963d5c3130d42d150ab0c70379c37b025effe0fa16efc9a15a9b5600a4981c95`;
+`rfc9180.json` from go1.27.3, SHA-256
+`908a08888ba7406f18a00dcfe13f4e068a892c3ed2ec1312cbf43945596741e7`
+**[V, hashed here]**; the ACVP and Wycheproof files by URL, revision and
+SHA-256, recorded at S2; and the OpenSSL version that ran it.
+
+**Fixtures** come from labels: `fixture(label, n)` = the first n bytes of
+`SHAKE256("rastrillo/crypto/v2/vectors/" ‖ label)`. Nothing in the file is,
+or may be reused as, a real secret.
+
+**Contents**
+
+- Keys: sign and box seeds → tagged public keys and key ids.
+- Seal, positive: each case records the recipient seed, context, caller
+  AAD, plaintext, the ephemeral randomness, and the intermediates
+  (`shared_secret`, `key`, `base_nonce`) as well as the sealed bytes, so a
+  failing twin can bisect. Cases: empty plaintext; one byte; 4,096 bytes;
+  empty and non-empty AAD; a 255-byte context.
+- Sign, positive: deterministic signatures (for twins that can reproduce
+  them) over an empty message, a short one and 64 KiB, with several
+  contexts.
+- Negative, each with a `why`: every header byte changed; truncated by
+  one; one byte appended; a bit flipped in each part of `enc`, in the
+  ciphertext and in the tag; the ephemeral P-384 point negated (the #419
+  case, which must now fail); the point compressed, off the curve and the
+  identity; the wrong context; the wrong AAD; a different recipient;
+  signature with the wrong context, the empty context against a non-empty
+  one, a changed message, a flipped bit, a sign-suite tag on a box key, a
+  truncated signature, an extra byte; a box public key whose ML-KEM half
+  has a coefficient ≥ q (FIPS 203's modulus check) and other invalid
+  ML-KEM encodings; a sign key passed where `SealV2` wants a box key, and a
+  box key passed to `VerifyV2`; a keypair JSON with a duplicate member.
+- **Scalar rejection, synthetically.** No real seed rejects a P-384
+  candidate (probability below 2^-190). The JS expansion function (and
+  Contra's Swift twin) is tested with an injected SHAKE stream whose first
+  two 48-byte candidates are out of range (0, then n), and must take the
+  third candidate from the same stream; the generator writes those streams
+  and the expected scalars. Go cannot be tested this way: the expansion is
+  inside stdlib `crypto/hpke`, which takes no injected stream, and rastrillo
+  adds no seam around it. Go's behaviour is established by reading
+  `pq.go`'s `NewPrivateKey` loop (it reads the next 48 bytes on rejection)
+  and is the reference the other twins match.
+- **Backend negatives** for the JS admission test (5.2): a fake native
+  backend whose verifier always accepts, one whose decapsulation ignores
+  its input, one that signs under an empty context; each must be refused
+  and the fallback used, and with the fallback also broken, every call
+  must throw.
+
+**What every twin proves against it**: keys from seeds match; every
+positive opens or verifies; every negative is refused; Go's
+`SignDeterministic` and noble's deterministic mode reproduce the signature
+bytes; the JS key schedule reproduces `key` and `base_nonce` from
+`shared_secret`. Seal bytes are not reproduced (Go has no hook to inject
+the ephemeral randomness, and should not grow one); instead the existing
+Go-runs-Node harness (`crypto/js_test.go`) adds a cross round trip: Go
+seals, JS opens; JS seals, Go opens; for each JS backend.
+
+`golden.json` (v1) does not change and keeps passing. It is the contract
+with keymail, amadan and seapointish.
+
+**Mutations the suite must catch** (each watched failing once in S3/S4):
+`info` without the key id; AAD without `enc` or without the header; the
+P-384 X and Y both hashed; the combiner's label dropped; SHAKE output read
+in the wrong order; an empty ML-DSA context passed instead of the
+caller's; the signature's tag trusted over the key's; HKDF-SHA384 in the
+key schedule; a non-uniform `be32` (little-endian) in `info`; the ML-KEM
+modulus check skipped; a rejected P-384 candidate treated as an error; the
+JS admission test reduced to its positive rows; a fail-open path when both
+JS backends fail; the bundle's hash check removed or the bundle changed by
+a byte; the 16 MiB plaintext ceiling removed.
+
+## 7. Fuzzing
+
+Beside the v1 targets in `crypto_fuzz_test.go`, which keep their #419
+allowance because v1's bytes do not change:
+
+Rejection oracles assert only about **specified corruptions of a fixed
+valid object**. A fuzzer that may edit freely can produce another
+legitimately sealed envelope (anybody can seal to a public key) or a
+valid (message, key, signature) tuple (hedged signing makes many), so
+"any edit that still opens or verifies is a failure" would be a false
+oracle (Astra, both rounds; compare v1's message-focused oracle at
+`crypto/crypto_fuzz_test.go:136`). So:
+
+- **Corruption properties** (table-driven and fuzz-seeded, not free
+  edits): for each fixed valid envelope from `golden-v2.json`, every
+  single-bit flip at every position, each truncation and each appended
+  byte must be refused by `OpenV2` with the fixed key; that is #419's fix,
+  stated as a property. For each fixed valid signature, every single-bit
+  flip of the signature, of the message and of the key's encoding, and
+  the wrong context, must be refused by `VerifyV2`. A flip that leaves the
+  bytes unchanged cannot occur (a flip always changes one bit).
+- **Arbitrary input** (`FuzzOpenV2`, `FuzzVerifyV2`,
+  `FuzzUnmarshalKeypairV2`, `FuzzPublicKeyV2`): never panics; the key
+  parsers refuse anything not exactly canonical. No assertion that
+  arbitrary input fails to open or verify.
+- **Differential, accepting what is valid**: envelopes sealed afresh to
+  the fixed key, and signatures made afresh with the fixed key over the
+  corpus messages (hedged, so new bytes each time), must open and verify
+  in Go and, through the Node harness, in each JS backend. Independently
+  generated valid objects are explicitly accepted, never counted as
+  failures.
+
+The fixed keys and envelopes come from `golden-v2.json`, so every fuzz
+worker starts from the same known-good objects.
+
+## 8. Sizes and what they cost
+
+| Thing | v1 | v2 |
+|---|---|---|
+| Sealed overhead | 93 | 1,683 |
+| A sealed 32-byte key | 125 | 1,715 |
+| Signature | 64 | 3,311 |
+| Sign public key | 65 | 1,954 |
+| Box public key | 65 | 1,667 |
+| Keypair JSON | ~150 | ~150 |
+
+Storage and bandwidth grow by kilobytes per object, which no current user
+notices. The two places it bites are headers and fixed caps: a signature
+in an HTTP header is 4,415 characters as unpadded base64url (6,622 as hex),
+and every app with a body or field cap sized for 64-byte signatures must
+re-derive it. Contra's spec lists its own.
+
+## 9. Performance in the browser
+
+Published noble figures on an Apple M4 **[V, README]**: ML-DSA-65 keygen
+1.4 ms, sign 3.4 ms, verify 1.6 ms; ML-KEM-768 keygen 0.2 ms and a shared
+secret about 0.25 ms. ML-KEM-1024 is not listed; expect roughly 1.5 times
+the 768 figures **[B]**. Phones run pure JS five to ten times slower
+**[B]**, so the fallback's worst case is about 35 ms to sign and a few
+milliseconds to seal. Native WebCrypto is faster still. Against a sign-in
+that already spends about a second in Argon2id, none of this is visible.
+
+The vendored file loads only on fallback, once per page, from the app's
+own origin with an immutable cache (its name carries the version). S4
+records its size; it is expected in the low hundreds of kilobytes
+unminified **[B]**.
+
+The budget S4 measures on a mid-range phone, fallback path, and records in
+the CHANGELOG: seal and open under 10 ms, sign under 50 ms, verify under
+15 ms, first fallback load under 300 ms on a cold cache.
+
+## 10. Go 1.27, here and in every app
+
+`crypto/mldsa` and `crypto/hpke` with `MLKEM1024P384` are new in Go 1.27
+**[V, `go doc` on go1.27.3]**. Moving rastrillo:
+
+- `GOTOOLCHAIN` go1.26.11 → the current go1.27 patch (go1.27.3 today), and
+  `go.mod`'s `go 1.26.0` → `go 1.27.0`. The "held on 1.26" comment goes:
+  x/tools is already v0.53.0.
+- `NEXT_GO` moves to go1.28 once a release candidate exists; until then
+  the `next-go` lane has nothing newer to check and is skipped with a note.
+- Go 1.27's jsonv2 default was already handled by the `next-go` lane.
+- `mldsa` is unavailable under the FIPS 140-3 Go module v1.0.0 **[V]**. No
+  app sets `GOFIPS140` that we know of **[B]**; S1 greps for it.
+
+**For apps**: nothing changes until an app takes the rastrillo release
+that carries v2. Then its `go` directive must be at least 1.27 (`go mod
+tidy` raises it) and its Makefile's `GOTOOLCHAIN` pin must move to a 1.27
+patch, or its build stops with "requires go >= 1.27". Runners fetch the
+toolchain through the module proxy; on hub CI a cold cache can hit the
+per-IP burst limit, so the first run after the bump should prime with a
+retried, serial `go mod download` rather than re-runs.
+
+Today, from local checkouts (which may lag their origins):
+
+| App | `go` | rastrillo | Makefile pin |
+|---|---|---|---|
+| alta | 1.26 | v0.29.1 pseudo | go1.26.5 |
+| base | 1.26.0 | v0.38.0 | go1.26.11 |
+| calendar | 1.25.0 | v0.26.1 pseudo | go1.26.5 |
+| docs | 1.26.5 | v0.45.0 | none |
+| equipo | 1.26.0 | v0.43.0 | go1.26.11 |
+| fichas | 1.26.0 | v0.43.0 | none |
+| home | 1.25.0 | v0.26.1 pseudo | go1.26.5 |
+| mapa | 1.26.0 | v0.45.0 | go1.26.11 |
+| meet (Calls) | 1.26.0 | v0.26.1 pseudo | none |
+| memoria | 1.26 | v0.26.1 pseudo | go1.26.5 |
+| portero | 1.26.0 | v0.35.1 pseudo | go1.26.11 |
+| sheets | 1.25.0 | v0.26.1 pseudo | none |
+| slides | 1.25.0 | v0.27.1 pseudo | go1.26.5 |
+| contra | 1.26.5 | v0.55.0 | go1.26.11 |
+
+Apps still on `github.com/carlosframework/rastrillo` v0.23.0 are unaffected
+by this module's directive.
+
+**Rejected: v2 behind `//go:build go1.27`** so apps on 1.26 could take the
+release without the toolchain. The gate itself must build and test v2, and
+a package whose API depends on the toolchain is a trap for every reader.
+
+## 11. v1: who uses it, and how it is retired
+
+v1's bytes never change. Retirement is about new code, not old data.
+
+**Inside rastrillo** (non-test uses at origin/main af4027ef **[V]**):
+
+| Package | Uses | Harvest exposure |
+|---|---|---|
+| `keyring` (`grant.go`) | `Seal`/`Open`, context `<ns>/grant/v1` | **Stored**: content keys sealed to members. Highest priority |
+| `vault` (`handoff.go`) | `Generate`, `Seal`/`Open` | Transit only: a one-round-trip ephemeral key |
+| `assertion`, `granttoken`, `rootcall`, `roster`, `sessions` (`signed.go`), `internal/wire`, `handoff/handofftest` | `Sign`/`Verify`, `Keypair` | Live-only forgery |
+
+**In Oficina apps** (main checkouts **[V]**): home's provisioner journal
+seals records to its own box key (`internal/provisioner/journal_linux.go`,
+stored, so harvestable) and signs operator messages; alta and home's
+roster and operator protocols sign with family keys; base loads a family
+keypair (`internal/config`, `tools/keygen`). Contra's grants and requests
+are the subject of Contra's spec. Outside Oficina, keymail, amadan and
+seapointish share v1's format (the package doc says so).
+
+**Plan**
+
+1. **This release**: v2 lands; v1 is "Legacy" in the package doc, not yet
+   `// Deprecated:` — that marker would make `staticcheck` (SA1019) fail
+   every app's gate, and rastrillo's own, before anything has moved.
+2. **Sealing first**, as both advisors ranked it: `keyring` grants, then
+   home's journal, each with its own short spec, because each is a format
+   shared with other apps and stored data. Then `vault` handoff.
+3. **Signing next**: the token and protocol packages, each a coordinated
+   release with the apps that verify them.
+4. When no rastrillo package calls v1's asymmetric functions, mark them
+   `// Deprecated:` with the replacement named.
+5. `Open` and `Verify` (v1) are never removed: stored data and harvested
+   history must stay readable for migration. Removing v1 `Seal`/`Sign` is a
+   separate ruling for Paul, not part of this plan.
+
+## 12. Slices
+
+Each lands through CONTRIBUTING.md: the strongest model, a cross-provider
+review posted in full, each new test shown failing before and passing
+after, `make ci` green, squash-merged.
+
+| Slice | What | Done when |
+|---|---|---|
+| S1 | Go 1.27 gate: toolchain, `go` directive, stale comment, `next-go`, `GOFIPS140` grep | `make ci` green on 1.27; no crypto change |
+| S2 | Vector generator and `golden-v2.json`, with the published-vector self-checks and pinned revisions and hashes | the generator aborts on a planted mismatch in each published vector and on a changed input hash, then writes the file |
+| S3 | Go v2: keys, seal, sign, marshal, fuzz targets, package doc | every vector passes in Go, and every section 6 mutation that targets Go code (`info`, AAD, combiner and key-schedule choices, contexts, tag handling, ML-KEM modulus check, the plaintext ceiling) has been watched failing. The scalar-rejection mutation is JS-only (section 6) and belongs to S4 |
+| S4 | JS v2: `crypto-v2.mjs`, `pq.mjs` with the admission test, the bundle with `RECORD.md`, its reproduction target and CI step, the hash test, forced-backend tests (noble's hybrid as a third opinion), the Go/JS cross round trip, a browser test of the native path, the phone budget measured | the same vectors pass on every backend; the bundle reproduces byte for byte; every backend negative is refused; the remaining section 6 mutations (the JS admission test reduced to positive rows, fail-open when both backends fail, the bundle hash check removed or the bundle changed, and each JS-side twin of the S3 mutations) have been watched failing |
+| S5 | `SKILL.md`, CHANGELOG, the three-model security review (`crypto` is area a1, so CONTRIBUTING requires it for this release), then the release | review summary in `docs/security-reviews/` |
+
+The machine rule applies throughout: targeted tests locally, the full suite
+on hub CI.
+
+## Not in this spec
+
+Migrating any app (Contra has its own spec); changing v1's bytes; hybrid
+signatures; X25519 in any form; HPKE auth or PSK modes; multi-message
+contexts and `Export`; a Swift twin (rastrillo has none; Contra's spec
+covers its own).
+
+## Decided (Paul, 2026-12-04)
+
+Revision 1 ended with five open questions; Paul decided all five as
+recommended, with the reviewers' qualifiers, and added one decision.
+
+1. **KDF: HKDF-SHA256 (0x0001).** The KEM secret is 32 bytes, so SHA-384
+   adds no strength (Fable); each half is checked against published
+   vectors pinned by revision and hash (section 6).
+2. **The browser fallback is a reproducible single-file ESM bundle** that
+   we build once from pinned npm packages (`@noble/post-quantum` 0.7.1 and
+   its `@noble/curves`, `@noble/hashes` dependencies), with the bundler and
+   its version, the exact command, every input hash, the licences and the
+   output hash recorded, checked in CI and verified against the OpenSSL
+   vectors; apps vendor it with no build step (section 5.3). Upstream ships
+   no standalone file (both reviewers).
+3. **rastrillo's `go` directive goes to 1.27 in the v2 release** (section 10).
+4. **`V2`-suffixed names in `crypto`**, not a new package.
+5. **The in-repo v1 users next**: a spec for `keyring` grants, then one
+   for home's provisioner journal (both store sealed data); signatures
+   after.
+
+## Review record (revisions 2 and 3)
+
+| Finding | Where it is answered |
+|---|---|
+| Fable R1, Astra R2: no upstream standalone file | Ruling 4 refined; 5.3 rewritten; decision 2 |
+| Fable R2, Astra R1: noble's combiner hashes X only | 5.2 corrected; noble's hybrid kept as a test-only third opinion |
+| Fable R3, Astra R4: admission self-test | 5.2's admission table, fail closed, hedged noble signing; backend negatives in 6 |
+| Astra R4: timing boundary | 5.4 |
+| Fable R4, Astra: suite rests on drafts; pin revisions | 1.2, section 6's pinned revisions |
+| Astra R3: no key commitment; signatures not unique; fuzz oracle | 1.6, section 2, section 7 |
+| Round 2, Astra R2-1: free edits are not a rejection oracle | Section 7: specified corruptions only; arbitrary input no-panic; valid objects accepted |
+| Round 2, Astra R2-2: S3 gate depended on S4 | Section 12: mutations split by slice |
+| Round 2, Astra R2-3, Fable P3 (a): where the probe's bit flips | 5.2's admission table |
+| Round 2, Fable P3 (b): Go's stdlib takes no injected stream | Section 6 |
+| Round 2, Fable P3 (c): esbuild per platform; CI network | 5.3 |
+| Fable P3 (a) companion JSON, (b) `ikmE` split | 1.2, section 6 |
+| Fable P3 (c), Astra: more negatives (ML-KEM ≥ q, key type confusion, duplicate JSON, scalar rejection) | section 3, section 6 |
+| Fable P3 (d): plaintext ceiling | 1.4, `ErrTooLargeV2` |
+| Fable P3 (e): `getPublicKey` | 5.2 |
+| Fable P3 (f): BigInt multiply at key load on Safari and Firefox | 5.4 |
