@@ -15,18 +15,18 @@ func (store *sqlStore) SavePending(ctx context.Context, pending Pending) error {
 		}
 		_, err := tx.ExecContext(ctx, `
 INSERT INTO oauth_pending (`+pendingColumns+`)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 			pending.ID, pending.Subject, pending.ClientID, pending.ClientName,
 			pending.Redirect, pending.Challenge, pending.Resource,
 			sql.NullString{String: pending.State, Valid: pending.StateSent},
 			pending.Return, pending.Requested.String(),
-			formatTime(pending.Expires))
+			formatTime(pending.Expires), pending.Device)
 		return err
 	})
 }
 
 const pendingColumns = `id, subject, client_id, client_name, redirect,
-  challenge, resource, state, return_to, requested, expires_at`
+  challenge, resource, state, return_to, requested, expires_at, device`
 
 func scanPending(row *sql.Row) (Pending, error) {
 	var (
@@ -36,7 +36,8 @@ func scanPending(row *sql.Row) (Pending, error) {
 	)
 	err := row.Scan(&pending.ID, &pending.Subject, &pending.ClientID,
 		&pending.ClientName, &pending.Redirect, &pending.Challenge,
-		&pending.Resource, &state, &pending.Return, &requested, &until)
+		&pending.Resource, &state, &pending.Return, &requested, &until,
+		&pending.Device)
 	if err != nil {
 		return Pending{}, notFound(err)
 	}

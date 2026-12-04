@@ -77,4 +77,33 @@ type Store interface {
 	RefreshConnection(
 		ctx context.Context, hash []byte, now time.Time,
 	) (connection Connection, retired bool, err error)
+	// SaveDevice stores a new waiting device request and sweeps those
+	// that had expired before now.
+	SaveDevice(ctx context.Context, device Device, now time.Time) error
+	// DeviceByUser returns the waiting device request whose user code
+	// hashes to userHash; ErrNotFound if absent, answered or expired at
+	// now.
+	DeviceByUser(
+		ctx context.Context, userHash []byte, now time.Time,
+	) (Device, error)
+	// AnswerDevice, in one transaction, takes the pending approval id of
+	// subject and answers the waiting device request it names: with
+	// connection, stored and named on the request as approved, or with
+	// nil, denied. It returns the request as it was. ErrNotFound if the
+	// approval is absent, expired or another subject's, or the request
+	// is no longer waiting or has expired at now.
+	AnswerDevice(
+		ctx context.Context, id, subject string, connection *Connection,
+		now time.Time,
+	) (Device, error)
+	// PollDevice, in one transaction, reads the device request hashed
+	// to hash for its client and records the poll at now. An approved
+	// request becomes taken, and is returned once with DeviceApproved;
+	// every later poll sees DeviceTaken. The request is returned as it
+	// was before this poll, so Polled says when the one before was.
+	// ErrNotFound if the hash is unknown or the request is another
+	// client's, and then nothing changes.
+	PollDevice(
+		ctx context.Context, hash []byte, clientID string, now time.Time,
+	) (Device, error)
 }
