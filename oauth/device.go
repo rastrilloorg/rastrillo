@@ -235,37 +235,22 @@ func userHash(code string) []byte {
 	return sum[:]
 }
 
-// devicePage answers GET /oauth/device: the field for the code, or,
-// with user_code, the approve page for it. A user_code arriving from
-// another site, or a sibling subdomain, only fills the field: looking
-// it up would let any page spend the person's tries, ten links locking
-// them out, and save approvals in their name.
+// devicePage answers GET /oauth/device: the field for the code,
+// filled with user_code when the address carries one. The code is
+// looked up only when the person sends the form: a link that went
+// straight to the approval would turn a code someone else started into
+// one click (RFC 8628 §5.4), and would let any page spend the person's
+// tries.
 func (server *Server) devicePage(
 	response http.ResponseWriter, request *http.Request,
 ) {
-	sess, ok := server.signedIn(response, request, request.URL.RequestURI())
-	if !ok {
+	if _, ok := server.signedIn(response, request,
+		request.URL.RequestURI()); !ok {
 		return
 	}
-	typed, ok := one(request.URL.Query(), "user_code")
-	if !ok || typed == "" || !direct(request) {
-		page := server.devicePageOf("")
-		page.UserCode = typed
-		server.render(response, request, http.StatusOK, page)
-		return
-	}
-	server.approveDevice(response, request, sess, typed)
-}
-
-// direct is whether a request came from this origin's own page or from
-// the person (an address typed or opened from another app), not from
-// another site. A browser without Fetch Metadata counts as direct.
-func direct(request *http.Request) bool {
-	switch request.Header.Get("Sec-Fetch-Site") {
-	case "", "same-origin", "none":
-		return true
-	}
-	return false
+	page := server.devicePageOf("")
+	page.UserCode, _ = one(request.URL.Query(), "user_code")
+	server.render(response, request, http.StatusOK, page)
 }
 
 // deviceEnter answers POST /oauth/device: the code the person typed.

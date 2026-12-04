@@ -311,10 +311,10 @@ The person opens `<Base>/oauth/device`, signed in as recently as
 - `"device"`: a field for the code, posting `user_code` to
   `<Base>/oauth/device`, with `UserCode` as its value. Show `Error`
   when it is set: the last code was wrong, or the person has entered
-  ten in ten minutes. A `verification_uri_complete` opened from
-  another site only fills the field, so another site can't spend the
-  person's tries; opened directly, or from the site's own page, it
-  goes straight to the approval.
+  ten in ten minutes. `verification_uri_complete` only fills the
+  field: the code is looked up when the person sends it, so a link
+  someone else sent never lands on the approval, and never spends the
+  person's tries.
 - `"approve"` with `Device` set: the approval page for that request.
   Show `UserCode` large, to be checked against the code the agent
   shows, and say to approve only a request the person started

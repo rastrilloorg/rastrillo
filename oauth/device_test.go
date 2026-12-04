@@ -75,12 +75,18 @@ func (tf *tokenFlow) enter(typed string) *httptest.ResponseRecorder {
 	return recorder
 }
 
-// open follows the verification address the agent showed.
+// open follows the verification address the agent showed, which fills
+// the field, and sends it.
 func (tf *tokenFlow) open(start deviceStart) oauth.Page {
 	tf.t.Helper()
 	tf.page = nil
 	recorder := tf.get(strings.TrimPrefix(start.VerificationURIComplete,
 		"https://a.test"))
+	if recorder.Code != http.StatusOK || tf.page == nil ||
+		tf.page.Kind != "device" || tf.page.UserCode != start.UserCode {
+		tf.t.Fatalf("status %d, page %+v", recorder.Code, tf.page)
+	}
+	recorder = tf.enter(tf.page.UserCode)
 	if recorder.Code != http.StatusOK || tf.page == nil ||
 		tf.page.Kind != "approve" {
 		tf.t.Fatalf("status %d, page %+v", recorder.Code, tf.page)
@@ -474,36 +480,31 @@ func TestDeviceRoutes(t *testing.T) {
 	}
 }
 
-// A link from another site only fills the field: it neither spends the
-// person's tries nor saves an approval in their name.
-func TestDeviceLinkFromElsewhere(t *testing.T) {
+// The verification address only fills the field, whoever links to it:
+// a link never reaches the approval, and never spends the person's
+// tries.
+func TestDeviceLinkOnlyFills(t *testing.T) {
 	t.Parallel()
 	tf := newDeviceFlow(t)
 	start := tf.start("write")
 	path := strings.TrimPrefix(start.VerificationURIComplete, "https://a.test")
-	fromElsewhere := func(target, site string) *httptest.ResponseRecorder {
+	for _, site := range []string{"", "none", "cross-site", "same-site"} {
 		tf.page = nil
-		request := httptest.NewRequest(http.MethodGet, target, nil)
-		request.Header.Set("Sec-Fetch-Site", site)
+		request := httptest.NewRequest(http.MethodGet, path, nil)
+		if site != "" {
+			request.Header.Set("Sec-Fetch-Site", site)
+		}
 		recorder := httptest.NewRecorder()
 		tf.mux.ServeHTTP(recorder, request)
-		return recorder
-	}
-	for _, site := range []string{"cross-site", "same-site"} {
-		recorder := fromElsewhere(path, site)
 		if recorder.Code != http.StatusOK || tf.page.Kind != "device" ||
 			tf.page.UserCode != start.UserCode || tf.page.Error != "" {
-			t.Fatalf("%s: status %d, page %+v", site, recorder.Code, tf.page)
+			t.Fatalf("%q: status %d, page %+v", site, recorder.Code, tf.page)
 		}
 	}
 	for range 20 {
-		fromElsewhere("/oauth/device?user_code=BBBB-BBBB", "cross-site")
+		tf.get("/oauth/device?user_code=BBBB-BBBB")
 	}
-	if recorder := fromElsewhere(path, "none"); recorder.Code !=
-		http.StatusOK || tf.page.Kind != "approve" {
-		t.Fatalf("opened directly: status %d, page %+v", recorder.Code,
-			tf.page)
-	}
+	tf.open(start)
 }
 
 // A poll a little early, as a client at the interval meets jitter, is
