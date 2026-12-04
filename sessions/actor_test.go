@@ -1,6 +1,7 @@
 package sessions_test
 
 import (
+	"net/http"
 	"net/http/httptest"
 	"testing"
 	"time"
@@ -10,29 +11,50 @@ import (
 )
 
 // A page request's actor is the signed-in person with full access, so
-// op.Check sees the same subject the scoped store filters by. A request
-// with no session has no actor: the router leaves Ctx.Actor zero, which
-// is how Check tells an anonymous visitor from a person.
-func TestActorFrom(t *testing.T) {
-	s := sessions.Session{Subject: "42", Method: "password", AuthTime: time.Now(), At: time.Now()}
-	r := sessions.WithSession(httptest.NewRequest("GET", "/", nil), s)
-	a, ok := sessions.ActorFrom(r)
-	if !ok {
-		t.Fatal("ActorFrom: ok = false for a request carrying a session")
+// op.Check sees the same subject the scoped store filters by. A visitor
+// who has not signed in must not come out as the zero Actor, the app
+// itself, and neither may a factory's or a stamped actor that names
+// nobody: each is trusted with resources that have no owner scope.
+func TestPageActorMarksAVisitorWithNoSessionAnonymous(t *testing.T) {
+	request := func() *http.Request {
+		return httptest.NewRequest("GET", "/", nil)
 	}
-	if want := (rastrillo.Actor{Subject: "42", Access: rastrillo.Write}); a != want {
-		t.Errorf("ActorFrom = %+v, want %+v", a, want)
+	signedIn := func() *http.Request {
+		return sessions.WithSession(request(), sessions.Session{
+			Subject: "42", Method: "password", AuthTime: time.Now(),
+			At: time.Now()})
 	}
-
-	if a, ok := sessions.ActorFrom(httptest.NewRequest("GET", "/", nil)); ok {
-		t.Errorf("ActorFrom = %+v, true for a request with no session", a)
+	person := rastrillo.Actor{Subject: "42", Access: rastrillo.Write}
+	anonymous := rastrillo.Actor{Anonymous: true}
+	factory := rastrillo.Actor{Subject: "f", Access: rastrillo.Read}
+	token := rastrillo.Actor{Subject: "7", Credential: "x",
+		Access: rastrillo.Read}
+	nobody := rastrillo.Actor{Access: rastrillo.Write}
+	cases := []struct {
+		name    string
+		request *http.Request
+		built   rastrillo.Actor
+		want    rastrillo.Actor
+	}{
+		{"signed in", signedIn(), rastrillo.Actor{}, person},
+		{"no session", request(), rastrillo.Actor{}, anonymous},
+		{"a session with no subject", sessions.WithSession(request(),
+			sessions.Session{}), rastrillo.Actor{}, anonymous},
+		{"the factory's actor", signedIn(), factory, factory},
+		{"a stamped actor", rastrillo.WithActor(signedIn(), token),
+			factory, token},
+		{"a factory actor naming nobody", request(), nobody, anonymous},
+		{"a stamped actor naming nobody",
+			rastrillo.WithActor(request(), nobody), rastrillo.Actor{},
+			anonymous},
+		{"a stamped zero actor", rastrillo.WithActor(signedIn(),
+			rastrillo.Actor{}), rastrillo.Actor{}, person},
 	}
-
-	// A session with no subject names nobody. Calling it a person would
-	// give an anonymous caller Write access and a non-zero actor that
-	// stops the router looking any further.
-	r = sessions.WithSession(httptest.NewRequest("GET", "/", nil), sessions.Session{})
-	if a, ok := sessions.ActorFrom(r); ok {
-		t.Errorf("ActorFrom = %+v, true for a session with no subject", a)
+	for _, each := range cases {
+		got := sessions.PageActor(each.request, each.built)
+		if got != each.want {
+			t.Errorf("%s: PageActor = %#v, want %#v", each.name, got,
+				each.want)
+		}
 	}
 }

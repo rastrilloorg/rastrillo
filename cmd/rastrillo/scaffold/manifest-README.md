@@ -118,13 +118,17 @@ manifest/ticket_types.toml:
            return ctx
        }
 
-   In routes.go, after guarded.Get(homePage, app.home), add:
+   In routes.go, after owned.Get(accountPage, app.account), add:
 
-       guarded.Mount("/admin", app.generated, "generated")
+       owned.Mount("/admin", app.generated, "generated")
 
-   For a resource with scope = "user", use the owned group (owned.Mount)
-   behind the session guard. A plain app has no sign-in. Mount every
-   prefix the manifests' routes use.
+   The owned group sits behind the session guard, so a visitor signs in
+   first. Then api.go's authorize lets only admins whose addresses are
+   listed in %[3]s_ADMINS use a resource with no scope. Mount every
+   prefix the manifests' routes use. An app made without --auth=signin
+   has no owned group, and its authorize refuses these screens to every
+   visitor. Add sign-in first, following skill/add-signin.md in
+   rastrillo.
 
    gen.Boot upgrades and checks the generated money columns, and
    gen.Router will not build without what it returns. contextFor gives
@@ -143,6 +147,11 @@ manifest/ticket_types.toml:
                Key: "GET /admin/ticket_types", Path: "/admin/ticket_types",
            }},
        }},
+
+   and make the address used to sign in an admin. Add this at the top
+   of TestPerfScreens:
+
+       t.Setenv("%[3]s_ADMINS", "perf@example.com")
 
 7. Commit api/v1.json with gen/. A resource with scope = "user" is on
    the JSON API at /api/v1/<name> after its first generate. A resource

@@ -58,9 +58,9 @@ func (h *Hub) serveStream(w http.ResponseWriter, r *http.Request) {
 		refuse(w, http.StatusInternalServerError)
 		return
 	}
-	sub := h.admit()
+	sub, refusal := h.admit(h.cfg.Viewer(r))
 	if sub == nil {
-		refuse(w, http.StatusServiceUnavailable)
+		refuse(w, refusal)
 		return
 	}
 	defer h.unregister(sub)
@@ -244,18 +244,24 @@ func (h *Hub) resume(watches []watch, id string) {
 	}
 }
 
-// admit subscribes a stream unless the hub is closed or full. Both
-// checks and the registration share one lock so concurrent opens
-// cannot overshoot MaxStreams.
-func (h *Hub) admit() *subscriber {
+// admit subscribes viewer's stream, or returns the status that refuses
+// it: 503 when the hub is closed or full, 429 when the viewer already
+// holds MaxStreamsPerViewer. The checks and the registration share one
+// lock so concurrent opens cannot overshoot either cap.
+func (h *Hub) admit(viewer string) (*subscriber, int) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	if h.closed || len(h.subs) >= h.cfg.MaxStreams {
-		return nil
+		return nil, http.StatusServiceUnavailable
 	}
-	s := &subscriber{wake: make(chan struct{}, 1)}
+	if h.viewers[viewer] >= h.cfg.MaxStreamsPerViewer {
+		return nil, http.StatusTooManyRequests
+	}
+	h.viewers[viewer]++
+	s := &subscriber{wake: make(chan struct{}, 1), viewer: viewer,
+		counted: true}
 	h.subs[s] = struct{}{}
-	return s
+	return s, 0
 }
 
 // Close refuses new streams and tells every open one to end. A stream

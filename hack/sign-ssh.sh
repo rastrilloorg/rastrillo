@@ -6,7 +6,10 @@
 #   hack/sign-ssh.sh sign FILE SIG     sign FILE, writing SIG
 #   hack/sign-ssh.sh verify FILE SIG   check SIG against allowed_signers
 #   hack/sign-ssh.sh tag TAG SHA       make TAG an SSH-signed annotated tag
-#   hack/sign-ssh.sh verify-tag TAG    check TAG was signed by the release key
+#   hack/sign-ssh.sh verify-tag TAG [OBJECT]
+#                                      check TAG, or the tag object OBJECT
+#                                      under TAG's name, was signed by the
+#                                      release key
 #
 # sign and verify are the CMD that `hack/release.sh -sign` runs.
 #
@@ -53,24 +56,38 @@ load() {
 	cut -d' ' -f3- "$signers" >"$public"
 }
 
-# verify_tag checks that tag carries an SSH signature by the release
-# identity in the git namespace. git verify-tag alone would also accept
-# a GPG signature the local keyring trusts, which is not the release key.
+# verify_tag checks that tag $1, or the tag object $2 when given,
+# carries an SSH signature by the release identity in the git namespace.
+# git verify-tag alone would also accept a GPG signature the local
+# keyring trusts, which is not the release key.
 verify_tag() {
-	object=$(git cat-file tag "$1") || die "no tag $1"
+	name=${1#refs/tags/}
+	object=$(git cat-file tag "${2:-refs/tags/$name}") || die "no tag $name"
 	signature='-----BEGIN SSH SIGNATURE-----'
 	case $object in
 	*"$signature"*) ;;
-	*) die "$1 has no SSH signature" ;;
+	*) die "$name has no SSH signature" ;;
 	esac
 	scratch=$(mktemp -d)
-	git cat-file tag "$1" | sed "/^$signature\$/,\$d" >"$scratch/payload"
-	git cat-file tag "$1" | sed -n "/^$signature\$/,\$p" >"$scratch/sig"
+	printf '%s\n' "$object" | sed "/^$signature\$/,\$d" >"$scratch/payload"
+	printf '%s\n' "$object" | sed -n "/^$signature\$/,\$p" >"$scratch/sig"
 	ssh-keygen -q -Y verify -f "$signers" -I "$identity" -n git \
 		-s "$scratch/sig" <"$scratch/payload" >/dev/null
 	ok=$?
+	header=$(sed '/^$/q' "$scratch/payload")
 	rm -rf "$scratch"
-	return $ok
+	[ $ok = 0 ] || return $ok
+	names_commit "$header" "$name"
+}
+
+# names_commit checks a signed tag's header: the signature covers the
+# name and the type, so a ref that points at another release's tag
+# object, or a signed tag of a tree, is not that release.
+names_commit() {
+	printf '%s\n' "$1" | grep -Fqx 'type commit' ||
+		{ echo "sign-ssh: $2 does not tag a commit" >&2; return 1; }
+	printf '%s\n' "$1" | grep -Fqx -e "tag $2" ||
+		{ echo "sign-ssh: $2 is the signed tag of another name" >&2; return 1; }
 }
 
 case ${1:-} in
@@ -96,10 +113,10 @@ tag)
 		die "$2 does not verify; delete it with git tag -d $2"
 	;;
 verify-tag)
-	[ $# = 2 ] || die "usage: verify-tag TAG"
-	verify_tag "$2" || die "$2 is not signed by the release key"
+	[ $# = 2 ] || [ $# = 3 ] || die "usage: verify-tag TAG [OBJECT]"
+	verify_tag "$2" "${3:-}" || die "$2 is not signed by the release key"
 	;;
 *)
-	die "usage: sign FILE SIG | verify FILE SIG | tag TAG SHA | verify-tag TAG"
+	die "usage: sign FILE SIG | verify FILE SIG | tag TAG SHA | verify-tag TAG [OBJECT]"
 	;;
 esac

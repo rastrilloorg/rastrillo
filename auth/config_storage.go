@@ -72,8 +72,8 @@ func recordsConfig(cfg Config) error {
 		)
 	case cfg.Blind && (cfg.Mailer == nil || !mail.IsConfigured(cfg.Mailer)):
 		// The nil fallback and mail.Logged (what mail.FromEnv returns
-		// with no relay) both write the recipient and the live link to
-		// the log, which is what blind mode keeps the address out of.
+		// with no relay) both write the recipient to the log, which is
+		// what blind mode keeps the address out of.
 		return errors.New(
 			"rastrillo/auth: Config.Blind needs a Mailer that delivers; " +
 				"mail.Logged writes the address to the log. For local " +
@@ -95,3 +95,8 @@ func rememberMode(cfg Config) lastsignin.Mode {
 		return lastsignin.On
 	}
 }
+
+// noMailer is New's warning when it falls back to mail.Logged.
+const noMailer = "rastrillo/auth: no Mailer configured — magic links " +
+	"will be logged, not sent, and shown only under rastrillo dev on " +
+	"loopback"

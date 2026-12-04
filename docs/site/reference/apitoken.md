@@ -26,6 +26,8 @@ type Config struct {
 	Prefix  string // ^[a-z][a-z0-9]{0,15}$
 	Allowed func(ctx context.Context, subject string) (bool, error)
 	Grant   func(ctx context.Context, connection string, access rastrillo.Access) (*rastrillo.Grant, error)
+	End       func(ctx context.Context, subject string, agent AgentName) error
+	Connected func(ctx context.Context, subject string) ([]string, error)
 	Now     func() time.Time
 }
 func DerivePrefix(appName string) string
@@ -37,6 +39,7 @@ stops working.
 
 Set `Allowed` to refuse tokens whose owner can no longer use the app,
 such as a suspended account. With no `Allowed`, every owner is allowed.
+In records mode, `auth`'s `Allowed` refuses a suspended person.
 
 `Grant` authorizes OAuth connection tokens, which the `oauth` package
 mints with `MintInput.Connection`. `Verify` and `Recheck` call it for
@@ -44,9 +47,14 @@ each such token, with the token's own access, and store its result in
 `Actor.Grant`; `Actor.Session` becomes `oauth:` plus the connection. An
 error wrapping `api.ErrUnauthorized` refuses the token; any other error
 is a 503. If `Grant` is nil, connection tokens are refused. `List`
-omits connection tokens. `RevokeConnection` revokes all tokens for a
-connection and refuses an empty connection. Personal tokens have an
-empty connection.
+omits connection tokens. `End` ends a person's OAuth connections for one
+agent, or all of them when passed `AllAgents`. Wire it to the `oauth`
+server's `EndAgent`. `AgentName` is its own type so that wiring written
+for the older `End`, which took a connection ID, does not compile.
+`Connected` names the agents with live connections: wire its
+`ConnectedAgents`. `New` refuses `Grant` without both.
+`RevokeConnection` revokes all tokens for a connection and refuses an
+empty connection. Personal tokens have an empty connection.
 `ConnectionOf` returns the connection a token belongs to, or "" for a
 personal token, even when the token is revoked or expired. A token that
 isn't this store's, or whose secret is wrong, is `sql.ErrNoRows`.
@@ -100,6 +108,13 @@ method only reads or changes that person's tokens. `Revoke` returns
 `sql.ErrNoRows` for a token that is not theirs: answer 404.
 
 `List` returns revoked and expired tokens too, newest first.
+
+`RevokeAgent` and `RevokeAll` also use `End` to end the person's OAuth
+connections for that agent or for all agents. This includes connections
+that were approved but have not yet been exchanged for a first token.
+Otherwise a connection's refresh token would mint a new token. The token
+page offers a revoke button for each agent in `Connected` too, since
+`List` shows none of their tokens.
 
 ## The token page
 

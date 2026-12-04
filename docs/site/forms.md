@@ -10,9 +10,10 @@ submitted keys and writes whatever it finds. A form is
 attacker-supplied, and your model has fields the user must not choose —
 `UserID`, `Role`, `PriceCents`, `CreatedAt`.
 
-Read each permitted field by name:
+Read each permitted field by name, after setting a body-size limit:
 
 ```go
+r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
 title := r.PostFormValue("Title")
 body := r.PostFormValue("Body")
 ```
@@ -85,9 +86,11 @@ treats text of only spaces or direction marks as blank, and its required
 message is the key `rastrillo.ui.field_required`.
 
 `Parse` reads through `r.PostFormValue`, which parses the form on first
-use. If you want a body-size cap or a 400 on a malformed body, wrap
-`r.Body` and call `r.ParseForm` yourself first, the way the generated
-actions do.
+use and caps nothing: a multipart post of any size is spooled to disk.
+In an action, use `visit.ReadForm`, which caps the post at 1 MiB. In a
+plain handler, wrap `r.Body` in `http.MaxBytesReader` and call
+`r.ParseForm` yourself first, answering 400 if it fails, the way the
+generated actions do.
 
 ## Dates and times
 

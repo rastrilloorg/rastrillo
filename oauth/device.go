@@ -83,18 +83,21 @@ type deviceAnswer struct {
 func (server *Server) deviceAuthorization(
 	response http.ResponseWriter, request *http.Request,
 ) {
+	// Read first, as register does, so a junk body costs its sender
+	// nothing; the clock is read after, so a slow body is charged to
+	// the window it ends in.
+	form, fail := readForm(response, request)
+	if fail != nil {
+		fail.write(response)
+		return
+	}
 	now := server.cfg.Now()
-	address := clientip.From(request, server.cfg.Hops)
+	address := clientip.From(request, server.clients.hops)
 	if !server.devices.ask.allow(limitKey(address), now) {
 		response.Header().Set("Retry-After",
 			strconv.Itoa(int(registerWindow/time.Second)))
 		oauthError(response, http.StatusTooManyRequests, "slow_down",
 			"Too many device requests. Try again in one minute.")
-		return
-	}
-	form, fail := readForm(response, request)
-	if fail != nil {
-		fail.write(response)
 		return
 	}
 	device, fail := server.deviceRequest(request.Context(), form, now)

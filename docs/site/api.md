@@ -91,12 +91,14 @@ Every operation starts with `op.Check`. It asks, in order:
 `op.DefaultPolicy` lets a token do what its owner can do on a
 `scope = "user"` resource: read and change their own rows. On a
 resource with no owner, it refuses every token, even when the manifest
-sets `expose = true`. People using the pages are not affected.
+sets `expose = true`. On the pages, it refuses a resource with no owner
+to anyone who has not signed in.
 
 The API cannot see your page middleware. If your pages check a role, a
 suspended account or a recent sign-in, write that rule into
-`Authorize`. Return `op.Forbidden` to refuse, and end with
-`op.DefaultPolicy`:
+`Authorize`. In records mode, also set `apitoken.Config.Allowed` to
+`auth`'s `Allowed`, so tokens belonging to suspended people are refused.
+Return `op.Forbidden` to refuse, and end with `op.DefaultPolicy`:
 
 ```go
 func authorize(ctx context.Context, a rastrillo.Actor, o rastrillo.Operation) error {

@@ -92,11 +92,14 @@ authenticator-app code — [Passkeys](/docs/passkeys) and
 [Second factors](/docs/second-factors) cover using one for step-up
 instead of a full re-sign-in.
 
-Freshness is measured from `AuthTime` when the plugin records one, and
-from the session row's creation time otherwise. A session is only ever
-minted at credential verification, so that fallback is an honest lower
-bound, and it is what stops a session with no `AuthTime` (a Keymail
-server that reports none, for one) from redirect-looping forever.
+Freshness is measured from the session's `AuthTime`, which records when
+the person last proved who they are. A session with none is never fresh,
+nor is one whose time is ahead of the clock. If your own code signs
+people in, set `AuthTime: time.Now()` at the moment their credential
+checks out. A Keymail sign-in whose server reports no `auth_time` has
+none, and is sent to `SigninPath?reauth=1&force=1`, which asks for an
+emailed link, because signing in through Keymail again would bring no
+time either.
 
 `sessions.Fresh(sess, maxAge, now)` answers the same question directly,
 if you want to step up in a handler rather than per route.
@@ -182,6 +185,12 @@ if err != nil {
 }
 r.Use(s.Middleware)
 ```
+
+A tenant's session says who the person is, not that they belong to that
+tenant: everyone the hub signs in has a session for every tenant under
+it. Before a tenant shows anything beyond the person's own rows, check
+that they are one of its members, for example with `idear`'s membership
+gate ([Add-ons](/docs/addons)).
 
 Mount `a.Refresh` on the hub at `/_carlos/refresh`, for every method. `auth` does not mount it for you. A tenant sends an expired cookie there, and the hub sends the browser back with a new one.
 

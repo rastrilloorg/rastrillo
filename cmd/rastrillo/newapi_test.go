@@ -55,6 +55,9 @@ func TestNewMountsTheAPIForANewApp(t *testing.T) {
 		"gen.APIRoutes()...",
 		"Authorize: authorize,",
 		"return op.DefaultPolicy(ctx, actor, operation)",
+		// The role check: a resource with no scope is for admins.
+		"!operation.Scoped && actor.Subject != \"\" && !isAdmin(actor)",
+		`os.Getenv("APP123APP_ADMINS")`,
 		"Redact:    tokens.Redact,",
 	} {
 		if !strings.Contains(apiGo, want) {

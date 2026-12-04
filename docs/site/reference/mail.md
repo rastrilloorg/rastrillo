@@ -32,9 +32,14 @@ func FromEnv(prefix string, logger *slog.Logger) Sender
 `carlos email enable` has switched mail on for the app, it sends
 through the platform, as `FromCarlos` does below. Otherwise it reads
 `<prefix>_SMTP_{HOST,PORT,FROM,USER,PASS}`. With HOST or FROM missing it
-warns and gives you `Logged` instead — an unconfigured standalone
+warns once and gives you `Logged` instead — an unconfigured standalone
 instance is expected, not an error. A half-configured platform mail is
 warned about and falls back the same way.
+
+A relay other than this machine must offer STARTTLS, or the send fails.
+Without it, anyone on the network path could read the message, including
+a sign-in link. If the relay is on a network you trust and has no
+certificate, a sidecar say, set `<prefix>_SMTP_PLAINTEXT=1`.
 
 Header injection is refused: a `to` or `subject` containing a newline is
 rejected instead of sent. That is the whole CRLF injection class, and
@@ -152,10 +157,27 @@ Writes the message to the log instead of sending it, with a warning on
 every send.
 
 This is what [`auth`](/docs/reference/auth) falls back to when you
-configure no mailer, and the warning matters: a magic link is a live
-credential, so an app logging them is one misconfiguration away from
-putting credentials in a log aggregator. Development only, and it says
-so every time.
+configure no mailer. A magic link is a live credential: anyone who can
+read the log, a log service among them, could ask for a link to
+someone's account and sign in with it. So `Logged` prints a message's
+text only under `rastrillo dev`, which sets `RASTRILLO_DEV=1`, while the
+app listens on a loopback address alone, such as `-addr 127.0.0.1:8080`.
+A live app behind a proxy on the same server also listens on loopback,
+so loopback alone is not enough. Anywhere else, including the default
+`:8080`, a CARLOS socket and a loopback address outside `rastrillo dev`,
+the body is replaced with a note that it was not shown, and the link
+cannot be used. Never set `RASTRILLO_DEV` on a deployed app.
+
+```go
+func ListeningOn(address net.Addr)
+```
+
+`rastrillo.Serve` calls `ListeningOn` once it has bound, so an app on
+`Serve` needs nothing. An app that runs its own server calls it with
+its listener's address; without the call, `Logged` never shows text.
+Once a process has listened anywhere but loopback, `Logged` withholds
+text for good, so a second server on loopback cannot open the first
+one's log.
 
 ## Mail to a list
 

@@ -13,7 +13,9 @@ import (
 	"amadan.net/rastrillo/rastrillo/auth"
 )
 
-func TestFiveMissesPauseTheAccount(t *testing.T) {
+// Five wrong codes slow the account: the next guess is due twenty
+// minutes on, totp's budget, not the passphrase's fifteen.
+func TestFiveWrongCodesSlowTheAccount(t *testing.T) {
 	test := newRig(t, nil)
 	key := test.enrol(ada)
 	start := test.clock.now
@@ -21,7 +23,7 @@ func TestFiveMissesPauseTheAccount(t *testing.T) {
 		test.post(test.signins.SignInWithCode,
 			url.Values{"address": {ada}, "code": {test.wrongCode(key)}})
 	}
-	test.clock.now = start.Add(15*time.Minute - time.Second)
+	test.clock.now = start.Add(codeGuessEvery - time.Second)
 	right := url.Values{"address": {" ada@EXAMPLE.com "},
 		"code": {test.code(key)}}
 	response := test.post(test.signins.SignInWithCode, right)
@@ -29,7 +31,7 @@ func TestFiveMissesPauseTheAccount(t *testing.T) {
 		t.Fatalf("sixth attempt landed on %q, want err=paused",
 			response.Header().Get("Location"))
 	}
-	test.clock.now = start.Add(15*time.Minute + time.Second)
+	test.clock.now = start.Add(codeGuessEvery + time.Second)
 	right.Set("address", ada)
 	response = test.post(test.signins.SignInWithCode, right)
 	if response.Code != http.StatusSeeOther ||
@@ -119,11 +121,11 @@ func TestAnAttemptInFlightCountsAgainstTheBudget(t *testing.T) {
 	entered, release := make(chan struct{}), make(chan struct{})
 	check := test.signins.checkPassphrase
 	test.signins.checkPassphrase = func(
-		ctx context.Context, subject, secret string,
+		ctx context.Context, account, subject, secret string,
 	) (bool, error) {
 		close(entered)
 		<-release
-		return check(ctx, subject, secret)
+		return check(ctx, account, subject, secret)
 	}
 	held := make(chan *httptest.ResponseRecorder)
 	go func() { held <- test.post(test.signins.SignInWithPassphrase, wrong) }()

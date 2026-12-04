@@ -271,9 +271,9 @@ func (s *Sessions) lookupContext(ctx context.Context, hash string, now time.Time
 }
 
 // revoke deletes one session row — real revocation, not just a cleared
-// cookie.
+// cookie — and every copy MintFor made from it, copies of copies too.
 func (s *Sessions) revoke(hash string) error {
-	_, err := s.cfg.DB.Exec(`DELETE FROM sessions WHERE token_hash = ?`, hash)
+	_, err := s.cfg.DB.Exec(revokeTree, hash, hash)
 	return err
 }
 
@@ -468,7 +468,7 @@ func (s *Sessions) Require(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		sess, ok := s.admitting(w, r)
 		if !ok {
-			s.refuse(w, r, false)
+			s.refuse(w, r, "")
 			return
 		}
 		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), ctxKey{}, sess)))
@@ -476,15 +476,10 @@ func (s *Sessions) Require(next http.Handler) http.Handler {
 }
 
 // RequireFresh is Require plus step-up: the session must exist AND its
-// credential must have been verified within maxAge. The freshness
-// reference is AuthTime when the plugin recorded one (keymail's
-// auth_time), else the session row's own creation time — a session is
-// only ever minted at credential verification, so At is an honest
-// lower bound, and sessions with no AuthTime (Keymail whose server
-// reports none) still converge instead of redirect-looping.
+// credential must have been verified within maxAge, as Fresh reads it.
 //
 // A stale-but-valid GET/HEAD redirects to SigninPath with return_to
-// plus reauth=1, so the sign-in page can say "confirm it's you" —
+// plus StepUp's query, so the sign-in page can say "confirm it's you" —
 // re-verifying calls SignIn, which rotates the session with a fresh
 // AuthTime/At and satisfies the gate. Anything else answers 403.
 func (s *Sessions) RequireFresh(maxAge time.Duration) func(http.Handler) http.Handler {
@@ -495,27 +490,16 @@ func (s *Sessions) RequireFresh(maxAge time.Duration) func(http.Handler) http.Ha
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			sess, ok := s.admitting(w, r)
 			if !ok {
-				s.refuse(w, r, false)
+				s.refuse(w, r, "")
 				return
 			}
 			if !Fresh(sess, maxAge, s.now()) {
-				s.refuse(w, r, true)
+				s.refuse(w, r, StepUp(sess))
 				return
 			}
 			next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), ctxKey{}, sess)))
 		})
 	}
-}
-
-// Fresh reports whether sess's credential was verified within maxAge
-// of now — AuthTime when set, else At (see RequireFresh). Exposed for
-// handlers that step up conditionally rather than per-route.
-func Fresh(sess Session, maxAge time.Duration, now time.Time) bool {
-	verified := sess.AuthTime
-	if verified.IsZero() {
-		verified = sess.At
-	}
-	return !verified.IsZero() && now.Sub(verified) <= maxAge
 }
 
 // admitting is the shared front half of Require and RequireFresh:
@@ -533,11 +517,13 @@ func (s *Sessions) admitting(w http.ResponseWriter, r *http.Request) (Session, b
 	return sess, ok
 }
 
-// refuse sends a page request (GET/HEAD) to SigninPath — with
-// reauth=1 when a valid-but-stale session needs step-up rather than a
+// refuse sends a page request (GET/HEAD) to SigninPath — with query,
+// StepUp's, when a valid-but-stale session needs step-up rather than a
 // plain sign-in — and answers anything else 403. On a direct host it
 // sends the page to its product URL instead.
-func (s *Sessions) refuse(w http.ResponseWriter, r *http.Request, reauth bool) {
+func (s *Sessions) refuse(
+	w http.ResponseWriter, r *http.Request, query string,
+) {
 	page := r.Method == http.MethodGet || r.Method == http.MethodHead
 	if page && basepath.OnDirectHost(r) {
 		// The direct host carries no session (spec §7.3), so the reader
@@ -564,13 +550,13 @@ func (s *Sessions) refuse(w http.ResponseWriter, r *http.Request, reauth bool) {
 			// return_to keeps the slug http.StripPrefix removed.
 			to = s.cfg.Origin + s.cfg.SigninPath + "?return_to=" + url.QueryEscape(requestPath(r))
 		}
-		if reauth {
-			to += "&reauth=1"
+		if query != "" {
+			to += "&" + query
 		}
 		http.Redirect(w, r, to, http.StatusSeeOther)
 		return
 	}
-	if reauth {
+	if query != "" {
 		http.Error(w, "re-authentication required", http.StatusForbidden)
 		return
 	}

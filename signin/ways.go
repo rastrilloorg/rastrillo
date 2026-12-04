@@ -26,7 +26,7 @@ func (signins *Signins) buildCodes() error {
 	config := signins.config
 	codes, err := totp.New(totp.Config{
 		DB: config.DB, Sessions: config.Sessions, Key: config.Key[:],
-		Issuer: config.Issuer, Logger: config.Logger,
+		Issuer: config.Issuer, Logger: config.Logger, Now: config.Now,
 	})
 	if err != nil {
 		return err
@@ -44,18 +44,20 @@ func (signins *Signins) buildCodes() error {
 	return nil
 }
 
-// verifyCode is totp's Check, plus the decoy's work for a subject with
-// no authenticator, whose Check finds no row and returns at once:
-// without it, how long a wrong code took would say who had enrolled.
+// verifyCode is totp's CheckAs on the account's guess budget, plus the
+// decoy's work for a subject with no authenticator, whose check finds
+// no row and returns at once: without it, how long a wrong code took
+// would say who had enrolled. A guess the budget had no room for is
+// checked against nothing, enrolled or not.
 func (signins *Signins) verifyCode(
-	_ context.Context, subject, code string,
+	_ context.Context, account, subject, code string,
 ) (bool, error) {
 	enrolled, err := signins.codes.Enrolled(subject)
 	if err != nil {
 		return false, err
 	}
-	matched, err := signins.codes.Check(subject, code)
-	if !enrolled {
+	matched, err := signins.codes.CheckAs(account, subject, code)
+	if !enrolled && err == nil {
 		signins.checkDecoyCode(code)
 	}
 	return matched, err

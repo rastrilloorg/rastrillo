@@ -14,8 +14,10 @@ Adding sign-in to an app that has none, step by step: skill/add-signin.md.
 - Sign-in redirects go through `sessions.SafeReturn(r, "/")`, never a
   raw `return_to`. `s.Sweep(time.Now())` deletes expired rows.
 - `s.RequireFresh(maxAge)` step-up: past maxAge, GET/HEAD adds
-  `reauth=1`; re-signing-in, a `passkey` assertion or a `totp` code
-  rotates fresh. 2FA: `secondfactor.New` is the gate;
+  `reauth=1`, and `force=1` (send a link) for Keymail with no
+  `auth_time`. No AuthTime is never fresh: a plugin of your own sets
+  `AuthTime: time.Now()`. Re-signing-in, a `passkey` assertion
+  or a `totp` code rotates fresh. 2FA: `secondfactor.New` is the gate;
   `Config.SecondFactor` = `g.Hold`; `g.Add(pk, tp)`; a factor completes
   `g.Pending(r)` via `g.Complete`. Merge `secondfactor.Schema` AFTER
   `passkey.Schema` (it adopts passkey's old tables). Lost factor: a
@@ -27,8 +29,9 @@ Adding sign-in to an app that has none, step by step: skill/add-signin.md.
 
 An `--auth=signin` app's `newSignins` calls `signin.New(signin.Config{
 Auth, Sessions: app.auth.Sessions(), DB, Origin, Key (crypto.Derive of
-the instance key), Proof, Ways: signin.Passkey | signin.Authenticator |
-signin.Passphrase, Render, Steps})`; routes get `app.signins.Mount`
+the instance key), Proof, Ways: signin.Passkey | signin.Passphrase,
+Render, Steps})`; `signin.Authenticator` (address and code alone) is
+opt-in, never a default; routes get `app.signins.Mount`
 beside auth's and `Gate` as a guard before them; the screen handler
 calls `app.signins.Fill(&state)`. The authenticator and passphrase sign
 in through `auth.Admit`, a passkey through passkey's discovery, which
@@ -70,7 +73,7 @@ spend the link; GET alone 405s. **Under `auth`, never
 0`. Use `auth.From(r)` or `sessions.Current(r)` and map the address to
 your user's id first. docs/site/magic-links.md
 
-**No database (a home or hub):** `auth.Config{Records, Pepper, Signed: &sessions.Signed{Name, Key}}` keeps users and links in `objrec` and signs 15-minute cookies; mount `app.auth.Refresh` at `/_carlos/refresh`. A path-routed tenant only verifies: `sessions.Config{Signed: &sessions.Signed{Name, Keys}}`. `Blind` stores only the email's HMAC. No `SecondFactor`. docs/site/sessions.md
+**No database (a home or hub):** `auth.Config{Records, Pepper, Signed: &sessions.Signed{Name, Key}}` keeps users and links in `objrec` and signs 15-minute cookies; mount `app.auth.Refresh` at `/_carlos/refresh`. A path-routed tenant only verifies: `sessions.Config{Signed: &sessions.Signed{Name, Keys}}`; its session proves who, not membership, so check its members (`idear`) before anything but the person's own rows. `Blind` stores only the email's HMAC. No `SecondFactor`. docs/site/sessions.md
 
 **Sign-in screen:** set `auth.Config.SigninScreen: true` and render
 `{{template "signin" (dict "L" $L "State" .Signin "Brand" .Brand)}}`

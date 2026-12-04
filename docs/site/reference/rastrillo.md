@@ -240,8 +240,9 @@ Passed to every generated action: your own wiring, built once by your
 ctx factory. `Authorize` is the app's one policy for who may do what;
 nil means the default policy. `Actor` is the one per-request value. The
 router copies it from the request context (`WithActor`). If there is
-none and your factory left `Actor` empty, the router uses the signed-in
-person (`sessions.ActorFrom`). The signed-in user is
+none and your factory's `Actor` names nobody, the router uses the signed-in
+person, or an anonymous actor when nobody has signed in
+(`sessions.PageActor`). The signed-in user is
 `sessions.Current(r)` and locale is `LocaleFrom(r)`.
 
 `Render` is the manifest system's seam. A generated action cannot call
@@ -353,6 +354,12 @@ path through the same guard `/_locale` uses. `Serve` mounts it unless
 your app already handles the path; see `Options.NoSchemeSwitch`. The
 cookie is a display preference and nothing else reads it.
 
+Both switch routes take only a urlencoded form of up to 4 KiB, the
+kind the partials' forms send: they answer 415 to any other body and
+413 to a larger one, and stop reading a form that has not arrived
+within 10 seconds. `Serve` mounts them outside `Options.Wrap`, so they
+cap their own bodies.
+
 [Localization](/docs/localization) has the resolution order and the
 caveats.
 
@@ -371,6 +378,11 @@ Fingerprints static files so they cache forever and still update on an
 ordinary reload. `Path` maps a file to a URL carrying its content hash;
 `Handler` serves it with an immutable `Cache-Control`. Mount at
 `GET /static/` with no `StripPrefix`. See [Assets](/docs/assets).
+`Handler` answers 404 to a path with a `..` segment in it, escaped or
+not, split on `/` and `\`. With an embedded FS, such as the scaffold's,
+that keeps it inside the directory it is mounted for, even when the FS
+also holds your templates. An `os.DirFS` follows symbolic links, so a
+link under `static/` still serves whatever it points to.
 
 `Stylesheet` returns the URL of a slice of a framework stylesheet, such
 as `static/core.css`: only the rules a page showing `hooks` can use,
@@ -432,6 +444,7 @@ type Actor struct {
 	Access                     Access
 	Session, Harness           string
 	Grant                      *Grant
+	Anonymous                  bool
 }
 type Grant struct {
 	ID, Issuer, IdentityIssuer, Audience string
@@ -445,11 +458,13 @@ func ActorFromContext(ctx context.Context) (Actor, bool)
 func ActorPhrase(a Actor, name func(subject string) string, t func(key string, args ...any) string) string
 ```
 
-Every action's caller is attributed, never anonymous, so an audit trail
-can say who did what. `Subject` is the person, `Agent` is the agent
-acting for them (empty when they act directly), and `Credential` is the
-token's public ID (empty for a browser session). The zero `Actor` is the
-app itself. `Actor.String` is the audit form: `app`, `user:<subject>`,
+Every action's caller is attributed, so an audit trail can say who did
+what. `Subject` is the person, `Agent` is the agent acting for them
+(empty when they act directly), and `Credential` is the token's public
+ID (empty for a browser session). The zero `Actor` is the app itself.
+`Anonymous` is set on a page request from a visitor who has not signed
+in, so a policy can tell them from the app. `Actor.String` is the audit
+form: `app`, `anonymous`, `user:<subject>`,
 `user:<subject> token:<id>` or `agent:<name> for user:<subject>
 token:<id>`, with ` grant:<id>` at the end when there is a grant. It is
 what `eventlog` stores on every appended event, so event readers can

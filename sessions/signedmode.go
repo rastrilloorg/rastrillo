@@ -261,11 +261,11 @@ func (s *Sessions) signedGate(next http.Handler, fresh func(Session) bool) http.
 			return
 		}
 		if !ok {
-			s.refuse(w, r, false)
+			s.refuse(w, r, "")
 			return
 		}
 		if fresh != nil && !fresh(sess) {
-			s.refuse(w, r, true)
+			s.refuse(w, r, StepUp(sess))
 			return
 		}
 		next.ServeHTTP(w, WithSession(r, sess))

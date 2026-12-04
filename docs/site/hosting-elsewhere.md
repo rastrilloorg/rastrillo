@@ -67,18 +67,29 @@ it: an app called `notes` reads `NOTES_ORIGIN`.
 | Variable | What it is | When it is unset |
 |---|---|---|
 | `<APP>_ORIGIN` | The public `https://` address. The CSRF check and emailed sign-in links use it. | `http://localhost:8080`, with a warning. Emailed links point there, and the CSRF check compares posts with the wrong address. |
-| `<APP>_INSTANCE_KEY` | A long random secret, for apps with sign-in. Keep it out of the repository. | A new key at every start, so pending sign-in links stop working after a restart, and sign-in by authenticator app is off. |
-| `<APP>_SMTP_HOST`, `<APP>_SMTP_FROM` | Your SMTP relay and the sender address. Both are required to send. | Mail is written to the log, not sent. |
+| `<APP>_INSTANCE_KEY` | A long random secret, for apps with sign-in. Keep it out of the repository. | A new key at every start, so pending sign-in links stop working after a restart. |
+| `<APP>_TRUSTED_PROXY_HOPS` | How many proxies stand in front of an app with sign-in, your host's included, usually 1. | 0: the sign-in limits and the live pages' stream limit count every visitor as the proxy. |
+| `<APP>_SMTP_HOST`, `<APP>_SMTP_FROM` | Your SMTP relay and the sender address. Both are required to send. | Mail is written to the log, not sent, and its text, sign-in links included, is left out: only `rastrillo dev` on loopback shows it. Nobody can sign in by emailed link, so set these before the app goes live. |
 | `<APP>_SMTP_PORT`, `<APP>_SMTP_USER`, `<APP>_SMTP_PASS` | The relay's port, username and password. | |
+| `<APP>_SMTP_PLAINTEXT` | Set to `1` to send without TLS to a relay on a network you trust. | A relay other than `localhost` must offer STARTTLS, or mail to it fails. |
 | `CARLOS_STORE_BUCKET`, `_REGION`, `_ENDPOINT`, `_ACCESS_KEY`, `_SECRET_KEY` | Your S3-compatible bucket, for an app that stores files with [`blobs.S3FromEnv`](/docs/reference/blobs). | No bucket: `S3FromEnv` returns no store. |
 | `CARLOS_ADMIN_TOKEN` | A long random secret that scheduled calls send as a bearer token. | `carlos.Tick` refuses every call. |
 
 The `CARLOS_` names stay the same off CARLOS.
 
-If you run a proxy in front of an app with sign-in, set
-`TrustedProxyHops` in its `auth.Config` to the number of proxies,
-usually 1. Without it, the per-address sign-in limit counts every
-visitor as the proxy.
+If a proxy stands in front of an app with sign-in, set
+`<APP>_TRUSTED_PROXY_HOPS` to the number of proxies, usually 1. Count
+your host's proxies too: a container platform or a Kubernetes Ingress
+counts as one, even if you run no proxies yourself. Check how many
+addresses your host adds to `X-Forwarded-For`. Without it, the sign-in
+limits count every visitor as the proxy, so one visitor can pause
+sign-in for everyone, and all visitors together get one visitor's share
+of streams from the live hub. Never set it higher than the number of
+proxies really there: the app would then trust an address the visitor
+typed. If the app's `auth.go` does not read the variable, set
+`TrustedProxyHops` to the same number in its `auth.Config` and
+`signin.Config` instead. Check `Router` on its own: if its
+`live.Config` has no `Viewer`, add `Viewer: live.ViewerByAddress(n)`.
 
 ## Work on a clock
 
@@ -132,6 +143,13 @@ WantedBy=multi-user.target
 `StateDirectory` makes `/var/lib/myapp`, and the relative `-db` puts
 the database there. `/etc/myapp/env` holds the variables above, one
 `NAME=value` a line, readable only by root.
+
+The app listens on loopback here, but it does not run under
+`rastrillo dev`, so it never writes a sign-in link to the journal.
+Never set `RASTRILLO_DEV` on a deployed app: with it, loopback is
+treated as a developer's machine. If it has sign-in,
+put the SMTP variables in `/etc/myapp/env` before it starts. Without
+them, sign-in links are not sent, so nobody can sign in with one.
 
 For socket activation, let systemd hold the port instead. Drop `-addr`
 from `ExecStart` and add a socket unit. A restart then queues new
@@ -191,7 +209,8 @@ documentation. What holds across them:
 - **The port.** On a host that sets `PORT`, there is nothing to do. On
   one that does not, tell it the app listens on 8080.
 - **Secrets.** Set the environment variables above as the provider's
-  secrets.
+  secrets. The provider's proxy counts for
+  `<APP>_TRUSTED_PROXY_HOPS`, usually 1.
 - **Schedules.** Point the provider's cron or scheduled jobs at the
   scheduled path with the admin-token bearer.
 - **Backups.** Some providers snapshot volumes; check how often.
@@ -211,7 +230,8 @@ StatefulSet, or a Deployment with the `Recreate` strategy.
   PersistentVolumeClaim at `/data`.
 - A Service and an Ingress, with the cluster's TLS.
 - Secrets for the environment variables above, including a long random
-  `CARLOS_ADMIN_TOKEN`.
+  `CARLOS_ADMIN_TOKEN`, and `<APP>_TRUSTED_PROXY_HOPS` set to the
+  proxies in front of the pod, the Ingress included.
 - A CronJob per schedule that calls the scheduled path with that token
   as the bearer.
 - Litestream as a sidecar container replicating `/data` to a bucket,
@@ -221,7 +241,10 @@ A deploy restarts the one pod, so there is a short gap.
 
 ## Moving an app off CARLOS
 
-Bring the database file and point the app at the same bucket. If the
+Bring the database file and point the app at the same bucket. Copy
+it from a stopped app, or with SQLite's `.backup`: Rastrillo runs
+SQLite in WAL mode, so a plain copy of a running app's file can miss
+its latest writes, a revoked token among them. If the
 app seals data with its instance key, keep the key: set
 `<APP>_INSTANCE_KEY` to the one it had on CARLOS. Before you move
 everything, run one copy on the new host to prove the binary and data

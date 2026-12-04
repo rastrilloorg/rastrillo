@@ -64,9 +64,9 @@ The rest, and what each gate message means:
 - Every page and form goes in `Routes`' guarded group, which checks
   CSRF by origin. The API sits outside it: a bearer token is its only
   credential.
-- The API cannot see page middleware: a page's rule beyond ownership
-  (admins only, say) goes in `api.go`'s `authorize` too, or a token
-  gets around it.
+- Admin rules go in `api.go`'s `authorize`, not only in page
+  middleware, which a token gets around. It lets only admins use a
+  resource with no scope.
 - Money is a whole number of the currency's smallest unit, stored with its ISO 4217 code beside it, and shown with `money`. A float never touches a value a person will be held to.
 - Screens work with JavaScript disabled; destructive actions get their
   own confirm-page URL.
@@ -117,6 +117,19 @@ The rest, and what each gate message means:
   its package, uses the network) gets its own target with `-count=1`.
 - `CGO_ENABLED=0` throughout: the stack is cgo-free.
 - Raise the Makefile's `GOTOOLCHAIN` with each Go security release.
+
+## Security review
+
+- At the start of a session run `make security`, which uses this
+  app's pinned Rastrillo (a `rastrillo` on PATH may be older), or
+  `rastrillo security`. If it says a review is due, tell the person
+  and offer one: `skill/security.md`.
+- Due too: before the first public deploy, on each Rastrillo minor
+  upgrade, after a change to sign-in, sessions, tokens, OAuth or MCP,
+  uploads, raw SQL, tenancy or a public form, and a full review at
+  least every 90 days. The command sees dates and versions only.
+- After a review, append a line to `.rastrillo/security-reviews.txt`.
+  `make ci` prints the status too.
 
 ## Serving
 

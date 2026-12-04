@@ -35,9 +35,9 @@ absent reaches `run` as its zero value, so refuse it with `op.Invalid`.
 
 **Scoped.** `Scoped: true` means rows belong to a person: `op.Check`
 refuses a caller with no `Subject`, and `run` filters by it. An
-unscoped operation is refused for every token by `op.DefaultPolicy`; let
-tokens in from your `Authorize` (`a.IsToken()`, `o.ID`) and end with
-`op.DefaultPolicy`.
+unscoped operation is refused for every token and every anonymous page
+caller by `op.DefaultPolicy`; let them in from your `Authorize`
+(`a.IsToken()`, `a.Anonymous`, `o.ID`) and end with `op.DefaultPolicy`.
 
 **The page calls `Call`.** `Publish.Call(ctx, rc, In{...})` runs
 `op.Check`, then `run`. Read the form into `In`, then call `Call`. On

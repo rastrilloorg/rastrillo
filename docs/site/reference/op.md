@@ -52,6 +52,7 @@ field names, sorted, never the messages), `not found`,
 ```go
 func Check(ctx context.Context, rc *rastrillo.Ctx, o rastrillo.Operation) error
 func DefaultPolicy(ctx context.Context, a rastrillo.Actor, o rastrillo.Operation) error
+func PublicReads(policy func(context.Context, rastrillo.Actor, rastrillo.Operation) error, resources ...string) func(context.Context, rastrillo.Actor, rastrillo.Operation) error
 ```
 
 `Check` is the one place both doors ask who may do what. Call it first in
@@ -76,10 +77,21 @@ caller with no subject reach a scoped row.
 
 `DefaultPolicy` allows a scoped operation, because the owner filter keeps
 the caller to their own rows. It allows an unscoped operation for a
-signed-in person, an anonymous visitor and the app. It refuses an
-unscoped operation for a token, because your pages may guard those tables
-with middleware the API cannot see. To let tokens in, say so in your
-`Authorize`, and call `DefaultPolicy` from it for everything else.
+signed-in person and for the app itself. It refuses an unscoped
+operation, reads included, to a visitor who has not signed in, because
+those tables are often admin tables. It refuses one to a token, because
+your pages may guard those tables with middleware the API cannot see. To
+allow visitors or tokens, say so in your `Authorize` and call
+`DefaultPolicy` from it for everything else.
+
+`PublicReads` is how you show an unscoped resource to visitors. It lets
+any page caller read the resources you name, whether they have signed
+in or not, and passes every other request to your policy. Nil means
+`DefaultPolicy`.
+
+```go
+return &rastrillo.Ctx{DB: db, Authorize: op.PublicReads(authorize, "ticket_types")}
+```
 
 ## Opt and Some
 

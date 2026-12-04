@@ -130,7 +130,11 @@ func (signins *Signins) LaterOffer(
 }
 
 // returnTo is the request's return_to when it is same-site, else "".
+// On a signed-out post it is the first read of the body, so it bounds
+// the body first: FormValue would otherwise parse a multipart upload of
+// any size, to disk, before anyone is known.
 func returnTo(request *http.Request) string {
+	request.Body = http.MaxBytesReader(nil, request.Body, maxFormBytes)
 	return sessions.SafeReturnTo(request.FormValue("return_to"), "")
 }
 

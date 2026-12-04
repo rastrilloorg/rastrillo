@@ -54,6 +54,7 @@ var referencePages = map[string]string{
 	"perf/perftest": "reference/perftest",
 	"budget":        "reference/budget",
 	"pow":           "reference/pow",
+	"ratelimit":     "reference/ratelimit",
 	"webauthn":      "reference/webauthn",
 	"jobs":          "reference/jobs",
 	"live":          "reference/live",

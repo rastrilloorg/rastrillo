@@ -47,8 +47,9 @@
 // header. The flash is looked up after Has so a request that ends in a
 // navigation leaves it for the page navigated to.
 //
-// The package imports only the standard library: ui and the root
-// package import live, never the reverse.
+// The package imports only the standard library, golang.org/x/net/html
+// and two leaf packages, clientip and carlos: ui and the root package
+// import live, never the reverse.
 package live
 
 import (
@@ -78,6 +79,19 @@ type Config struct {
 	Topics map[string]Allow
 	// MaxStreams caps open streams per process (default 1000).
 	MaxStreams int
+	// MaxStreamsPerViewer caps one viewer's open streams, so one
+	// client cannot take every slot from everyone else (default 32:
+	// a person's tabs, or several people behind one address, or half
+	// of MaxStreams when that is smaller, at least 1). A value you set
+	// is kept as it is. Past it the stream is refused with 429, and
+	// live.js tries again later.
+	MaxStreamsPerViewer int
+	// Viewer names who opened a stream, for MaxStreamsPerViewer.
+	// The default is ViewerByAddress, trusting the one proxy in front
+	// on CARLOS and none elsewhere. Behind a proxy of your own, set
+	// ViewerByAddress with your hop count; to count a signed-in person
+	// wherever they connect from, return their session's subject.
+	Viewer func(*http.Request) string
 	// Lifetime bounds one connection so a revoked session loses its
 	// stream at the next reconnect (default 5 minutes). Keep it at 30
 	// seconds or more: a CARLOS edge holding the stream closes it
@@ -101,6 +115,9 @@ type Hub struct {
 	seq    uint64
 	topics map[string]*topicState
 	subs   map[*subscriber]struct{}
+	// viewers counts each viewer's open streams, for
+	// MaxStreamsPerViewer. A viewer with none has no entry.
+	viewers map[string]int
 	// closed refuses new streams once Close runs; done tells open ones
 	// to end.
 	closed bool
@@ -137,6 +154,10 @@ type topicState struct {
 // wake pending, and Notify never waits for it.
 type subscriber struct {
 	wake chan struct{}
+	// viewer is who opened the stream; counted says admit counted it
+	// in Hub.viewers, which register, for tests, does not.
+	viewer  string
+	counted bool
 }
 
 // New validates cfg and returns a hub with a fresh boot ID. A new boot
@@ -159,18 +180,7 @@ func New(cfg Config) (*Hub, error) {
 	// Copied so the app cannot declare topics after New, past the
 	// validation above.
 	cfg.Topics = topics
-	if cfg.MaxStreams == 0 {
-		cfg.MaxStreams = 1000
-	}
-	if cfg.Lifetime == 0 {
-		cfg.Lifetime = 5 * time.Minute
-	}
-	if cfg.Heartbeat == 0 {
-		cfg.Heartbeat = 15 * time.Second
-	}
-	if cfg.WriteDeadline == 0 {
-		cfg.WriteDeadline = 5 * time.Second
-	}
+	cfg = cfg.withDefaults()
 	var b [6]byte
 	if _, err := rand.Read(b[:]); err != nil {
 		return nil, fmt.Errorf("live: boot id: %w", err)
@@ -180,6 +190,7 @@ func New(cfg Config) (*Hub, error) {
 		boot:          hex.EncodeToString(b[:]),
 		topics:        map[string]*topicState{},
 		subs:          map[*subscriber]struct{}{},
+		viewers:       map[string]int{},
 		warned:        map[string]bool{},
 		scheduled:     map[pendingKey]bool{},
 		maxPending:    maxPending,
@@ -300,8 +311,16 @@ func (h *Hub) register() *subscriber {
 
 func (h *Hub) unregister(s *subscriber) {
 	h.mu.Lock()
+	defer h.mu.Unlock()
 	delete(h.subs, s)
-	h.mu.Unlock()
+	if !s.counted {
+		return
+	}
+	if h.viewers[s.viewer] <= 1 {
+		delete(h.viewers, s.viewer)
+	} else {
+		h.viewers[s.viewer]--
+	}
 }
 
 // parseTopic splits "name" or "name/key" and checks both parts against

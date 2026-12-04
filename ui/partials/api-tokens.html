@@ -74,6 +74,8 @@
     </div>
     {{- end}}
   </div>
+  {{- end}}
+  {{- if or $p.Tokens $p.Agents}}
   <div rst-tokens-revoke>
     {{- range $p.Agents}}
     <form method="post" action="{{$revokeAgent}}"><input type="hidden" name="agent" value="{{.}}"><button rst-btn type="submit">{{T $L "rastrillo.ui.api_tokens_revoke_agent"}}: {{.}}</button></form>

@@ -14,7 +14,8 @@ import (
 // SetSuspended suspends or resumes uid. Suspending also moves the epoch,
 // as EndSessions does, so cookies already out stop refreshing; resuming
 // leaves it, because the old cookies must stay dead. An unknown uid
-// answers sessions.ErrNoUser and nothing is written.
+// answers sessions.ErrNoUser and nothing is written. API tokens stop
+// only where the token store's Allowed is this Auth's Allowed.
 func (auth *Auth) SetSuspended(
 	ctx context.Context, uid string, suspended bool,
 ) error {
@@ -150,4 +151,25 @@ func (auth *Auth) SessionCurrent(request *http.Request) (Identity, error) {
 		return Identity{}, sessions.ErrNoUser
 	}
 	return identity, nil
+}
+
+// Allowed says whether subject may still use the app, for
+// apitoken.Config.Allowed: a token outlives suspension otherwise,
+// since suspending only stops sign-in and cookies. In records mode a
+// suspended or unknown person is refused; with a database nothing
+// suspends anyone, so everyone is allowed.
+func (auth *Auth) Allowed(
+	ctx context.Context, subject string,
+) (bool, error) {
+	if auth.users == nil {
+		return true, nil
+	}
+	user, err := auth.User(ctx, subject)
+	if errors.Is(err, objrec.ErrNotFound) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	return !user.Suspended, nil
 }

@@ -38,6 +38,11 @@ Read the topic before you start work it covers, not after the source:
 | update parts of a page when data changes: live regions, forms that swap in place | `skill/live.md` |
 | use the CLI beyond `new`, manifests, doctor, pins, native or PWA | `skill/tooling.md` |
 | serve JSON or MCP, mint tokens, connect an agent with Claude Code, Codex, claude.ai or ChatGPT (OAuth needs sign-in; never put a secret in the URL), write `Authorize`, declare an `op.Define` operation, test parity | `skill/api.md`, `skill/mcp.md`, `skill/operations.md` |
+| offer, run or record a security review | `skill/security.md` |
+
+At the start of a session run `make security` (or `rastrillo
+security`); if it says a review is due, tell the person and offer one
+(`skill/security.md`).
 
 ## Pick a shape
 

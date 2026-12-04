@@ -9,3 +9,12 @@ system, for an app that writes its own HTML or JSON.
 Add a page: a route and its handler in internal/__PKG__/app.go. When
 the app needs to store data, start again with
 `rastrillo new --scaffold single` and move your pages across.
+
+Agents: run `go run amadan.net/rastrillo/rastrillo/cmd/rastrillo security`
+(the pinned version; `rastrillo security` on PATH may be older) at the
+start of a session. If a review is due, tell the person and offer one
+(`skill/security.md`). Reviews are due before the first public deploy,
+on each Rastrillo minor upgrade, after a change to sign-in, tokens,
+uploads, raw SQL or a public form, and at least every 90 days. Log each
+review in `.rastrillo/security-reviews.txt`. This app has no CSRF
+guard because it has no forms. Add `csrf.Protect` before adding one.

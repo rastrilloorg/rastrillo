@@ -341,7 +341,7 @@ func TestErrorsTemplateRendersErrorPagePartial(t *testing.T) {
 // scaffolding an app, declaring a resource, following this README
 // exactly, and serving the result.
 func TestManifestReadmeCarriesTheRecipe(t *testing.T) {
-	src := fmt.Sprintf(manifestReadme, "blogapp", "blogapp")
+	src := fmt.Sprintf(manifestReadme, "blogapp", "blogapp", "BLOGAPP")
 	for _, want := range []string{
 		"equal, optional paths",
 		"rastrillo generate",
@@ -369,7 +369,11 @@ func TestManifestReadmeCarriesTheRecipe(t *testing.T) {
 		// And the mount, which will not compile without Boot's result.
 		"gen.Boot(context.Background(), database.Writer())",
 		"gen.Router(booted, ",
-		"guarded.Mount(",
+		// Behind the session guard, with admins named: mounted in the
+		// page group alone, a visitor who never signed in could
+		// change every resource with no scope.
+		"owned.Mount(",
+		"BLOGAPP_ADMINS",
 	} {
 		if !strings.Contains(src, want) {
 			t.Errorf("manifest README missing %q", want)
@@ -839,7 +843,9 @@ func TestScaffoldSeparatesReleaseBuildFromCompileCheck(t *testing.T) {
 	}
 	got := string(mk)
 
-	if !strings.Contains(got, `go build -ldflags="-s -w -X 'amadan.net/rastrillo/rastrillo.BuildVersion=$(VERSION)'"`) {
+	stamp := `go build -ldflags="-s -w -X ` +
+		`'amadan.net/rastrillo/rastrillo.BuildVersion=$$VERSION'"`
+	if !strings.Contains(got, stamp) {
 		t.Errorf("the release build does not strip and stamp:\n%s", got)
 	}
 	if !strings.Contains(got, `-o $(RELEASE_BIN) ./cmd/$(APP)`) {
@@ -849,7 +855,8 @@ func TestScaffoldSeparatesReleaseBuildFromCompileCheck(t *testing.T) {
 	// name two different binaries — see version-check, and
 	// TestScaffoldedReleaseStampsAVersionTheBinaryReports for what the
 	// built binary then says.
-	if !strings.Contains(got, "VERSION ?= $(shell git describe --tags --always --dirty") {
+	describe := "VERSION := $(shell git describe --tags --always --dirty"
+	if !strings.Contains(got, describe) {
 		t.Errorf("the version is not derived from the repository:\n%s", got)
 	}
 	if !strings.Contains(got, "release: version-check") {
@@ -887,6 +894,68 @@ func TestScaffoldSeparatesReleaseBuildFromCompileCheck(t *testing.T) {
 	}
 	if !strings.Contains(got, ".PHONY: build release version-check") {
 		t.Error("release is not declared .PHONY")
+	}
+}
+
+// A git tag name may hold $(...) or a backtick, and git describe hands
+// it to make release as the version. The release machine holds the
+// deploy credentials, so the version must reach the shell as a value
+// and be refused, never run.
+func TestScaffoldedReleaseRefusesAVersionThatIsShell(t *testing.T) {
+	for _, tool := range []string{"make", "git"} {
+		if _, err := exec.LookPath(tool); err != nil {
+			t.Skip("no " + tool)
+		}
+	}
+	t.Chdir(t.TempDir())
+	if err := runNew([]string{"relapp"}); err != nil {
+		t.Fatalf("runNew: %v", err)
+	}
+	run := func(args ...string) (string, error) {
+		cmd := exec.Command(args[0], args[1:]...)
+		cmd.Dir = "relapp"
+		out, err := cmd.CombinedOutput()
+		return string(out), err
+	}
+	mustRun := func(args ...string) {
+		t.Helper()
+		if out, err := run(args...); err != nil {
+			t.Fatalf("%v: %v\n%s", args, err, out)
+		}
+	}
+	mustRun("git", "init", "-q")
+	mustRun("git", "add", "-A")
+	mustRun("git", "-c", "user.email=t@example.invalid", "-c", "user.name=t",
+		"commit", "-q", "-m", "scaffold")
+
+	mustRun("git", "tag", "v9$(touch${IFS}tagged)")
+	if out, err := run("make", "version-check"); err == nil {
+		t.Errorf("version-check passed a tag holding shell:\n%s", out)
+	}
+	run("make", "release", "VERSION=v9`touch typed`")
+	run("make", "release", "VERSION=v9$(shell touch made)")
+	fromEnvironment := exec.Command("make", "release")
+	fromEnvironment.Dir = "relapp"
+	fromEnvironment.Env = append(os.Environ(),
+		"VERSION=v9$(shell touch exported)")
+	fromEnvironment.Run()
+	// Make would expand $(APP) to a valid version and say nothing.
+	out, err := run("make", "version-check", "VERSION=v9$(APP)")
+	if err == nil {
+		t.Errorf("version-check passed a VERSION make expanded:\n%s", out)
+	}
+	for _, marker := range []string{"tagged", "typed", "made", "exported"} {
+		if _, err := os.Stat(filepath.Join("relapp", marker)); err == nil {
+			t.Errorf("make release ran the version as shell: %s exists",
+				marker)
+			os.Remove(filepath.Join("relapp", marker))
+		}
+	}
+
+	mustRun("git", "tag", "v9.0.0-rc.1+build.7")
+	mustRun("git", "tag", "-d", "v9$(touch${IFS}tagged)")
+	if out, err := run("make", "version-check"); err != nil {
+		t.Errorf("version-check refused v9.0.0-rc.1+build.7: %v\n%s", err, out)
 	}
 }
 
@@ -1183,7 +1252,7 @@ func TestAuthLeavesSessionsOnTheWriter(t *testing.T) {
 
 // --auth=magic starts an app on the default sign-in: the one-way
 // screen, Keymail on (no KeymailServers list switching it off), and a
-// passkey, an authenticator app and a passphrase beside the link.
+// passkey and a passphrase beside the link, never a code alone.
 func TestMagicAuthTurnsOnTheDefaultSignin(t *testing.T) {
 	auth := scaffoldFile("auth.go.tmpl")
 	_, config, found := strings.Cut(auth, "auth.New(auth.Config{")
@@ -1193,9 +1262,12 @@ func TestMagicAuthTurnsOnTheDefaultSignin(t *testing.T) {
 		t.Errorf("newAuth's auth.Config does not turn on the one-way "+
 			"screen with Keymail on:\n%s", config)
 	}
-	ways := "ways:=signin.Passkey|signin.Authenticator|signin.Passphrase"
-	if !strings.Contains(strings.Join(strings.Fields(auth), ""), ways) {
-		t.Errorf("auth.go does not call signin.New with all three ways")
+	code := strings.Join(strings.Fields(auth), "")
+	if !strings.Contains(code, "ways:=signin.Passkey|signin.Passphrase") ||
+		strings.Contains(code, "|signin.Authenticator") ||
+		!strings.Contains(code, "EphemeralKey:ephemeral,") {
+		t.Errorf("auth.go does not call signin.New with a passkey and " +
+			"a passphrase alone, telling it whether the key is ephemeral")
 	}
 }
 

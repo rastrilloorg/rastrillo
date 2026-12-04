@@ -290,7 +290,6 @@ columns api/tree_test.go baafa7a8bcc5 1
 columns api/tree_test.go bb8674ece076 1
 columns api/tree_test.go c20a1841c22b 1
 columns api/tree_test.go c2e1f887e1eb 1
-columns api/tree_test.go c5807d072399 1
 columns api/tree_test.go c8e72135193e 1
 columns api/tree_test.go c98e3b2a0dab 1
 columns api/tree_test.go cb9745d59f6c 1
@@ -570,7 +569,6 @@ columns apitoken/store.go 1cb094f7935c 1
 columns apitoken/store.go 50dac1588dac 1
 columns apitoken/store.go 59d853b91dd1 1
 columns apitoken/store.go 5c39b1aa7bc5 1
-columns apitoken/store.go 66263e54992d 1
 columns apitoken/store.go 75249520f3c5 1
 columns apitoken/store.go 757a1e0b45bd 1
 columns apitoken/store.go 809e3444d85e 1
@@ -580,7 +578,6 @@ columns apitoken/store.go 9fe22c14b069 1
 columns apitoken/store.go a303885cd7c8 1
 columns apitoken/store.go a3285719587f 1
 columns apitoken/store.go a57b9e0add19 1
-columns apitoken/store.go b339a3eefc82 1
 columns apitoken/store.go c98a5f86f660 1
 columns apitoken/store.go dcffec564db4 1
 columns apitoken/store.go e85af0b1e08d 1
@@ -898,7 +895,6 @@ names auth/attempt.go attemptAddress/r 1
 names auth/attempt.go attemptAddress/s 1
 names auth/attempt.go newID/b 1
 columns auth/auth.go 2c957851faf8 1
-columns auth/auth.go 33a9aeac159d 1
 columns auth/auth.go 3953918bde6b 1
 columns auth/auth.go 43cfec074c33 1
 columns auth/auth.go 4b9c4f8974ca 1
@@ -921,7 +917,7 @@ columns auth/auth.go e29553cd014f 1
 columns auth/auth.go ec14109dd65b 1
 columns auth/auth.go eda525fa5bef 1
 columns auth/auth.go edb224703a41 1
-file auth/auth.go - 667 the public-only keymail client branch in New; Config.Reader for the session lookups (#241); Config.SigninOneWay, the smart door; Config.Now and ErrNoUser refusal docs, raised from 646 when plaza-core's suspension work met main's one-way sign-in; Config.AddressesFor, raised from 661 to 667 for Identify and AddressesFor docs (audit phase 1)
+file auth/auth.go - 653 the public-only keymail client branch in New; Config.Reader for the session lookups (#241); Config.SigninOneWay, the smart door; Config.Now and ErrNoUser refusal docs, raised from 646 when plaza-core's suspension work met main's one-way sign-in; Config.AddressesFor, raised from 661 to 667 for Identify and AddressesFor docs (audit phase 1)
 func auth/auth.go New 158 the public-only keymail client branch; Config.Now default, raised from 152 when plaza-core's suspension work met main's one-way sign-in
 names auth/auth.go -/d 1
 names auth/auth.go -/r 3
@@ -1461,14 +1457,11 @@ columns auth/handlers.go 8e338501af06 1
 columns auth/handlers.go aba3d494fe13 1
 columns auth/handlers.go bc32614b3d1a 1
 columns auth/handlers.go cba9cabbe3eb 1
-columns auth/handlers.go cef48805190e 1
 columns auth/handlers.go d30af5647455 1
-columns auth/handlers.go e2126f7ef8d1 5
-columns auth/handlers.go e6a5dac583f8 1
 columns auth/handlers.go fb732dda3cb5 1
 columns auth/handlers.go ffb560e2308f 1
-file auth/handlers.go - 608
-func auth/handlers.go Auth.Begin 55
+file auth/handlers.go - 569
+func auth/handlers.go Auth.Begin 54
 names auth/handlers.go Auth.AnswerAsSent/a 1
 names auth/handlers.go Auth.AnswerAsSent/r 1
 names auth/handlers.go Auth.AnswerAsSent/w 1
@@ -1525,9 +1518,6 @@ names auth/handlers.go Auth.redeem/w 1
 names auth/handlers.go Auth.redirect/a 1
 names auth/handlers.go Auth.redirect/r 1
 names auth/handlers.go Auth.redirect/w 1
-names auth/handlers.go Auth.refuseSession/a 1
-names auth/handlers.go Auth.refuseSession/r 1
-names auth/handlers.go Auth.refuseSession/w 1
 names auth/handlers.go Auth.signinAgain/a 1
 names auth/handlers.go Auth.signinAgain/r 1
 names auth/handlers.go From/r 1
@@ -2260,7 +2250,6 @@ names auth/sendlink_test.go TestSendLinkSpendsTheIPBudgetUnderTheKey/m 1
 columns auth/signin.go 17f62687bdae 1
 columns auth/signin.go 7fc54d021782 1
 columns auth/signin.go 93cf87bcbeff 1
-columns auth/signin.go e2126f7ef8d1 1
 func auth/signin.go Auth.SigninState 63
 names auth/signin.go Auth.Forget/a 1
 names auth/signin.go Auth.Forget/r 1
@@ -2984,31 +2973,20 @@ names basepath/handler_test.go pageSeen/r 1
 names basepath/handler_test.go serve/c 1
 names basepath/handler_test.go serve/h 1
 names basepath/samehost_internal_test.go TestProductHostIsMatchedTheWayBrowsersSendIt/c 1
-columns blobs/blobs.go 20080331dba9 1
 columns blobs/blobs.go 51728ea1589f 1
 columns blobs/blobs.go 690acf14edee 1
 columns blobs/blobs.go 7f237a702157 1
-columns blobs/blobs.go b2370f3c9357 1
-columns blobs/blobs.go b5be783b8058 2
 columns blobs/blobs.go b684516fb1f5 1
-columns blobs/blobs.go c5bcf207a5b5 1
-columns blobs/blobs.go ed22f4cfb141 1
 names blobs/blobs.go -/r 1
 names blobs/blobs.go dirStore.Delete/s 1
 names blobs/blobs.go dirStore.Get/f 1
 names blobs/blobs.go dirStore.Get/s 1
-names blobs/blobs.go dirStore.Put/r 1
-names blobs/blobs.go dirStore.Put/s 1
 names blobs/blobs.go dirStore.path/s 1
 names blobs/blobs.go hashOf/b 1
 names blobs/blobs.go inlineStore.Delete/s 1
 names blobs/blobs.go inlineStore.Get/s 1
-names blobs/blobs.go inlineStore.Put/r 1
-names blobs/blobs.go inlineStore.Put/s 1
 names blobs/blobs.go sealedStore.Delete/s 1
 names blobs/blobs.go sealedStore.Get/s 1
-names blobs/blobs.go sealedStore.Put/r 1
-names blobs/blobs.go sealedStore.Put/s 1
 columns blobs/blobs_test.go 3e577f9e1a4f 1
 columns blobs/blobs_test.go 492ca922d9b4 1
 columns blobs/blobs_test.go 50569cad9e23 1
@@ -3046,23 +3024,14 @@ columns blobs/s3.go 6092d38de083 1
 columns blobs/s3.go 79317f9e115c 1
 columns blobs/s3.go 84ac0be2d791 1
 columns blobs/s3.go 84b70be67daf 1
-columns blobs/s3.go 8b1f309998df 1
-columns blobs/s3.go b5be783b8058 1
-columns blobs/s3.go badadf540541 1
-columns blobs/s3.go f3b16f253f28 1
 names blobs/s3.go S3.Delete/s 1
 names blobs/s3.go S3.Get/s 1
 names blobs/s3.go S3.PresignGet/s 1
-names blobs/s3.go S3.PresignPut/s 1
-names blobs/s3.go S3.Put/r 1
-names blobs/s3.go S3.Put/s 1
 names blobs/s3.go S3.baseURL/s 1
 names blobs/s3.go S3.key/s 1
 names blobs/s3.go S3.newRequest/s 1
 names blobs/s3.go S3.newRequest/u 1
 names blobs/s3.go S3.presign/s 1
-names blobs/s3.go presignURL/q 1
-names blobs/s3.go presignURL/u 1
 names budget/budget.go Main/m 1
 columns budget/budget_test.go 39ca80864878 1
 columns budget/budget_test.go 58edc7717932 1
@@ -3424,11 +3393,11 @@ columns cmd/rastrillo/doctor.go f8a8b84c4867 1
 columns cmd/rastrillo/doctor.go fb8e8756c242 1
 columns cmd/rastrillo/doctor.go fd24af5b2925 1
 columns cmd/rastrillo/doctor.go fdab31e1ef54 1
-file cmd/rastrillo/doctor.go - 1042 raised from 1048 by scaffold shapes: an app with no design system (bare's --design-system=false) is told there is nothing to compare instead of failing; raised from 1041 to 1042 by data-partials: the report names a layout that leaves a page's table or chart unstyled (dataAdvice, doctor_data.go); raised from 1042 to 1043 by Fiesta 2: the report lists the retired 1.x files (retired)
+file cmd/rastrillo/doctor.go - 1052 raised from 1048 by scaffold shapes: an app with no design system (bare's --design-system=false) is told there is nothing to compare instead of failing; raised from 1041 to 1042 by data-partials: the report names a layout that leaves a page's table or chart unstyled (dataAdvice, doctor_data.go); raised from 1042 to 1043 by Fiesta 2: the report lists the retired 1.x files (retired); raised from 1042 to 1052 by the security review: the report ends with whether a review is due (printSecurity), and print defers to it
 func cmd/rastrillo/doctor.go diagnose 98 raised from 110 by Fiesta part 2 Task 4: diagnose lists the layouts that load rastrillo.js and no fiesta.js, for the advice --fix decides on the files it leaves; raised from 111 by scaffold shapes: an app with no design system (bare's --design-system=false) is told there is nothing to compare instead of failing
 func cmd/rastrillo/doctor.go readPin 80
 func cmd/rastrillo/doctor.go report.applyFix 61 raised from 58 by scaffold shapes: an app with no design system (bare's --design-system=false) is told there is nothing to compare instead of failing
-func cmd/rastrillo/doctor.go report.print 81 raised from 82 by scaffold shapes: an app with no design system (bare's --design-system=false) is told there is nothing to compare instead of failing
+func cmd/rastrillo/doctor.go report.print 82 raised from 82 by scaffold shapes: an app with no design system (bare's --design-system=false) is told there is nothing to compare instead of failing; raised from 81 to 82 by the security review: it defers printSecurity, so every report ends with the review status
 names cmd/rastrillo/doctor.go clip/n 1
 names cmd/rastrillo/doctor.go clip/s 1
 names cmd/rastrillo/doctor.go count/b 1
@@ -3469,6 +3438,8 @@ names cmd/rastrillo/doctor.go report.print/r 1
 names cmd/rastrillo/doctor.go report.print/w 1
 names cmd/rastrillo/doctor.go report.printPreMove/r 1
 names cmd/rastrillo/doctor.go report.printPreMove/w 1
+names cmd/rastrillo/doctor.go report.printSecurity/r 1 receiver r, as on every other report method
+names cmd/rastrillo/doctor.go report.printSecurity/w 1 writer w, as on every other report method
 names cmd/rastrillo/doctor.go report.recordAdvice/r 1
 names cmd/rastrillo/doctor.go report.skewed/r 1
 names cmd/rastrillo/doctor.go report.status/r 1
@@ -3688,6 +3659,7 @@ columns cmd/rastrillo/generate_test.go fb2f13703d12 1
 names cmd/rastrillo/generate_test.go TestGenerateCheckPassesOnACompleteCatalog/k 1
 names cmd/rastrillo/generate_test.go TestGenerateWatchesLocalesAndTemplates/d 1
 columns cmd/rastrillo/main.go 0da45b2bd1d8 1
+columns cmd/rastrillo/main.go 2c70ca9de940 1 the usage table's security lines; the table's lines are all wider than 80
 columns cmd/rastrillo/main.go 40300edf31c1 1 the usage table's migration line gained [-package <name>]; the table's lines are all wider than 80
 columns cmd/rastrillo/main.go 46880c115b15 1
 columns cmd/rastrillo/main.go 46e26e7b2358 1
@@ -3696,6 +3668,7 @@ columns cmd/rastrillo/main.go 522fe7f8507b 1
 columns cmd/rastrillo/main.go 5a162fd3204a 1
 columns cmd/rastrillo/main.go 6600355e5322 1
 columns cmd/rastrillo/main.go 714add819217 1
+columns cmd/rastrillo/main.go 846b9fcc5b09 1 the usage table's security lines; the table's lines are all wider than 80
 columns cmd/rastrillo/main.go 8ad9b41330f5 1
 columns cmd/rastrillo/main.go 8ca7ab22ada0 1
 columns cmd/rastrillo/main.go 927a4bdb72c5 1
@@ -3715,6 +3688,7 @@ columns cmd/rastrillo/main.go dc8566fe76d1 1
 columns cmd/rastrillo/main.go e30fba5f11e3 1
 columns cmd/rastrillo/main.go e53e472ece62 1
 columns cmd/rastrillo/main.go e675e10f5c0e 1
+columns cmd/rastrillo/main.go f74aa454abb0 1 the usage table's security lines; the table's lines are all wider than 80
 columns cmd/rastrillo/main.go fa00bb11c6c3 1
 columns cmd/rastrillo/main.go fd28fc33ba18 1
 columns cmd/rastrillo/markup.go 0fcd0e222862 1
@@ -3923,9 +3897,9 @@ columns cmd/rastrillo/new.go e8154254ee71 1
 columns cmd/rastrillo/new.go e9429fea88d9 1
 columns cmd/rastrillo/new.go ef2901dc0d45 1
 columns cmd/rastrillo/new.go f9075270659b 1
-file cmd/rastrillo/new.go - 535 raised from 533 by 2 when every table had to say whose data it holds (audit spec §1): writeSingle writes audit_test.go beside migrations_test.go; raised from 527 by 6 when make ci gained go fix and golangci-lint: writeSingle writes .golangci.yml and passes the lint pin to the Makefile, its two ci.d steps and the summary line name the lanes, and the pin joins the const block; lowered from 546 by scaffold shapes, which moved new.go's flag usage line to shapes.go and writes the tests into the app's own directory; raised from 541 by 2 when the migration check became the app's migrations_test.go, which writeSingle writes in place of the Makefile step
+file cmd/rastrillo/new.go - 536 raised from 533 by 2 when every table had to say whose data it holds (audit spec §1): writeSingle writes audit_test.go beside migrations_test.go; raised from 527 by 6 when make ci gained go fix and golangci-lint: writeSingle writes .golangci.yml and passes the lint pin to the Makefile, its two ci.d steps and the summary line name the lanes, and the pin joins the const block; lowered from 546 by scaffold shapes, which moved new.go's flag usage line to shapes.go and writes the tests into the app's own directory; raised from 541 by 2 when the migration check became the app's migrations_test.go, which writeSingle writes in place of the Makefile step; raised from 535 to 536 by the security review: writeSingle writes .rastrillo/security-reviews.txt
 func cmd/rastrillo/new.go runNew 48 lowered from 235 by scaffold shapes, which moved its writing into writeSingle; it reads the flags every shape shares
-func cmd/rastrillo/new.go writeSingle 176 main's runNew body, moved by scaffold shapes so that bare and accounts share runNew's flags and refusals, less its separate test directory; owed the same split runNew was. Raised from 174 by 2: it writes audit_test.go, the app's check that every table is declared. Raised from 175 by 3: it writes migrations_test.go (2 lines), and the summary's test-files line pads its continuation to the package name's width (1 line). Raised from 171 by 3 when make ci gained go fix and golangci-lint: it writes .golangci.yml (1), passes the lint pin to the Makefile (1), and the summary line naming the lanes wraps once more (1)
+func cmd/rastrillo/new.go writeSingle 177 main's runNew body, moved by scaffold shapes so that bare and accounts share runNew's flags and refusals, less its separate test directory; owed the same split runNew was. Raised from 174 by 2: it writes audit_test.go, the app's check that every table is declared. Raised from 175 by 3: it writes migrations_test.go (2 lines), and the summary's test-files line pads its continuation to the package name's width (1 line). Raised from 171 by 3 when make ci gained go fix and golangci-lint: it writes .golangci.yml (1), passes the lint pin to the Makefile (1), and the summary line naming the lanes wraps once more (1); Raised from 176 to 177 by the security review: it writes .rastrillo/security-reviews.txt, the log rastrillo security reads
 names cmd/rastrillo/new.go scaffoldFile/b 1
 columns cmd/rastrillo/new_scaffold_test.go 021618c81aba 1
 columns cmd/rastrillo/new_scaffold_test.go 031c8d38c56a 1
@@ -4058,6 +4032,7 @@ names cmd/rastrillo/new_scaffold_test.go TestScaffoldWholeGatePassesOffline/n 1
 names cmd/rastrillo/new_scaffold_test.go TestScaffoldedReleaseStampsAVersionTheBinaryReports/f 1
 names cmd/rastrillo/new_scaffold_test.go apiVersion/l 1
 names cmd/rastrillo/new_scaffold_test.go scaffoldGate/f 1
+columns cmd/rastrillo/new_security.go bd5a3a9a7b50 1 the log header line a new app gets, as written; wrapping the Go source would wrap the file
 columns cmd/rastrillo/new_test.go 03168e8c03ef 1
 columns cmd/rastrillo/new_test.go 04d03edac404 1
 columns cmd/rastrillo/new_test.go 057d22433f1b 1
@@ -4091,7 +4066,6 @@ columns cmd/rastrillo/new_test.go 77cf057ca357 1
 columns cmd/rastrillo/new_test.go 7a6dc0ac17ed 1
 columns cmd/rastrillo/new_test.go 7acd5fa6645e 1
 columns cmd/rastrillo/new_test.go 810c52e2ce91 1
-columns cmd/rastrillo/new_test.go 854fb7dc9fa5 1
 columns cmd/rastrillo/new_test.go 8c76b8f89945 1
 columns cmd/rastrillo/new_test.go 90c2f6ac3231 1
 columns cmd/rastrillo/new_test.go 93c8a4310a95 1
@@ -4117,7 +4091,6 @@ columns cmd/rastrillo/new_test.go de58193825f5 1
 columns cmd/rastrillo/new_test.go e265723a151e 1
 columns cmd/rastrillo/new_test.go e2d015c838fc 1
 columns cmd/rastrillo/new_test.go eb2c9f5689f1 1
-columns cmd/rastrillo/new_test.go ec64d5524e57 1
 columns cmd/rastrillo/new_test.go edd01ac4764d 1
 columns cmd/rastrillo/new_test.go f8af24ace77b 1
 columns cmd/rastrillo/new_test.go fa5bb388fed1 1
@@ -4921,7 +4894,6 @@ columns eventlog/eventlog.go 1180be65fd32 1
 columns eventlog/eventlog.go 250771e6db24 1
 columns eventlog/eventlog.go 2b80a0d5ffcd 1
 columns eventlog/eventlog.go 2b83e890cce6 2
-columns eventlog/eventlog.go 34b56cff7cfd 1
 columns eventlog/eventlog.go 35b7ff30f2c8 1
 columns eventlog/eventlog.go 3cb03edc59fb 1
 columns eventlog/eventlog.go 5a19f68c548d 1
@@ -4933,7 +4905,6 @@ columns eventlog/eventlog.go 758bafbfb3d2 1
 columns eventlog/eventlog.go 78eaf551b15e 3
 columns eventlog/eventlog.go 7e2f52b5bf56 1
 columns eventlog/eventlog.go 85bd3e2c4d2d 1
-columns eventlog/eventlog.go 8cd3853d2636 1
 columns eventlog/eventlog.go 912e34276ae8 1
 columns eventlog/eventlog.go 97160dd05a8e 1
 columns eventlog/eventlog.go 9864ca94b586 1
@@ -4943,7 +4914,6 @@ columns eventlog/eventlog.go a82f15a11cd5 1
 columns eventlog/eventlog.go a9018bd77f20 1
 columns eventlog/eventlog.go ac0bde1455be 1
 columns eventlog/eventlog.go c3f7a99c9506 1
-columns eventlog/eventlog.go c8d78773bdd9 1
 columns eventlog/eventlog.go d5b5d9910c76 1
 columns eventlog/eventlog.go dc8ff99bc976 1
 columns eventlog/eventlog.go de4977e46fa7 1
@@ -4952,7 +4922,7 @@ columns eventlog/eventlog.go e257cc4f3f2a 1
 columns eventlog/eventlog.go e83f4c1d7e6c 1
 columns eventlog/eventlog.go f6f2577b9e29 1
 columns eventlog/eventlog.go fb2e70ec14b4 1
-file eventlog/eventlog.go - 545
+file eventlog/eventlog.go - 508
 names eventlog/eventlog.go -/a 1
 names eventlog/eventlog.go -/b 1
 names eventlog/eventlog.go Derive/s 1
@@ -4972,7 +4942,6 @@ names eventlog/eventlog.go Log.queryEvents/q 1
 names eventlog/eventlog.go Log.streamsUnder/l 1
 names eventlog/eventlog.go Log.streamsUnder/q 1
 names eventlog/eventlog.go Log.streamsUnder/s 1
-names eventlog/eventlog.go prefixBound/i 1
 columns eventlog/eventlog_test.go 1e64613cb7dc 1
 columns eventlog/eventlog_test.go 26988b2ce0e7 1
 columns eventlog/eventlog_test.go 28700ba38ba9 1
@@ -6088,7 +6057,6 @@ columns hack/skilleval/run.go 8102d7297553 1
 columns hack/skilleval/run.go 8175d2658998 1
 columns hack/skilleval/run.go 86fa2d1bbbde 1
 columns hack/skilleval/run.go 88e12d3c561c 1
-columns hack/skilleval/run.go 8ededd060e1f 1
 columns hack/skilleval/run.go 8ef4b6a759fc 1
 columns hack/skilleval/run.go 976bd37ef38d 1
 columns hack/skilleval/run.go a221762f2f0e 1
@@ -6114,8 +6082,8 @@ columns hack/skilleval/run.go e5ab6152718d 1
 columns hack/skilleval/run.go e7e71337a9b1 1
 columns hack/skilleval/run.go f68b19ab5cf7 1
 columns hack/skilleval/run.go fe21d12d1a99 1
-file hack/skilleval/run.go - 585
-func hack/skilleval/run.go runOne 170
+file hack/skilleval/run.go - 616 raised from 585 to 616 by the security review: seedApp runs a task's setup script before the agent starts (the review-due task seeds an old review log), and grading reads the transcript; wrapped to 80 columns
+func hack/skilleval/run.go runOne 175 raised from 170 to 175 by the security review: it seeds the app and passes the transcript to the check, each call wrapped to 80 columns
 names hack/skilleval/run.go attributesEdited/a 1
 names hack/skilleval/run.go attributesEdited/b 2
 names hack/skilleval/run.go attributesEdited/d 1
@@ -7338,7 +7306,6 @@ columns internal/designsystem/designsystem_test.go 3ab5f910a4f9 1
 columns internal/designsystem/designsystem_test.go 3b4d2cc861f2 1
 columns internal/designsystem/designsystem_test.go 3bbc8685bccb 1
 columns internal/designsystem/designsystem_test.go 3caf43e0a99e 1
-columns internal/designsystem/designsystem_test.go ef1fc83229f5 1 the Icons lead prose key, reworded for Fiesta 2 (copy review); the test compares the whole string
 columns internal/designsystem/designsystem_test.go 3d9ca98082ad 1
 columns internal/designsystem/designsystem_test.go 3da472a9c1c4 1
 columns internal/designsystem/designsystem_test.go 3db63bf69b2d 1
@@ -7616,6 +7583,7 @@ columns internal/designsystem/designsystem_test.go ed6a4189ddac 1
 columns internal/designsystem/designsystem_test.go edf189c78538 1
 columns internal/designsystem/designsystem_test.go ee9dbf4496a0 1
 columns internal/designsystem/designsystem_test.go ef0e245db287 1
+columns internal/designsystem/designsystem_test.go ef1fc83229f5 1 the Icons lead prose key, reworded for Fiesta 2 (copy review); the test compares the whole string
 columns internal/designsystem/designsystem_test.go ef929011f5cc 1
 columns internal/designsystem/designsystem_test.go f01ba2cba2f8 1
 columns internal/designsystem/designsystem_test.go f03dfd4ecd55 1
@@ -8273,6 +8241,7 @@ columns internal/designsystem/page.go 0ac98ed1ad9b 1
 columns internal/designsystem/page.go 0b0ad6c3fbcb 1
 columns internal/designsystem/page.go 0b180f435ac9 1
 columns internal/designsystem/page.go 0baa2d0715d9 1
+columns internal/designsystem/page.go 0bede890d733 1 Getting started's scaffold paragraph, reworded in place (rastrillo-components Task 1, copy review); a prose key is one string the template writes whole
 columns internal/designsystem/page.go 0d6b90c415c1 1
 columns internal/designsystem/page.go 0d8aa74010bd 1
 columns internal/designsystem/page.go 0dd87fcbee28 1
@@ -8284,8 +8253,10 @@ columns internal/designsystem/page.go 177f444dc672 1
 columns internal/designsystem/page.go 185bc28ec351 1
 columns internal/designsystem/page.go 1d5923a689aa 1 the demo app's lead, reworded in place for the gallery's name (rastrillo-components Task 2); a prose key is one string the template writes whole
 columns internal/designsystem/page.go 1f5da6a0912f 1
+columns internal/designsystem/page.go 2197f8a3672f 1 the gallery prose key reworded for Fiesta 2 (copy review); a prose key is one string the template writes whole
 columns internal/designsystem/page.go 22cf89764b0a 1
 columns internal/designsystem/page.go 23ce9ad502e4 1
+columns internal/designsystem/page.go 24f3b793377e 1 the gallery prose key reworded for Fiesta 2 (copy review); a prose key is one string the template writes whole
 columns internal/designsystem/page.go 25f6c2f01bb2 1
 columns internal/designsystem/page.go 2662267a4133 1
 columns internal/designsystem/page.go 2990aa9fc5ad 1
@@ -8363,7 +8334,6 @@ columns internal/designsystem/page.go 974ab570f662 1
 columns internal/designsystem/page.go 97d129ba4be2 1
 columns internal/designsystem/page.go 9b7feb362fae 1
 columns internal/designsystem/page.go 9ca6df81967b 1
-columns internal/designsystem/page.go 0bede890d733 1 Getting started's scaffold paragraph, reworded in place (rastrillo-components Task 1, copy review); a prose key is one string the template writes whole
 columns internal/designsystem/page.go 9ceba7fd8d5d 1 the Screens blurb, reworded in place for the gallery's name (rastrillo-components Task 2); a prose key is one string the code writes whole
 columns internal/designsystem/page.go 9e99d4fe3252 1
 columns internal/designsystem/page.go 9f3996842b4c 1
@@ -8385,7 +8355,6 @@ columns internal/designsystem/page.go b99fdb939e80 1
 columns internal/designsystem/page.go ba160b734b6a 2
 columns internal/designsystem/page.go bb2bf662a103 1
 columns internal/designsystem/page.go bc959af342db 1
-columns internal/designsystem/page.go e5231e2ad874 1 the gallery prose key reworded for Fiesta 2 (copy review); a prose key is one string the template writes whole
 columns internal/designsystem/page.go beea51e9aae9 1
 columns internal/designsystem/page.go bffe9f69589c 1
 columns internal/designsystem/page.go c094b74cf274 1
@@ -8398,7 +8367,6 @@ columns internal/designsystem/page.go c7f2fbb07a22 1
 columns internal/designsystem/page.go ca60c7a6df07 1
 columns internal/designsystem/page.go cc8a91bf4132 1
 columns internal/designsystem/page.go ce8af0def8cd 1 the Overview's h1, renamed in place to Rastrillo components (rastrillo-components Task 2); a template line is written whole like its neighbours
-columns internal/designsystem/page.go 2197f8a3672f 1 the gallery prose key reworded for Fiesta 2 (copy review); a prose key is one string the template writes whole
 columns internal/designsystem/page.go d0758d574356 1
 columns internal/designsystem/page.go d130e930f7d3 1
 columns internal/designsystem/page.go d47bd5341caf 1
@@ -8413,6 +8381,7 @@ columns internal/designsystem/page.go e0e0f833608d 1 the modal demo's back-link,
 columns internal/designsystem/page.go e0eb00d74a70 1
 columns internal/designsystem/page.go e1b66500d280 1
 columns internal/designsystem/page.go e4db994c1927 1 the phone index template line, edited in place for Fiesta's rows (rastrillo-components Task 1); a template line is written whole like its neighbours
+columns internal/designsystem/page.go e5231e2ad874 1 the gallery prose key reworded for Fiesta 2 (copy review); a prose key is one string the template writes whole
 columns internal/designsystem/page.go e6c3ed4d5849 1
 columns internal/designsystem/page.go e848a009830c 1
 columns internal/designsystem/page.go e92385512b07 1
@@ -8424,7 +8393,6 @@ columns internal/designsystem/page.go f26ff20c3dde 1
 columns internal/designsystem/page.go f3ca933c03bd 1
 columns internal/designsystem/page.go f470ea9db753 1
 columns internal/designsystem/page.go f558152b8da1 1
-columns internal/designsystem/page.go 24f3b793377e 1 the gallery prose key reworded for Fiesta 2 (copy review); a prose key is one string the template writes whole
 columns internal/designsystem/page.go f6c42b07043d 1
 columns internal/designsystem/page.go f7278a3f053b 1
 columns internal/designsystem/page.go f7414b5dbad0 1
@@ -9501,7 +9469,6 @@ columns internal/generate/boot_test.go 41ad33e2e2d2 1
 columns internal/generate/boot_test.go 53d863392f0d 1
 columns internal/generate/boot_test.go 54336526acc2 1
 columns internal/generate/boot_test.go 615a39175f89 1
-columns internal/generate/boot_test.go 62e0985bd94b 1
 columns internal/generate/boot_test.go 659e9119ecf9 1
 columns internal/generate/boot_test.go 6713aa320749 1
 columns internal/generate/boot_test.go 6c1c06e986a4 1
@@ -9511,7 +9478,6 @@ columns internal/generate/boot_test.go 8842f23a03e2 1
 columns internal/generate/boot_test.go 8eef969507f9 1
 columns internal/generate/boot_test.go 911e7c8565f4 1
 columns internal/generate/boot_test.go a188042e35ad 1
-columns internal/generate/boot_test.go a3daf471716e 1
 columns internal/generate/boot_test.go a5dd3eeb2726 1
 columns internal/generate/boot_test.go b3c14683296c 1
 columns internal/generate/boot_test.go c649c473a6da 1
@@ -9747,40 +9713,31 @@ names internal/generate/contract/contract_test.go tree/d 1
 names internal/generate/contract/contract_test.go valid/e 1
 names internal/generate/contract/contract_test.go valid/r 1
 columns internal/generate/generate.go 040b49f25e58 1
-columns internal/generate/generate.go 094ed3300887 1
 columns internal/generate/generate.go 159e9a79068e 2
 columns internal/generate/generate.go 16dbe79eaa89 1
 columns internal/generate/generate.go 2387eb9be72f 1
 columns internal/generate/generate.go 284cf6265d2e 1
-columns internal/generate/generate.go 2e1743e43095 1
 columns internal/generate/generate.go 352135be1912 1
 columns internal/generate/generate.go 37e092d98eef 1
 columns internal/generate/generate.go 43c2049a46bf 1
-columns internal/generate/generate.go 4839e2923658 1
-columns internal/generate/generate.go 4e98b7fc33f1 1
 columns internal/generate/generate.go 4eb2f4547c88 1
 columns internal/generate/generate.go 4f303f78d272 1
 columns internal/generate/generate.go 5674437cdb01 1
-columns internal/generate/generate.go 5dcd54dbd71a 1
 columns internal/generate/generate.go 705834e4a717 1
-columns internal/generate/generate.go 77ad3a3ef160 1
 columns internal/generate/generate.go 8c9c41f34087 1
-columns internal/generate/generate.go 8f52e807ad02 1
 columns internal/generate/generate.go 983449d6a6e4 1
 columns internal/generate/generate.go 992459857d2b 1
 columns internal/generate/generate.go 9dbe94fbc937 1
 columns internal/generate/generate.go a0ff0f2e357a 1
-columns internal/generate/generate.go addead3530b7 1
 columns internal/generate/generate.go aff9021f76a5 1
 columns internal/generate/generate.go b4f323042cb9 1
-columns internal/generate/generate.go bcc4cd705648 1
 columns internal/generate/generate.go cf0358a0c895 1
 columns internal/generate/generate.go d40ade2d8f2c 1
 columns internal/generate/generate.go f8444ce07c68 1
 columns internal/generate/generate.go fda34084f379 1
-file internal/generate/generate.go - 420
+file internal/generate/generate.go - 402
 func internal/generate/generate.go Discover 54
-func internal/generate/generate.go Router 57
+func internal/generate/generate.go Router 49
 names internal/generate/generate.go Discover/a 1
 names internal/generate/generate.go Discover/d 1
 names internal/generate/generate.go Discover/i 2
@@ -12610,7 +12567,6 @@ names live/fragment_test.go fragReq/r 1
 columns live/live.go 19b6b0a647dd 1
 columns live/live.go 8cd108a53f16 1
 columns live/live.go b05fcdaf8275 1
-func live/live.go New 46
 names live/live.go -/r 1
 names live/live.go Hub.Boot/h 1
 names live/live.go Hub.Notify/h 1
@@ -12673,7 +12629,6 @@ names live/live_test.go TestVersionDoesNotGrowTheHub/h 1
 names live/live_test.go TestVersionDoesNotGrowTheHub/i 1
 names live/live_test.go newHub/h 1
 names live/live_test.go newHub/n 1
-columns live/render.go 8a5ccdfe23cc 1
 func live/render.go Render 51
 names live/render.go Render/b 1
 names live/render.go Render/d 1
@@ -13029,7 +12984,7 @@ names locale_test.go TestPTCatalogsUnderBothCodes/l 1
 names locale_test.go TestTfInterpolation/l 1
 columns localemw.go 49fc6129f201 1
 columns localemw.go 9af6fa4614bb 1
-file localemw.go - 450
+file localemw.go - 449
 func localemw.go Locales.Middleware 68
 func localemw.go Locales.acceptLanguage 41
 names localemw.go LocaleFrom/r 1
@@ -13328,33 +13283,24 @@ columns locales/storage_test.go b52df8a8f926 1
 names locales/storage_test.go TestExponentsAreMinorUnits/c 1
 names locales/storage_test.go TestStorageExpectedCodes/n 1
 names locales/storage_test.go TestStorageSetIsFrozen/c 1
-columns mail/mail.go 147cb4336200 1
 columns mail/mail.go 1b4d4222775b 1
-columns mail/mail.go 34cc602ae111 2
-columns mail/mail.go 366579eeac75 1
 columns mail/mail.go 5bc45f8f8e20 1
 columns mail/mail.go 6e91bd891a51 1
 columns mail/mail.go 6ee55419b86d 1
 columns mail/mail.go 71af1fc01fc9 1
-columns mail/mail.go 845147ebf0f6 1
 columns mail/mail.go b1b50c8d3786 1
 columns mail/mail.go d88cf09b6e24 1
 columns mail/mail.go dc0f76b3e68b 1
 columns mail/mail.go fee73143e005 1
 columns mail/mail.go ffb1d4f00117 1
-file mail/mail.go - 426 FromEnv sends through CARLOS mail once it is on: the three lines that ask carlosSubmit first; deliver marks a failed DATA close ErrMaybeSent and ignores QUIT (one line); dataCloseError keeps a relay's reply code out of ErrMaybeSent (twelve lines)
 func mail/mail.go message 68
-func mail/mail.go smtpSender.deliver 55 the failed DATA close is wrapped in ErrMaybeSent (one line)
+func mail/mail.go smtpSender.deliver 53 the failed DATA close is wrapped in ErrMaybeSent (one line)
 names mail/mail.go -/m 1
 names mail/mail.go IsConfigured/d 1
 names mail/mail.go IsConfigured/s 1
 names mail/mail.go SendList/m 1
 names mail/mail.go SendList/s 1
 names mail/mail.go listID/v 1
-names mail/mail.go loggedSender.Delivers/l 1
-names mail/mail.go loggedSender.Send/l 1
-names mail/mail.go loggedSender.SendList/l 1
-names mail/mail.go loggedSender.SendList/m 1
 names mail/mail.go message/b 1
 names mail/mail.go message/h 1
 names mail/mail.go message/m 1
@@ -13552,10 +13498,8 @@ columns migrate/adopt.go c5adf2328c45 1
 columns migrate/adopt.go d1453a150ec8 1
 columns migrate/adopt.go e8baade2a9c4 1
 columns migrate/adopt.go fbcd88e7c11c 1
-func migrate/adopt.go adopt 54
 names migrate/adopt.go Stamp/m 1
 names migrate/adopt.go adopt/l 1
-names migrate/adopt.go adopt/m 1
 names migrate/adopt.go isEmpty/n 1
 columns migrate/adopt_test.go 1b9a4a28fef9 1
 columns migrate/adopt_test.go 1eca81359adf 2
@@ -13588,14 +13532,12 @@ columns migrate/adoption_packages_test.go 5251ecc01caa 1
 columns migrate/adoption_packages_test.go 5633a74ffebe 1
 columns migrate/adoption_packages_test.go 62de70036af4 1
 columns migrate/adoption_packages_test.go 704706b2142e 1
-columns migrate/adoption_packages_test.go 8394b18a04b3 1
 columns migrate/adoption_packages_test.go 9c33d2e84dc2 1
 columns migrate/adoption_packages_test.go ab31e4f7032d 1
 columns migrate/adoption_packages_test.go c435cfd7b30f 1
 columns migrate/adoption_packages_test.go caf6613f281c 1
 columns migrate/adoption_packages_test.go cdf756df01df 1
 columns migrate/adoption_packages_test.go df085222744f 1
-columns migrate/adoption_packages_test.go e81436431772 1
 columns migrate/adoption_packages_test.go ee36b1deceb1 1
 columns migrate/adoption_packages_test.go f08105c6a8d6 1
 names migrate/adoption_packages_test.go TestAuthAdoptsLegacyDatabase/d 1
@@ -14154,7 +14096,7 @@ columns oidc/discover.go 9ebe589f8d98 1
 columns oidc/discover.go a5dc712ec5c2 1
 columns oidc/discover.go b68a6e5bf246 1
 columns oidc/discover.go d54577b43f16 1
-file oidc/discover.go - 416
+file oidc/discover.go - 415
 func oidc/discover.go Engine.Discover 53
 func oidc/discover.go Engine.Exchange 53
 names oidc/discover.go AuthCodeURL/m 1
@@ -14380,13 +14322,11 @@ names oidc/testutil_test.go newFakeIdP/f 1
 names oidc/testutil_test.go newFakeIdP/r 1
 names oidc/testutil_test.go newFakeIdP/w 1
 names oidc/testutil_test.go newFakeIdPWithIssuer/f 1
-columns oidc/verify.go 0135a20f292e 1
 columns oidc/verify.go 060123453185 1
 columns oidc/verify.go 1c288d444586 1
 columns oidc/verify.go 21d2fc54ef3b 1
 columns oidc/verify.go 244062808674 1
 columns oidc/verify.go 3cb58b561318 1
-columns oidc/verify.go 3f61e3fb3d7b 1
 columns oidc/verify.go 40518a1bc2f0 1
 columns oidc/verify.go 63728095d9af 1
 columns oidc/verify.go 647dd023676f 1
@@ -14399,20 +14339,16 @@ columns oidc/verify.go 913f3115c11b 1
 columns oidc/verify.go a32486abed4c 1
 columns oidc/verify.go a4033cb1e51f 1
 columns oidc/verify.go a470d9e4f112 1
-columns oidc/verify.go a8deaa95935e 1
 columns oidc/verify.go af10d78a279a 1
 columns oidc/verify.go b155f7f65094 1
 columns oidc/verify.go cb9532726bd6 1
-columns oidc/verify.go d5f3515d033a 1
 columns oidc/verify.go e01ca9cd74f7 1
 columns oidc/verify.go e8655dd6e350 1
 columns oidc/verify.go f9b8dbeaac62 1
 columns oidc/verify.go fe89be231925 1
-file oidc/verify.go - 496
-func oidc/verify.go Engine.Verify 131
+file oidc/verify.go - 447
+func oidc/verify.go Engine.Verify 130
 func oidc/verify.go Engine.fetchKeysLocked 50
-names oidc/verify.go Admitted/d 1
-names oidc/verify.go Admitted/p 1
 names oidc/verify.go Engine.Verify/e 1
 names oidc/verify.go Engine.Verify/m 1
 names oidc/verify.go Engine.fetchKeysLocked/e 1
@@ -14472,7 +14408,6 @@ columns oidc/verify_test.go 7cb8baea37ec 1
 columns oidc/verify_test.go 7ddb69c0b165 1
 columns oidc/verify_test.go 7df41e9655ff 1
 columns oidc/verify_test.go 809b61066de3 1
-columns oidc/verify_test.go 9219b6fc024d 1
 columns oidc/verify_test.go 942ce921b9a3 5
 columns oidc/verify_test.go 94f9c3942925 1
 columns oidc/verify_test.go 98431d6068e5 1
@@ -14502,7 +14437,6 @@ names oidc/verify_test.go TestAddressVerifiedTristateDoesNotFoldSilenceToFalse/c
 names oidc/verify_test.go TestAddressVerifiedTristateDoesNotFoldSilenceToFalse/e 1
 names oidc/verify_test.go TestAddressVerifiedTristateDoesNotFoldSilenceToFalse/f 1
 names oidc/verify_test.go TestAddressVerifiedTristateDoesNotFoldSilenceToFalse/m 1
-names oidc/verify_test.go TestAdmittedAllowsUnstatedVerified/p 1
 names oidc/verify_test.go TestAdmittedRefusesDeniedVerified/p 1
 names oidc/verify_test.go TestAdmittedRefusesNoAddress/p 1
 names oidc/verify_test.go TestAdmittedRequiresHostedDomainForGoogleLikeProvider/p 1
@@ -14774,7 +14708,7 @@ columns passkey/passkey.go 017df3baaa33 1
 columns passkey/passkey.go 060056911235 1
 columns passkey/passkey.go 0875875b8d4e 1
 columns passkey/passkey.go 15798e91f752 1
-columns passkey/passkey.go 15a09a5848c8 4
+columns passkey/passkey.go 15a09a5848c8 3
 columns passkey/passkey.go 18d1eb2d5b2a 1
 columns passkey/passkey.go 1adb1d54fe66 1
 columns passkey/passkey.go 276ddd22d041 1
@@ -14794,7 +14728,6 @@ columns passkey/passkey.go 7b22b7b27534 1
 columns passkey/passkey.go 7d441b31b809 1
 columns passkey/passkey.go 837e8a801f65 1
 columns passkey/passkey.go 8ce73174b371 1
-columns passkey/passkey.go 96e51da4649e 1
 columns passkey/passkey.go 9946517d1bc7 1
 columns passkey/passkey.go a4207faa5692 1
 columns passkey/passkey.go a648e22f471c 1
@@ -14814,9 +14747,9 @@ columns passkey/passkey.go d21909e74cdb 1
 columns passkey/passkey.go e88558e174eb 1
 columns passkey/passkey.go fdfbcd2aee00 1
 columns passkey/passkey.go ffc51503d80d 1
-file passkey/passkey.go - 810
+file passkey/passkey.go - 738
 func passkey/passkey.go Handlers.DiscoverFinish 50
-func passkey/passkey.go Handlers.RegisterFinish 73
+func passkey/passkey.go Handlers.RegisterFinish 72
 func passkey/passkey.go Handlers.assert 46
 names passkey/passkey.go -/r 1
 names passkey/passkey.go Handlers.DiscoverBegin/h 1
@@ -14839,15 +14772,6 @@ names passkey/passkey.go Handlers.Remove/h 1
 names passkey/passkey.go Handlers.Remove/n 1
 names passkey/passkey.go Handlers.Rename/h 1
 names passkey/passkey.go Handlers.Rename/n 1
-names passkey/passkey.go Handlers.SignInBegin/h 1
-names passkey/passkey.go Handlers.SignInBegin/p 1
-names passkey/passkey.go Handlers.SignInBegin/r 1
-names passkey/passkey.go Handlers.SignInBegin/w 1
-names passkey/passkey.go Handlers.SignInFinish/a 1
-names passkey/passkey.go Handlers.SignInFinish/h 1
-names passkey/passkey.go Handlers.SignInFinish/p 1
-names passkey/passkey.go Handlers.SignInFinish/r 1
-names passkey/passkey.go Handlers.SignInFinish/w 1
 names passkey/passkey.go Handlers.StepUpBegin/h 1
 names passkey/passkey.go Handlers.StepUpBegin/r 1
 names passkey/passkey.go Handlers.StepUpBegin/w 1
@@ -14872,8 +14796,6 @@ names passkey/passkey.go Handlers.fail/w 1
 names passkey/passkey.go Handlers.pathRouted/h 1
 names passkey/passkey.go Handlers.pathRouted/r 1
 names passkey/passkey.go Handlers.pathRouted/w 1
-names passkey/passkey.go Handlers.pending/h 1
-names passkey/passkey.go Handlers.pending/r 1
 names passkey/passkey.go Handlers.refuse/h 1
 names passkey/passkey.go Handlers.refuse/w 1
 names passkey/passkey.go Handlers.takeChallenge/h 1
@@ -17598,11 +17520,9 @@ names secondfactor/basepath_test.go TestSignInRefusesUnderABasePath/r 3
 names secondfactor/basepath_test.go TestSignInRefusesUnderABasePath/w 4
 columns secondfactor/recovery.go 01000cf83651 1
 columns secondfactor/recovery.go 1ff6823d06af 1
-columns secondfactor/recovery.go 83e3d9b8783e 1
 columns secondfactor/recovery.go a7521102c7a7 1
 columns secondfactor/recovery.go b301c1c99b21 1
-columns secondfactor/recovery.go f73432c20386 1
-func secondfactor/recovery.go Gate.SignInRecovery 45
+func secondfactor/recovery.go Gate.SignInRecovery 42
 names secondfactor/recovery.go Gate.RecoveryCodesRemaining/g 1
 names secondfactor/recovery.go Gate.RecoveryCodesRemaining/n 1
 names secondfactor/recovery.go Gate.RegenerateRecoveryCodes/g 1
@@ -17680,7 +17600,6 @@ columns secondfactor/secondfactor.go 687dba2fa769 1
 columns secondfactor/secondfactor.go 6c8d40919293 1
 columns secondfactor/secondfactor.go 6eb7c22986fd 1
 columns secondfactor/secondfactor.go 75fb4078129c 1
-columns secondfactor/secondfactor.go 7eaa05fe1919 1
 columns secondfactor/secondfactor.go 8b52f08edcb3 1
 columns secondfactor/secondfactor.go 99528d879e3d 1
 columns secondfactor/secondfactor.go 9a5ceb5869ee 1
@@ -17990,13 +17909,6 @@ columns servertimeouts_test.go 1482ec923227 1
 columns servertimeouts_test.go 5451505e0f04 1
 columns servertimeouts_test.go 59b5a0c5ecd9 1
 columns servertimeouts_test.go e27af337c8fa 1
-names sessions/actor.go ActorFrom/r 1
-columns sessions/actor_test.go 0c99940e324e 1
-columns sessions/actor_test.go 6f53714eb42f 1
-columns sessions/actor_test.go f45f6e1cd138 1
-names sessions/actor_test.go TestActorFrom/a 3
-names sessions/actor_test.go TestActorFrom/r 1
-names sessions/actor_test.go TestActorFrom/s 1
 columns sessions/basepath_test.go 01b9d713fa7d 1
 columns sessions/basepath_test.go 01ceecc81ce5 1
 columns sessions/basepath_test.go 044cbba8416f 1
@@ -18107,7 +18019,6 @@ names sessions/context_test.go TestFromContextMatchesExistingReader/e 4
 names sessions/context_test.go TestFromContextMatchesExistingReader/r 2
 names sessions/context_test.go TestFromContextMatchesExistingReader/s 1
 names sessions/context_test.go TestFromContextMatchesExistingReader/w 1
-columns sessions/inventory.go 2594a916da75 1
 columns sessions/inventory.go 38232ee9daf7 1
 columns sessions/inventory.go 893d12aedc15 1
 names sessions/inventory.go Sessions.Hash/c 1
@@ -18347,7 +18258,7 @@ columns sessions/sessions.go de3f8ea45f9c 1
 columns sessions/sessions.go ef157890d65c 1
 columns sessions/sessions.go fa1ddfd40986 1
 columns sessions/sessions.go fafffb458b62 1
-file sessions/sessions.go - 647 Config.Reader, its default and a wrapped lookup query (#241)
+file sessions/sessions.go - 633 Config.Reader, its default and a wrapped lookup query (#241)
 names sessions/sessions.go Current/r 1
 names sessions/sessions.go NewToken/b 1
 names sessions/sessions.go SafeReturn/r 1
@@ -18411,7 +18322,6 @@ columns sessions/sessions_test.go 0c849a0f1b31 1
 columns sessions/sessions_test.go 10f374ee19b0 1
 columns sessions/sessions_test.go 127d9a58b114 1
 columns sessions/sessions_test.go 287c59efc468 1
-columns sessions/sessions_test.go 29db80a80780 1
 columns sessions/sessions_test.go 320e22f86f3a 1
 columns sessions/sessions_test.go 3261c494f860 1
 columns sessions/sessions_test.go 34134497e45e 1
@@ -18426,7 +18336,6 @@ columns sessions/sessions_test.go 56d9043eec1c 1
 columns sessions/sessions_test.go 6a8f1d8579cc 1
 columns sessions/sessions_test.go 6c0ed84f174e 1
 columns sessions/sessions_test.go 6d47072960fe 1
-columns sessions/sessions_test.go 78254fabcefa 1
 columns sessions/sessions_test.go 7b6764ab9e68 1
 columns sessions/sessions_test.go 87cf19289e62 1
 columns sessions/sessions_test.go 9d571876085a 1
@@ -18899,21 +18808,16 @@ names totp/basepath_test.go TestSignInRefusesUnderABasePath/w 1
 columns totp/handlers.go 299ab9b2549e 1
 columns totp/handlers.go 39239336af79 1
 columns totp/handlers.go 5ec6d496f9de 1
-columns totp/handlers.go 600c04218c04 1
 columns totp/handlers.go 646dc658bd91 1
 columns totp/handlers.go 6f281818c81b 1
 columns totp/handlers.go 78dd7e5218dd 1
 columns totp/handlers.go 8783c037e659 1
 columns totp/handlers.go 8ff6f7df6d0c 1
 columns totp/handlers.go b1549dce0c87 1
-columns totp/handlers.go b8eca018d4bd 1
 columns totp/handlers.go df741e12c83b 1
 columns totp/handlers.go e69c3766b97c 1
 columns totp/handlers.go ef58e83e9dbb 1
 columns totp/handlers.go f21bf420dd3b 1
-columns totp/handlers.go f3a489d88785 1
-file totp/handlers.go - 417 Check is the one export signin needs over verify
-func totp/handlers.go Handlers.StepUp 41
 names totp/handlers.go Handlers.Begin/h 1
 names totp/handlers.go Handlers.Check/h 1 receiver matches the other Handlers methods
 names totp/handlers.go Handlers.Confirm/h 1
@@ -18921,13 +18825,6 @@ names totp/handlers.go Handlers.Disable/h 1
 names totp/handlers.go Handlers.Enrolled/h 1
 names totp/handlers.go Handlers.Enrolled/n 1
 names totp/handlers.go Handlers.Pending/h 1
-names totp/handlers.go Handlers.SignIn/h 1
-names totp/handlers.go Handlers.SignIn/p 1
-names totp/handlers.go Handlers.SignIn/r 1
-names totp/handlers.go Handlers.SignIn/w 1
-names totp/handlers.go Handlers.StepUp/h 1
-names totp/handlers.go Handlers.StepUp/r 1
-names totp/handlers.go Handlers.StepUp/w 1
 names totp/handlers.go Handlers.enrolment/h 1
 names totp/handlers.go Handlers.fail/h 1
 names totp/handlers.go Handlers.fail/w 1
@@ -19000,7 +18897,6 @@ columns totp/totp_test.go b97861849aa7 1
 columns totp/totp_test.go c1ee766bd932 1
 columns totp/totp_test.go db01b7ba159f 1
 columns totp/totp_test.go db6a435836aa 1
-columns totp/totp_test.go e01a1acb3f28 1
 columns totp/totp_test.go e2c8cdb281b1 1
 columns totp/totp_test.go e8523aa36d1e 1
 columns totp/totp_test.go ebf9a0eea2b3 1
@@ -21640,7 +21536,6 @@ columns ui/live_test.go b398880c1951 1
 columns ui/live_test.go ba7a0eae1cca 1
 columns ui/live_test.go baac13a8eac3 1
 columns ui/live_test.go bc9a0eaa44f8 1
-columns ui/live_test.go bfbd6baba0e8 1
 columns ui/live_test.go bfd848fe1d19 1
 columns ui/live_test.go c6da59135209 1
 columns ui/live_test.go c8a8776ae63d 1
@@ -25252,7 +25147,6 @@ columns vault/handoff.go 006dca4f9e43 1
 columns vault/handoff.go 1f3f6f1f9842 1
 columns vault/handoff.go 5319bc11a06f 1
 columns vault/handoff.go 7a99d69468ec 1
-columns vault/handoff.go a18ae061f46a 1
 columns vault/handoff.go c550c45d9496 1
 columns vault/handoff.go df1c8892c7a7 1
 names vault/handoff.go Handoff.Enrol/h 1
@@ -25268,7 +25162,6 @@ columns vault/handoff_test.go 027ee4351202 1
 columns vault/handoff_test.go 02e168ce4bf1 1
 columns vault/handoff_test.go 240467cfcb08 1
 columns vault/handoff_test.go 3cfb39855c89 1
-columns vault/handoff_test.go 41bd509c857e 1
 columns vault/handoff_test.go 468f683c8e11 1
 columns vault/handoff_test.go 5c56bf503ece 1
 columns vault/handoff_test.go 784dc359b86c 1

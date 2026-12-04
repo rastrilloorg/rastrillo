@@ -361,13 +361,7 @@ func (routes *Routes) contextFor(
 			"no error")
 	}
 	ctx := *built
-	if actor, ok := rastrillo.ActorFromContext(request.Context()); ok {
-		ctx.Actor = actor
-	} else if ctx.Actor == (rastrillo.Actor{}) {
-		if actor, ok := sessions.ActorFrom(request); ok {
-			ctx.Actor = actor
-		}
-	}
+	ctx.Actor = sessions.PageActor(request, ctx.Actor)
 	return &ctx, nil
 }
 

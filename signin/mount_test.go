@@ -2,6 +2,7 @@ package signin
 
 import (
 	"bytes"
+	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -146,5 +147,36 @@ func TestTheProbeIsCachedForGood(t *testing.T) {
 	}
 	if !strings.Contains(PasskeyProbePath, "."+hash(passkey.ProbeJS())+".") {
 		t.Errorf("%s does not carry its bytes' hash", PasskeyProbePath)
+	}
+}
+
+// A signed-out post to a page that needs a session is sent to sign in,
+// and reading its return_to for the way back must not read all of a
+// huge body: a multipart one would spill to disk before anyone is known.
+func TestASignedOutPostReadsASmallBodyAtMost(t *testing.T) {
+	t.Setenv("TMPDIR", t.TempDir())
+	test := newRig(t, nil)
+	router := chi.NewRouter()
+	test.signins.Mount(action.NewRoutes(router, nil))
+	for _, path := range []string{OfferLaterPath, OptionsRemovePath,
+		AddPassphrasePath} {
+		var form bytes.Buffer
+		writer := multipart.NewWriter(&form)
+		_ = writer.WriteField("return_to", "/notes")
+		part, _ := writer.CreateFormFile("junk", "junk.bin")
+		_, _ = part.Write(bytes.Repeat([]byte{'z'}, 2<<20))
+		_ = writer.Close()
+		body := &countingBody{reader: &form}
+		request := httptest.NewRequest(http.MethodPost, testOrigin+path, body)
+		request.Header.Set("Content-Type", writer.FormDataContentType())
+		request.Header.Set("Origin", testOrigin)
+		router.ServeHTTP(httptest.NewRecorder(), request)
+		if request.MultipartForm != nil {
+			_ = request.MultipartForm.RemoveAll()
+		}
+		if body.read > 1<<20 {
+			t.Errorf("POST %s signed out read %d bytes, want at most 1 MiB",
+				path, body.read)
+		}
 	}
 }

@@ -9,3 +9,12 @@ Add a page: add a route and handler in internal/__PKG__/app.go, create a
 template in internal/__PKG__/templates/, and add its name to `newPages`
 in internal/__PKG__/render.go. To store data, create an app with
 `rastrillo new --scaffold single` and move your pages into it.
+
+Agents: run `go run amadan.net/rastrillo/rastrillo/cmd/rastrillo security`
+(the pinned version; `rastrillo security` on PATH may be older) at the
+start of a session. If a review is due, tell the person and offer one
+(`skill/security.md`). Reviews are due before the first public deploy,
+on each Rastrillo minor upgrade, after a change to sign-in, tokens,
+uploads, raw SQL or a public form, and at least every 90 days. Log each
+review in `.rastrillo/security-reviews.txt`. This app has no CSRF
+guard because it has no forms. Add `csrf.Protect` before adding one.

@@ -13,18 +13,19 @@ import (
 
 // manifest/README.md is followed by hand, so a step that no longer fits
 // the app's shape fails a person, not a build. This follows it as
-// written on both variants, the example resource and each step's commands
-// and code at the place its prose names; then the app's gates pass, its
-// generated screens and API answer under one policy that refuses one
-// operation, and its generated table is declared.
+// written, the example resource and each step's commands and code at
+// the place its prose names; then the app's gates pass, only an admin
+// can use its generated screens, its screens and API answer under one
+// policy that refuses one operation, and its generated table is
+// declared. The recipe mounts the screens behind sign-in, so it is
+// followed on the app with sign-in: without it, every visitor is
+// refused them.
 func TestTheManifestRecipeServesAResourceUnderOnePolicy(t *testing.T) {
 	t.Parallel()
-	for _, variant := range variants {
-		t.Run(variant.name, func(t *testing.T) {
-			t.Parallel()
-			followTheRecipe(t, variant)
-		})
-	}
+	followTheRecipe(t, variants[slices.IndexFunc(variants,
+		func(each variant) bool {
+			return slices.Contains(each.flags, "--auth=magic")
+		})])
 }
 
 func followTheRecipe(t *testing.T, variant variant) {
@@ -37,15 +38,23 @@ func followTheRecipe(t *testing.T, variant variant) {
 	}
 	routes := run(t, directory, rastrilloBinary, "routes", "--check")
 	mount, listed := findRoute(readRoutes(routes), "*", "/admin/*")
-	if !listed || !slices.Contains(mount.guards, "csrf") {
-		t.Errorf("routes lists no /admin/* mount behind csrf:\n%s", routes)
+	if !listed || !slices.Contains(mount.guards, "csrf") ||
+		!slices.Contains(mount.guards, "session") {
+		t.Errorf("routes lists no /admin/* mount behind csrf and the "+
+			"session guard:\n%s", routes)
 	}
 	runTaggedTests(t, directory, "perf", "./internal/recipeapp/",
 		"TestPerfScreens")
+	write(t, filepath.Join(directory, "internal", "recipeapp",
+		"admins_extra_test.go"), adminsTest)
+	runTests(t, directory, "./internal/recipeapp/",
+		"TestOnlyAnAdminUsesAResourceWithNoScope")
 	refuseOneOperation(t, filepath.Join(directory,
 		"internal", "recipeapp", "api.go"))
 	write(t, filepath.Join(directory, "internal", "recipeapp",
-		"recipe_extra_test.go"), policyTestFor(variant))
+		"export_extra_test.go"), exportsForPolicyTest)
+	write(t, filepath.Join(directory, "internal", "recipeapp",
+		"recipe_extra_test.go"), policyTest)
 	runTests(t, directory, "./internal/recipeapp/",
 		"TestThePagesAndTheAPIShareOnePolicy", "TestTablesAreDeclared")
 }
@@ -148,11 +157,13 @@ func follow(t *testing.T, directory string, steps recipe) {
 	addImports(t, app("render.go"), importsIn(pages.prose))
 	followTheSchemaStep(t, app("migrations.go"), steps.step(t, 5, 1,
 		"add generatedSchema() to BootSchema's Merge, just before Schema"))
-	followTheBootStep(t, directory, steps.step(t, 6, 5,
+	followTheBootStep(t, directory, steps.step(t, 6, 6,
 		"add a field to App",
 		"after app is built and before the Routes call",
-		"at the end of app.go", "after guarded.Get(homePage, app.home)",
-		"perf_test.go, add to its perftest.ScreenConfig"))
+		"at the end of app.go",
+		"after owned.Get(accountPage, app.account)",
+		"perf_test.go, add to its perftest.ScreenConfig",
+		"at the top of TestPerfScreens"))
 	appendTo(t, manifest, "\n"+steps.step(t, 7, 1).blocks[0])
 	runCommandsOf(t, directory, steps.step(t, 8, 0))
 	formatEvery(t, app("render.go"), app("migrations.go"), app("app.go"),
@@ -227,9 +238,11 @@ func followTheBootStep(t *testing.T, directory string, step step) {
 	addImports(t, app, importsIn(step.prose))
 	appendTo(t, app, "\n"+step.blocks[2])
 	insertAfter(t, filepath.Join(directory, "internal", "recipeapp",
-		"routes.go"), "guarded.Get(homePage, app.home)", step.blocks[3])
-	insertAfter(t, filepath.Join(directory, "internal", "recipeapp",
-		"perf_test.go"), "perftest.ScreenConfig{", step.blocks[4])
+		"routes.go"), "owned.Get(accountPage, app.account)", step.blocks[3])
+	perf := filepath.Join(directory, "internal", "recipeapp", "perf_test.go")
+	insertAfter(t, perf, "perftest.ScreenConfig{", step.blocks[4])
+	insertAfter(t, perf, "func TestPerfScreens(t *testing.T) {",
+		step.blocks[5])
 }
 
 func insertBefore(t *testing.T, path, anchor, code string) {
@@ -309,8 +322,9 @@ func formatEvery(t *testing.T, paths ...string) {
 }
 
 // refuseOneOperation makes api.go's authorize, the app's one policy,
-// allow every operation to anyone but the one refusedOperation names.
-// Tokens are allowed so that the API answers at all.
+// allow every operation its admin check lets through but the one
+// refusedOperation names. Tokens are allowed so that the API answers
+// at all.
 func refuseOneOperation(t *testing.T, path string) {
 	t.Helper()
 	const defaultPolicy = "\treturn op.DefaultPolicy(" +
@@ -325,13 +339,6 @@ func refuseOneOperation(t *testing.T, path string) {
 			"\t\treturn op.Forbidden{Reason: \"refused by the test\"}\n"+
 			"\t}\n\treturn nil\n}\n\nvar refusedOperation string\n", 1)
 	write(t, path, source)
-}
-
-// policyTestFor is policyTest calling the variant's New. The sign-in
-// sweeps run on the background group, so it stops before the database
-// closes.
-func policyTestFor(variant variant) string {
-	return withTheVariantsNew(variant, policyTest)
 }
 
 // withTheVariantsNew fills a test's "// the app's New" and "// the app's
@@ -350,10 +357,20 @@ func withTheVariantsNew(variant variant, test string) string {
 		"\t// the app's imports\n", imports).Replace(test)
 }
 
-// policyTest is written into the app's own package, where newTokens and
-// refusedOperation are. Creating a ticket type is allowed first, so the
-// 403s after are the policy's and not the CSRF check's.
-const policyTest = `package recipeapp
+// exportsForPolicyTest lends policyTest, in the app's _test package
+// beside signIn, what only the app's own package can reach.
+const exportsForPolicyTest = `package recipeapp
+
+var NewTokens = newTokens
+
+func RefuseOperation(id string) { refusedOperation = id }
+`
+
+// policyTest signs in as an admin, so the page answers are the
+// policy's and not the session guard's. Creating a ticket type is
+// allowed first, so the 403s after are the policy's and not the CSRF
+// check's.
+const policyTest = `package recipeapp_test
 
 import (
 	"context"
@@ -366,26 +383,29 @@ import (
 
 	"amadan.net/rastrillo/rastrillo"
 	"amadan.net/rastrillo/rastrillo/apitoken"
+	"amadan.net/rastrillo/rastrillo/background"
 	"amadan.net/rastrillo/rastrillo/db"
-	"amadan.net/rastrillo/rastrillo/dbtest"
-	// the app's imports
+
+	"recipeapp/internal/recipeapp"
 )
 
-const origin = "http://app.test"
-
 func TestThePagesAndTheAPIShareOnePolicy(t *testing.T) {
-	schema := dbtest.FromSet(BootSchema)
-	defer schema.Remove()
+	t.Setenv("RECIPEAPP_ADMINS", "ada@example.com")
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
 	database, err := db.Open(schema.Path(t), logger)
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer database.Close()
-	// the app's New
+	t.Cleanup(func() { database.Close() })
+	group := &background.Group{}
+	t.Cleanup(group.Stop) // before database.Close: last in, first out
+	box := &outbox{}
+	handler, _, err := recipeapp.New(database, testOrigin, group, box,
+		logger)
 	if err != nil {
 		t.Fatal(err)
 	}
+	cookie := signIn(t, handler, box, "ada@example.com")
 	secret := mint(t, database)
 	page := func(method string) answer {
 		request := httptest.NewRequest(method, "/admin/ticket_types",
@@ -393,7 +413,8 @@ func TestThePagesAndTheAPIShareOnePolicy(t *testing.T) {
 				"&Price.locale=root&Price.currency=USD"))
 		request.Header.Set("Content-Type",
 			"application/x-www-form-urlencoded")
-		request.Header.Set("Origin", origin)
+		request.Header.Set("Origin", testOrigin)
+		request.AddCookie(cookie)
 		return serve(handler, request)
 	}
 	// The API gate rechecks the token as each answer goes out, which a
@@ -428,13 +449,13 @@ func TestThePagesAndTheAPIShareOnePolicy(t *testing.T) {
 	expect(t, "the API's list", api("GET"), http.StatusOK)
 	expect(t, "a create from the page", page("POST"), http.StatusSeeOther)
 	expect(t, "a create from the API", api("POST"), http.StatusCreated)
-	refusedOperation = "ticket_types.create"
+	recipeapp.RefuseOperation("ticket_types.create")
 	expect(t, "a refused page create", page("POST"), http.StatusForbidden)
 	expect(t, "a refused API create", api("POST"), http.StatusForbidden)
 }
 
 func mint(t *testing.T, database *db.DB) string {
-	tokens, err := newTokens(database)
+	tokens, err := recipeapp.NewTokens(database)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -231,8 +231,9 @@ func (gate Gate) serve(
 	request = request.WithContext(
 		context.WithValue(request.Context(), startedKey{}, started))
 	// Capped here as well as in Decode, because MCP's SDK reads the body
-	// itself with an unbounded io.ReadAll.
-	if request.Body != nil {
+	// itself with an unbounded io.ReadAll. http.NoBody stays itself: it
+	// is how afterBody knows no body can still arrive.
+	if request.Body != nil && request.Body != http.NoBody {
 		request.Body = http.MaxBytesReader(
 			response, request.Body, maxBodyFrom(request))
 	}
@@ -254,17 +255,34 @@ func (gate Gate) admitting(
 		response http.ResponseWriter, request *http.Request,
 	) {
 		actor, known := gate.identify(response, request)
-		if !known {
+		if !known || !gate.admits(response, request, admit, actor) {
 			return
 		}
-		if admit != nil {
-			if err := admit(actor); err != nil {
-				Refuse(response, rastrillo.WithActor(request, actor), err)
-				return
-			}
+		request = rastrillo.WithActor(request, actor)
+		fresh, known := gate.afterBody(response, request, actor)
+		if !known || !gate.admits(response, request, admit, fresh) {
+			return
 		}
-		next.ServeHTTP(response, rastrillo.WithActor(request, actor))
+		next.ServeHTTP(response, rastrillo.WithActor(request, fresh))
 	})
+}
+
+// admits runs admit, when the caller knows the operation, or answers
+// its refusal and returns false. It runs before the body is read, so a
+// caller no token would let through is not kept waiting for it, and
+// again after, for the actor the handler will run as.
+func (gate Gate) admits(
+	response http.ResponseWriter, request *http.Request,
+	admit func(rastrillo.Actor) error, actor rastrillo.Actor,
+) bool {
+	if admit == nil {
+		return true
+	}
+	if err := admit(actor); err != nil {
+		Refuse(response, rastrillo.WithActor(request, actor), err)
+		return false
+	}
+	return true
 }
 
 // identify is the credential, then the agent headers, or a refusal

@@ -40,6 +40,22 @@ What it sets for you, and why each one is there:
   a 200ms slow-query threshold and `ErrRecordNotFound` ignored — a
   scoped by-id miss is the ordinary 404 path and happens on every
   not-yours URL.
+- **UTF-8 text.** `Open` refuses a file that stores text as UTF-16.
+  See [A UTF-16 database](#a-utf-16-database).
+
+### A UTF-16 database
+
+`Open` has always created databases as UTF-8, SQLite's default, so a
+UTF-16 file was made by something else. `Open` refuses it: the event log
+finds a stream's events by a range of bytes, and that range holds only
+that stream's events in UTF-8.
+
+Do not convert the file with the sqlite3 shell's `.dump` or `.recover`.
+Both cut text at its first NUL character, in any column, so the copy
+can differ from the original without saying so. Keep the file as it is
+and [open an issue](https://amadan.net/rastrillo/rastrillo) that says
+what made it, so a copier that keeps every byte can be added if anyone
+needs one.
 
 ## DurableCommits
 

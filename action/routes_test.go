@@ -113,7 +113,8 @@ func TestOneRequestsActorNeverReachesTheNext(t *testing.T) {
 	second := httptest.NewRequest(http.MethodGet, "/who", nil)
 	router.ServeHTTP(httptest.NewRecorder(), first)
 	router.ServeHTTP(httptest.NewRecorder(), second)
-	want := []rastrillo.Actor{actor, {}}
+	// The second has no session, so it is anonymous, not ana.
+	want := []rastrillo.Actor{actor, {Anonymous: true}}
 	if !reflect.DeepEqual(seen, want) {
 		t.Errorf("handlers saw %+v, want %+v", seen, want)
 	}

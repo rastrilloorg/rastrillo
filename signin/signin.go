@@ -19,7 +19,6 @@ import (
 	"time"
 
 	"amadan.net/rastrillo/rastrillo/auth"
-	"amadan.net/rastrillo/rastrillo/carlos"
 	"amadan.net/rastrillo/rastrillo/clientip"
 	"amadan.net/rastrillo/rastrillo/passkey"
 	"amadan.net/rastrillo/rastrillo/pow"
@@ -67,6 +66,10 @@ type Config struct {
 	// Key seals authenticator secrets at rest: derive it from the
 	// instance key (crypto.Derive), never leave it zero.
 	Key [32]byte
+	// EphemeralKey says Key comes from an instance key made up for this
+	// run, which the next start cannot read secrets under: New then
+	// refuses the authenticator way rather than lose every enrolment.
+	EphemeralKey bool
 	// Issuer is the name beside the code in the authenticator app.
 	Issuer string
 	Ways   Ways
@@ -114,8 +117,9 @@ type Signins struct {
 }
 
 // secretCheck is whether secret is subject's code or passphrase.
-type secretCheck = func(ctx context.Context, subject, secret string) (
-	bool, error)
+// account names the budget a code guess for no subject draws on.
+type secretCheck = func(ctx context.Context, account, subject,
+	secret string) (bool, error)
 
 // New checks config against the Auth it assembles and builds the ways
 // that are on.
@@ -139,7 +143,7 @@ func New(config Config) (*Signins, error) {
 	signins := &Signins{
 		config: config, decoy: decoy, limit: limiter{database: config.DB},
 		passphrases: passphrases{database: config.DB, now: config.Now},
-		hops:        trustedHops(config.TrustedProxyHops, carlos.Running()),
+		hops:        clientip.Hops(config.TrustedProxyHops),
 	}
 	signins.checkPassphrase = signins.verifyPassphrase
 	if err := signins.buildWays(); err != nil {
@@ -163,6 +167,8 @@ func (config Config) refusal() error {
 	case config.Ways&Authenticator != 0 && config.Key == [32]byte{}:
 		return errors.New("rastrillo/signin: Config.Key is all zeros: " +
 			"derive one from the instance key with crypto.Derive")
+	case config.Ways&Authenticator != 0 && config.EphemeralKey:
+		return errEphemeralKey
 	}
 	if err := config.Auth.Assembles(); err != nil {
 		return err
@@ -198,18 +204,6 @@ func (config Config) proofRefusal() error {
 	return nil
 }
 
-// trustedHops is auth's rule for Config.TrustedProxyHops, so the
-// limiter counts the client auth's own limiter does.
-func trustedHops(set *int, onCarlos bool) int {
-	switch {
-	case set != nil:
-		return *set
-	case onCarlos:
-		return clientip.DefaultHops
-	}
-	return 0
-}
-
 // Fill sets the doors of the ways that are on, leaving the others nil
 // so the screen offers only what the app mounted.
 func (signins *Signins) Fill(state *auth.SigninState) {
@@ -229,8 +223,29 @@ func (signins *Signins) Fill(state *auth.SigninState) {
 	}
 }
 
-// Sweep forgets misses too old to count. Call it from the loop that
-// sweeps auth.
+// Sweep forgets misses too old to count, code budgets that are full
+// again, and passkey challenges nobody finished. Call it from the loop
+// that sweeps auth. The passkey button writes a challenge for anyone
+// who asks, so without this sweep the table grows for as long as
+// someone keeps asking.
 func (signins *Signins) Sweep(now time.Time) error {
+	if signins.passkeys != nil {
+		if err := passkey.Sweep(signins.config.DB, now); err != nil {
+			return err
+		}
+	}
+	if signins.codes != nil {
+		if err := signins.codes.Sweep(now); err != nil {
+			return err
+		}
+	}
 	return signins.limit.sweep(context.Background(), now)
 }
+
+// errEphemeralKey is New's refusal of the authenticator way on a key
+// made up for this run: every enrolment would be lost at the next start.
+var errEphemeralKey = errors.New("rastrillo/signin: the authenticator " +
+	"way is on but the instance key was made up for this run, so every " +
+	"authenticator would stop working at the next start; set " +
+	"<APP>_INSTANCE_KEY to a long random secret, or take " +
+	"signin.Authenticator out of Config.Ways")

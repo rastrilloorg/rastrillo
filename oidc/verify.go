@@ -198,65 +198,14 @@ func (e *Engine) Verify(ctx context.Context, m Metadata, conn Connection, raw, n
 		Issuer:          cl.Issuer, // == m.Issuer, exactly, by the check above
 		Address:         address(cl),
 		AddressVerified: cl.EmailVerified.tristate(),
+		DomainVerified:  domainVerified(cl),
 		Name:            strings.TrimSpace(cl.Name),
 		Tenant:          cl.Tenant,
 		HostedDomain:    strings.ToLower(strings.TrimSpace(cl.HostedDomain)),
 		Methods:         cl.Methods,
-	}
-	if cl.AuthTime != 0 {
-		id.AuthTime = time.Unix(cl.AuthTime, 0).UTC()
+		AuthTime:        unixTime(cl.AuthTime),
 	}
 	return id, nil
-}
-
-// ErrNotAdmitted is Admitted's refusal — see its doc comment.
-var ErrNotAdmitted = errors.New("oidc: that address is not admitted here")
-
-// Admitted applies the connection-level admission rules every provider
-// this package supports needs, BEFORE an app's own Config.Admit ever
-// runs — design D3, written in response to review finding 3 ("the rule
-// for deriving the address is not in this document"). An app's Admit
-// hook sees only identities that have already passed this.
-//
-// Three refusals, in order:
-//
-//   - No address at all. A provider is not obliged to release one.
-//   - AddressVerified == Denied. Entra never asserts the claim at all
-//     (Unstated), and Unstated is let through — refusing every Entra
-//     sign-in over a claim it never sends would be wrong in the opposite
-//     direction.
-//   - For Provider.NeedsHostedDomain (Google today): Identity.HostedDomain
-//     absent, or not one of Connection.AllowedDomains. This is ips's
-//     D88.11 turned into an unconditional check here rather than a
-//     convention an app's own membership hook might forget to apply:
-//     without it, the only thing standing between a stranger and a
-//     connection whose issuer is shared by every Gmail account that has
-//     ever existed is "is this address on our people list" — checked
-//     against an address field the provider does not even vouch for in
-//     the same way it vouches for hd.
-func Admitted(p Provider, conn Connection, id Identity) error {
-	if id.Address == "" {
-		return fmt.Errorf("%w: the provider released no address", ErrNotAdmitted)
-	}
-	if id.AddressVerified == Denied {
-		return fmt.Errorf("%w: the provider says that address is not verified", ErrNotAdmitted)
-	}
-	if p.NeedsHostedDomain {
-		if id.HostedDomain == "" {
-			return fmt.Errorf("%w: that account carries no organisation claim this connection can check", ErrNotAdmitted)
-		}
-		ok := false
-		for _, d := range conn.AllowedDomains {
-			if strings.EqualFold(strings.TrimSpace(d), id.HostedDomain) {
-				ok = true
-				break
-			}
-		}
-		if !ok {
-			return fmt.Errorf("%w: that account's organisation is not one this connection accepts", ErrNotAdmitted)
-		}
-	}
-	return nil
 }
 
 // claims is the ID token, narrowed to what is read.
@@ -272,12 +221,14 @@ type claims struct {
 	AuthTime        int64    `json:"auth_time"`
 	Email           string   `json:"email"`
 	EmailVerified   flexBool `json:"email_verified"`
-	Preferred       string   `json:"preferred_username"`
-	UPN             string   `json:"upn"`
-	Name            string   `json:"name"`
-	Tenant          string   `json:"tid"`
-	HostedDomain    string   `json:"hd"`
-	Methods         []string `json:"amr"`
+	// EmailOwnerVerified is Entra's optional xms_edov.
+	EmailOwnerVerified flexBool `json:"xms_edov"`
+	Preferred          string   `json:"preferred_username"`
+	UPN                string   `json:"upn"`
+	Name               string   `json:"name"`
+	Tenant             string   `json:"tid"`
+	HostedDomain       string   `json:"hd"`
+	Methods            []string `json:"amr"`
 }
 
 // address is which claim this flow takes an address from, and the order

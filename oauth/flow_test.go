@@ -79,6 +79,15 @@ func newFlowApp(t *testing.T, fetcher *oauth.Fetcher) *flowApp {
 	quiet := slog.New(slog.DiscardHandler)
 	tokens, err := apitoken.New(apitoken.Config{
 		DB: tokenSchema.Open(t), Prefix: "a", Grant: app.grant,
+		End: func(
+			ctx context.Context, subject string, agent apitoken.AgentName,
+		) error {
+			return app.oauth.EndAgent(ctx, subject, agent)
+		},
+		Connected: func(ctx context.Context, subject string) (
+			[]string, error) {
+			return app.oauth.ConnectedAgents(ctx, subject)
+		},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -551,10 +560,11 @@ func TestFlowEndedMidAnswer(t *testing.T) {
 	tokens := app.connect("read")
 	calls := 0
 	app.onGrant = func(ctx context.Context, connection string) {
-		// The first call is Verify's, the second the recheck before
-		// the headers; ending here lets the headers and the first
-		// chunk go, and the next recheck finds the connection gone.
-		if calls++; calls == 2 {
+		// The first call is Verify's, the second the recheck at the
+		// body's end, the third the recheck before the headers; ending
+		// here lets the headers and the first chunk go, and the next
+		// recheck finds the connection gone.
+		if calls++; calls == 3 {
 			if err := app.oauth.End(ctx, "ana", connection); err != nil {
 				t.Error(err)
 			}

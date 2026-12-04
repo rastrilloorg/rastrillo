@@ -314,8 +314,9 @@ func (g *Gate) Complete(w http.ResponseWriter, r *http.Request, p Pending, facto
 	}
 	var consumed string
 	if err := g.cfg.DB.QueryRow(
-		`DELETE FROM secondfactor_pending WHERE token_hash = ? RETURNING subject`,
-		p.hash).Scan(&consumed); err != nil {
+		`DELETE FROM secondfactor_pending
+		 WHERE token_hash = ? AND expires_at > ? RETURNING subject`, p.hash,
+		time.Now().UTC().Format(time.RFC3339)).Scan(&consumed); err != nil {
 		return ErrConsumed
 	}
 	g.setCookie(w, "", -1)
@@ -326,13 +327,13 @@ func (g *Gate) Complete(w http.ResponseWriter, r *http.Request, p Pending, facto
 	})
 }
 
-// Strike records a failed guess against the half-session. A factor
-// whose proof can be guessed (a code) calls it on every miss; one
-// whose proof cannot (a signature over a fresh challenge) never
-// needs to. The budget is maxAttempts per half-session: the last
-// strike deletes the row, clears the cookie and returns ErrExhausted,
-// and the person signs in again from the first factor. Any other
-// miss returns nil and leaves the half-session alive.
+// Strike records a failed guess against the half-session, after the
+// proof was checked. Prefer Guess, which counts the guess before the
+// check: guesses racing past a Strike are all checked first. The
+// budget is maxAttempts per half-session: the last strike deletes the
+// row, clears the cookie and returns ErrExhausted, and the person
+// signs in again from the first factor. Any other miss returns nil and
+// leaves the half-session alive.
 func (g *Gate) Strike(w http.ResponseWriter, p Pending) error {
 	var attempts int
 	err := g.cfg.DB.QueryRow(

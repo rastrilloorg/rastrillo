@@ -17,7 +17,7 @@ passkeys to an app you already have, and for what they may do.
 
 A passkey can sign someone in on its own, through the discover endpoints. A passkey that checked the person with a PIN, a fingerprint or a face has already proved who they are and what they hold, and asking for an emailed link as well adds work and no safety.
 
-It also refreshes an existing session at step-up, and completes a sign-in whose first factor already checked out. A passkey that only found somebody present, without checking who, is the weaker proof: where the account has another factor, discover holds the sign-in for it.
+It also refreshes an existing session at step-up, and completes a sign-in whose first factor already checked out. A passkey that only found somebody present, without checking who, is the weaker proof: where the account has another factor, discover holds the sign-in for it, and no passkey can complete it.
 
 ## Wiring it
 
@@ -40,6 +40,16 @@ POST /passkey/signin/finish     <- authenticate()'s result
 POST /passkey/discover/begin    -> {"challenge": ...}
 POST /passkey/discover/finish   <- authenticate()'s result -> {"to": ...}
 ```
+
+The discover pair writes a challenge for anyone who asks, so call
+`passkey.Sweep` on a timer wherever it is mounted, or the table keeps
+growing. `signin`'s `Sweep` does this for you.
+
+The register pair adds a passkey only for a session signed in within the
+last ten minutes (`Config.RegisterWithin`), and not by a passkey that
+skipped its PIN or biometric, and answers 401 otherwise.
+Mount the page that adds one behind `sessions.RequireFresh` with the
+same age, so the person signs in again before they press the button.
 
 On `auth`'s shipped sign-in screen, the discover pair is the passkey button. Set `Config.Remember` to `auth`'s `RememberJar()`: a passkey sign-in then clears any address typed earlier in the same browser, and the next visit offers the passkey first. Without it, an address someone typed before using their passkey stays in the form.
 

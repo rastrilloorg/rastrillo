@@ -24,8 +24,8 @@ const (
 	newReservedHubMsg  = "Plan 6 of the multi-instance apps roadmap"
 
 	newAuthFlagMsg = "signin starts with an emailed link and lets " +
-		"people add a passkey, authenticator app or passphrase; magic " +
-		"is its old name; none gives no sign-in"
+		"people add a passkey or passphrase; magic is its old name; " +
+		"none gives no sign-in"
 
 	newDesignSystemFlagMsg = "write the design system: templates, " +
 		"styles, scripts and icons (only bare can turn it off)"

@@ -4,12 +4,15 @@ import (
 	"bytes"
 	"net/http"
 	"sync"
+
+	"golang.org/x/net/html"
 )
 
 // Render answers a request for a page whose templates are t, run from
 // entry ("layout"), as the whole page or as the regions a fragment
-// request names, in the render order the package doc gives. status is
-// the response's status, 0 meaning 200; a fragment answer keeps it.
+// request names that the whole page shows, in the render order the
+// package doc gives. status is the response's status, 0 meaning 200;
+// a fragment answer keeps it.
 //
 // data builds the page data. Render calls it once, with whether this
 // render shows the notice and so may take the flash, and never touches
@@ -51,10 +54,10 @@ func Render(
 		return err
 	}
 	if frag {
-		// WriteRegions sets Rastrillo-Regions before the first body
-		// byte, and statusWriter sends the status with that byte:
-		// written here, the status would commit the headers without it.
-		return WriteRegions(&statusWriter{ResponseWriter: w, status: status}, r, t, names, d)
+		// statusWriter holds the status until the first body byte, by
+		// which time Respond has set Rastrillo-Regions.
+		return writeShownRegions(&statusWriter{ResponseWriter: w,
+			status: status}, r, t, entry, names, d)
 	}
 	b := pageBuffers.Get().(*bytes.Buffer)
 	defer func() {
@@ -105,4 +108,91 @@ func (s *statusWriter) Write(b []byte) (int, error) {
 	}
 	s.wrote = true
 	return s.ResponseWriter.Write(b)
+}
+
+// writeShownRegions answers a fragment request from the page itself:
+// it runs entry once and sends each region asked for as the element the
+// page rendered with that id, the id live.js swaps by. Run alone, a
+// region would skip a check the page wraps around it, as in
+// {{if .Admin}}{{template "region:audit" .}}{{end}}; taken from the
+// page, it is sent only when the page showed it, and a region the page
+// skipped never runs. A form (any method but GET or HEAD) whose regions
+// the page all hides gets the whole page with its status, as when the
+// page lacks them.
+func writeShownRegions(
+	response http.ResponseWriter, request *http.Request,
+	templates Templates, entry string, names []string, data any,
+) error {
+	var page bytes.Buffer
+	if err := templates.ExecuteTemplate(&page, entry, data); err != nil {
+		return err
+	}
+	document, err := html.Parse(bytes.NewReader(page.Bytes()))
+	if err != nil {
+		// x/net/html refuses a page nested deeper than 512 elements,
+		// which a browser still shows. A GET navigates, which live.js
+		// follows as a reload, and a form gets the whole page, which
+		// live.js shows as the browser would.
+		if navigable(request) {
+			navigate(response, request)
+			return nil
+		}
+		return writeWhole(response, page.Bytes())
+	}
+	body, rendered, err := regionsOf(document, templates, names)
+	if err != nil {
+		return err
+	}
+	if len(rendered) == 0 && !navigable(request) {
+		return writeWhole(response, page.Bytes())
+	}
+	return Respond(response, request, rendered, body)
+}
+
+// writeWhole answers with the whole page, its status and no
+// Rastrillo-Regions, which live.js shows as the browser would.
+func writeWhole(response http.ResponseWriter, page []byte) error {
+	if response.Header().Get("Content-Type") == "" {
+		response.Header().Set("Content-Type", "text/html; charset=utf-8")
+	}
+	_, err := response.Write(page)
+	return err
+}
+
+// regionsOf cuts out of document each of names that templates defines
+// as a region: the first element whose id is that name.
+func regionsOf(
+	document *html.Node, templates Templates, names []string,
+) ([]byte, []string, error) {
+	var body bytes.Buffer
+	var rendered []string
+	for _, name := range names {
+		if !defines(templates, "region:"+name) {
+			continue
+		}
+		element := elementByID(document, name)
+		if element == nil {
+			continue
+		}
+		if err := html.Render(&body, element); err != nil {
+			return nil, nil, err
+		}
+		rendered = append(rendered, name)
+	}
+	return body.Bytes(), rendered, nil
+}
+
+func elementByID(document *html.Node, id string) *html.Node {
+	for node := range document.Descendants() {
+		if node.Type != html.ElementNode {
+			continue
+		}
+		for _, attribute := range node.Attr {
+			if attribute.Namespace == "" && attribute.Key == "id" &&
+				attribute.Val == id {
+				return node
+			}
+		}
+	}
+	return nil
 }

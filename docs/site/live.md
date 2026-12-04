@@ -32,7 +32,9 @@ with no region opens no stream.
 What is left is the part only your app knows. Here a list of messages
 updates in every open tab when someone posts one.
 
-Declare the topic where `Router` builds the hub:
+Declare the topic where `Router` builds the hub. Keep any existing
+fields too: an app with sign-in sets `Viewer`, so the hub counts streams
+per visitor behind a proxy.
 
 ```go
 app.live, err = live.New(live.Config{

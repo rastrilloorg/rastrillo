@@ -22,8 +22,9 @@ you must change it for everyone to revoke access.
 
 The server mints its access tokens with the app's `apitoken` store, and
 the store asks the server what each of those tokens may do. Each needs
-the other, so the store's `Grant` calls the server through a variable
-set later:
+the other, so the store's `Grant`, `End` and `Connected` call the
+server through a variable set later. `End` and `Connected` let the
+token page's revoke buttons reach the person's connections too:
 
 ```go
 var server *oauth.Server
@@ -32,6 +33,12 @@ tokens, err := apitoken.New(apitoken.Config{
 	Prefix: "notes",
 	Grant: func(ctx context.Context, connection string, access rastrillo.Access) (*rastrillo.Grant, error) {
 		return server.Grant(ctx, connection, access)
+	},
+	End: func(ctx context.Context, subject string, agent apitoken.AgentName) error {
+		return server.EndAgent(ctx, subject, agent)
+	},
+	Connected: func(ctx context.Context, subject string) ([]string, error) {
+		return server.ConnectedAgents(ctx, subject)
 	},
 })
 if err != nil {
@@ -107,7 +114,7 @@ type Config struct {
 	Render   func(w http.ResponseWriter, r *http.Request, page Page) error
 	Fetcher  *Fetcher
 	Devices  bool
-	Hops     int
+	TrustedProxyHops *int
 	Logger   *slog.Logger
 	Now      func() time.Time
 }
@@ -139,8 +146,17 @@ error is a 503 on the doors.
 
 `Render` draws the [approval page](#the-approval-page) with the app's
 look. `Fetcher` reads client metadata documents; nil uses
-`NewFetcher`. `Devices` turns on the [device flow](#the-device-flow). `Hops` is how many proxies sit in front of the app, for
-the registration rate limit's [clientip](/docs/reference/clientip).
+`NewFetcher`. `Devices` turns on the [device flow](#the-device-flow).
+
+`TrustedProxyHops` is how many proxies stand in front of the app. The
+registration limit and the device flow's code requests, each 10 a
+minute, count each visitor by the address
+[clientip](/docs/reference/clientip) reads with it. Pass the value you
+give `auth`. Nil means 1 on CARLOS, whose edge is one proxy, and 0
+anywhere else. Behind a proxy of your own, 0 counts every visitor as
+the proxy, so they all share one limit. A body that is not valid
+metadata, or a device request whose form cannot be read, is refused
+without counting.
 `Logger` defaults to `slog.Default()` and `Now` to `time.Now`.
 
 `New` returns an error when `Store`, `Tokens`, `Session`, `SignIn`,
@@ -346,8 +362,8 @@ A client is one of two kinds:
   clients only, with no secret. The response lists both grant types
   regardless of what was requested, and refuses requests naming any
   other grant type. With `Devices` it also takes the device grant; see
-  [the device flow](#the-device-flow). A registration unused for 30
-  days is deleted.
+  [the device flow](#the-device-flow). Its redirect addresses may total
+  4,096 bytes. A registration unused for 30 days is deleted.
 
 A redirect address must use `https://`, or `http://` with host
 `127.0.0.1`, `[::1]` or `localhost`, and must not include a fragment,
@@ -393,6 +409,8 @@ func (f *Fetcher) Fetch(ctx context.Context, rawURL string) (Client, error)
 ```go
 func (s *Server) Connections(ctx context.Context, subject string) ([]Connection, error)
 func (s *Server) End(ctx context.Context, subject, id string) error
+func (s *Server) EndAgent(ctx context.Context, subject string, agent apitoken.AgentName) error
+func (s *Server) ConnectedAgents(ctx context.Context, subject string) ([]string, error)
 
 type Connection struct {
 	ID, Subject, ClientID, ClientName, ReturnHost string
@@ -408,6 +426,14 @@ newest first, for the app to show beside its tokens. `End` ends one and
 its tokens at once. It returns `ErrNotFound` for a connection that
 isn't the person's: answer 404. Ending a connection only removes
 access, so it need not be human-only.
+
+Use `EndAgent` and `ConnectedAgents` for `apitoken.Config.End` and
+`apitoken.Config.Connected`. `EndAgent` ends every live connection of
+the person whose agent name is `agent`, or all of them for
+`apitoken.AllAgents`. The agent name is the client's name, as on its
+tokens. It tries each one and returns the failures joined.
+`ConnectedAgents` names the agents holding the person's live
+connections, once each.
 
 ## Store and Schema
 

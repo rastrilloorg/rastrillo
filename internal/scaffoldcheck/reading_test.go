@@ -77,16 +77,75 @@ import (
 // (data-partials), with one line of 85 bytes and no comment: what it is
 // for is in the docs. plainapp has one layout copy and magicapp two,
 // both at their limits: 85 and 170.
+//
+// releaseCheck is the ninth: a git tag name can hold $( ) or a
+// backtick, and the Makefile pasted git describe's output into release's
+// shell lines, so a hostile tag ran on the machine that deploys (2026-12
+// security review, F093). The Makefile now exports VERSION to release
+// and version-check and reads "$$VERSION", with a one-line comment on
+// why, and version-check refuses any character but letters, digits and
+// . _ + - with a two-line message: 345 bytes, both apps at their limits.
+// Review added 80: a VERSION passed on the command line or in the
+// environment is taken literally ($(value)), or make would run a
+// $(shell) in it before version-check saw it.
+//
+// proxyHops is the tenth: behind a proxy of the operator's own, one
+// visitor could pause sign-in for everyone, and only editing code could
+// stop it (security review A003). auth.go reads the number of proxies
+// from a variable and gives it to auth and signin (705), and a test
+// shows a second visitor keeps their budget (1,057): 1,762. On its
+// own branch magicapp had 4 bytes of slack, so it counted 1,758; the
+// fresh mint spent the same slack, so together it is the whole 1,762.
+// plainapp has no sign-in.
+//
+// freshMint is the eleventh: sessions.Fresh no longer counts a session
+// with no AuthTime (2026-12 security review), so api_test.go's minted
+// session says it was signed in now: the time import and a wrapped
+// line, 28 bytes in each app, both at their limits.
+//
+// adminCheck is the twelfth: a resource with no scope is for admins.
+// api.go's authorize refuses anyone else and isAdmin reads the
+// <APP>_ADMINS list, trimming each address (711), and the manifest
+// recipe mounts the screens behind the session guard, names the admins,
+// makes the perf test's client one, and sends an app with no sign-in
+// to add it (387). AGENTS.md's bullet on authorize was reworded a byte
+// shorter: 1,093 on its own branch. plainapp was at its limit once the
+// release-check, proxy-hops and fresh-mint allowances landed, so 1,097
+// went over (the 4 bytes of slack it had there are gone); magicapp
+// still had 718 bytes of room, so 375 went over. The copy review of
+// the recipe's admin lines added 21 bytes to each app's README: 1,118
+// and 396. The A7 fixes then spent 311 bytes of magicapp's room on
+// their own branch (the live hub's viewer and the hop count's trim),
+// so merged with them 707 went over.
 var before = map[string]struct {
 	total, agents, cutPercent, migrationCheck, defaultSignin,
-	lintGate, auditCheck, headEarly, connectors, dataSheets int
+	lintGate, auditCheck, headEarly, connectors, dataSheets,
+	releaseCheck, proxyHops, freshMint, adminCheck int
 }{
 	// plainapp was 41 bytes under its limit, so 508 of the 549 went over.
-	"plainapp": {73438, 6536, 25, 508, 0, 1244, 409, 94, 234, 85},
+	"plainapp": {73438, 6536, 25, 508, 0, 1244, 409, 94, 234, 85, 425, 0,
+		28, 1118},
 	// magicapp was already 495 bytes under its limit, so only 54 of the
 	// 549 went over.
-	"magicapp": {91400, 7360, 19, 54, 5151, 1284, 485, 202, 147, 170},
+	"magicapp": {91400, 7360, 19, 54, 5151, 1284, 485, 202, 147, 170,
+		425, 1762, 28, 707},
 }
+
+// securityLog and securityPrompt are the eighth allowance, for the
+// security review (skill/security.md). Every app starts with
+// .rastrillo/security-reviews.txt, whose comment header says what a
+// line holds and what resets the clock (459 bytes), so that
+// `rastrillo security` has a log to read. AGENTS.md gains a section of
+// 640 bytes telling the agent to run the command at the start of a
+// session and offer a review, with the triggers and the 90 days, since
+// the command sees only dates and versions, `make security` runs the
+// app's pinned Rastrillo (a PATH copy may predate it), and nothing else
+// reaches an agent that has not read the topic. Both apps were at their
+// limits.
+const (
+	securityLog    = 459
+	securityPrompt = 640
+)
 
 // iconGrowth is the code, not prose, that Fiesta 1.4.0's icons added to
 // every app's icons/icons.go (605e2239): sun, moon and monitor for the
@@ -104,21 +163,27 @@ func TestNewAppsReadInFewerBytes(t *testing.T) {
 		was := before[variant.name]
 		total := bytesToRead(t, directory)
 		limit := was.total*(100-was.cutPercent)/100 + iconGrowth +
+			securityLog + securityPrompt +
 			was.migrationCheck + was.defaultSignin + was.lintGate +
-			was.auditCheck + was.headEarly + was.connectors + was.dataSheets
+			was.auditCheck + was.headEarly + was.connectors +
+			was.dataSheets + was.releaseCheck + was.proxyHops +
+			was.freshMint + was.adminCheck
 		if total > limit {
 			t.Errorf("%s: %d bytes outside gen/ and static/, over %d, "+
 				"%d%% less than %d, %d for the migration check, %d "+
 				"for the default sign-in, %d for the lint gate, %d "+
 				"for the audit check, %d for head-early, %d for "+
-				"connectors and %d for data.css",
+				"connectors, %d for data.css, %d for the release "+
+				"check, %d for proxy hops, %d for the fresh mint and "+
+				"%d for the admin check",
 				variant.name, total, limit, was.cutPercent, was.total,
 				was.migrationCheck, was.defaultSignin, was.lintGate,
 				was.auditCheck, was.headEarly, was.connectors,
-				was.dataSheets)
+				was.dataSheets, was.releaseCheck, was.proxyHops,
+				was.freshMint, was.adminCheck)
 		}
 		agents := len(readFile(t, filepath.Join(directory, "AGENTS.md")))
-		if limit := was.agents + 1000; agents > limit {
+		if limit := was.agents + 1000 + securityPrompt; agents > limit {
 			t.Errorf("%s: AGENTS.md is %d bytes, over %d", variant.name,
 				agents, limit)
 		}

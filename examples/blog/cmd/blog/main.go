@@ -64,16 +64,14 @@ func main() {
 				return nil, err
 			}
 
-			// A fresh Ctx per request. The zero Actor is the app
-			// itself: honest for an app with no auth, and the one
-			// line a real deployment would replace with a session
-			// lookup. Render is the manifest system's seam
-			// (design doc): a generated action calls ctx.Render, and
-			// app.Render is the one function that now serves both
-			// the app's own hand pages and the generated ones (see
-			// its own doc comment and genrender.go).
+			// A fresh Ctx per request. Nobody signs in here, so the
+			// admin screens answer only because OpenToEveryone lets
+			// them. Render is the manifest system's seam (design
+			// doc): app.Render serves both the app's own hand pages
+			// and the generated ones (see genrender.go).
 			mux := gen.Router(booted, func(*http.Request) *rastrillo.Ctx {
-				return &rastrillo.Ctx{DB: db, Logger: logger, Actor: rastrillo.Actor{}, Render: app.Render}
+				return &rastrillo.Ctx{DB: db, Logger: logger,
+					Authorize: blog.OpenToEveryone, Render: app.Render}
 			})
 
 			// The app serves its own static files — the framework

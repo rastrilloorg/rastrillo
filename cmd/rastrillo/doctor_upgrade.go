@@ -47,9 +47,8 @@ const (
 	doctorEditedLayout  = "stylesheet links for Fiesta 2"
 	doctorEditedTest    = "tokens.css is now core.css"
 	doctorRemovedCopy   = "Fiesta 1's copy, unchanged"
-	doctorFixedUpgraded = "Removed or edited %s for Fiesta 2, as " +
-		"listed above."
-	doctorReadTheDiff = "Read the diff before you commit it."
+	doctorFixedUpgraded = "Removed or edited %s, as listed above."
+	doctorReadTheDiff   = "Read the diff before you commit it."
 	// The summary of the vendored files -fix wrote: the files that were
 	// missing, those it wrote over, or both.
 	doctorWroteSummary = "Wrote %s from %s. They are still yours, " +
@@ -89,6 +88,7 @@ type upgrade struct {
 	unread          bool
 	componentAdvice string
 	advice          []string
+	signedIn        []string // tests whose session -fix gives a time
 }
 
 // layoutOutcome is what upgradeLayout made of a layout.
@@ -343,12 +343,8 @@ func (findings *report) upgradeChanges() []vendoredFile {
 // leaves.
 func (findings *report) printUpgradeAdvice(output io.Writer) {
 	for _, file := range findings.edits {
-		line := doctorLayoutUpgrade
-		if strings.HasSuffix(file.name, "_test.go") {
-			line = doctorTestUpgrade
-		}
 		fmt.Fprintf(output, "%s: %s\n\n", rel(findings.dir, file.path),
-			line)
+			findings.upgradeNote(file))
 	}
 	for _, line := range findings.advice {
 		fmt.Fprintf(output, "%s\n\n", line)

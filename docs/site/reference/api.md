@@ -65,7 +65,11 @@ through these steps in order, and the first one that refuses answers:
 6. A read-only token on a `Write` route: 403.
 7. With `RequireAgentSession`, an agent's write with no
    `Agent-Session`: 422.
-8. `Config.After`, then the route's `Handle`.
+8. `Config.After`.
+9. `op.Check` with the route's operation and `Config.Authorize`: the
+   refusal's own status, such as 403 or 404. A route you write by hand
+   need not call it again.
+10. The route's `Handle`.
 
 The answer is held until `Handle` returns, then sent, and with a
 `Rechecker` it is checked again on the way out. See [Gate](#gate).
@@ -290,6 +294,22 @@ whatever it returned. Each chunk's write deadline is set from its own
 round, so the server's `WriteTimeout` doesn't bound a rechecked answer
 as a whole. A client that reads slowly can hold a 2 MiB answer for 32
 rounds.
+
+A client chooses how long its body takes, so after `Verify` the gate
+reads a request's whole body, up to the cap, before anything else
+runs, and checks the credential again: `Recheck`, or with a plain
+`Verifier`, `Verify` a second time. The holder is compared as in step
+2, and on the tree the route's `Admit` runs again. The body is put
+back before that check, so a verifier that reads it, to check a
+signature over it, sees it. A refusal is the
+gate's own answer, 401, 403 or 503, and no handler runs. Otherwise the
+handler, the policy and MCP's calls run as this fresh actor, and read
+the body from memory. The gate holds `MaxBody` on the bytes it reads,
+whatever a `Before` middleware did to the body: past it, the answer is
+413. A body that breaks off is 422. Neither reaches a handler, which
+might take the part that arrived. Only a request the server knows has
+no body (`http.NoBody`) skips this: an HTTP/2 stream can declare a
+length of 0 and stay open.
 
 A round that fails before the headers turns the answer into the
 refusal: 401, 403 or 503. One that fails later cuts the connection, and

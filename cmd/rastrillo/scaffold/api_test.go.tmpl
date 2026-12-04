@@ -12,6 +12,7 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 
@@ -85,7 +86,8 @@ func signedInTokenPage(
 	t *testing.T,
 ) func(method string, form url.Values) *httptest.ResponseRecorder {
 	database, signins := signinStore(t)
-	cookie, err := signins.Mint(sessions.Session{Subject: "1"})
+	cookie, err := signins.Mint(sessions.Session{Subject: "1",
+		AuthTime: time.Now()})
 	if err != nil {
 		t.Fatal(err)
 	}

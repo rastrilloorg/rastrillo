@@ -73,7 +73,7 @@ func (signins *Signins) signinURL(page string, reauth, force bool) string {
 // mustReauth is whether a signed-in session needs the emailed link
 // rather than Keymail to step up: Keymail with no auth_time.
 func mustReauth(session sessions.Session) bool {
-	return session.Method == "keymail" && session.AuthTime.IsZero()
+	return sessions.ReauthByLink(session)
 }
 
 // here is the page a request came from, as a GET can reach it again:

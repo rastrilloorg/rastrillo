@@ -24,7 +24,21 @@ are the same.
 docs/superpowers/specs/2026-09-26-gorm-vs-sql-findings.md
 
 Models: no base type, no embedding. Owner column `UserID int64` tagged
-`gorm:"index"` is what `scope.Owned` filters on.
+`gorm:"index"` is what `scope.Owned` filters on. With GORM, every
+read and write of an owned row goes through the `owned` seam (SKILL.md)
+or `scope.Owned(g, owner)` (`scope.OwnedBy` for another column), owner
+from the session; in a transaction, scope its `tx`. Never hand-write
+`Where("user_id = ?")`: a filter repeated per query is the one a new
+query forgets. With database/sql, every owned query carries its owner
+predicate (`WHERE user_id = ?`, the owner from the session).
+
+**Shared rows** (a team's, a group's) check membership in the statement
+that reads or writes them (`INSERT ... SELECT ... WHERE EXISTS (SELECT
+1 FROM members ...)`, a join for reads) or in the same writer
+transaction, never in a query before it: a member removed in between
+still gets the write. A count cap goes in the insert the same way
+(`WHERE (SELECT count(*) ...) < ?`). An address compares with the
+session's subject exactly: no `COLLATE NOCASE`, no `lower()`.
 
 `db.Open(path, logger)` returns `*db.DB`: `.G` is the `*gorm.DB`,
 SQLite-wired (one file, WAL, one writer connection, several readers,
@@ -41,11 +55,30 @@ is gone by the next request — silently, never at build time. The
 platform delivers a bucket as `CARLOS_STORE_*`; `blobs.S3FromEnv()`
 binds it and answers `(nil, nil)` — not an error — when there is none,
 so checking `err` alone panics later; dev falls back to
-`blobs.Dir(root)`. The row keeps a `blobs.Ref` (hex SHA-256 address,
+`blobs.Dir(root)`, `root` a directory the app owns, never
+`os.TempDir()`, where another local user can read or swap it. The
+row keeps a `blobs.Ref` (hex SHA-256 address,
 size, content type), and under 4 KiB may sit inline in SQLite — a rule
-stated everywhere and enforced nowhere. Presigned GET/PUT move bytes
-browser-to-bucket without the app proxying. A page of pictures is the
-`media-grid` partial (skill/partials.md).
+stated everywhere and enforced nowhere. Bytes go browser-to-bucket
+without the app proxying: `S3.PresignUpload` stages an upload and
+`CommitUpload` copies it through the app under its own hash (keep the
+`Upload` with its owner); `PresignGet` signs `Content-Disposition:
+attachment` but keeps the stored type, so serve untrusted old uploads
+from the app. A page of pictures is the `media-grid` partial
+(skill/partials.md). In the upload operation, so the page, API and MCP
+all apply it: take the type from `http.DetectContentType` against an
+allowlist, never the client's; keep a byte and file total per owner (or
+team), checked and updated in the transaction that inserts the row, and
+refuse past it. A row is written only after its `Put` succeeds. `Put`
+and `PresignUpload` refuse over 32 MiB with `blobs.ErrTooLarge` (answer
+413; `S3Config.MaxSize` raises it). To send a blob from the app, call
+`blobs.Serve(response, request, store, ref)`, never `Get` with
+`ref.ContentType`: an uploaded HTML or SVG would run on your origin.
+Rows with the same bytes, anyone's, share one blob, so no request
+handler deletes a blob. If storage must be reclaimed, a sweep and every
+upload take the same lock (a per-hash advisory lock, or the database's
+single-writer lock) around `Put` plus the insert and around the
+reference check plus `Delete`.
 docs/site/reference/blobs.md
 
 A central app with no database (a sign-in home, a hub) keeps records

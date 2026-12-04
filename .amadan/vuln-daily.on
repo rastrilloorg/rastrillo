@@ -1,0 +1,3 @@
+# Daily, off peak and off the hour. Amadan reads UTC; only the minute and
+# hour fields may vary, so this is the slowest schedule it can express.
+schedule 37 3 * * *

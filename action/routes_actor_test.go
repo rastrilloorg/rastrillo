@@ -42,10 +42,27 @@ func actorCases() []actorCase {
 			func(request *http.Request) *http.Request {
 				return sessions.WithSession(request, session)
 			}, fromSession},
-		{"an anonymous request stays anonymous", rastrillo.Actor{},
+		// Changed on purpose: it was the zero Actor, which is the
+		// app itself, and op.DefaultPolicy trusted it with every
+		// resource that has no owner scope.
+		{"a request with no session is marked anonymous", rastrillo.Actor{},
 			func(request *http.Request) *http.Request {
 				return request
-			}, rastrillo.Actor{}},
+			}, rastrillo.Actor{Anonymous: true}},
+		{"a factory actor naming nobody is not kept",
+			rastrillo.Actor{Access: rastrillo.Write},
+			func(request *http.Request) *http.Request {
+				return request
+			}, rastrillo.Actor{Anonymous: true}},
+		{"a stamped zero actor does not win", rastrillo.Actor{},
+			func(request *http.Request) *http.Request {
+				request = rastrillo.WithActor(request, rastrillo.Actor{})
+				return sessions.WithSession(request, session)
+			}, fromSession},
+		{"a session with no subject is marked anonymous", rastrillo.Actor{},
+			func(request *http.Request) *http.Request {
+				return sessions.WithSession(request, sessions.Session{})
+			}, rastrillo.Actor{Anonymous: true}},
 	}
 }
 
@@ -69,7 +86,7 @@ func TestTheActorAHandlerSeesFollowsTheRulesOfPrecedence(
 		)
 		router.ServeHTTP(httptest.NewRecorder(), request)
 		if seen != scenario.want {
-			t.Errorf("%s: handler saw %+v, want %+v",
+			t.Errorf("%s: handler saw %#v, want %#v",
 				scenario.name, seen, scenario.want)
 		}
 		if shared.Actor != scenario.built {

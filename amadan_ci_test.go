@@ -68,12 +68,20 @@ func TestAmadanFilesAreExecutableInGit(t *testing.T) {
 		}
 		mode, path := fields[0], fields[3]
 		seen[path] = true
+		// A trigger is read, never run.
+		if strings.HasSuffix(path, ".on") {
+			continue
+		}
 		if mode != "100755" {
 			t.Errorf("%s is committed with mode %s, not 100755 — a runner reading the index (not the working tree) would resolve this job \"skipped\", which renders as a pass", path, mode)
 		}
 	}
 
-	want := []string{".amadan/ci"}
+	want := []string{
+		".amadan/ci",
+		".amadan/vuln-daily.on",
+		".amadan/vuln-daily.d/10-govulncheck",
+	}
 	for _, name := range amadanCIDStepFiles(t) {
 		want = append(want, filepath.Join(".amadan/ci.d", name))
 	}
@@ -81,6 +89,38 @@ func TestAmadanFilesAreExecutableInGit(t *testing.T) {
 		if !seen[w] {
 			t.Errorf("%s is not tracked in git's index at all", w)
 		}
+	}
+}
+
+// TestVulnDailyPipeline pins the scheduled govulncheck. Amadan refuses
+// a trigger outside its cron subset (only minute and hour vary), and a
+// schedule it cannot read never fires, so check the one line here.
+func TestVulnDailyPipeline(t *testing.T) {
+	on, err := os.ReadFile(".amadan/vuln-daily.on")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var lines []string
+	for _, line := range strings.Split(string(on), "\n") {
+		line = strings.TrimSpace(line)
+		if line != "" && !strings.HasPrefix(line, "#") {
+			lines = append(lines, line)
+		}
+	}
+	cron := regexp.MustCompile(`^schedule ([0-9]+) ([0-9]+) \* \* \*$`)
+	if len(lines) != 1 || cron.FindStringSubmatch(lines[0]) == nil {
+		t.Fatalf("vuln-daily.on must be one `schedule <m> <h> * * *` "+
+			"line; got %q", lines)
+	}
+	if minute := cron.FindStringSubmatch(lines[0])[1]; minute == "0" {
+		t.Errorf("vuln-daily runs on the hour; pick another minute")
+	}
+	step, err := os.ReadFile(".amadan/vuln-daily.d/10-govulncheck")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := "#!/bin/sh\nexec make govulncheck\n"; string(step) != want {
+		t.Errorf("vuln-daily step = %q, want %q", step, want)
 	}
 }
 

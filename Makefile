@@ -1,3 +1,8 @@
+# TAG, make release's tag, is taken literally before anything can expand
+# it: make would run a $(shell ...) inside a command-line or environment
+# value, and from 4.4 it expands exported values for every $(shell).
+override TAG := $(value TAG)
+
 # example-helloworld/blog/tickets/notes are deliberately NOT listed here:
 # GNU Make treats a name in .PHONY as an explicit (empty) rule, which
 # pre-empts the example-% pattern rule below and makes those targets
@@ -288,7 +293,7 @@ chromedp-graph:
 # (Tito Go is the first) would otherwise take on a second persistence
 # layer to use pow or sessions. migrate is where GORM used to leak in;
 # gormfn and modeldiff are the two places it is allowed to live.
-GORM_FREE = ./migrate ./pow ./sessions ./blobs ./jobs ./eventlog ./auth \
+GORM_FREE = ./migrate ./pow ./ratelimit ./sessions ./blobs ./jobs ./eventlog ./auth \
             ./password ./passkey ./totp ./secondfactor ./vault ./csrf \
             ./mail ./carlos ./crypto ./flash ./form ./dbtest ./clientip ./nodetest ./background \
             ./xlsx ./table \
@@ -468,10 +473,14 @@ mirror-check:
 # pushing a tag, and release-check whenever you want to know nothing was
 # missed. Releases are signed with hack/sign-ssh.sh (the release key in
 # 1Password); SIGN= with no value releases a tag from before signing.
+# The tag is read as "$$TAG", never pasted into the line, where a
+# backtick in it would run; -- keeps a TAG like -check from reading as
+# a flag.
 SIGN ?= hack/sign-ssh.sh
+release: export TAG := $(TAG)
 release: | $(BIN)/tmp
-	@test -n "$(TAG)" || { echo "usage: make release TAG=vX.Y.Z"; exit 2; }
-	hack/release.sh $(if $(SIGN),-sign '$(SIGN)') $(TAG)
+	@test -n "$$TAG" || { echo "usage: make release TAG=vX.Y.Z"; exit 2; }
+	hack/release.sh $(if $(SIGN),-sign '$(SIGN)') -- "$$TAG"
 
 release-check:
 	@hack/release.sh -check

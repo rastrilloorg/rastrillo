@@ -13,12 +13,18 @@ RELEASE_GOARCH ?= arm64
 RELEASE_BIN := releases/$(APP)-$(RELEASE_GOOS)-$(RELEASE_GOARCH)
 
 # GET /api/version reports it, so a deploy can tell which release runs.
-VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null)
+# Kept literal, read as "$$VERSION": make runs $( ) and `` in a tag.
+ifeq ($(origin VERSION),undefined)
+VERSION := $(shell git describe --tags --always --dirty 2>/dev/null)
+else
+override VERSION := $(value VERSION)
+endif
+release version-check: export VERSION := $(VERSION)
 
 # One target at a time: the perf lane measures time.
 .NOTPARALLEL:
 
-.PHONY: build release version-check test vet fmt-check fix-check staticcheck lint govulncheck gitleaks budget code routes csp perf generate-check ci
+.PHONY: build release version-check test vet fmt-check fix-check staticcheck lint govulncheck gitleaks budget code routes csp perf generate-check security ci
 
 # Needs only Go on PATH, through go.mod's tool line.
 RASTRILLO := go run amadan.net/rastrillo/rastrillo/cmd/rastrillo
@@ -30,23 +36,28 @@ build:
 release: version-check
 	@mkdir -p releases
 	CGO_ENABLED=0 GOOS=$(RELEASE_GOOS) GOARCH=$(RELEASE_GOARCH) \
-		go build -ldflags="-s -w -X 'amadan.net/rastrillo/rastrillo.BuildVersion=$(VERSION)'" \
+		go build -ldflags="-s -w -X 'amadan.net/rastrillo/rastrillo.BuildVersion=$$VERSION'" \
 		-o $(RELEASE_BIN) ./cmd/$(APP)
 	@echo
-	@echo "built $(RELEASE_BIN) (version $(VERSION)); deploy it with:"
-	@echo "  carlos deploy -app $(APP) -version $(VERSION) -target $(RELEASE_GOOS)-$(RELEASE_GOARCH) $(RELEASE_BIN)"
+	@echo "built $(RELEASE_BIN) (version $$VERSION); deploy it with:"
+	@echo "  carlos deploy -app $(APP) -version $$VERSION -target $(RELEASE_GOOS)-$(RELEASE_GOARCH) $(RELEASE_BIN)"
 
 # An empty or -dirty stamp names no one binary, so the deploy check
 # could pass a stale one.
 version-check:
-	@if [ -z "$(VERSION)" ]; then \
+	@if [ -z "$$VERSION" ]; then \
 		echo "make release: no version to stamp."; \
 		echo "  git describe found nothing here: no repository, or no commit yet."; \
 		echo "  Commit, or name it:  make release VERSION=v0.1.0"; \
 		exit 1; \
 	fi
-	@case "$(VERSION)" in *-dirty) \
-		echo "make release: the tree is dirty, so $(VERSION) does not name what you are about to ship."; \
+	@case "$$VERSION" in *[!A-Za-z0-9._+-]*) \
+		echo "make release: $$VERSION is not a version: use only letters, digits and . _ + -"; \
+		echo "  Tag the commit again, or name it:  make release VERSION=v0.1.0"; \
+		exit 1;; \
+	esac
+	@case "$$VERSION" in *-dirty) \
+		echo "make release: the tree is dirty, so $$VERSION does not name what you are about to ship."; \
 		echo "  Commit or stash first, or name it:  make release VERSION=v0.1.0-wip"; \
 		exit 1;; \
 	esac
@@ -114,5 +125,9 @@ gitleaks:
 generate-check:
 	$(RASTRILLO) generate --check
 
+# Reports; never fails the gate. rastrillo security -strict would.
+security:
+	$(RASTRILLO) security
+
 # The one gate. .amadan/ci.d/ runs it a step per target: add to both.
-ci: vet fmt-check fix-check staticcheck lint govulncheck gitleaks budget code routes csp test perf generate-check
+ci: vet fmt-check fix-check staticcheck lint govulncheck gitleaks budget code routes csp test perf generate-check security

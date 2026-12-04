@@ -233,7 +233,7 @@ func runDev(args []string) error {
 	var child *exec.Cmd
 	var exitCh chan error
 	start := func() error {
-		c := exec.Command(bin, appArgs...)
+		c := exec.Command(bin, onLoopback(appArgs)...)
 		c.Dir, c.Env = dir, devChildEnv()
 		c.Stdout, c.Stderr = os.Stdout, os.Stderr
 		if err := c.Start(); err != nil {
@@ -392,8 +392,8 @@ func devUsage() {
 Watches actions/, app/, manifest/, cmd/, internal/, locales/, templates/,
 and static/ (default dir: .); on any change it regenerates, rebuilds,
 and restarts the app, and warns — without ever writing one — when the
-app's models have outrun its migrations. Everything after "--" is
-passed to the app verbatim (e.g. rastrillo dev . -- -addr :9000).
+app's models have outrun its migrations. Everything after "--" goes to
+the app (e.g. -- -addr :9000); without -addr or $PORT: 127.0.0.1:8080.
 `)
 }
 

@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"io"
+	"slices"
 	"strings"
 )
 
@@ -102,6 +103,9 @@ func (findings *report) printWritten(output io.Writer, file vendoredFile) {
 	case file.remove:
 		fmt.Fprintf(output, "  removed     %s (%s)\n", path,
 			doctorRemovedCopy)
+	case slices.Contains(findings.signedIn, file.path):
+		fmt.Fprintf(output, "  edited      %s (%s)\n", path,
+			doctorEditedSignedIn)
 	case file.state == fileEdited && strings.HasSuffix(path, "_test.go"):
 		fmt.Fprintf(output, "  edited      %s (%s)\n", path,
 			doctorEditedTest)

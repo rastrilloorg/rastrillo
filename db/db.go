@@ -119,9 +119,9 @@ func Open(path string, log *slog.Logger, options ...Option) (*DB, error) {
 		return nil, err
 	}
 	w.SetMaxOpenConns(1)
-	if err := w.Ping(); err != nil {
+	if err := pingUTF8(w, path); err != nil {
 		w.Close()
-		return nil, fmt.Errorf("rastrillo/db: ping %s: %w", path, err)
+		return nil, err
 	}
 
 	r, err := sql.Open("sqlite", dsn)
@@ -167,6 +167,29 @@ func Open(path string, log *slog.Logger, options ...Option) (*DB, error) {
 		return nil, err
 	}
 	return &DB{G: g, writer: w, reader: r}, nil
+}
+
+// pingUTF8 reaches the database and refuses one that stores text as
+// UTF-16. SQLite compares text by the encoding's bytes, and the event
+// log's stream prefixes are byte ranges that hold only their own
+// streams in UTF-8; in UTF-16 they hold other owners' streams too.
+func pingUTF8(writer *sql.DB, path string) error {
+	if err := writer.Ping(); err != nil {
+		return fmt.Errorf("rastrillo/db: ping %s: %w", path, err)
+	}
+	var encoding string
+	err := writer.QueryRow(`PRAGMA encoding`).Scan(&encoding)
+	if err != nil {
+		return fmt.Errorf("rastrillo/db: read %s's encoding: %w", path, err)
+	}
+	if encoding != "UTF-8" {
+		return fmt.Errorf("rastrillo/db: %q stores text as %s, and "+
+			"Rastrillo needs UTF-8. Keep the file and do not convert it "+
+			"with .dump or .recover, which cut text at a NUL; see "+
+			"https://rastrillo.org/docs/reference/db#a-utf-16-database",
+			path, encoding)
+	}
+	return nil
 }
 
 // Writer is the write pool: one connection, because SQLite allows one

@@ -78,7 +78,7 @@ page at `/menu`, with the route and action that serve it.
 requires, because that obligation is the app's and has to travel with
 the code.
 
-`--scaffold accounts`, which is `single --auth=signin`, starts the app with sign-in by emailed link: the [magic links](/docs/magic-links) plugin with its sign-in screen, the passkey, authenticator app and passphrase people can add after their first link ([the default sign-in](/docs/signin)), a Sign in and Sign out control in the header, and an example page only a signed-in person can open. Rows belong to the signed-in address, read and written through the `owned` seam in `auth.go`. Until you set `<APP>_SMTP_HOST` and `<APP>_SMTP_FROM`, each link is written to the log instead of sent. The app's own tests sign in through the emailed link, so `make ci` passes from the first commit.
+`--scaffold accounts`, which is `single --auth=signin`, starts the app with sign-in by emailed link: the [magic links](/docs/magic-links) plugin with its sign-in screen, the passkey and passphrase people can add after their first link ([the default sign-in](/docs/signin)), a Sign in and Sign out control in the header, and an example page only a signed-in person can open. Rows belong to the signed-in address, read and written through the `owned` seam in `auth.go`. Until you set `<APP>_SMTP_HOST` and `<APP>_SMTP_FROM`, links are written to the log instead of sent, and only under `rastrillo dev`, which listens on loopback. The app's own tests sign in through the emailed link, so `make ci` passes from the first commit.
 `--auth=magic` is the old name for `--auth=signin` and still works.
 
 `--locale` picks the one language the app starts with, written to
@@ -162,8 +162,13 @@ The watch loop: polls `app/`, `actions/`, `manifest/`, `cmd/`,
 `locales/` and `templates/`, and on any change reruns `generate`,
 rebuilds `./cmd/<name>` to a temporary binary, and restarts the process
 with a graceful SIGTERM. Anything after `--` is passed to your app.
-An app with no `manifest/`, `actions/` or `gen/`, such as a `bare` one,
-has nothing to generate, so `dev` skips `generate` and only rebuilds.
+If you do not pass `-addr` or `-socket`, and `$PORT` is unset, the app
+serves on `127.0.0.1:8080`, which only this machine can reach. That is
+also where an app with no mail relay writes its sign-in links to the
+log; pass `-- -addr :8080` to serve your network instead, and the links
+are left out. An app with no `manifest/`, `actions/` or `gen/`, such as
+a `bare` one, has nothing to generate, so `dev` skips `generate` and
+only rebuilds.
 
 `dev` leaves compiled templates out. It runs
 `generate --templates=false` and builds with `-tags rastrillo_dev`, so
@@ -295,6 +300,33 @@ table has nothing to erase, and a table with no declaration has no
 exemption either. It builds your app to read its boot schema, so the
 app must compile.
 
+## rastrillo security
+
+```sh
+rastrillo security [--strict] [--init] [dir]
+```
+
+Says whether the app is due a security review, from the log in
+`.rastrillo/security-reviews.txt`. It prints one line: `none recorded,
+due`, or the last full review's date, the Rastrillo version it
+reviewed, how many days ago it was and how many findings it left open.
+When a review is due, the line ends with the reasons. A review is due if
+none is recorded, the last full review was at least 90 days ago, or the
+app requires a different minor version of Rastrillo than the one
+reviewed. A log line it cannot read is printed below the status and
+makes a review due. It reads only dates and versions, so a change to
+sign-in, tokens or uploads that needs a review is for you to notice.
+`skill/security.md`, in the Rastrillo module, says how to run a review
+and record it.
+
+`make ci` in a new app runs it, and `rastrillo doctor` ends its report
+with the same line.
+
+| Flag | Purpose |
+|---|---|
+| `--strict` | Exit 1 when a review is due. Without it, the command exits 0 whatever the status |
+| `--init` | Write the log, with its comment header and no reviews, for an app made before the command existed. An existing log is left alone |
+
 ## rastrillo doctor
 
 ```sh
@@ -416,6 +448,17 @@ killed, the original remains beside it in a hidden file such as
 them, then delete them. An app with compiled templates must run
 `rastrillo generate` afterwards. The changelog's v0.53.0 entry lists
 the steps in order.
+
+### A test session with no sign-in time
+
+A session with no `AuthTime` no longer counts as recently signed in,
+so `RequireFresh` refuses it. The `api_test.go` that `rastrillo new`
+wrote before this change mints a session without `AuthTime` in
+`signedInTokenPage`, and its test fails after the upgrade. `--fix` adds
+`AuthTime: time.Now()` to that session and imports `time`. It leaves a
+file that already sets `AuthTime` as it is, and edits only the
+scaffold's line; for any other session there with no `AuthTime`,
+`doctor` prints the line to change.
 
 ### Layouts
 

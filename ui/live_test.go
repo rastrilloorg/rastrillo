@@ -2,12 +2,15 @@ package ui
 
 import (
 	"encoding/json"
+	"html/template"
+	"net/http/httptest"
 	"net/url"
 	"reflect"
 	"slices"
 	"strings"
 	"testing"
 
+	"amadan.net/rastrillo/rastrillo/live"
 	"amadan.net/rastrillo/rastrillo/nodetest"
 )
 
@@ -77,9 +80,11 @@ func TestLiveContract(t *testing.T) {
 	}
 }
 
-func liveNode(t *testing.T, scenario string, out any) {
+func liveNode(t *testing.T, scenario string, out any, args ...string) {
 	t.Helper()
-	if err := json.Unmarshal(nodetest.Run(t, nodetest.Cmd{Args: []string{"live_node.mjs", scenario}}), out); err != nil {
+	command := nodetest.Cmd{Args: append([]string{"live_node.mjs",
+		scenario}, args...)}
+	if err := json.Unmarshal(nodetest.Run(t, command), out); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -374,5 +379,46 @@ func TestLiveWaitsForAPrerenderedPage(t *testing.T) {
 	}
 	if got.After != 1 {
 		t.Errorf("once activated it opened %d EventSources, want 1", got.After)
+	}
+}
+
+// A stream refetch of a page too deep for live's HTML parser gets
+// live.Render's real answer; live.js must act on it (navigate, which
+// reloads the page) rather than retry it as a failure and show Paused.
+func TestLiveReloadsWhenAFragmentOfADeepPageIsRefused(t *testing.T) {
+	deep := strings.Repeat("<div>", 600) + strings.Repeat("</div>", 600)
+	page := template.Must(template.New("layout").Parse(
+		`{{define "layout"}}<main>{{template "region:list" .}}` + deep +
+			`</main>{{end}}{{define "region:list"}}<ul id="list">` +
+			`</ul>{{end}}`))
+	recorder := httptest.NewRecorder()
+	request := httptest.NewRequest("GET", "/", nil)
+	request.Header.Set("Rastrillo-Fragment", "list")
+	err := live.Render(recorder, request, 0, page, "layout",
+		func(bool) (any, error) { return nil, nil })
+	if err != nil {
+		t.Fatal(err)
+	}
+	headers := map[string]string{}
+	for name := range recorder.Header() {
+		headers[name] = recorder.Header().Get(name)
+	}
+	answer, err := json.Marshal(map[string]any{"status": recorder.Code,
+		"headers": headers, "body": recorder.Body.String()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got struct {
+		Navigated []string
+		Retries   []int
+		Notice    string
+	}
+	liveNode(t, "replay", &got, string(answer))
+	if len(got.Navigated) != 1 || len(got.Retries) != 0 ||
+		got.Notice != "" {
+		t.Fatalf("after a %d answer the page navigated to %v, has "+
+			"retries %v pending and the notice reads %q; want one "+
+			"navigation, no retry, no notice",
+			recorder.Code, got.Navigated, got.Retries, got.Notice)
 	}
 }

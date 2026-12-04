@@ -4,7 +4,6 @@
 # or raise.
 #
 # <kind> <path> <key, or -> <count> [reason]
-columns cmd/tickets/main.go 212e61256978 1
 columns cmd/tickets/main.go c5c901f3978b 1
 columns cmd/tickets/main.go fdc331cb4b5d 1
 func cmd/tickets/main.go main 71
@@ -84,7 +83,6 @@ columns internal/ticketstest/generatecheck_test.go 90b3dcd86473 1
 names internal/ticketstest/generatecheck_test.go withModMode/e 1
 columns internal/ticketstest/harness_test.go 0f411763e3f8 1
 columns internal/ticketstest/harness_test.go 24e9edaab976 1
-columns internal/ticketstest/harness_test.go 502b808560f9 1
 columns internal/ticketstest/harness_test.go 53b5c77dd884 1
 columns internal/ticketstest/harness_test.go 642fae4ba532 1
 columns internal/ticketstest/harness_test.go 985fdf912314 1

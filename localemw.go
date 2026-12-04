@@ -390,12 +390,11 @@ func (l *Locales) SwitchHandler() http.Handler {
 }
 
 // switchPost is the gate both switcher routes stand behind: POST only,
-// and same-origin the way every mutating route in this framework
-// checks it (csrf.SameOrigin), with the origin taken from the request
-// itself — the handler has no configured origin and needs none,
-// because the check is "did a page of ours submit this". It answers
-// the refusal itself; https reports whether the request arrived over
-// TLS, which decides the cookie's Secure flag.
+// same-origin the way every mutating route in this framework checks it
+// (csrf.SameOrigin), with the origin taken from the request itself,
+// and a small urlencoded form (readSwitchForm). It answers the refusal
+// itself; https reports whether the request arrived over TLS, which
+// decides the cookie's Secure flag.
 func switchPost(w http.ResponseWriter, r *http.Request) (https, ok bool) {
 	if r.Method != http.MethodPost {
 		w.Header().Set("Allow", http.MethodPost)
@@ -410,7 +409,7 @@ func switchPost(w http.ResponseWriter, r *http.Request) (https, ok bool) {
 		http.Error(w, "forbidden", http.StatusForbidden)
 		return false, false
 	}
-	return scheme == "https", true
+	return scheme == "https", readSwitchForm(w, r)
 }
 
 // returnPath is the switchers' one open-redirect guard: the form's

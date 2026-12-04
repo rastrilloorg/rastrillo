@@ -33,7 +33,9 @@ current doctor exits 5 and prints the migration. docs/site/cli.md
 
 Manifests: a `manifest/*.toml` resource generates CRUD screens — field
 kinds text, textarea, money; no relations; `scope = "user"`
-owner-filters by session subject. `gen.Router` takes `gen.Boot`'s
+owner-filters by session subject; without it `op.DefaultPolicy` refuses
+visitors not signed in and a new app's `authorize` admits only admins,
+so mount both behind the session guard. `gen.Router` takes `gen.Boot`'s
 result: Boot upgrades and checks money. A hand-written action file at a
 generated path (carrying `//go:build rastrillo_actions`) takes that one
 screen over; on a resource the API exposes it must call the screen's

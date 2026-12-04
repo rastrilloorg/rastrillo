@@ -130,14 +130,14 @@
 //     nothing, so the 404 still wins.
 //   - scope = "user" (rastrillo.UserScoped): the operations filter by
 //     Ctx.Actor.Subject, which the generated router sets from the
-//     session (sessions.ActorFrom), and op.Check refuses an empty
+//     session (sessions.PageActor), and op.Check refuses an empty
 //     subject as op.Forbidden before any query — so scoped routes
 //     still mount behind sessions.Require / auth.RequireSession, and a
 //     signed-out caller answers 403 through view.Refuse. Someone
 //     else's id is op.NotFound and answers the same 404 a missing row
 //     does, the scope package's 404-not-403 discipline. An unscoped
 //     resource's output differs from a scoped one's only in the ops
-//     package it calls.
+//     package it calls, and op.DefaultPolicy refuses it to anyone anonymous.
 package generate
 
 import (

@@ -237,6 +237,44 @@ func TestEnrollThenStepUpSatisfiesRequireFresh(t *testing.T) {
 	}
 }
 
+// A step-up by a passkey that only found somebody present proves
+// possession, not the person: RequireFresh refuses the session it
+// leaves, as registration and the vault do.
+func TestAPresenceOnlyStepUpDoesNotSatisfyRequireFresh(t *testing.T) {
+	env := newEnv(t)
+	authenticator, err := authtest.New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	cookie := enroll(t, env, env.signIn(t, "42"), authenticator)
+	answer := assert(t, env, cookie, authenticator,
+		authtest.Options{Flags: authtest.FlagUserPresent})
+	if answer.Code != http.StatusOK {
+		t.Fatalf("StepUpFinish: status %d, body %s", answer.Code,
+			answer.Body.String())
+	}
+	var stepped *http.Cookie
+	for _, each := range answer.Result().Cookies() {
+		if each.Name == env.sess.CookieName() && each.Value != "" {
+			stepped = each
+		}
+	}
+	if stepped == nil {
+		t.Fatal("step-up rotated no session cookie")
+	}
+	admitted := false
+	guard := env.sess.RequireFresh(5 * time.Minute)(http.HandlerFunc(
+		func(http.ResponseWriter, *http.Request) { admitted = true }))
+	request := httptest.NewRequest("POST", testOrigin+"/settings", nil)
+	request.AddCookie(stepped)
+	recorder := httptest.NewRecorder()
+	guard.ServeHTTP(recorder, request)
+	if admitted || recorder.Code != http.StatusForbidden {
+		t.Fatalf("a presence-only step-up passed RequireFresh: "+
+			"admitted %v, status %d", admitted, recorder.Code)
+	}
+}
+
 func TestNoSessionNoCeremony(t *testing.T) {
 	e := newEnv(t)
 	if w := postJSON(t, e.h.RegisterBegin, nil, nil); w.Code != http.StatusForbidden {
@@ -378,4 +416,64 @@ func TestSweepDeletesOnlyExpired(t *testing.T) {
 	if n != 0 {
 		t.Errorf("challenges after sweep = %d, want 0", n)
 	}
+}
+
+// Registering a passkey adds a way into the account and rotates the
+// session fresh, so a session old enough to be stolen must not do it:
+// begin refuses it, and so does finish, given a challenge minted for the
+// same person's fresh session.
+func TestAStaleSessionCannotRegisterAPasskey(t *testing.T) {
+	refusesRegistration(t, sessions.Session{Subject: "alice",
+		Method: "magiclink", AuthTime: time.Now().Add(-20 * 24 * time.Hour)})
+}
+
+// A passkey used without user verification proved only that someone
+// holds a key, so the session it opened must not add a verified one.
+func TestAPresenceOnlySessionCannotRegisterAPasskey(t *testing.T) {
+	refusesRegistration(t, sessions.Session{Subject: "alice",
+		Method: passkey.MethodUnverified, AuthTime: time.Now()})
+}
+
+// refusesRegistration checks that a session like refused gets a 401 from
+// both halves of registration and adds no passkey.
+func refusesRegistration(t *testing.T, refused sessions.Session) {
+	t.Helper()
+	env := newEnv(t)
+	cookie := cookieFor(t, env, refused)
+	if begin := postJSON(t, env.h.RegisterBegin, cookie, nil); begin.Code !=
+		http.StatusUnauthorized {
+		t.Fatalf("RegisterBegin answered %d, want 401", begin.Code)
+	}
+	challenge := challengeFrom(t, postJSON(t, env.h.RegisterBegin,
+		env.signIn(t, refused.Subject), nil))
+	stranger, _ := authtest.New()
+	clientData, attestation := stranger.Create(challenge,
+		authtest.Options{RPID: testRPID, Origin: testOrigin})
+	finish := postJSON(t, env.h.RegisterFinish, cookie, map[string]string{
+		"clientDataJSON":    b64(clientData),
+		"attestationObject": b64(attestation)})
+	list, _ := env.h.List(refused.Subject)
+	if finish.Code != http.StatusUnauthorized || len(list) > 0 {
+		t.Fatalf("RegisterFinish answered %d and %s now holds %d passkeys, "+
+			"want 401 and none", finish.Code, refused.Subject, len(list))
+	}
+}
+
+// cookieFor signs session in and returns its cookie.
+func cookieFor(
+	t *testing.T, env env, session sessions.Session,
+) *http.Cookie {
+	t.Helper()
+	response := httptest.NewRecorder()
+	request := httptest.NewRequest("POST", testOrigin+"/signin", nil)
+	if err := env.sess.SignIn(response, request, session); err != nil {
+		t.Fatal(err)
+	}
+	for _, cookie := range response.Result().Cookies() {
+		if cookie.Name == env.sess.CookieName() {
+			return cookie
+		}
+	}
+	t.Fatal("no session cookie")
+	return nil
 }

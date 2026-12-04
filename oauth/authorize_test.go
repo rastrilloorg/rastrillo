@@ -925,3 +925,21 @@ func TestRenderFails(t *testing.T) {
 		)
 	}
 }
+
+// A Keymail sign-in whose server reported no auth_time cannot be made
+// fresh through Keymail, so approval's step-up asks for an emailed link
+// (force=1); any other stale sign-in goes back the way it came.
+func TestApprovalStepsUpByLinkOnlyWhereNothingElseCan(t *testing.T) {
+	for method, want := range map[string]string{
+		"keymail": signInURL + "?force=1", "oidc-google": signInURL,
+	} {
+		fl := newFlow(t, "", nil)
+		fl.session = &sessions.Session{Subject: "ana", Method: method}
+		recorder := fl.get("/oauth/authorize?" + params().Encode())
+		if got := recorder.Header().Get("Location"); got != want ||
+			len(fl.signIns) != 1 || !fl.signIns[0].reauth {
+			t.Errorf("%s: step-up to %q with sign-ins %+v, want %q", method,
+				got, fl.signIns, want)
+		}
+	}
+}

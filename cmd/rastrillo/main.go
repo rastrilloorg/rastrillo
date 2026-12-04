@@ -62,6 +62,8 @@ func dispatch(command string, args []string) error {
 		return nil
 	case "markup":
 		return runMarkup(args)
+	case "security":
+		return runSecurity(args, os.Stdout)
 	case "budget":
 		return runBudget(args)
 	case "routes":
@@ -119,6 +121,9 @@ Usage:
   rastrillo vectors [flags] [dir]               Go↔JS parity vectors: run cmd/genvectors, write test/vectors.json (default dir: .)
        -init                                     scaffold cmd/genvectors, the test/ parity suite, and the go-test belt (once)
        -check                                    pre-ship gate: regenerate + byte-compare, then node --test test/parity.test.mjs
+  rastrillo security [-strict] [-init] [dir]    say whether a security review is due, from .rastrillo/security-reviews.txt
+       -strict                                  exit 1 when one is due (without it, never fails)
+       -init                                    write the log if the app has none
   rastrillo budget size [dir]                   hold each directory to 5,000 source and 8,000 test lines (default dir: .)
                                                 exits 1 over budget, 2 for a malformed .rastrillo/budgets.txt
   rastrillo budget code [--init | --lower] [dir]

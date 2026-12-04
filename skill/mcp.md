@@ -30,10 +30,15 @@ it, you must change it for everyone to revoke access.
 **OAuth.** To let a person connect Claude Code, Codex, claude.ai or
 ChatGPT with only the address, mount `oauth`. Add `oauth.Schema` to
 `BootSchema`. Declare `var server *oauth.Server` first, because the two
-need each other: `apitoken.Config.Grant` calls `server.Grant`. Build it
+need each other: `apitoken.Config.Grant` calls `server.Grant`, `End`
+calls `server.EndAgent` and `Connected` calls `server.ConnectedAgents`,
+so revoking an agent's tokens ends its connections. Build it
 with `oauth.New(oauth.Config{...})`, setting `Store`
 (`oauth.NewSQLStore(db)`), `Tokens`, `Origin`, `SiteName`, `Session`,
-`SignIn`, `Allowed` and `Render`. Set
+`SignIn`, `Allowed` and `Render`, and `TrustedProxyHops` to auth's
+behind a proxy of your own. In records mode, set
+`apitoken.Config.Allowed` to `auth`'s `Allowed` and call it from
+oauth's, so suspending someone stops their tokens. Set
 `api.Config.Challenge` to `server.Challenge("/api/v1")`, and on a copy
 of the tree's gate for MCP, `Challenge` to
 `server.Challenge("/api/v1/mcp")`. Register `server.Routes()` on the

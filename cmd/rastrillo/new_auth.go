@@ -47,6 +47,7 @@ func applyMagicAuth(
 	}
 	edit.schema()
 	edit.app()
+	edit.routes()
 	edit.newFiles()
 	edit.layout()
 	edit.accountPage()
@@ -136,8 +137,8 @@ func (edit *magicAuth) schema() {
 
 // app: New and Router take the background group the sign-in sweeps run
 // on (named group, not background, which would hide the package), which
-// the caller stops, and the mailer: main's from the
-// environment, a test's outbox. Owned pages sit behind the session.
+// the caller stops, and the mailer: main's from the environment, a
+// test's outbox. The hub counts viewers by the hops startAuth read.
 func (edit *magicAuth) app() {
 	app := filepath.Join(edit.appDir, "app.go")
 	hub := "ServeMux that rastrillo.Options.Mux takes.\n"
@@ -157,9 +158,16 @@ func (edit *magicAuth) app() {
 		"\tif err := app.startAuth(group, mailer); err != nil {\n"+
 		"\t\treturn nil, nil, err\n\t}\n")
 	edit.swap(app, "\tlive     *live.Hub\n}", "\tlive     *live.Hub\n"+
-		"\tauth     *auth.Auth\n\tsignins  *signin.Signins\n}")
+		"\tauth     *auth.Auth\n\tsignins  *signin.Signins\n"+
+		"\thops     *int\n}")
+	edit.swap(app, "\t\tTopics: map[string]live.Allow{},\n",
+		"\t\tTopics: map[string]live.Allow{},\n\t\tViewer: app.viewer(),\n")
 	edit.importAfter(app, `"amadan.net/rastrillo/rastrillo/action"`,
 		"auth", "background", "mail", "signin")
+}
+
+// routes: owned pages and the stream sit behind the session.
+func (edit *magicAuth) routes() {
 	routes := filepath.Join(edit.appDir, "routes.go")
 	edit.swap(routes, `const homePage action.Path = "/"`,
 		`const homePage action.Path = "/"`+"\n"+
@@ -356,17 +364,17 @@ func (edit *magicAuth) agents() {
 const signinSection = `## Sign-in
 
 This app signs people in by emailed link (%[1]srastrillo/auth%[1]s, ui's
-sign-in screen on the stage shell) and by the passkey, authenticator
-app or passphrase they add after (%[1]srastrillo/signin%[1]s), in
+sign-in screen on the stage shell) and by the passkey or passphrase
+they add after (%[1]srastrillo/signin%[1]s), in
 %[1]sinternal/%[2]s/auth.go%[1]s.
 Owned rows carry %[1]sOwner string%[1]s, the signed-in address, never
 %[1]ssessions.UserID%[1]s (it reads (0, false) here). Owned pages go in
 the %[1]sowned%[1]s group in %[1]sRoutes%[1]s; tests sign in with
 %[1]ssignIn(t, handler, box, address)%[1]s. Set %[1]s%[3]s_SMTP_HOST%[1]s
-and %[1]s%[3]s_SMTP_FROM%[1]s to send mail, or links are logged. Off
+and %[1]s%[3]s_SMTP_FROM%[1]s to send mail; until then links are logged
+only under %[1]srastrillo dev%[1]s, on loopback. Off
 CARLOS, set %[1]s%[3]s_INSTANCE_KEY%[1]s to keep links working across
-restarts; it also keeps authenticator apps working, so without it that
-way is off.`
+restarts.`
 
 // formatGo puts the imports the edits added where gofmt would, so the
 // new app's own fmt-check passes.

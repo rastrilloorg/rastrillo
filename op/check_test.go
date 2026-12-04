@@ -13,6 +13,7 @@ func TestCheck(t *testing.T) {
 	unscoped := rastrillo.Operation{ID: "t.create", Resource: "t", Access: rastrillo.Write}
 	session := rastrillo.Actor{Subject: "a", Access: rastrillo.Write}
 	token := rastrillo.Actor{Subject: "a", Credential: "x", Access: rastrillo.Write}
+	anonymous := rastrillo.Actor{Anonymous: true}
 	dbDown := errors.New("db down")
 	allow := func(context.Context, rastrillo.Actor, rastrillo.Operation) error { return nil }
 	refuse := func(context.Context, rastrillo.Actor, rastrillo.Operation) error { return Forbidden{Reason: "role"} }
@@ -40,7 +41,10 @@ func TestCheck(t *testing.T) {
 		{"read-only token on a write", scoped, rastrillo.Actor{Subject: "a", Credential: "x", Access: rastrillo.Read}, nil, Forbidden{}},
 		{"read-only beats an allowing policy", scoped, rastrillo.Actor{Subject: "a", Credential: "x", Access: rastrillo.Read}, allow, Forbidden{}},
 		{"read-only token on a read", rastrillo.Operation{ID: "b.get", Resource: "b", Scoped: true, Access: rastrillo.Read}, rastrillo.Actor{Subject: "a", Credential: "x", Access: rastrillo.Read}, nil, nil},
-		{"unscoped anonymous page", unscoped, rastrillo.Actor{}, nil, nil},
+		// Changed on purpose: a visitor who has not signed in is
+		// not the app, and gets nothing that has no owner scope.
+		{"unscoped anonymous page", unscoped, anonymous, nil, Forbidden{}},
+		{"policy allows anonymous", unscoped, anonymous, allow, nil},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

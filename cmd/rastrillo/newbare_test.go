@@ -51,6 +51,7 @@ func TestBareWritesOnlyItsFiles(t *testing.T) {
 	}
 	want := []string{
 		".gitignore",
+		".rastrillo/security-reviews.txt",
 		"README.md",
 		"cmd/dash/main.go",
 		"go.mod",
@@ -341,6 +342,7 @@ func TestBarePlainWritesNoDesignSystem(t *testing.T) {
 	}
 	want := []string{
 		".gitignore",
+		".rastrillo/security-reviews.txt",
 		"README.md",
 		"cmd/dash/main.go",
 		"go.mod",

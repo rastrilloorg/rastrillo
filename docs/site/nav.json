@@ -454,6 +454,11 @@
           "blurb": "The front door for a public form: bound proof of work, sealed challenge, honeypot."
         },
         {
+          "slug": "reference/ratelimit",
+          "label": "ratelimit",
+          "blurb": "A budget per visitor and per target for a form anyone can post to."
+        },
+        {
           "slug": "reference/rastrillo",
           "label": "rastrillo",
           "blurb": "The root package: entrypoints, Options, Ctx, locales, assets, icons, agents, manifest types."

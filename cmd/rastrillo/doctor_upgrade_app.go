@@ -56,12 +56,14 @@ func upgradeAppTests(src string) (string, bool) {
 	return strings.Join(lines, "\n"), changed
 }
 
-// adviseOnAppFiles reads the files the scaffold wrote that Fiesta 2
-// changes: the layout, the other templates, and the tests.
+// adviseOnAppFiles reads the files the scaffold wrote that an upgrade
+// changes: for Fiesta 2 the layout, the other templates and the tests,
+// and the tests' signed-in session.
 func (findings *report) adviseOnAppFiles(dir, layout string) {
 	findings.adviseOnLayout(dir, layout)
 	findings.adviseOnTemplates(dir, layout)
 	findings.adviseOnTests(dir, filepath.Dir(filepath.Dir(layout)))
+	findings.adviseOnSignedInTests(dir, filepath.Dir(filepath.Dir(layout)))
 	findings.adviseOnLeftovers(dir, filepath.Dir(filepath.Dir(layout)))
 }
 

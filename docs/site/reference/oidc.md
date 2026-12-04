@@ -81,6 +81,16 @@ provider, `Connection.AllowedDomains` is required and `Admitted` checks
 the token's own `hd` claim against it — the only thing in the signature
 that says which organisation the token came from.
 
+For Microsoft, set `AllowedDomains` to the tenant's verified domains,
+or release Entra's `xms_edov` optional claim from the app registration,
+or both. Entra never says whether an address is verified, and its
+`email` is a directory attribute the tenant's admin can set to anyone's
+address. `Admitted` admits such an address only at one of
+`AllowedDomains`, or when `xms_edov` says the tenant has verified its
+domain (`Identity.DomainVerified`). With neither, every Microsoft
+sign-in is refused. Either one admits the person; neither says the
+address is theirs, so neither is a reason to link an account by it.
+
 ## The verification core
 
 ```go
@@ -188,12 +198,17 @@ folding that silence into `false` would refuse every Entra sign-in.
 
 `Admitted` is the connection-level admission rule every provider needs,
 run before an app's own membership hook ever sees the identity: no
-address at all, or `AddressVerified == Denied`, is refused; `Unstated` is
-let through. For a `NeedsHostedDomain` provider, `Identity.HostedDomain`
-must be present and match one of `Connection.AllowedDomains`. `Subject`
-(the token's `sub`) is recorded and does not by itself resolve an app's
-account — see `Config.Admit`, below, for why mapping it to a subject is
-the app's decision rather than this package's default.
+address at all, or `AddressVerified == Denied`, is refused, and so is
+`Unstated` unless the address's domain is one of
+`Connection.AllowedDomains` or `DomainVerified` is `Asserted`.
+For an address from `email`, `DomainVerified` reflects Entra's
+`xms_edov` claim, which says whether the tenant verified the domain. It
+never sets `AddressVerified`. For a `NeedsHostedDomain` provider,
+`Identity.HostedDomain` must be present and match one of
+`Connection.AllowedDomains`. `Subject` (the token's `sub`) is recorded
+and does not by itself resolve an app's account — see `Config.Admit`,
+below, for why mapping it to a subject is the app's decision rather than
+this package's default.
 
 ## The ceremony
 
@@ -276,7 +291,13 @@ signed-mode `*sessions.Sessions`, [sessions](/docs/reference/sessions)):
 `Sessions.SignIn` already knows.
 
 `Admit` maps a verified, already-domain-checked identity to the app's
-OWN subject — never the address itself. This matters for two reasons
+OWN subject — never the address itself. Key every person on
+`(Issuer, Subject)`, which the provider never reassigns. Never link a
+pair you have not seen to an existing account by `Address`, verified
+or not: a directory's admin can set an address, and give a departed
+person's address to someone new. Link only a pair the operator has
+provisioned for that account, or one the person confirms while signed
+in to that account another way, such as by magic link or passkey. This matters for two reasons
 stated on the field's own doc comment: a signed-mode `Sessions` refuses
 an address as a subject outright, and `secondfactor.Gate` looks up who
 has a passkey or TOTP enrolled by this exact subject, so an app with
@@ -316,7 +337,7 @@ Under a [`basepath`](/docs/reference/basepath), and on the app's direct host, `B
 
 ## What this does not do
 
-No account provisioning — an address must already be one `Admit` accepts.
+No account provisioning — `Admit` decides who has an account.
 No group or role mapping. No single log-out: ending a session here does
 nothing at the provider, and turning someone off at the provider only
 stops their NEXT sign-in, not a session already open — set a short

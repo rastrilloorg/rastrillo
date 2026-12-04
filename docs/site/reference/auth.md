@@ -193,6 +193,11 @@ POST /signout-everywhere -> Auth.SignoutEverywhere
 *    /_carlos/refresh    -> Auth.Refresh   (every method, at Signed.RefreshPath)
 ```
 
+Every POST here refuses cross-origin forms with 403 and reads at most 64
+KiB of the body. This prevents a stranger from making the server read or
+store a large upload before anyone is known. `signin`'s code and
+passphrase doors and `password`'s forms read the same at most.
+
 `Verify` needs both methods mounted. The GET draws a page with a Sign in button and spends nothing; the POST spends the link, runs `Authorize`, and answers a bad or used link with `?err=expired`. Anything else gets a 405. See [Magic links](/docs/magic-links#link-scanners-eat-magic-links).
 
 These handlers report outcomes by redirecting to `SigninPath`: `?sent=1`, `?err=rate|address|expired|1`, `?err=keymail` with `?force=1` after a failed keymail approval, and, with `SigninScreen` on, `?sent=1&attempt=<id>` and `?continue=<id>`. The shipped screen reads them through `SigninState`; a page of your own renders them itself. A problem keeps the sign-in's `return_to` on that query, so the corrected form posts it again.
@@ -559,6 +564,7 @@ func (a *Auth) UserByEmail(ctx context.Context, address string) (User, error)
 func (a *Auth) EnsureUser(ctx context.Context, address string) (User, error)
 func (a *Auth) Users(ctx context.Context, cursor string, limit int) ([]User, string, error)
 func (a *Auth) SetSuspended(ctx context.Context, uid string, suspended bool) error
+func (a *Auth) Allowed(ctx context.Context, subject string) (bool, error)
 func (a *Auth) SessionCurrent(r *http.Request) (Identity, error)
 func (a *Auth) EndSessions(ctx context.Context, uid string) error
 func (a *Auth) SignoutEverywhere(w http.ResponseWriter, r *http.Request)
@@ -572,6 +578,13 @@ The first sign-in creates the user. After that, `Identity.Address` (from `From` 
 `EndSessions` ends every session of a user: it adds one to the user's epoch, and the refresh route signs out any cookie that carries the old one. It returns `sessions.ErrNoUser` for a user with no record, and writes nothing.
 
 `SetSuspended` suspends or resumes a user. Suspending adds one to the epoch, so cookies already out stop refreshing within 15 minutes. A suspended person's sign-in goes the way of an address `Authorize` refused: `Refused` is called and no cookie is set. It returns `sessions.ErrNoUser` for an unknown id.
+
+Suspending stops API tokens only if the token store checks whether the
+person is allowed. Set `apitoken.Config.Allowed` to `Allowed`, which
+refuses a suspended or unknown user. With a database it allows everyone,
+because nothing suspends anyone there. `oauth.Config.Allowed` takes a
+refusal message too, so wrap it: `ok, err := a.Allowed(ctx, subject);
+return ok, "", err`.
 
 `UserByEmail` finds the user for an address and never creates one; with none it returns an error wrapping `objrec.ErrNotFound`. `EnsureUser` creates the user as a first sign-in would, which an invitation needs. Both lowercase and trim the address. `Users` pages through every user in key order: pass `""` for the first page, then the cursor it returns, which is `""` after the last.
 

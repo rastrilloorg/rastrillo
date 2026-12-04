@@ -8,6 +8,8 @@ package secondfactor
 
 import (
 	"crypto/rand"
+	"database/sql"
+	"errors"
 	"net/http"
 	"strings"
 	"time"
@@ -106,11 +108,14 @@ func (g *Gate) RecoveryCodesRemaining(subject string) (int, error) {
 // "+recovery" — an app can spot that marker and nudge enrolling a
 // replacement factor.
 //
-// There is no attempt counter, on the math rather than an oversight:
+// A code is one of the half-session's five guesses, the same as a
+// wrong authenticator code. That is a backstop, not the math:
 // redemption requires a live half-session, so the guesser has already
 // verified the first factor, and holds it for pendingTTL at most —
 // 10 valid codes at 2^-50 apiece leave even a thousand guesses a
-// second at odds near 3×10⁻⁹ across the whole window.
+// second at odds near 3×10⁻⁹ across the whole window. But a secret
+// that is never rate limited is one somebody will one day hammer, and
+// five misses in a row is not how a person reads a code off paper.
 func (g *Gate) SignInRecovery(w http.ResponseWriter, r *http.Request) {
 	if g.pathRouted(w, r) {
 		return
@@ -130,20 +135,17 @@ func (g *Gate) SignInRecovery(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, failedTo, http.StatusSeeOther)
 		return
 	}
-	var redeemed string
-	if err := g.cfg.DB.QueryRow(
-		`DELETE FROM secondfactor_recovery_codes WHERE code_hash = ? AND subject = ? RETURNING subject`,
-		sessions.HashToken(code), p.Subject).Scan(&redeemed); err != nil {
-		g.cfg.Logger.Warn("rastrillo/secondfactor: recovery code refused")
-		// A miss is a strike, the same as a wrong authenticator code:
-		// the codes are not guessable inside the window, but a secret
-		// that is never rate limited is a secret somebody will one day
-		// find a reason to hammer, and five misses in a row is not how
-		// a person reads a code off a printout.
-		if err := g.Strike(w, p); err != nil {
-			http.Redirect(w, r, g.cfg.ConfirmPath+"?recovery=exhausted", http.StatusSeeOther)
-			return
-		}
+	redeemed, err := g.Guess(w, p, func() (bool, error) {
+		return g.redeem(p.Subject, code)
+	})
+	if errors.Is(err, ErrExhausted) {
+		http.Redirect(w, r, g.cfg.ConfirmPath+"?recovery=exhausted",
+			http.StatusSeeOther)
+		return
+	}
+	if err != nil || !redeemed {
+		g.cfg.Logger.Warn("rastrillo/secondfactor: recovery code refused",
+			"err", err)
 		http.Redirect(w, r, failedTo, http.StatusSeeOther)
 		return
 	}
@@ -157,4 +159,18 @@ func (g *Gate) SignInRecovery(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	http.Redirect(w, r, p.ReturnTo, http.StatusSeeOther)
+}
+
+// redeem burns subject's recovery code, false when it holds no such
+// code. Single use: a raced second redemption deletes nothing.
+func (gate *Gate) redeem(subject, code string) (bool, error) {
+	var redeemed string
+	err := gate.cfg.DB.QueryRow(
+		`DELETE FROM secondfactor_recovery_codes
+		 WHERE code_hash = ? AND subject = ? RETURNING subject`,
+		sessions.HashToken(code), subject).Scan(&redeemed)
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, nil
+	}
+	return err == nil, err
 }

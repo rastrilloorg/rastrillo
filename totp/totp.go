@@ -37,13 +37,14 @@
 //
 // Six digits is a million-code space, and a code stays valid for the
 // current 30-second step plus one either side, so a guess is worth
-// three in a million. At sign-in the budget is the half-session's
-// (secondfactor.Gate.Strike: five misses and the person starts again
-// from the first factor); at step-up and enrolment it is a per-subject
-// budget of ten misses in fifteen minutes, in memory, the password
-// plugin's shape. A verified code's step is remembered and never
-// accepted twice, so a code read over a shoulder is spent the moment
-// its owner uses it.
+// three in a million. Every check of a live authenticator, at sign-in,
+// step-up or through Check, draws on the subject's guess budget in
+// SQL (guesses.go): five at once, then one every twenty minutes,
+// shared by every half-session and door. At sign-in the half-session
+// adds its own five (secondfactor.Gate.Guess). Enrolment keeps ten
+// misses in fifteen minutes per subject, in memory. A verified code's
+// step is remembered and never accepted twice, so a code read over a
+// shoulder is spent the moment its owner uses it.
 package totp
 
 import (

@@ -2,6 +2,7 @@ package signin
 
 import (
 	"context"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -176,7 +177,7 @@ func TestUnsolvedProofIsRefusedBeforeAnyCheck(t *testing.T) {
 		config.Proof, config.ProofOff = guard, false
 	})
 	checks := 0
-	counted := func(context.Context, string, string) (bool, error) {
+	counted := func(context.Context, string, string, string) (bool, error) {
 		checks++
 		return false, nil
 	}
@@ -278,4 +279,41 @@ func TestAMissKeepsTheTypedAddress(t *testing.T) {
 	if state := test.auth.SigninState(back); state.Address != ada {
 		t.Fatalf("the secret door holds %q, want %q", state.Address, ada)
 	}
+}
+
+// The code door is open to anyone, and its proof is read from the
+// form, so reading the form must stop well short of a huge body.
+func TestTheCodeDoorReadsASmallBodyAtMost(t *testing.T) {
+	test := newRig(t, func(config *Config) {
+		guard, err := pow.New(pow.Config{InstanceKey: "test-instance-key",
+			Nonces: pow.SQLNonces(config.DB), Difficulty: 8,
+			MinAge: time.Millisecond, ScriptURL: "/p", WorkerURL: "/w"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		config.Proof, config.ProofOff = guard, false
+	})
+	body := &countingBody{reader: strings.NewReader("address=" + ada +
+		"&pad=" + strings.Repeat("a", 2<<20))}
+	request := httptest.NewRequest(http.MethodPost,
+		testOrigin+"/signin/code", body)
+	request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	request.Header.Set("Sec-Fetch-Site", "same-origin")
+	test.signins.SignInWithCode(httptest.NewRecorder(), request)
+	if body.read > 1<<20 {
+		t.Fatalf("the code door read %d bytes of an unproved post, "+
+			"want at most 1 MiB", body.read)
+	}
+}
+
+// countingBody is a request body that counts what the handler read.
+type countingBody struct {
+	reader io.Reader
+	read   int64
+}
+
+func (body *countingBody) Read(into []byte) (int, error) {
+	count, err := body.reader.Read(into)
+	body.read += int64(count)
+	return count, err
 }

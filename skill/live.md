@@ -92,7 +92,7 @@ or set `onsubmit` on the form.
 
 Answer a page through **`pages.Render(w, r, status, page, data)`**
 (`live.Render(w, r, status, t, "layout", data)` for your own template
-map); notes `renderStatus` is the model. `status` 0 is 200; a fragment
+map). `status` 0 is 200; a fragment
 answer keeps it. `data(takeFlash bool) (any, error)` builds the page
 data (with `Live: hub.View(r)`) and calls `flash.Take` only when
 `takeFlash` is true: a stream refetch that took it would eat a message
@@ -115,15 +115,17 @@ hand the ResponseWriter to `ExecuteRegions`: `Rastrillo-Regions` is
 lost. With your own template map: `live.WriteRegions`, or
 `live.ExecuteRegions` + `live.Respond`.
 
-A fragment request reaches the same handler, so the handler loads
-whatever the region shows even when the region is all that is rendered.
+A fragment request runs the same handler and data. `Render` sends a
+region only if the whole page shows it, so an `{{if}}` around it holds;
+the building blocks do not.
 
 ## Writing and mounting
 
 - **`live.New(live.Config{Path, Topics})`** once at boot; `Path` is
-  required. Defaults: `MaxStreams` 1000, `Lifetime` 5m (a revoked
-  session loses its stream at the next reconnect), `Heartbeat` 15s,
-  `WriteDeadline` 5s.
+  required. Defaults: `MaxStreams` 1000, `MaxStreamsPerViewer` 32 per
+  `Viewer` (IP; `ViewerByAddress(1)` behind a proxy), `Lifetime` 5m
+  (a revoked session loses its stream at the next reconnect),
+  `Heartbeat` 15s, `WriteDeadline` 5s.
 - **`hub.Middleware`**: the first `r.Use` on the router. It records the
   sequence at request start, so a write landing mid-request reads as
   newer and costs one extra fetch, never a missed change.
@@ -154,8 +156,8 @@ time, and a region being edited (focused field, or a field changed from
 its default) is **not swapped**: it is marked `data-live-stale` and
 fetched when editing ends. Focus survives a swap. After failed fetches
 or ten seconds of a down stream an empty notice shows the paused note.
-Hidden for a minute, the stream closes. It does not move data, run templates,
-or touch `rastrillo.js`.
+Hidden a minute, the stream closes. It runs no templates and leaves
+`rastrillo.js` alone.
 
 ## CARLOS: hibernating routes
 

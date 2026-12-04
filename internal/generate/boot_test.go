@@ -76,7 +76,14 @@ func TestTwoDatabases(t *testing.T) {
 		t.Errorf("the unchecked database was touched: %d objects", n)
 	}
 	rec = httptest.NewRecorder()
-	Router(booted, func(*http.Request) *rastrillo.Ctx { return &rastrillo.Ctx{Render: noop} }).ServeHTTP(rec, httptest.NewRequest("GET", "/a", nil))
+	// The request is anonymous; allowing it keeps this about the
+	// database, not the policy.
+	allow := func(context.Context, rastrillo.Actor, rastrillo.Operation) error {
+		return nil
+	}
+	Router(booted, func(*http.Request) *rastrillo.Ctx {
+		return &rastrillo.Ctx{Render: noop, Authorize: allow}
+	}).ServeHTTP(rec, httptest.NewRequest("GET", "/a", nil))
 	if rec.Code != http.StatusOK {
 		t.Errorf("a context with no database answered %d; it must get the checked one and list a's rows", rec.Code)
 	}
@@ -208,7 +215,14 @@ func TestActor(t *testing.T) {
 		{"a session, factory left Actor zero", signedIn(), rastrillo.Actor{}, "user:42 write"},
 		{"a stamped actor beats the session", rastrillo.WithActor(signedIn(), rastrillo.Actor{Subject: "7", Credential: "x", Access: rastrillo.Read}), rastrillo.Actor{}, "user:7 token:x read"},
 		{"the factory's actor beats the session", signedIn(), rastrillo.Actor{Subject: "f", Access: rastrillo.Write}, "user:f write"},
-		{"no session, no actor", httptest.NewRequest("GET", ROUTE, nil), rastrillo.Actor{}, "app invalid"},
+		// Changed on purpose: this was "app invalid", the zero
+		// Actor that op.DefaultPolicy trusts with unscoped resources.
+		{"no session, factory left Actor zero",
+			httptest.NewRequest("GET", ROUTE, nil), rastrillo.Actor{},
+			"anonymous invalid"},
+		{"no session, factory actor names nobody",
+			httptest.NewRequest("GET", ROUTE, nil),
+			rastrillo.Actor{Access: rastrillo.Write}, "anonymous invalid"},
 	}
 	for _, c := range cases {
 		rec := httptest.NewRecorder()

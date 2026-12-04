@@ -38,16 +38,15 @@ type Connection struct {
 	// finding 4).
 	RedirectURI string
 
-	// AllowedDomains is which of a shared-issuer provider's customers may
-	// sign in through THIS connection, checked against the token's own
-	// asserted organisation claim — never against the address. REQUIRED
-	// when Provider.NeedsHostedDomain is true (Google today): New and the
-	// connection resolver both refuse a connection with none set, because
-	// ips's D88.11 found that leaving this to an app's own membership
-	// policy is how a Google connection ends up trusting "whoever is on
-	// our people list" against an issuer shared with every Gmail account
-	// that has ever existed. Unused, and must be empty, for a provider
-	// whose issuer already binds one tenant (Microsoft).
+	// AllowedDomains are the domains this connection vouches for. For a
+	// shared-issuer provider (Provider.NeedsHostedDomain, Google) the
+	// token's `hd` must be one, and New and the resolver refuse none:
+	// ips's D88.11 found that leaving it to an app's membership policy
+	// trusts "whoever is on our people list" from any Gmail account.
+	// For every provider, an address the token does not say is verified
+	// must be at one of them: for Microsoft, list the tenant's verified
+	// domains, or release the xms_edov optional claim, or Admitted
+	// refuses every sign-in. A tenant's admin can set any address.
 	AllowedDomains []string
 }
 

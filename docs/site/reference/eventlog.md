@@ -50,8 +50,10 @@ Use `AppendUnder` when the stream's name depends on which streams exist.
 to append to; no other write can add a stream under `prefix` between
 the two. Generated stores create records this way.
 
-`EventsByPrefix` escapes its `LIKE` pattern, so a stream name containing
-`%` or `_` matches literally rather than as a wildcard.
+`EventsByPrefix` matches the prefix byte for byte: case counts, and `%`
+or `_` in a stream name is only itself, never a wildcard. The database
+must store text as UTF-8, SQLite's default; `Open` and `db.Open` refuse
+one created as UTF-16.
 
 ## The merge order
 

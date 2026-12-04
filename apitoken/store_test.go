@@ -8,7 +8,9 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -46,7 +48,13 @@ func newStore(
 	t.Helper()
 	d := schema.Open(t)
 	c := &clock{t: t0}
-	cfg := apitoken.Config{DB: d, Prefix: "tickets", Now: c.now}
+	cfg := apitoken.Config{DB: d, Prefix: "tickets", Now: c.now,
+		End: func(context.Context, string, apitoken.AgentName) error {
+			return nil
+		},
+		Connected: func(context.Context, string) ([]string, error) {
+			return nil, nil
+		}}
 	if mut != nil {
 		mut(&cfg)
 	}
@@ -851,5 +859,74 @@ func TestConnectionOf(t *testing.T) {
 	_, err := store.ConnectionOf(ctx, linked)
 	if err == nil || errors.Is(err, sql.ErrNoRows) {
 		t.Errorf("closed DB: %v, want a storage error", err)
+	}
+}
+
+func TestNewRefusesGrantWithoutEndOrConnected(t *testing.T) {
+	end := func(context.Context, string, apitoken.AgentName) error {
+		return nil
+	}
+	connected := func(context.Context, string) ([]string, error) {
+		return nil, nil
+	}
+	for _, config := range []apitoken.Config{
+		{Grant: grantHook()},
+		{Grant: grantHook(), End: end},
+		{Grant: grantHook(), Connected: connected},
+	} {
+		config.DB, config.Prefix = schema.Open(t), "tickets"
+		_, err := apitoken.New(config)
+		if err == nil || !strings.Contains(err.Error(), "Config.End") {
+			t.Errorf("New with Grant, End set %v, Connected set %v = "+
+				"%v; want an error naming Config.End", config.End != nil,
+				config.Connected != nil, err)
+		}
+	}
+}
+
+// Revoking a connection's access token is not enough: its refresh
+// token would mint another, so the connections must end.
+func TestRevokingEndsTheAgentsConnections(t *testing.T) {
+	ctx := context.Background()
+	var ended []string
+	store, _, _ := newStore(t, func(config *apitoken.Config) {
+		config.Grant = grantHook()
+		config.End = func(
+			_ context.Context, subject string, agent apitoken.AgentName,
+		) error {
+			ended = append(ended, subject+"/"+string(agent))
+			return nil
+		}
+	})
+	if _, err := store.RevokeAgent(ctx, "alice", "Claude"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.RevokeAll(ctx, "alice"); err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(ended, []string{"alice/Claude", "alice/"}) {
+		t.Fatalf("ended %v, want alice/Claude then alice/ for all", ended)
+	}
+}
+
+func TestRevokingReportsConnectionsItCouldNotEnd(t *testing.T) {
+	store, _, _ := newStore(t, func(config *apitoken.Config) {
+		config.Grant = grantHook()
+		config.End = func(context.Context, string, apitoken.AgentName) error {
+			return errors.New("disk on fire")
+		}
+	})
+	_, err := store.RevokeAll(context.Background(), "alice")
+	if err == nil || !strings.Contains(err.Error(), "disk on fire") {
+		t.Fatalf("RevokeAll = %v, want the End failure", err)
+	}
+}
+
+// End once took a connection ID as a string. Its own type for the agent
+// makes the old wiring fail to compile instead of revoking nothing.
+func TestEndTakesAnAgentName(t *testing.T) {
+	end := reflect.TypeOf(apitoken.Config{}.End)
+	if got := end.In(2); got != reflect.TypeFor[apitoken.AgentName]() {
+		t.Fatalf("End's agent is a %v, want apitoken.AgentName", got)
 	}
 }

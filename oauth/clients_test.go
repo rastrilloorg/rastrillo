@@ -6,12 +6,14 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -302,5 +304,178 @@ func TestResolve(t *testing.T) {
 		) {
 			t.Errorf("Resolve(%q) = %v, want ErrNotFound", id, err)
 		}
+	}
+}
+
+// registerThrough posts a registration as one proxy at 10.0.0.1 would
+// forward it for visitor.
+func registerThrough(
+	mux *http.ServeMux, visitor, body string,
+) *httptest.ResponseRecorder {
+	request := httptest.NewRequest(http.MethodPost, "/oauth/register",
+		strings.NewReader(body))
+	request.Header.Set("Content-Type", "application/json")
+	request.RemoteAddr = "10.0.0.1:443"
+	request.Header.Set("X-Forwarded-For", visitor)
+	recorder := httptest.NewRecorder()
+	mux.ServeHTTP(recorder, request)
+	return recorder
+}
+
+func mounted(t *testing.T, edits ...func(*oauth.Config)) *http.ServeMux {
+	t.Helper()
+	settings := config(t, "")
+	for _, edit := range edits {
+		edit(&settings)
+	}
+	server, err := oauth.New(settings)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mux := http.NewServeMux()
+	server.Mount(mux)
+	return mux
+}
+
+func TestJunkRegistrationsDoNotSpendTheLimit(t *testing.T) {
+	mux := mounted(t)
+	for range 10 {
+		registerThrough(mux, "203.0.113.66", "x")
+	}
+	got := registerThrough(mux, "198.51.100.7", goodBody)
+	if got.Code != http.StatusCreated {
+		t.Fatalf("after ten junk bodies from one address, another got "+
+			"%d %s; want 201", got.Code, got.Body)
+	}
+}
+
+func TestRegistrationOnCarlosCountsEachVisitor(t *testing.T) {
+	t.Setenv("CARLOS_CONTROL_SOCKET", "/nonexistent/control.sock")
+	mux := mounted(t)
+	for range 10 {
+		registerThrough(mux, "203.0.113.66", goodBody)
+	}
+	if got := registerThrough(mux, "203.0.113.66", goodBody); got.Code !=
+		http.StatusTooManyRequests {
+		t.Fatalf("the eleventh from one visitor got %d, want 429", got.Code)
+	}
+	if got := registerThrough(mux, "198.51.100.7", goodBody); got.Code !=
+		http.StatusCreated {
+		t.Fatalf("behind the CARLOS edge, another visitor got %d %s; "+
+			"want 201", got.Code, got.Body)
+	}
+}
+
+func TestRegistrationTrustsTheHopsItIsGiven(t *testing.T) {
+	t.Setenv("CARLOS_CONTROL_SOCKET", "/nonexistent/control.sock")
+	none := 0
+	mux := mounted(t, func(settings *oauth.Config) {
+		settings.TrustedProxyHops = &none
+	})
+	for range 10 {
+		registerThrough(mux, "203.0.113.66", goodBody)
+	}
+	if got := registerThrough(mux, "198.51.100.7", goodBody); got.Code !=
+		http.StatusTooManyRequests {
+		t.Fatalf("with no hops trusted, another visitor behind the same "+
+			"proxy got %d; want 429", got.Code)
+	}
+}
+
+// Registration is anonymous and a client is kept 30 days, so what one
+// request may store is bounded.
+func TestRegisterRefusesLongRedirects(t *testing.T) {
+	redirects := func(count, size int) string {
+		uris := make([]string, count)
+		for index := range uris {
+			uri := fmt.Sprintf("https://agent.example/%d?", index)
+			uris[index] = uri + strings.Repeat("a", size-len(uri))
+		}
+		body, _ := json.Marshal(map[string]any{
+			"client_name": "Agent", "redirect_uris": uris,
+		})
+		return string(body)
+	}
+	tests := []struct {
+		name        string
+		count, size int
+		want        int
+	}{
+		{"ten of 6 KiB", 10, 6300, http.StatusBadRequest},
+		{"one of 5,000 bytes", 1, 5000, http.StatusBadRequest},
+		{"ten of 410 bytes", 10, 410, http.StatusBadRequest},
+		{"ten of 409 bytes", 10, 409, http.StatusCreated},
+		{"one of 4,096 bytes", 1, 4096, http.StatusCreated},
+	}
+	for _, tt := range tests {
+		clients, _, _ := newClients(t)
+		got := post(clients, "192.0.2.1", redirects(tt.count, tt.size))
+		if got.Code != tt.want {
+			t.Errorf("%s: got %d, want %d", tt.name, got.Code, tt.want)
+		}
+	}
+}
+
+// A registration is charged when its body has been read, not when it
+// began: a slow body must not spend a slot that has since expired.
+func TestRegistrationIsChargedWhenItsBodyArrives(t *testing.T) {
+	clients, store, now := newClients(t)
+	for range 10 {
+		post(clients, "192.0.2.1", goodBody)
+	}
+	reader, writer := io.Pipe()
+	reading := make(chan struct{})
+	body := readSignal{Reader: reader, first: reading}
+	request := httptest.NewRequest(http.MethodPost, "/oauth/register",
+		&body)
+	request.RemoteAddr = "192.0.2.1:4000"
+	recorder := httptest.NewRecorder()
+	done := make(chan struct{})
+	go func() {
+		clients.Register(recorder, request)
+		close(done)
+	}()
+	<-reading
+	*now = now.Add(61 * time.Second)
+	_, _ = writer.Write([]byte(goodBody))
+	_ = writer.Close()
+	<-done
+	if recorder.Code != http.StatusCreated {
+		t.Fatalf("a body finished after the window passed got %d, "+
+			"want 201", recorder.Code)
+	}
+	var answer struct {
+		ClientID string `json:"client_id"`
+	}
+	_ = json.Unmarshal(recorder.Body.Bytes(), &answer)
+	client, err := store.Client(context.Background(), answer.ClientID)
+	if err != nil || !client.RegisteredAt.Equal(*now) {
+		t.Fatalf("registered at %v (%v), want %v",
+			client.RegisteredAt, err, *now)
+	}
+}
+
+// readSignal closes first when its first Read begins.
+type readSignal struct {
+	io.Reader
+	first chan struct{}
+	once  sync.Once
+}
+
+func (body *readSignal) Read(buffer []byte) (int, error) {
+	body.once.Do(func() { close(body.first) })
+	return body.Reader.Read(buffer)
+}
+
+func TestLimiterKeepsHitsInOrder(t *testing.T) {
+	clients, _, now := newClients(t)
+	clients.Allow("192.0.2.1", now.Add(30*time.Second))
+	for range 9 {
+		clients.Allow("192.0.2.1", *now)
+	}
+	// At 75 s the nine hits from 0 s have left the window, whatever
+	// order they arrived in.
+	if !clients.Allow("192.0.2.1", now.Add(75*time.Second)) {
+		t.Fatal("hits that arrived out of order never expired")
 	}
 }

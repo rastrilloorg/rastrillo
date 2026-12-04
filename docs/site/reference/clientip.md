@@ -44,3 +44,17 @@ func ParseHops(raw string) (int, error)
 variable. Empty gives `DefaultHops`, which is 1. Anything that is not a
 whole number of zero or more also gives `DefaultHops`, with an error for
 you to log.
+
+## Hops
+
+```go
+func Hops(setting *int) int
+```
+
+`Hops` turns a `TrustedProxyHops` setting into the count `From` takes,
+the way `auth` and `signin` do. A number you set wins, 0 included.
+Unset (nil) gives 1 on CARLOS and 0 anywhere else.
+
+Pass it the same setting you give `auth.Config`, so a limit of your own,
+such as a [`ratelimit`](/docs/reference/ratelimit) budget, counts the
+same visitor that sign-in does.

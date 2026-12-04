@@ -111,9 +111,10 @@ func (store passphrases) hash(
 
 // verifyPassphrase is whether submitted is subject's passphrase. A
 // subject with none is verified against the decoy all the same, so an
-// unknown address costs what a wrong passphrase does.
+// unknown address costs what a wrong passphrase does. The account's
+// budget is the limiter's, counted before this runs.
 func (signins *Signins) verifyPassphrase(
-	ctx context.Context, subject, submitted string,
+	ctx context.Context, _, subject, submitted string,
 ) (bool, error) {
 	hash, found, err := signins.passphrases.hash(ctx, subject)
 	if err != nil {

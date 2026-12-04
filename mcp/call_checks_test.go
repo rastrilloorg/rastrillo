@@ -103,3 +103,19 @@ func TestCallResultMustBeAnObject(t *testing.T) {
 		}
 	}
 }
+
+// The gate checks the token again once the body is in, and the call
+// runs as what it found: narrowed by then, a write runs not at all.
+func TestCallRunsAsTheActorCheckedAfterTheBody(t *testing.T) {
+	store, checker := newBookmarkStore(), &fakeRechecker{}
+	checker.narrowed.Store(true)
+	url := serve(t, countedConfig(checker).config, store.descriptors()...)
+	post(t, http.MethodPost, url, writerToken, "2025-06-18",
+		callBody("bookmarks_create",
+			`{"title":"Kept","url":"https://example.com"}`))
+	if store.invokes.Load() != 0 || store.writes.Load() != 0 {
+		t.Fatalf("narrowed before the body ended, Invoke ran %d times "+
+			"and wrote %d rows; want none",
+			store.invokes.Load(), store.writes.Load())
+	}
+}

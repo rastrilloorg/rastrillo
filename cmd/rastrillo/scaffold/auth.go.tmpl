@@ -9,6 +9,7 @@ import (
 	"html/template"
 	"net/http"
 	"os"
+	"strings"
 	"time"
 
 	"gorm.io/gorm"
@@ -18,7 +19,9 @@ import (
 	"amadan.net/rastrillo/rastrillo/auth"
 	"amadan.net/rastrillo/rastrillo/background"
 	"amadan.net/rastrillo/rastrillo/carlos"
+	"amadan.net/rastrillo/rastrillo/clientip"
 	"amadan.net/rastrillo/rastrillo/crypto"
+	"amadan.net/rastrillo/rastrillo/live"
 	"amadan.net/rastrillo/rastrillo/locales"
 	"amadan.net/rastrillo/rastrillo/mail"
 	"amadan.net/rastrillo/rastrillo/pow"
@@ -30,13 +33,15 @@ import (
 	"__NAME__/internal/__PKG__/icons"
 )
 
-// Sign-in by emailed link on ui's one-way screen, and by a passkey, an
-// authenticator app or a passphrase added after the first link: nobody
-// has to keep a password. docs/site/magic-links.md has the whole story.
+// Sign-in by emailed link on ui's one-way screen, and by a passkey or
+// a passphrase added after the first link: nobody has to keep a
+// password. docs/site/magic-links.md has the whole story.
 
 const signinPage action.Path = "/signin"
 
 const keyVariable = "__ENV___INSTANCE_KEY"
+
+const hopsVariable = "__ENV___TRUSTED_PROXY_HOPS"
 
 // powAssets serves pow's scripts from the module, never a copy: a copy
 // drifting from the Go verifier fails silently.
@@ -63,6 +68,7 @@ func (app *App) startAuth(
 	if err != nil {
 		return err
 	}
+	app.hops = app.trustedProxyHops()
 	app.auth, err = app.newAuth(writer, key, guard, mailer)
 	if err != nil {
 		return err
@@ -77,13 +83,36 @@ func (app *App) startAuth(
 	return nil
 }
 
+// trustedProxyHops is how many proxies stand in front, for sign-in's
+// limits and the live hub. Unset or bad is nil (1 on CARLOS, else 0):
+// a hop too many would trust an address the visitor wrote.
+func (app *App) trustedProxyHops() *int {
+	raw := strings.TrimSpace(os.Getenv(hopsVariable))
+	if raw == "" {
+		return nil
+	}
+	hops, err := clientip.ParseHops(raw)
+	if err != nil {
+		app.logger.Warn("ignoring " + hopsVariable +
+			": set it to the number of proxies, 0 or more")
+		return nil
+	}
+	return &hops
+}
+
+// viewer is who opened a live stream, by address through the same
+// proxies, so behind one each visitor has their own share of streams.
+func (app *App) viewer() func(*http.Request) string {
+	return live.ViewerByAddress(clientip.Hops(app.hops))
+}
+
 func (app *App) newAuth(
 	writer *sql.DB, key string, guard *pow.Guard, mailer mail.Sender,
 ) (*auth.Auth, error) {
 	return auth.New(auth.Config{
 		DB: writer, Origin: app.origin, InstanceKey: key, Proof: guard,
 		Mailer: mailer, SigninPath: string(signinPage), SigninScreen: true,
-		SigninOneWay: true,
+		SigninOneWay: true, TrustedProxyHops: app.hops,
 		// A link opens the sign-in screen with a button, so a mail
 		// scanner that fetches the link spends nothing.
 		RenderConfirm: func(response http.ResponseWriter,
@@ -93,23 +122,19 @@ func (app *App) newAuth(
 	})
 }
 
-// newSignins adds the ways in beyond the link. Authenticator secrets
-// are sealed under the instance key, so a key made up for this run
-// leaves that way off: the next start could not read them.
+// newSignins adds the ways in beyond the link. signin.Authenticator,
+// an address and a code alone, is off: the code would be the whole
+// proof (docs/site/signin.md), and New refuses it on an ephemeral key.
 func (app *App) newSignins(
 	writer *sql.DB, key string, guard *pow.Guard, ephemeral bool,
 ) (*signin.Signins, error) {
-	ways := signin.Passkey | signin.Authenticator | signin.Passphrase
-	if ephemeral {
-		ways &^= signin.Authenticator
-		app.logger.Warn("sign-in by authenticator app is off: set " +
-			keyVariable + " so its secrets survive a restart")
-	}
+	ways := signin.Passkey | signin.Passphrase
 	sealing := crypto.Derive([]byte(key), "rastrillo/signin/totp/v1")
 	return signin.New(signin.Config{
 		Auth: app.auth, Sessions: app.auth.Sessions(), DB: writer,
-		Origin: app.origin, Key: [32]byte(sealing), Proof: guard,
-		Ways: ways, Render: app.renderSignin, Logger: app.logger,
+		Origin: app.origin, Key: [32]byte(sealing), EphemeralKey: ephemeral,
+		Proof: guard, Ways: ways, Render: app.renderSignin,
+		Logger: app.logger, TrustedProxyHops: app.hops,
 		Issuer: "__NAME__",
 	})
 }

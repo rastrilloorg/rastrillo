@@ -522,3 +522,61 @@ func TestDevicePollSlack(t *testing.T) {
 	tf.now = tf.now.Add(3 * time.Second)
 	tf.refusedWith(tf.poll(start), http.StatusBadRequest, "slow_down")
 }
+
+// deviceAsk asks for a device code from visitor behind one proxy, with
+// the given body type.
+func (tf *tokenFlow) deviceAsk(
+	visitor, kind string,
+) *httptest.ResponseRecorder {
+	request := httptest.NewRequest(http.MethodPost,
+		"/oauth/device_authorization",
+		strings.NewReader(deviceForm("read").Encode()))
+	request.Header.Set("Content-Type", kind)
+	request.RemoteAddr = "10.0.0.1:443"
+	request.Header.Set("X-Forwarded-For", visitor)
+	recorder := httptest.NewRecorder()
+	tf.mux.ServeHTTP(recorder, request)
+	return recorder
+}
+
+const formKind = "application/x-www-form-urlencoded"
+
+func TestJunkDeviceRequestsDoNotSpendTheLimit(t *testing.T) {
+	t.Parallel()
+	tf := newDeviceFlow(t)
+	for range 10 {
+		tf.deviceAsk("203.0.113.66", "text/plain")
+	}
+	if got := tf.deviceAsk("198.51.100.7", formKind); got.Code !=
+		http.StatusOK {
+		t.Fatalf("after ten unreadable requests, another got %d %s; "+
+			"want 200", got.Code, got.Body)
+	}
+}
+
+func TestDeviceRequestsOnCarlosCountEachVisitor(t *testing.T) {
+	t.Setenv("CARLOS_CONTROL_SOCKET", "/nonexistent/control.sock")
+	tf := newDeviceFlow(t)
+	for range 10 {
+		tf.deviceAsk("203.0.113.66", formKind)
+	}
+	tf.refusedWith(tf.deviceAsk("203.0.113.66", formKind),
+		http.StatusTooManyRequests, "slow_down")
+	if got := tf.deviceAsk("198.51.100.7", formKind); got.Code !=
+		http.StatusOK {
+		t.Fatalf("behind the CARLOS edge, another visitor got %d %s; "+
+			"want 200", got.Code, got.Body)
+	}
+}
+
+func TestRevokingAllEndsAnApprovedDeviceBeforeItsPoll(t *testing.T) {
+	t.Parallel()
+	tf := newDeviceFlow(t)
+	tf.nameClient("Claude Code")
+	start := tf.start("write")
+	tf.approveDevice(start, "write")
+	if _, err := tf.tokens.RevokeAll(t.Context(), "ana"); err != nil {
+		t.Fatal(err)
+	}
+	tf.refusedWith(tf.poll(start), http.StatusBadRequest, "invalid_grant")
+}

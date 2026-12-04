@@ -180,10 +180,12 @@ func TestEmitRecheckBeforeHeaders(t *testing.T) {
 
 func TestEmitRecheckMidBody(t *testing.T) {
 	checker := newRechecker(verifier())
+	// fetch sends a body, so call 1 is the check once it is read and
+	// call 2 the one before the headers; the next finds it revoked.
 	checker.answerWith(func(call int, was rastrillo.Actor) (
 		rastrillo.Actor, error,
 	) {
-		if call == 1 {
+		if call <= 2 {
 			return was, nil
 		}
 		return revoked(call, was)
@@ -599,24 +601,30 @@ func TestWrapCapsBody(t *testing.T) {
 				gate := gateWith(verifier())
 				gate.MaxBody = tc.maxBody
 				var readErr error
+				var handled bool
 				wrapped := gate.Wrap(http.HandlerFunc(func(
 					response http.ResponseWriter, request *http.Request,
 				) {
+					handled = true
 					_, readErr = io.ReadAll(request.Body)
 					Write(response, http.StatusOK, struct{}{})
 				}))
-				read := func(size int) error {
-					readErr = nil
+				read := func(size int) int {
+					readErr, handled = nil, false
 					request := bodyOf(size, chunked)
-					wrapped.ServeHTTP(httptest.NewRecorder(), request)
-					return readErr
+					recorder := httptest.NewRecorder()
+					wrapped.ServeHTTP(recorder, request)
+					return recorder.Code
 				}
-				if err := read(tc.limit); err != nil {
-					t.Fatalf("at the cap: %v", err)
+				if read(tc.limit); !handled || readErr != nil {
+					t.Fatalf("at the cap: handled %v, %v", handled, readErr)
 				}
-				var tooLarge *http.MaxBytesError
-				if err := read(tc.limit + 1); !errors.As(err, &tooLarge) {
-					t.Fatalf("past the cap: %v, want *http.MaxBytesError", err)
+				// The gate reads the body first, so past the cap it
+				// answers itself and no handler runs.
+				if status := read(tc.limit + 1); handled ||
+					status != http.StatusRequestEntityTooLarge {
+					t.Fatalf("past the cap: %d, handled %v; want 413 and "+
+						"no handler", status, handled)
 				}
 			})
 		}

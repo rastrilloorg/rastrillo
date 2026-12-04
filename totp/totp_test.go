@@ -27,11 +27,18 @@ const testOrigin = "http://app.test"
 const period = 30 * time.Second
 
 type env struct {
-	h    *totp.Handlers
-	g    *secondfactor.Gate
-	sess *sessions.Sessions
-	db   *sql.DB
+	h     *totp.Handlers
+	g     *secondfactor.Gate
+	sess  *sessions.Sessions
+	db    *sql.DB
+	clock *clock
 }
+
+// clock is the time the guess budget runs on. It starts at the real
+// time because codes are checked against the real clock.
+type clock struct{ now time.Time }
+
+func (moment *clock) Now() time.Time { return moment.now }
 
 func newEnv(t *testing.T) env {
 	t.Helper()
@@ -52,12 +59,15 @@ func newEnv(t *testing.T) env {
 	if err != nil {
 		t.Fatal(err)
 	}
-	h, err := totp.New(totp.Config{DB: sqlDB, Sessions: sess, Gate: g, Key: crypto.Derive([]byte("instance"), "rastrillo/totp"), Issuer: "Acme"})
+	moment := &clock{now: time.Now()}
+	h, err := totp.New(totp.Config{DB: sqlDB, Sessions: sess, Gate: g,
+		Key:    crypto.Derive([]byte("instance"), "rastrillo/totp"),
+		Issuer: "Acme", Now: moment.Now})
 	if err != nil {
 		t.Fatal(err)
 	}
 	g.Add(h)
-	return env{h: h, g: g, sess: sess, db: sqlDB}
+	return env{h: h, g: g, sess: sess, db: sqlDB, clock: moment}
 }
 
 // enrol walks the set-up: Begin, then Confirm with the code the

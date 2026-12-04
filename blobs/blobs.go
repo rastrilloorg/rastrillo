@@ -11,8 +11,9 @@
 //   - S3 — the platform's object-storage primitive: the app's own
 //     bucket, credentials delivered as CARLOS_STORE_* env vars
 //     (S3FromEnv), a hand-rolled SigV4 signer (no SDK), and presigned
-//     GET/PUT URLs minted locally, because the platform deliberately
-//     ships no signing service. This is where blobs belong.
+//     GET URLs and staged uploads minted locally, because the platform
+//     deliberately ships no signing service. This is where blobs
+//     belong.
 //   - Dir — content-addressed files under a directory: dev and tests.
 //   - Inline — a SQLite table, for small blobs only. The working rule,
 //     stated everywhere and enforced nowhere: anything over InlineMax
@@ -28,6 +29,7 @@
 package blobs
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"database/sql"
@@ -59,7 +61,11 @@ type Ref struct {
 
 // Store is the byte store. Implementations are content-addressed: Put
 // hashes what it reads and stores under that key, so storing the same
-// bytes twice yields the same Ref and one stored object.
+// bytes twice yields the same Ref and one stored object. Two people's
+// rows can therefore hold one blob, and Delete removes it for both. An
+// app leaves a deleted row's blob, unless one lock covers the check that
+// no row holds the hash with the Delete, and every uploader's Put with
+// its row insert, or it counts references the same way.
 type Store interface {
 	Put(ctx context.Context, r io.Reader, contentType string) (Ref, error)
 	Get(ctx context.Context, hash string) (io.ReadCloser, error)
@@ -102,14 +108,18 @@ type inlineStore struct{ db *sql.DB }
 // object store.
 func Inline(db *sql.DB) Store { return &inlineStore{db} }
 
-func (s *inlineStore) Put(ctx context.Context, r io.Reader, contentType string) (Ref, error) {
-	data, err := io.ReadAll(r)
+func (store *inlineStore) Put(
+	ctx context.Context, body io.Reader, contentType string,
+) (Ref, error) {
+	data, err := readAtMost(body, MaxSize)
 	if err != nil {
 		return Ref{}, err
 	}
-	ref := Ref{Hash: hashOf(data), Size: int64(len(data)), ContentType: contentType}
-	_, err = s.db.ExecContext(ctx,
-		`INSERT OR IGNORE INTO blobs (hash, content_type, size, data) VALUES (?, ?, ?, ?)`,
+	ref := Ref{Hash: hashOf(data), Size: int64(len(data)),
+		ContentType: mediaType(contentType)}
+	_, err = store.db.ExecContext(ctx,
+		`INSERT OR IGNORE INTO blobs (hash, content_type, size, data) `+
+			`VALUES (?, ?, ?, ?)`,
 		ref.Hash, ref.ContentType, ref.Size, data)
 	return ref, err
 }
@@ -152,29 +162,26 @@ func Dir(root string) (Store, error) {
 
 func (s *dirStore) path(hash string) string { return filepath.Join(s.root, hash) }
 
-func (s *dirStore) Put(_ context.Context, r io.Reader, contentType string) (Ref, error) {
-	data, err := io.ReadAll(r)
+func (store *dirStore) Put(
+	_ context.Context, body io.Reader, contentType string,
+) (Ref, error) {
+	// Spooled into root itself, so the rename below never crosses a
+	// filesystem and a reader never sees half a blob.
+	upload, err := spool(store.root, body, MaxSize)
 	if err != nil {
 		return Ref{}, err
 	}
-	ref := Ref{Hash: hashOf(data), Size: int64(len(data)), ContentType: contentType}
-	path := s.path(ref.Hash)
+	defer upload.discard()
+	if err := upload.file.Close(); err != nil {
+		return Ref{}, err
+	}
+	ref := Ref{Hash: upload.hash, Size: upload.size,
+		ContentType: mediaType(contentType)}
+	path := store.path(ref.Hash)
 	if _, err := os.Stat(path); err == nil {
 		return ref, nil // content-addressed: already stored
 	}
-	tmp, err := os.CreateTemp(s.root, ".put-*")
-	if err != nil {
-		return Ref{}, err
-	}
-	defer os.Remove(tmp.Name())
-	if _, err := tmp.Write(data); err != nil {
-		tmp.Close()
-		return Ref{}, err
-	}
-	if err := tmp.Close(); err != nil {
-		return Ref{}, err
-	}
-	if err := os.Rename(tmp.Name(), path); err != nil {
+	if err := os.Rename(upload.file.Name(), path); err != nil {
 		return Ref{}, err
 	}
 	return ref, nil
@@ -217,17 +224,23 @@ type sealedStore struct {
 // octet-stream" there if the type itself is sensitive.
 func Sealed(next Store, key []byte) Store { return &sealedStore{next, key} }
 
-func (s *sealedStore) Put(ctx context.Context, r io.Reader, contentType string) (Ref, error) {
-	data, err := io.ReadAll(r)
+func (store *sealedStore) Put(
+	ctx context.Context, body io.Reader, contentType string,
+) (Ref, error) {
+	data, err := readAtMost(body, MaxSize-sealedOverhead)
 	if err != nil {
 		return Ref{}, err
 	}
-	sealed, err := crypto.SealSym(s.key, data)
+	sealed, err := crypto.SealSym(store.key, data)
 	if err != nil {
 		return Ref{}, err
 	}
-	return s.next.Put(ctx, strings.NewReader(string(sealed)), contentType)
+	return store.next.Put(ctx, bytes.NewReader(sealed), contentType)
 }
+
+// sealedOverhead is what SealSym adds, its IV and GCM tag, taken off
+// the plaintext's limit so a sealed blob still fits under MaxSize.
+const sealedOverhead = 12 + 16
 
 func (s *sealedStore) Get(ctx context.Context, hash string) (io.ReadCloser, error) {
 	rc, err := s.next.Get(ctx, hash)

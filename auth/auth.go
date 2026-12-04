@@ -70,7 +70,6 @@ import (
 
 	"github.com/keymaildev/signin"
 
-	"amadan.net/rastrillo/rastrillo/carlos"
 	"amadan.net/rastrillo/rastrillo/clientip"
 	"amadan.net/rastrillo/rastrillo/crypto"
 	"amadan.net/rastrillo/rastrillo/lastsignin"
@@ -136,9 +135,8 @@ type Config struct {
 	// ProofOff runs sign-in without the front door.
 	ProofOff bool
 
-	// Mailer delivers magic links. Nil falls back to mail.Logged with a
-	// warning — the emailed link is a live credential, so the fallback
-	// is dev-only and says so on every send.
+	// Mailer delivers magic links. Nil falls back to mail.Logged, which
+	// warns on every send; only rastrillo dev on loopback shows a link.
 	Mailer mail.Sender
 
 	// Authorize is the admission gate: given a verified address, may it
@@ -357,9 +355,10 @@ type Config struct {
 	// hash. The centre can then email someone only in reply to an
 	// address they just typed, and logs carry no error text, which can
 	// hold the recipient. Records mode only, and it needs a Mailer that
-	// delivers: mail.Logged and the nil fallback log the recipient and
-	// the live link. Waiting links still hold an encrypted address that
-	// this server can open. Use BlindLinks when no address may be stored.
+	// delivers: mail.Logged and the nil fallback log the recipient,
+	// and under rastrillo dev the live link. Waiting links still hold an
+	// encrypted address this server can open. Use BlindLinks when no
+	// address may be stored.
 	Blind bool
 }
 
@@ -462,7 +461,7 @@ func New(cfg Config) (*Auth, error) {
 		cfg.Logger = slog.New(blindLog{next: cfg.Logger.Handler()})
 	}
 	if cfg.Mailer == nil {
-		cfg.Logger.Warn("rastrillo/auth: no Mailer configured — magic links will be logged, not sent")
+		cfg.Logger.Warn(noMailer)
 		cfg.Mailer = mail.Logged(cfg.Logger)
 	}
 	if cfg.SigninPath == "" {
@@ -491,7 +490,7 @@ func New(cfg Config) (*Auth, error) {
 	}
 
 	a := &Auth{
-		cfg: cfg, hops: trustedHops(cfg.TrustedProxyHops, carlos.Running()),
+		cfg: cfg, hops: clientip.Hops(cfg.TrustedProxyHops),
 		now:         cfg.Now,
 		attemptKey:  crypto.Derive([]byte(cfg.InstanceKey), "rastrillo/auth/attempt/v1"),
 		continueKey: crypto.Derive([]byte(cfg.InstanceKey), "rastrillo/auth/continue/v1"),
@@ -652,16 +651,3 @@ func NewToken() (token, hash string, err error) { return sessions.NewToken() }
 // HashToken is the storage hash of a session token: SHA-256, hex —
 // a thin alias over the sessions core.
 func HashToken(token string) string { return sessions.HashToken(token) }
-
-// trustedHops resolves Config.TrustedProxyHops: an explicit value wins;
-// unset is the CARLOS edge's one hop there, and none anywhere else.
-func trustedHops(set *int, onCarlos bool) int {
-	switch {
-	case set != nil:
-		return *set
-	case onCarlos:
-		return clientip.DefaultHops
-	default:
-		return 0
-	}
-}
