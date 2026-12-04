@@ -3,7 +3,7 @@ package oauth
 import "amadan.net/rastrillo/rastrillo/migrate"
 
 func declare(set *migrate.Set) *migrate.Set {
-	return set.Declare(migrate.Data{
+	return declareRest(set.Declare(migrate.Data{
 		Name: "oauth_clients",
 		Key:  []string{"id"},
 		Kind: migrate.Shared,
@@ -23,7 +23,12 @@ func declare(set *migrate.Set) *migrate.Set {
 		NotAudited: "device requests that live for minutes; the " +
 			"connection an approval makes is audited",
 		Erase: migrate.EraseRow,
-	}).Declare(migrate.Data{
+	}))
+}
+
+// declareRest declares the connections and what hangs off them.
+func declareRest(set *migrate.Set) *migrate.Set {
+	return set.Declare(migrate.Data{
 		Name:     "oauth_connections",
 		Key:      []string{"id"},
 		Kind:     migrate.Personal,

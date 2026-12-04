@@ -17,7 +17,8 @@ import (
 
 const deviceGrant = "urn:ietf:params:oauth:grant-type:device_code"
 
-var userCodeShape = regexp.MustCompile(`^[BCDFGHJKLMNPQRSTVWXZ]{4}-[BCDFGHJKLMNPQRSTVWXZ]{4}$`)
+var userCodeShape = regexp.MustCompile(
+	`^[BCDFGHJKLMNPQRSTVWXZ]{4}-[BCDFGHJKLMNPQRSTVWXZ]{4}$`)
 
 type deviceStart struct {
 	DeviceCode              string `json:"device_code"`
@@ -440,8 +441,8 @@ func TestDeviceRegistration(t *testing.T) {
 	}
 	form := deviceForm("read")
 	form.Set("client_id", client.ID)
-	if recorder := tf.post("/oauth/device_authorization", form); recorder.Code !=
-		http.StatusOK {
+	recorder = tf.post("/oauth/device_authorization", form)
+	if recorder.Code != http.StatusOK {
 		t.Fatalf("status %d: %s", recorder.Code, recorder.Body)
 	}
 	// With no redirect, the code flow has nowhere to send it.

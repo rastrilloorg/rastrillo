@@ -77,7 +77,8 @@ var frozenChecksums = map[string]string{
 	"secondfactor/0002_adopt_passkey": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
 	"totp/0001_init":                  "4a473153c05278f96b8f55a8612acdd84576f46788d0f2d7406a56fdbb2d62bd",
 	"oauth/0001_init":                 "6385b7b2fa2505327462bdcc1099abd2befb0385281070bb4ffc50fc84eb16dd",
-	"oauth/0002_devices":              "3be6d0f885f33bd6bfe92e3221360bfe84f1c691372b130d162a50afdb6cd870",
+	"oauth/0002_devices": "3be6d0f885f33bd6bfe92e3221360bfe" +
+		"84f1c691372b130d162a50afdb6cd870",
 	// Re-pinned once before any release, when review added the attempt
 	// column: no deployed ledger holds the earlier value.
 	"signin/0001_init": "54bd5d7a79daf05ac3787b78c9ac8ae7" +

@@ -418,6 +418,8 @@ var Schema *migrate.Set
 var ErrNotFound = errors.New("oauth: not found")
 
 type Pending struct { /* an approval waiting for the person */ }
+type Device struct { /* a device request, held by its codes' hashes */ }
+type DeviceStatus string // DeviceWaiting, DeviceApproved, DeviceDenied, DeviceTaken
 type Code struct { /* an authorization code, held by its hash */ }
 type Refresh struct { /* a refresh token, held by its hash */ }
 ```

@@ -54,21 +54,6 @@ const (
 		"then try again."
 )
 
-// What the token endpoint tells a polling client.
-const (
-	msgBadDevice = "The device code is invalid, or it was issued to " +
-		"another client."
-	msgPending = "The person hasn't answered yet. Ask again after the " +
-		"interval."
-	msgSlowDown = "Polling too often. Wait at least the interval between " +
-		"requests, and add 5 seconds to it."
-	msgDeviceDenied  = "The person denied the request."
-	msgDeviceExpired = "The request expired before the person approved it. " +
-		"Start again."
-	msgDeviceReused = "This device code's tokens were already given, so " +
-		"its connection has ended. Start again."
-)
-
 // devices is the device flow's own state on a Server.
 type devices struct {
 	// ask limits device authorization requests per client address.
@@ -310,16 +295,7 @@ func (server *Server) approveDevice(
 		return
 	}
 	shown := showUserCode(code)
-	pending := Pending{
-		Subject: sess.Subject, ClientID: device.ClientID,
-		ClientName: device.ClientName, Resource: device.Resource,
-		Return:    server.cfg.Base + "/oauth/device?user_code=" + shown,
-		Requested: device.Requested, Device: hex.EncodeToString(device.Hash),
-		Expires: now.Add(pendingLife),
-	}
-	if device.Expires.Before(pending.Expires) {
-		pending.Expires = device.Expires
-	}
+	pending := server.devicePending(sess.Subject, device, shown, now)
 	if pending.ID, err = newID(); err == nil {
 		err = server.cfg.Store.SavePending(ctx, pending)
 	}
@@ -337,6 +313,24 @@ func (server *Server) approveDevice(
 		page.ClientDomain = hostOf(device.ClientID)
 	}
 	server.render(response, request, http.StatusOK, page)
+}
+
+// devicePending is the approval saved for a device request: the code
+// flow's, naming the request, and lasting no longer than it.
+func (server *Server) devicePending(
+	subject string, device Device, shown string, now time.Time,
+) Pending {
+	pending := Pending{
+		Subject: subject, ClientID: device.ClientID,
+		ClientName: device.ClientName, Resource: device.Resource,
+		Return:    server.cfg.Base + "/oauth/device?user_code=" + shown,
+		Requested: device.Requested, Device: hex.EncodeToString(device.Hash),
+		Expires: now.Add(pendingLife),
+	}
+	if device.Expires.Before(pending.Expires) {
+		pending.Expires = device.Expires
+	}
+	return pending
 }
 
 // decideDevice carries out the person's answer to an approval for a
@@ -375,52 +369,4 @@ func (server *Server) decideDevice(
 		Kind: "approved", SiteName: server.cfg.SiteName,
 		ClientName: pending.ClientName, Requested: connection.Access,
 	})
-}
-
-// poll answers the token endpoint's device_code grant.
-func (server *Server) poll(
-	ctx context.Context, form url.Values,
-) (tokenAnswer, *problem) {
-	switch {
-	case form.Get("device_code") == "":
-		return tokenAnswer{}, missing("device_code")
-	case form.Get("client_id") == "":
-		return tokenAnswer{}, &problem{http.StatusUnauthorized,
-			"invalid_client", msgNoClient}
-	}
-	now := server.cfg.Now()
-	sum := sha256.Sum256([]byte(form.Get("device_code")))
-	device, err := server.cfg.Store.PollDevice(ctx, sum[:],
-		form.Get("client_id"), now)
-	if errors.Is(err, ErrNotFound) {
-		return tokenAnswer{}, refuse("invalid_grant", msgBadDevice)
-	}
-	if err != nil {
-		return tokenAnswer{}, server.serverError("polling a device", err)
-	}
-	expired := !now.Before(device.Expires)
-	switch device.Status {
-	case DeviceDenied:
-		return tokenAnswer{}, refuse("access_denied", msgDeviceDenied)
-	case DeviceTaken:
-		return tokenAnswer{}, server.reused(ctx, device.Connection,
-			msgDeviceReused)
-	case DeviceApproved:
-		if expired {
-			if err := server.end(ctx, device.Connection); err != nil {
-				return tokenAnswer{}, server.serverError(
-					"ending an expired device connection", err)
-			}
-			return tokenAnswer{}, refuse("expired_token", msgDeviceExpired)
-		}
-		return server.firstTokens(ctx, device.Connection)
-	}
-	switch {
-	case expired:
-		return tokenAnswer{}, refuse("expired_token", msgDeviceExpired)
-	case !device.Polled.IsZero() &&
-		now.Sub(device.Polled) < deviceInterval*time.Second-pollSlack:
-		return tokenAnswer{}, refuse("slow_down", msgSlowDown)
-	}
-	return tokenAnswer{}, refuse("authorization_pending", msgPending)
 }
