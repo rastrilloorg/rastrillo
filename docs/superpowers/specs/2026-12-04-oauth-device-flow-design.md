@@ -73,10 +73,10 @@ and CSRF middleware like authorize. The person must be signed in as
 recently as for authorize (`Config.Fresh`) and allowed
 (`Config.Allowed`); otherwise they are sent to sign in and come back.
 
-- With no `user_code`, it draws a `Page` of kind `device`: a field for
-  the code.
+- It draws a `Page` of kind `device`: a field for the code, filled
+  with `user_code` when the address has one.
 - `POST {base}/oauth/device` takes the typed code (same origin only).
-- Either way, a code that names a waiting request draws the approve
+- A code that names a waiting request draws the approve
   page the code flow draws (kind `approve`), with `Device` true and
   `UserCode` set, and a pending approval saved for it exactly as
   authorize saves one, bound to this person and naming the device
@@ -86,10 +86,11 @@ recently as for authorize (`Config.Fresh`) and allowed
 - A code that names nothing waiting draws the `device` page again with
   `Error`. Each person may enter ten codes in ten minutes, each counted
   before it is looked up so parallel guesses can't outrun the count;
-  then the page says to wait. A `user_code` on a GET from another site
-  (`Sec-Fetch-Site` cross-site or same-site) only fills the field, so a
-  page elsewhere can neither spend the person's tries nor save an
-  approval in their name. With 20⁸ codes, ten minutes of life and a fresh
+  then the page says to wait. A `user_code` on a GET only fills the
+  field, from anywhere: the code is looked up when the person sends it,
+  so a link someone else sent (the phishing RFC 8628 §5.4 warns of)
+  never lands on the approval in one click, and no page can spend the
+  person's tries or save an approval in their name. With 20⁸ codes, ten minutes of life and a fresh
   sign-in needed per person, guessing someone else's live code is out
   of reach.
 

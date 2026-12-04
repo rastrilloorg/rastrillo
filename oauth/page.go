@@ -11,8 +11,8 @@ type Page struct {
 	// Kind is "approve", "error", or, with Config.Devices, "device"
 	// (a field for the code an app shows, named user_code, posted to
 	// /oauth/device, with Error when the last one was wrong, and
-	// UserCode as the field's value when a link from elsewhere carried
-	// one, for the person to check and send) and
+	// UserCode as the field's value when the address carried one, for
+	// the person to check and send) and
 	// "approved" (the device request is approved: go back to the app).
 	Kind     string
 	SiteName string
