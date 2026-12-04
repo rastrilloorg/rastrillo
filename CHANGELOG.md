@@ -8,6 +8,10 @@ This file starts at v0.23.0. Earlier releases are in the git history and their
 tags; nothing has been reconstructed for them, because a changelog written
 backwards from commits is a guess wearing a date.
 
+## Unreleased
+
+**Fixed:** `outbox.Box.Transaction` signals `Changed` after a commit that enqueued even when `fn` enqueued through a transaction with a swapped context.
+
 ## v0.55.0
 
 ### Security advisory

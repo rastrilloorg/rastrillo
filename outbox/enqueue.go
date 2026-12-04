@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"sync/atomic"
 	"time"
 
 	"gorm.io/gorm"
@@ -80,17 +79,8 @@ func (queue *Queue[T]) Enqueue(
 	if res.Error != nil {
 		return false, fmt.Errorf("outbox: enqueue: %w", res.Error)
 	}
-	return markEnqueued(tx, res.RowsAffected == 1), nil
-}
-
-// markEnqueued tells the Box.Transaction that tx runs in, if any, that
-// a row was created, so it signals Changed once tx commits. It returns
-// created.
-func markEnqueued(tx *gorm.DB, created bool) bool {
-	if ctx := tx.Statement.Context; created && ctx != nil {
-		if enqueued, ok := ctx.Value(enqueuedKey{}).(*atomic.Bool); ok {
-			enqueued.Store(true)
-		}
+	if created = res.RowsAffected == 1; created {
+		queue.box.created.Add(1)
 	}
-	return created
+	return created, nil
 }

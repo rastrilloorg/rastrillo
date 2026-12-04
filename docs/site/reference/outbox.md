@@ -78,8 +78,8 @@ delays the first send until `t`; it may be at most `carlos.MaxAhead`
 from now.
 
 `Box.Transaction` runs `fn` in a transaction and, after it commits,
-tells the drain there may be work. Enqueue through the `tx` it gives
-you.
+tells the drain there may be work, and signals `Changed` if it
+enqueued. Enqueue through the `tx` it gives you.
 
 ## Draining
 

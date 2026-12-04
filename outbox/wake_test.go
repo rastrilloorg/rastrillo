@@ -2,6 +2,7 @@ package outbox
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"testing"
 	"time"
@@ -331,6 +332,61 @@ func TestChangedSignalsCommitAndClaim(t *testing.T) {
 	box.pass(context.Background())
 	if !changedNow(box) {
 		t.Fatal("the pass after a claim did not signal")
+	}
+}
+
+// A tx with a swapped context is still the transaction's tx, so what it
+// enqueues still reaches the platform at commit.
+func TestTransactionSignalsWhenFnSwapsContext(t *testing.T) {
+	box, _, _ := newBox(t)
+	queue := Register(box, Kind[order]{Name: "receipt", Send: noSend[order]})
+	err := box.Transaction(context.Background(), func(tx *gorm.DB) error {
+		_, err := queue.Enqueue(tx.WithContext(context.Background()),
+			"o7", order{7})
+		if changedNow(box) {
+			t.Error("Changed signalled before the commit")
+		}
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !changedNow(box) {
+		t.Fatal("a commit that enqueued through a swapped context " +
+			"did not signal")
+	}
+}
+
+func TestTransactionRollbackDoesNotSignal(t *testing.T) {
+	box, _, _ := newBox(t)
+	queue := Register(box, Kind[order]{Name: "receipt", Send: noSend[order]})
+	boom := errors.New("boom")
+	err := box.Transaction(context.Background(), func(tx *gorm.DB) error {
+		if _, err := queue.Enqueue(tx, "o7", order{7}); err != nil {
+			return err
+		}
+		return boom
+	})
+	if !errors.Is(err, boom) {
+		t.Fatalf("got %v, want the callback's error", err)
+	}
+	if changedNow(box) {
+		t.Fatal("a rolled-back enqueue signalled")
+	}
+}
+
+func TestTransactionWithoutEnqueueDoesNotSignal(t *testing.T) {
+	box, _, _ := newBox(t)
+	Register(box, Kind[order]{Name: "receipt", Send: noSend[order]})
+	changedNow(box)
+	err := box.Transaction(context.Background(), func(*gorm.DB) error {
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if changedNow(box) {
+		t.Fatal("a commit that enqueued nothing signalled")
 	}
 }
 

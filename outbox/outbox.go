@@ -56,6 +56,9 @@ type Box struct {
 	// so the next signal fires whatever lastDue says.
 	stale   bool
 	changed chan struct{}
+	// created counts the rows Enqueue has written, for Transaction to
+	// see whether its fn enqueued.
+	created atomic.Int64
 }
 
 // New returns a Box over database. It fails when rastrillo_outbox is
@@ -91,10 +94,6 @@ func New(database *db.DB, cfg Config) (*Box, error) {
 	return box, nil
 }
 
-// enqueuedKey marks a Transaction's context, so Enqueue can tell it a
-// row was written.
-type enqueuedKey struct{}
-
 // Transaction runs fn in a database transaction and, once it commits,
 // kicks the drain so what fn enqueued goes out without waiting for the
 // next pass. If fn enqueued, it also signals Changed, which, when wired
@@ -103,12 +102,15 @@ type enqueuedKey struct{}
 func (box *Box) Transaction(
 	ctx context.Context, fn func(tx *gorm.DB) error,
 ) error {
-	var enqueued atomic.Bool
-	ctx = context.WithValue(ctx, enqueuedKey{}, &enqueued)
+	before := box.created.Load()
 	if err := box.database.G.WithContext(ctx).Transaction(fn); err != nil {
 		return err
 	}
-	if enqueued.Load() {
+	// The count is on the Box, not the tx, so it survives fn swapping
+	// the tx's context. A concurrent transaction's enqueue, or one that
+	// rolled back, can add a signal this commit did not earn; the pusher
+	// skips a value it already sent, so that costs nothing.
+	if box.created.Load() != before {
 		box.notify()
 	}
 	// Kicking unconditionally is cheap and avoids tracking on the tx
