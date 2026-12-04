@@ -106,6 +106,7 @@ type Config struct {
 	Allowed  func(ctx context.Context, subject string) (ok bool, refusal string, err error)
 	Render   func(w http.ResponseWriter, r *http.Request, page Page) error
 	Fetcher  *Fetcher
+	Devices  bool
 	Hops     int
 	Logger   *slog.Logger
 	Now      func() time.Time
@@ -138,7 +139,7 @@ error is a 503 on the doors.
 
 `Render` draws the [approval page](#the-approval-page) with the app's
 look. `Fetcher` reads client metadata documents; nil uses
-`NewFetcher`. `Hops` is how many proxies sit in front of the app, for
+`NewFetcher`. `Devices` turns on the [device flow](#the-device-flow). `Hops` is how many proxies sit in front of the app, for
 the registration rate limit's [clientip](/docs/reference/clientip).
 `Logger` defaults to `slog.Default()` and `Now` to `time.Now`.
 
@@ -174,13 +175,16 @@ type Route struct {
 | `POST /oauth/token` | a code or refresh token for new tokens |
 | `POST /oauth/register` | client registration (RFC 7591) |
 | `POST /oauth/revoke` | a client ends its connection (RFC 7009) |
+| `POST /oauth/device_authorization` | with `Devices`: a client asks for a device code (RFC 8628) |
+| `GET /oauth/device` | with `Devices`: the page where a person types the code |
+| `POST /oauth/device` | with `Devices`: the code they typed |
 
 Every answer has `Cache-Control: no-store`. The approval page also
 refuses to be framed by another site.
 
 `Routes` lists them for an app with a [route table](/docs/reference/route).
 Register each at its `Pattern`, marked `route.PageOnly(r.Reason)`. Put
-the two `Browser` routes inside your session and CSRF group, and the
+the `Browser` routes (two, or four with `Devices`) inside your session and CSRF group, and the
 rest outside it: clients call them from other origins with no cookie.
 
 `Mount` registers every route on a `ServeMux`, for an app without a
@@ -226,7 +230,7 @@ to the app, not to one protocol.
 
 ```go
 type Page struct {
-	Kind         string // "approve" or "error"
+	Kind         string // "approve", "error", "device" or "approved"
 	SiteName     string
 	ClientName   string
 	ClientDomain string
@@ -237,6 +241,8 @@ type Page struct {
 	Pending      string
 	Error        string
 	ReturnURL    string
+	Device       bool
+	UserCode     string
 }
 ```
 
@@ -274,6 +280,54 @@ any other value: `html/template` does, unless you mark it
 `Render` may write the body without a status: the package sends the
 right one.
 
+With `Devices`, two more kinds, and a form of `"approve"`; see [the
+device flow](#the-device-flow).
+
+## The device flow
+
+RFC 8628's device authorization grant, for an agent that is not the
+person's browser: a session on another machine, a script on a server,
+a harness whose browser can't use the person's passkey. It is off
+unless `Config.Devices` is set, because a device code invites a
+phishing attempt the code flow does not (RFC 8628 §5.4): start a
+request, then talk someone into approving it.
+
+The agent posts `client_id`, `resource` and `scope` to
+`<Base>/oauth/device_authorization`, ten times a minute per address,
+and gets `device_code`, `user_code` (eight letters as `KXWM-HQTD`),
+`verification_uri`, `verification_uri_complete`, `expires_in` (600)
+and `interval` (5). It shows the person the code and the address, then
+polls `POST <Base>/oauth/token` with
+`grant_type=urn:ietf:params:oauth:grant-type:device_code`,
+`device_code` and its `client_id`. Until the person answers it gets
+`authorization_pending`, or `slow_down` when it asks sooner than the
+interval; then the tokens once, as the code flow's, or
+`access_denied`, or `expired_token` after ten minutes. Asking again
+after the tokens were given ends the connection, as a reused code does.
+
+The person opens `<Base>/oauth/device`, signed in as recently as
+`Fresh` asks and `Allowed`, as for the approval page:
+
+- `"device"`: a field for the code, posting `user_code` to
+  `<Base>/oauth/device`, with `UserCode` as its value. Show `Error`
+  when it is set: the last code was wrong, or the person has entered
+  ten in ten minutes. `verification_uri_complete` only fills the
+  field: the code is looked up when the person sends it, so a link
+  someone else sent never lands on the approval, and never spends the
+  person's tries.
+- `"approve"` with `Device` set: the approval page for that request.
+  Show `UserCode` large, to be checked against the code the agent
+  shows, and say to approve only a request the person started
+  themselves, just now. There is no `ReturnHost`. The form is the code
+  flow's.
+- `"approved"`: the connection is made; say to go back to the agent.
+  `Requested` is the access given. Deny shows the `"error"` page with
+  no `ReturnURL`.
+
+A client may register for the device grant with no `redirect_uris`
+(`grant_types` naming it and `refresh_token`). Such a client can't use
+the approval page's redirect flow.
+
 ## Clients
 
 A client is one of two kinds:
@@ -291,7 +345,9 @@ A client is one of two kinds:
   times a minute per address, or per /64 for IPv6. It takes public
   clients only, with no secret. The response lists both grant types
   regardless of what was requested, and refuses requests naming any
-  other grant type. A registration unused for 30 days is deleted.
+  other grant type. With `Devices` it also takes the device grant; see
+  [the device flow](#the-device-flow). A registration unused for 30
+  days is deleted.
 
 A redirect address must use `https://`, or `http://` with host
 `127.0.0.1`, `[::1]` or `localhost`, and must not include a fragment,
@@ -362,6 +418,8 @@ var Schema *migrate.Set
 var ErrNotFound = errors.New("oauth: not found")
 
 type Pending struct { /* an approval waiting for the person */ }
+type Device struct { /* a device request, held by its codes' hashes */ }
+type DeviceStatus string // DeviceWaiting, DeviceApproved, DeviceDenied, DeviceTaken
 type Code struct { /* an authorization code, held by its hash */ }
 type Refresh struct { /* a refresh token, held by its hash */ }
 ```

@@ -8,7 +8,12 @@ import (
 
 // Page is what the approval page shows; the app's Render draws it.
 type Page struct {
-	// Kind is "approve" or "error".
+	// Kind is "approve", "error", or, with Config.Devices, "device"
+	// (a field for the code an app shows, named user_code, posted to
+	// /oauth/device, with Error when the last one was wrong, and
+	// UserCode as the field's value when the address carried one, for
+	// the person to check and send) and
+	// "approved" (the device request is approved: go back to the app).
 	Kind     string
 	SiteName string
 	// ClientName is the name the client gave itself; ClientDomain is
@@ -25,6 +30,12 @@ type Page struct {
 	// id, carried by the form.
 	Requested rastrillo.Access
 	Pending   string
+	// Device marks an approve page for a device request: it must show
+	// UserCode, to be checked against the one the app shows, and say
+	// to approve only a request the person started themselves, just
+	// now. It has no ReturnHost.
+	Device   bool
+	UserCode string
 	// Error is what went wrong, in words the person can act on.
 	Error string
 	// ReturnURL, on an error page, takes the person back to the app with
