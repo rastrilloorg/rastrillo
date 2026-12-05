@@ -12629,7 +12629,7 @@ names live/live_test.go TestVersionDoesNotGrowTheHub/h 1
 names live/live_test.go TestVersionDoesNotGrowTheHub/i 1
 names live/live_test.go newHub/h 1
 names live/live_test.go newHub/n 1
-func live/render.go Render 51
+func live/render.go Render 50
 names live/render.go Render/b 1
 names live/render.go Render/d 1
 names live/render.go Render/r 1

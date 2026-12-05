@@ -6,6 +6,8 @@ import (
 	"sync"
 
 	"golang.org/x/net/html"
+
+	"amadan.net/rastrillo/rastrillo/internal/onscreen"
 )
 
 // Render answers a request for a page whose templates are t, run from
@@ -25,6 +27,12 @@ import (
 // send its 500. An error writing the buffer to w can come after the
 // status and headers are committed, when a 500 is too late.
 // ui.Pages.Render is the same for an app built on ui.Pages.
+//
+// A whole page, one that starts with a doctype, is sent with its first
+// eight images loaded eagerly, so the reader does not see them blank
+// and reappear; they are fetched even when far down the page, and the
+// load event waits for them (internal/onscreen says why). A fragment
+// is sent as rendered.
 func Render(
 	w http.ResponseWriter, r *http.Request, status int, t Templates,
 	entry string, data func(takeFlash bool) (any, error),
@@ -78,8 +86,7 @@ func Render(
 	if status != 0 {
 		w.WriteHeader(status)
 	}
-	_, err = b.WriteTo(w)
-	return err
+	return onscreen.WritePage(w, b.Bytes())
 }
 
 // pageBuffers holds Render's whole-page buffers between requests.
@@ -155,8 +162,13 @@ func writeWhole(response http.ResponseWriter, page []byte) error {
 	if response.Header().Get("Content-Type") == "" {
 		response.Header().Set("Content-Type", "text/html; charset=utf-8")
 	}
-	_, err := response.Write(page)
-	return err
+	if len(page) == 0 {
+		// statusWriter sends a held status on the first Write, and an
+		// empty answer to a form must still carry its 422.
+		_, err := response.Write(page)
+		return err
+	}
+	return onscreen.WritePage(response, page)
 }
 
 // regionsOf cuts out of document each of names that templates defines

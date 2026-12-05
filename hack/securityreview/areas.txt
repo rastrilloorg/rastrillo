@@ -90,6 +90,7 @@ a4 internal/cspallow
 a4 internal/cspcheck
 a4 internal/htmlctx
 a4 internal/numeral
+a4 internal/onscreen
 a4 internal/tmplc
 a4 internal/tmplescape
 a4 internal/tmplgen

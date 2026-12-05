@@ -14,6 +14,7 @@ import (
 	"sync"
 
 	"amadan.net/rastrillo/rastrillo"
+	"amadan.net/rastrillo/rastrillo/internal/onscreen"
 	"amadan.net/rastrillo/rastrillo/live"
 	"amadan.net/rastrillo/rastrillo/locales"
 	"amadan.net/rastrillo/rastrillo/tmpl"
@@ -233,11 +234,11 @@ var pageBuffers = sync.Pool{New: func() any { return new(bytes.Buffer) }}
 // buffer in the pool for the life of the process.
 const maxPooledBuffer = 1 << 20
 
-// Execute renders page with data, which must carry a non-nil *Localizer
-// as L. It renders into a buffer and writes nothing unless the whole
-// page succeeded: html/template writes as it executes, so a strict
-// failure halfway down would otherwise leave half a page on the wire
-// under a 200, with no way for the caller to send its 500.
+// Execute renders page with data, whose L must be a non-nil *Localizer,
+// into a buffer, and writes nothing unless the whole page succeeded:
+// html/template writes as it executes, so a strict failure halfway
+// would leave half a page under a 200 instead of the caller's 500.
+// A whole page's first eight images go out eager, as live.Render says.
 func (p *Pages) Execute(w io.Writer, page string, data any) error {
 	if err := checkData(page, data); err != nil {
 		return err
@@ -257,8 +258,7 @@ func (p *Pages) Execute(w io.Writer, page string, data any) error {
 	if err := t.ExecuteTemplate(b, p.entry, data); err != nil {
 		return err
 	}
-	_, err := b.WriteTo(w)
-	return err
+	return onscreen.WritePage(w, b.Bytes())
 }
 
 // ExecuteRegions renders the named regions of page: each name for which

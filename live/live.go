@@ -48,8 +48,8 @@
 // navigation leaves it for the page navigated to.
 //
 // The package imports only the standard library, golang.org/x/net/html
-// and two leaf packages, clientip and carlos: ui and the root package
-// import live, never the reverse.
+// and three leaf packages, clientip, carlos and internal/onscreen: ui
+// and the root package import live, never the reverse.
 package live
 
 import (
