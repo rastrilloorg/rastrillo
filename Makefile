@@ -10,7 +10,7 @@ override TAG := $(value TAG)
 # runs. None of the four names a real file, so the pattern rule already
 # reruns unconditionally without needing .PHONY's safety here.
 .PHONY: ci suite suite-roles gofmt budget code root next-go perf staticcheck govulncheck gitleaks chromedp-graph gorm-free race generate-check scaffold-smoke browser \
-        browser-sweep mirror mirror-check release release-check money money-cldr bench locale-dates
+        browser-sweep mirror mirror-check release release-check money money-cldr bench locale-dates golden-v2 golden-v2-check golden-v2-selftest
 
 # The READMEs' documented sweeps all run with GOFLAGS=-mod=mod: the tests
 # that build scratch modules (replace => this repo) rely on it to resolve
@@ -56,8 +56,11 @@ EXAMPLES := helloworld blog tickets notes
 # The cheap checks go first and alone, so a stray gofmt still costs
 # seconds. generate-check is among them because it rewrites
 # examples/*/gen: run beside the example builds, it could hand one a
-# half-written file. Everything else is the suite.
-ci: gofmt chromedp-graph gorm-free generate-check suite
+# half-written file. golden-v2-check is among them because it takes
+# seconds once its OpenSSL is built, and when it has to build it, it
+# should not be taking cores from forty shards. Everything else is the
+# suite.
+ci: gofmt chromedp-graph gorm-free generate-check golden-v2-check suite
 
 # The suite's roles. Under amadan, .amadan/ci.d/50-suite@N runs N
 # shards at once and each runs one role, so the run takes as long as
@@ -170,6 +173,52 @@ money-cldr: | $(BIN)/tmp
 locale-dates:
 	node hack/cldrdates/gen.mjs
 	go test ./dates/ -run 'TestDateLabelsAreCurrent$$' -count=1 -update
+
+# golden-v2 rewrites crypto/testdata/golden-v2.json, the vectors that
+# define crypto v2's sealing and signing suites
+# (docs/superpowers/specs/2026-12-04-crypto-v2-design.md, section 6).
+# They come from a C program over OpenSSL, crypto/testdata/gen, so that
+# nothing the Go package or its JavaScript twin could get wrong is in
+# them. It first recomputes the published vectors it is pinned to, by
+# SHA-256, and writes nothing if one differs.
+#
+# golden-v2-check is the gate, and part of ci: it writes the file again
+# and compares it with the committed one, byte for byte. A test that
+# pinned the file's hash could not do this. It would stay green when
+# the generator changed and the file did not, and when the file and the
+# hash were edited together. The file names the OpenSSL that wrote it,
+# so the generator is built against one pinned release, fetched as
+# source by SHA-256 and built by run.sh: half a minute on four cores,
+# once.
+#
+# golden-v2-selftest plants a mismatch in each published value, and
+# changes each input, to show the generator stopping. It is a thousand
+# runs of the generator, one after another, six minutes, and is not in
+# ci.
+#
+# The OpenSSL build and the 21 MB of inputs are kept in GOLDEN_V2_CACHE
+# once made and fetched. Where a runner hands the job an absolute
+# GOCACHE that is inside it, as staticcheck's cache is and for the same
+# reason: it is writable there, and it is the directory hosted CI's
+# build cache is meant to carry from one machine to the next. Today
+# that cache carries nothing for this repository, Go's modules
+# included, so on hosted CI the step fetches and builds every time:
+# under a minute. Anywhere else the cache is in the checkout. The
+# scratch directory goes in .build/tmp, on disk, because a runner's
+# /tmp can be in RAM.
+ifneq ($(filter /%,$(firstword $(GOCACHE))),)
+export GOLDEN_V2_CACHE ?= $(GOCACHE)/golden-v2
+endif
+export GOLDEN_V2_CACHE ?= $(BIN)/golden-v2
+GOLDEN_V2 := TMPDIR=$(BIN)/tmp crypto/testdata/gen/run.sh
+golden-v2: | $(BIN)/tmp
+	$(GOLDEN_V2) write crypto/testdata/golden-v2.json
+
+golden-v2-check: | $(BIN)/tmp
+	$(GOLDEN_V2) verify crypto/testdata/golden-v2.json
+
+golden-v2-selftest: | $(BIN)/tmp
+	$(GOLDEN_V2) selftest
 
 # RASTRILLO_TEST_REQUIRE_NODE turns every nodetest skip into a failure
 # here: on a laptop without Node a skip is honest, but a gate that lost

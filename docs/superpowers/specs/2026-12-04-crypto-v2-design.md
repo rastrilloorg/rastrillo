@@ -619,6 +619,154 @@ JS admission test reduced to its positive rows; a fail-open path when both
 JS backends fail; the bundle's hash check removed or the bundle changed by
 a byte; the 16 MiB plaintext ceiling removed.
 
+**S2 as built (2026-12-05).** The generator is `crypto/testdata/gen`.
+`make golden-v2` runs it, `make golden-v2-check` is the step of hub CI
+that writes the file again and compares it with the committed one, and
+`make golden-v2-selftest` shows the slice's done-criterion. Building it
+found six things this section had wrong or had not seen. Each is **[V]**:
+hashed, read from source or run.
+
+1. **The pins hold on go1.27.4.** `hpke-pq.json` and `rfc9180.json` have
+   the SHA-256 given above in go1.27.4, the gate's toolchain since S1, as
+   in go1.27.3 and in go1.26.11. All of `crypto/hpke` and `crypto/mldsa`
+   is byte for byte the same in 1.27.3 and 1.27.4. The generator pins the
+   go1.27.4 copies, at the tag's commit.
+2. **Go's `hpke-pq.json` is no revision of the draft.** It is
+   hpkewg/hpke-pq's `test-vectors.json` at commit 143cd50 (2025-11-12),
+   seven commits after the tag of revision 03 and before revision 04.
+   Revision 03's own file pairs MLKEM1024-P384 with the SHAKE256 KDF, and
+   04 and 05 made their vector again from other inputs. So "the revision
+   Go implements" has no one answer. The generator reproduces Go's copy
+   and revision 05's own file, and the suite agrees with both.
+3. **draft-irtf-cfrg-concrete-hybrid-kems-04 has vectors of its own**: ten
+   for MLKEM1024-P384, with both halves of the expanded seed. The
+   generator reproduces them, so the seed expansion and the combiner are
+   checked against the draft that defines them, not only through HPKE.
+4. **Go's `rfc9180.json` is not the companion dataset.** It keeps the keys
+   and `enc` of 24 base-mode vectors (X25519, P-256 and P-521; HKDF-SHA256
+   and HKDF-SHA512; the three AEADs and export-only), which are the
+   dataset's. It drops their intermediates, and where the dataset lists
+   encryptions and exports it has two digests of Go's own: SHAKE128 over
+   1,000 ciphertexts and over 1,000 exports, their inputs drawn from
+   SHAKE128 of the empty string. Reproducing those shows agreement with
+   Go, not with the RFC. So the generator pins the dataset itself as well
+   (cfrg/draft-irtf-cfrg-hpke, 128 vectors) and reproduces from it, whole,
+   the one vector that has our key schedule and AEAD: base-mode
+   DHKEM(P-256, HKDF-SHA256), HKDF-SHA256, AES-256-GCM, with its `key`,
+   `base_nonce`, 257 encryptions and 3 exports. Go's 24 are reproduced
+   too, digests included.
+5. **`crypto/hpke` is in Go 1.26**, `MLKEM1024P384` included: go1.26.11
+   has it, with the same two vector files. Only `crypto/mldsa` is new in
+   1.27, so the first sentence of section 10 is half right. v2 still
+   needs 1.27.
+6. **OpenSSL reads more encodings of a point than Go does.**
+   `EC_POINT_oct2point` takes the compressed and hybrid forms as well, so
+   the generator refuses everything but the 0x04 form itself. The file
+   carries a hybrid-form point (06 or 07, then X ‖ Y) among its
+   negatives, in an envelope, in `enc` and in a public key: it is where a
+   twin built on a laxer library would differ. OpenSSL does make FIPS
+   203's modulus check when it takes an encapsulation key: ACVP's
+   encapsulation-key-check group reproduces.
+
+The inputs, each pinned in `crypto/testdata/gen/inputs.c` by URL, revision
+and SHA-256, and recorded in the file with how many of its values were
+reproduced, 941 in all:
+
+| Input | Revision | Reproduced |
+|---|---|---|
+| Go's `hpke-pq.json` | go1.27.4 | the MLKEM1024-P384 vector whole: `skRm` from `ikmR`, `pkRm`, `enc` and `shared_secret` from the 80-byte `ikmE`, the key schedule, ten encryptions, five exports (33 values) |
+| Go's `rfc9180.json` | go1.27.4 | all 24 vectors: `skRm`, `pkRm`, `enc` and both digests (114) |
+| RFC 9180's companion dataset, `test-vectors.json` | cfrg/draft-irtf-cfrg-hpke b1f7cb0 | the base-mode DHKEM(P-256, HKDF-SHA256), HKDF-SHA256, AES-256-GCM vector whole: both key pairs, `enc`, `shared_secret`, `key`, `base_nonce`, the exporter secret, 257 encryptions, 3 exports (526) |
+| draft-ietf-hpke-pq, `test-vectors.json` | tag of revision 05 | its MLKEM1024-P384 vector, as for Go's copy (33) |
+| draft-irtf-cfrg-concrete-hybrid-kems, `test-vectors.json` | tag of revision 04 | the ten MLKEM1024-P384 vectors (50) |
+| ACVP ML-KEM-keyGen-FIPS203 | ACVP-Server v1.1.0.44 | the 25 ML-KEM-1024 key generations (50) |
+| ACVP ML-KEM-encapDecap-FIPS203 | v1.1.0.44 | ML-KEM-1024: 25 encapsulations, 10 decapsulations (five of a modified ciphertext, so implicit rejection), 10 encapsulation-key checks (70) |
+| ACVP ML-DSA-keyGen-FIPS204 | v1.1.0.44 | the 25 ML-DSA-65 key generations (50) |
+| ACVP ML-DSA-sigGen-FIPS204 | v1.1.0.44 | the 15 ML-DSA-65 signatures of the deterministic, external, pure group, each with a context (15) |
+| Wycheproof `mlkem_1024_test.json`, `mlkem_1024_semi_expanded_decaps_test.json`, `mldsa_65_verify_test.json` | C2SP/wycheproof ee7b4f7, the revision Go 1.27.4's own tests pin | none: pinned and hashed for S4's tests of the fallback, not read by the generator |
+
+The file holds the contents listed above, and four things more:
+
+- `kem`: MLKEM1024-P384 with no tags, with both partial secrets, and for a
+  changed `enc` either the exact other secret or an error. They are the
+  known answers of 5.2's admission test. "A different secret" could be
+  met by a constant; the recorded one cannot.
+- The hybrid-form point of finding 6.
+- A box key whose first ML-KEM coefficient is q − 1, which must be
+  accepted, beside the ones at q and above.
+- Contexts that must be refused.
+
+It leaves two cases to S3, because this spec does not settle them: which
+error an input shorter than two bytes gets (1.5), and whether a keypair
+document may carry whitespace, or its members in another order (section
+3). Byte strings are lower-case hex. The file is 1 MB, most of it
+negatives carried whole, so that no twin builds a negative of its own and
+passes because it built it wrong.
+
+**How the done-criterion was shown.** `gen -plant N` flips one bit of the
+N-th published value as it is read, and the run must stop at comparison N.
+`selftest.sh` does that for all 941, then gives each of the twelve inputs
+one more byte and one changed byte, and each run must stop at that file's
+hash. The mismatch is planted in memory because a file changed on disk can
+only show the hash check, which comes first. A planted run cannot write.
+Three mutants of the generator (one ignores a mismatch, one skips the
+hash, one skips a file) each fail the self-test (discussion 550 on the
+hub).
+
+No Go code reads the file until S3. Before it was committed it was
+replayed once against Go 1.27.4's `crypto/hpke` and `crypto/mldsa`, with
+the framing written a second time in Go: every positive opened or
+verified, `SignDeterministic` gave the same signature bytes, and every
+negative envelope, signature, public key and context was refused
+(discussion 551). The 23 refused keypair documents were not in that
+replay: Go has no parser for them until S3.
+
+**The review of S2** (gpt-6-Astra, discussion 560 on the hub) found no
+fault in the composition and two things to change. Both are done.
+
+1. **A pinned hash of the file does not show where the file came from.**
+   As first pushed, S2 left hub CI out, because the generator needs an
+   OpenSSL no runner has, and the plan was for S3's test to pin the
+   file's SHA-256. That pin stays green when the generator changes and
+   the file does not, and when the file and the hash are edited together.
+   So `make golden-v2-check` is now part of `make ci` and a step of hub
+   CI. On every push it builds the generator, writes the file again from
+   the hash-verified inputs and compares it with the committed one, byte
+   for byte.
+
+   The file names the OpenSSL that wrote it, so that OpenSSL is pinned as
+   the inputs are. `run.sh` fetches the source of OpenSSL 4.0.3 by
+   SHA-256, builds its static `libcrypto`, half a minute on four cores,
+   and keeps the build. The hash is the one the release publishes, and
+   the release's signature was checked under OpenSSL's release-signing
+   key when it was pinned. No machine's own OpenSSL would do: Homebrew's
+   formula is already at 4.1.1, and Ubuntu 24.04, which hub CI runs on,
+   has 3.0, with no ML-KEM. Under `make` the scratch directory is
+   `.build/tmp` rather than `$TMPDIR`, because a runner's `/tmp` can be
+   in RAM.
+
+   On hub CI the build is kept inside `GOCACHE`, the directory hosted
+   CI's build cache is meant to carry from one machine to the next. Today
+   that cache carries nothing for this repository: every run downloads
+   Go's toolchain and some two hundred modules again, on main as on a
+   branch (discussion 563). So the step fetches and builds on every push,
+   which is under a minute of a run of eight and a half, and will be
+   seconds once the cache holds.
+
+   S3's test pins the file's SHA-256 as well, as a second guard: with it,
+   changing the suite's reviewed bytes means changing a Go test too.
+2. **"Every negative was refused" was not true of the keypair
+   documents.** The generator wrote them without reading them, so a
+   document that loads could have been listed as refused and become a
+   wrong requirement on every twin. The generator now refuses each one
+   itself before writing it, and loads the valid one. Its rule is section
+   3's read at its loosest: the three members and no other, in any order,
+   with any whitespace and with their names in any case that
+   `encoding/json` would fold together, `v` the number 2, each seed 64
+   lower-case hex digits. What that refuses, every reading of section 3
+   refuses. It is still not the Go parser, so S3 runs every one of these
+   documents through `UnmarshalKeypairV2` (section 12).
+
 ## 7. Fuzzing
 
 Beside the v1 targets in `crypto_fuzz_test.go`, which keep their #419
@@ -875,7 +1023,7 @@ after, `make ci` green, squash-merged.
 |---|---|---|
 | S1 | Go 1.27 gate: toolchain, `go` directive, stale comment, `next-go`, `GOFIPS140` grep | `make ci` green on 1.27; no crypto change |
 | S2 | Vector generator and `golden-v2.json`, with the published-vector self-checks and pinned revisions and hashes | the generator aborts on a planted mismatch in each published vector and on a changed input hash, then writes the file |
-| S3 | Go v2: keys, seal, sign, marshal, fuzz targets, package doc | every vector passes in Go, and every section 6 mutation that targets Go code (`info`, AAD, combiner and key-schedule choices, contexts, tag handling, ML-KEM modulus check, the plaintext ceiling) has been watched failing. The scalar-rejection mutation is JS-only (section 6) and belongs to S4 |
+| S3 | Go v2: keys, seal, sign, marshal, fuzz targets, package doc | every vector passes in Go, and every section 6 mutation that targets Go code (`info`, AAD, combiner and key-schedule choices, contexts, tag handling, ML-KEM modulus check, the plaintext ceiling) has been watched failing. The scalar-rejection mutation is JS-only (section 6) and belongs to S4. Every refused keypair document in `golden-v2.json` is run through `UnmarshalKeypairV2` and refused: the generator holds them only to section 3's rule, not to this parser. The test also pins the file's SHA-256, a second guard beside hub CI's `golden-v2-check` (section 6, the review of S2) |
 | S4 | JS v2: `crypto-v2.mjs`, `pq.mjs` with the admission test, the bundle with `RECORD.md`, its reproduction target and CI step, the hash test, forced-backend tests (noble's hybrid as a third opinion), the Go/JS cross round trip, a browser test of the native path, the phone budget measured | the same vectors pass on every backend; the bundle reproduces byte for byte; every backend negative is refused; the remaining section 6 mutations (the JS admission test reduced to positive rows, fail-open when both backends fail, the bundle hash check removed or the bundle changed, and each JS-side twin of the S3 mutations) have been watched failing |
 | S5 | `SKILL.md`, CHANGELOG, the three-model security review (`crypto` is area a1, so CONTRIBUTING requires it for this release), then the release | review summary in `docs/security-reviews/` |
 
