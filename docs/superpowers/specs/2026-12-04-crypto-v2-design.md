@@ -734,6 +734,97 @@ Today, from local checkouts (which may lag their origins):
 Apps still on `github.com/carlosframework/rastrillo` v0.23.0 are unaffected
 by this module's directive.
 
+**S1 as built (2026-12-05).** Building S1 found seven things this section
+had wrong or had not seen. Each is **[V]**: read from source, the hub or
+a run.
+
+1. The current go1.27 patch was go1.27.4, not go1.27.3. It came out on
+   2026-11-10 with security fixes, as go1.26.11, the gate's pin until S1,
+   did for 1.26. On go1.27.3 `govulncheck` reports GO-2026-6859 in
+   `net/http` and the gate fails. The gate and the scaffold pin go1.27.4.
+2. A new minor is more than the pin. `TestForkMatchesToolchain` in
+   `internal/tmplescape` fails until the `html/template` fork is re-synced
+   from the new release, and the fork's version is part of every compiled
+   template's fingerprint. Between go1.26.10 and go1.27.4 upstream changed
+   one line of `transition.go` and its stringer output, and neither
+   changes what is escaped. S1 re-synced the fork and generated the
+   corpus's and the examples' compiled templates again; only their
+   fingerprints differ. An app with compiled templates must generate
+   them again when it takes the release, with the `rastrillo` its
+   upgraded `go.mod` requires (`go tool rastrillo generate`): one
+   installed earlier escapes as go1.26.10 does, prints
+   `templates not compiled` and compiles none. No Oficina app has any
+   today.
+3. With `go 1.27.0` nothing builds the module on Go 1.26, so
+   `op/decode_pass_go126.go` went. While there is no next Go, `next-go`
+   keeps one command: the json tests under `GOEXPERIMENT=nojsonv2`. From
+   1.27 the root's run uses the standard library's json v2, and nothing
+   else would run go-json-experiment's own code.
+4. "Nothing changes until an app takes the release that carries v2" is
+   too narrow. The directive is on main from S1, so it reaches apps with
+   the first release cut after S1, whatever else that release carries.
+   The CHANGELOG has the upgrade step from S1 on.
+5. Nothing sets `GOFIPS140`. A grep of the fourteen apps' hub mains, of
+   CARLOS's platform and of this repository for `GOFIPS140`, `fips140`
+   and a fips `GODEBUG` finds no setting.
+6. Go 1.27 rewrote `compress/flate`. At its default level gzip now
+   writes the shipped CSS up to 7% larger than Go 1.26's did, and
+   `perftest` weighed first loads at that level: the framework's own
+   console list page went 23 bytes over its budget. `perftest` now weighs
+   at level 8, which on 1.27 is within 1% of Go 1.26's default for every
+   shipped file, and the ninety framework pages weigh 0.05% to 0.36% less
+   than they did on go1.26.11. Level 8 is a calibrated baseline, not an
+   edge's setting. CARLOS's edge compresses with Go's own gzip at the
+   default level (`internal/edge/compress.go` on carlos/platform) and its
+   releases are built on go1.26.10, so today a file it compresses weighs
+   what `perftest` reports. When the platform moves to Go 1.27 its
+   default writes more: the platform then has to choose a level, and
+   `perftest` has to be compared with what the edge sends. An app that
+   pins the bytes or the size of its own gzip, zip or PDF output will see
+   them move.
+7. Go 1.27's `go fix` has new rules. One rewrites a loop in the
+   `signin_test.go` a new app with sign-in is given, so the scaffold's
+   copy is rewritten. No Oficina app has that file or a `go fix` lane.
+
+The review of S1 (gpt-6-Astra, discussion 529 on the hub) corrected two
+of these and added to the table below. Finding 2 did not say which
+`rastrillo` must generate. Finding 6 called level 8 the level an edge
+compresses at, which was a guess, and wrong for CARLOS's. And the table
+had no Staticcheck pins.
+
+The table above was read from local branches that lagged. On the hub's
+mains on 2026-12-05:
+
+| App | `go` | `toolchain` | rastrillo | Makefile pin | Staticcheck |
+|---|---|---|---|---|---|
+| alta | 1.26 | go1.26.5 | v0.29.1 pseudo; `homecompat/` v0.38.0 | go1.26.5 | none |
+| base | 1.26.0 | none | v0.38.0 | go1.26.11 | v0.7.0 |
+| calendar | 1.26.0 | go1.26.5 | v0.45.0 | go1.26.5 | none |
+| docs | 1.26.5 | none | v0.45.0 | none | none |
+| equipo | 1.26.0 | none | v0.45.1 | go1.26.11 | v0.7.0 |
+| fichas | 1.26.0 | go1.26.11 | v0.45.0 | none | none |
+| home | 1.26.0 | go1.26.5 | v0.38.0, and in five nested modules | go1.26.5 | none |
+| mapa | 1.26.0 | go1.26.11 | v0.45.0 | go1.26.11 | none |
+| meet (Calls) | 1.26.0 | none | v0.45.0 | go1.26.5 | none |
+| memoria | 1.26.0 | go1.26.5 | v0.45.0 | go1.26.5 | none |
+| portero | 1.26.0 | go1.26.11 | v0.35.1 pseudo | go1.26.11 | none |
+| sheets | 1.26.0 | none | v0.45.0 | none | none |
+| slides | 1.26.0 | go1.26.5 | v0.45.0 | go1.26.5 | none |
+| contra | 1.26.5 | none | v0.55.0 | go1.26.11 | v0.8.2 |
+
+A `toolchain` line moves with the `go` line. Two apps also name the Go
+release in code: Equipo's runner sandbox (`GoVersion` in
+`internal/runner/checks/sandbox.go`) and Contra's five
+`scripts/mutate-*.py`.
+
+An app's own tool pins move too. Base and Equipo run Staticcheck v0.7.0
+from their Makefiles, which cannot read Go 1.27's export data. On
+go1.27.4 it fails on every package with
+`export data version 5 is greater than maximum supported version 2`.
+Both move to v0.8.2, the scaffold's pin, with the toolchain. Contra is
+there already, and no other app runs Staticcheck. The three that run
+`govulncheck` pin v1.8.0, the version this gate runs on go1.27.4.
+
 **Rejected: v2 behind `//go:build go1.27`** so apps on 1.26 could take the
 release without the toolchain. The gate itself must build and test v2, and
 a package whose API depends on the toolchain is a trap for every reader.

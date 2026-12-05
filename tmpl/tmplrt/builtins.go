@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 //
-// Ported from text/template/funcs.go in Go 1.26.10 for Rastrillo's
+// Ported from text/template/funcs.go in Go 1.27.4 for Rastrillo's
 // compiled templates; see LICENSE-go. These are text/template's
 // builtins, which compiled code calls in place of looking them up by
 // name. A parameter text/template declares as a reflect.Value is one
@@ -14,7 +14,7 @@
 // urlquery are text/template's own exported escapers, which compiled
 // code calls directly.
 
-//rastrillo:vendored go1.26.10 src/text/template/funcs.go, adapted
+//rastrillo:vendored go1.27.4 src/text/template/funcs.go, adapted
 
 package tmplrt
 

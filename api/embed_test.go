@@ -10,11 +10,11 @@ import (
 
 // UpdateInput and UpdateArgs have the shape opsgen generates for every
 // resource: the update's input embedded, with a `json:",inline"` tag.
-// go-json-experiment renamed that option to embed, and from Go 1.27 so
-// did encoding/json/v2, which it aliases under GOEXPERIMENT=jsonv2; Go
-// 1.26's still reads inline. The members stay flat on every one only
+// go-json-experiment renamed that option to embed, and so did the
+// standard library's encoding/json/v2, which it aliases unless the
+// build sets GOEXPERIMENT=nojsonv2. The members stay flat on both only
 // because the field is a Go embedding, and next-go runs this test on
-// all three.
+// the one root's run does not use.
 type UpdateInput struct {
 	Title   op.Opt[string]        `json:"title"`
 	Deposit op.Nullable[op.Money] `json:"deposit"`

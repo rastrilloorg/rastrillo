@@ -2,11 +2,11 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 //
-// Forked from html/template/transition.go in Go 1.26.10 for Rastrillo's compiled
+// Forked from html/template/transition.go in Go 1.27.4 for Rastrillo's compiled
 // templates; see LICENSE-go. Names are exported for tmplrt and
 // internal/tmplescape (doc.go); behaviour is unchanged.
 
-//rastrillo:vendored go1.26.10 src/html/template/transition.go
+//rastrillo:vendored go1.27.4 src/html/template/transition.go
 
 package htmlctx
 
@@ -443,7 +443,7 @@ func tJSDelimited(c Context, s []byte) (Context, int) {
 			// If "</script" appears in a regex literal, the '/' should not
 			// close the regex literal, and it will later be escaped to
 			// "\x3C/script" in escapeText.
-			if i > 0 && i+7 <= len(s) && bytes.Equal(bytes.ToLower(s[i-1:i+7]), []byte("</script")) {
+			if i > 0 && i+7 <= len(s) && bytes.EqualFold(s[i-1:i+7], []byte("</script")) {
 				i++
 			} else if !inCharset {
 				c.State, c.JSCtx = StateJS, JSCtxDivOp

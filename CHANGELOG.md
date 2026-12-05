@@ -8,6 +8,18 @@ This file starts at v0.23.0. Earlier releases are in the git history and their
 tags; nothing has been reconstructed for them, because a changelog written
 backwards from commits is a guess wearing a date.
 
+## Unreleased
+
+**Upgrade: Rastrillo now needs Go 1.27.** After `go get`:
+
+1. `go mod tidy`. It raises the `go` line in your `go.mod` to at least `1.27.0`.
+2. Raise `GOTOOLCHAIN` in your Makefile to a Go 1.27 release; new apps pin `go1.27.4`. With an older one, the build stops with `requires go >= 1.27.0`.
+3. If your Makefile still pins Staticcheck v0.7.0, change its `STATICCHECK` line to `honnef.co/go/tools/cmd/staticcheck@v0.8.2`. v0.7.0 cannot read Go 1.27's packages and fails on every one.
+4. If your app has compiled templates, run `go tool rastrillo generate`. It runs the `rastrillo` your `go.mod` now requires. A `rastrillo` installed before the upgrade prints `templates not compiled` and leaves them as they were. If `go.mod` has no `tool` line for `rastrillo`, install the command at your new version first, with `go install amadan.net/rastrillo/rastrillo/cmd/rastrillo@<version>`, and run `rastrillo generate`. Until the templates are generated again, `rastrillo generate --check` fails and those pages render through `html/template`.
+5. If your app was made with sign-in and `make fix-check` now fails on `signin_test.go`, run `go fix -tags browser,perf ./...`, then rename the `v` it writes to `body`, or `make code` fails.
+
+**Changed: first-load weights are measured at gzip level 8.** On Go 1.27, gzip's default level writes up to 7% more than it did on Go 1.26 for the framework's CSS. `perftest.FirstLoad` now weighs at level 8, which on Go 1.27 is within 1% of Go 1.26's default for every framework file, so weights and budgets read as they did. CARLOS's edge is built with Go 1.26 today and compresses at the default level, so a file it compresses weighs what `FirstLoad` reports. Built with Go 1.27 at the same level, it would send up to 7% more CSS than that. When the edge moves to Go 1.27, its level has to be chosen again and these weights compared with what it sends.
+
 ## v0.55.1
 
 **Added:** a [security reviews](/docs/security) page explaining when a review is due, where to find the review log in `.rastrillo/security-reviews.txt`, and how to run `make security`.

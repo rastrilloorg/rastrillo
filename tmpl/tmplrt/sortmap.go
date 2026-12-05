@@ -2,11 +2,11 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 //
-// Ported from internal/fmtsort/sort.go in Go 1.26.10 for Rastrillo's compiled
+// Ported from internal/fmtsort/sort.go in Go 1.27.4 for Rastrillo's compiled
 // templates, which range over a map in the order text/template does; see
 // LICENSE-go. Only the names are changed.
 
-//rastrillo:vendored go1.26.10 src/internal/fmtsort/sort.go
+//rastrillo:vendored go1.27.4 src/internal/fmtsort/sort.go
 
 package tmplrt
 

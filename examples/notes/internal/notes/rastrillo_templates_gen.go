@@ -16,156 +16,156 @@ import (
 )
 
 func init() {
-	tmplrt.RegisterOwner("notes/internal/notes", []string{"1c13a16b8b034e05df0306a8c5860a2bc5ade4064b6b7196d2087b5471260b16", "59b86d9bee2959c80068f8d57187e0c6938d439c64361d501a0bf95b3ad3caa4"})
-	tmplrt.Register("0134fea7b535131c849015a622c7cc8ac6d822db735b0d0a01e556b31cda1bcc", bind_0134fea7b535131c)
-	tmplrt.Register("02ad54ac586387e06b869ecfed805ec4830fd7eefbbee8f30de2c57f41b9e4f9", bind_02ad54ac586387e0)
-	tmplrt.Register("02c7a6197b9e7cb9c581368cb8bd59f3cdd7abda7f4d7ef2ed0580b129f30b8d", bind_02c7a6197b9e7cb9)
-	tmplrt.Register("02fcc881e5ed087b61f3b0b0c6dc2a6c48d6d2727d677803be7fc7249a19c07d", bind_02fcc881e5ed087b)
-	tmplrt.Register("039794530178d405a9133e7508b9eee7340bd2578704c5cc69c0ab6f1b040166", bind_039794530178d405)
-	tmplrt.Register("04917a4633734ddaa8da28e13fa762055fd43d8b933ba1bf25a646f7fd16f43e", bind_04917a4633734dda)
-	tmplrt.Register("058f1bb63ece28acc4e794977375445947fe679497fc81bfa9cb1e5436018c63", bind_058f1bb63ece28ac)
-	tmplrt.Register("07879fb0c2217ba5d30654cb9c258b0abe170fbf31c12620c78e092dac560455", bind_07879fb0c2217ba5)
-	tmplrt.Register("07a81bfa838e79f3339c7be0cfd8f604ebf46eb3264b228010e978e18d6e4400", bind_07a81bfa838e79f3)
-	tmplrt.Register("098c2934b26b7f7588f0a824b10400cc9b7babc1008d3f3465f1f2e4da31e016", bind_098c2934b26b7f75)
-	tmplrt.Register("0a71d52ec760e77e1526017446603e4b29095688ccd217a544d5bda149cd00e6", bind_0a71d52ec760e77e)
-	tmplrt.Register("0ad88b6abfe779563d028b061f9144247c2861bc3b10f5d204579defa30819ed", bind_0ad88b6abfe77956)
-	tmplrt.Register("0d12e626d91681dcdaccb7a54cb35de7faab1e5b27eba69b2ff39b9141e0395b", bind_0d12e626d91681dc)
-	tmplrt.Register("0f24630096c49b29aa43337714800bfc335d6d73609f8da91cb1893841aebf9c", bind_0f24630096c49b29)
-	tmplrt.Register("1073ec0d38c56faf597bf6b9a9656536883222dade5359abcb1a15605b60bb8f", bind_1073ec0d38c56faf)
-	tmplrt.Register("13171a839254134d00f632a28d18db413fdd7f660264baacd3bb2430efe14d93", bind_13171a839254134d)
-	tmplrt.Register("1634b17f4ecf1debe306922b14254772fb8930fd310595497072038e7c32ff56", bind_1634b17f4ecf1deb)
-	tmplrt.Register("1824615ebc0f69526863cb59910ef70b0463a8d91c84b2490b1cb42c14d96deb", bind_1824615ebc0f6952)
-	tmplrt.Register("1cd80f8ffc770b1d8aa043a8cd29314df595538ca2cbd6efdc9944034bd8a3f1", bind_1cd80f8ffc770b1d)
-	tmplrt.Register("20672c55a07cc47d202ee1213d4d35cb25fe32fb0e018b2eed5e08843edd5e2c", bind_20672c55a07cc47d)
-	tmplrt.Register("230645f10a0e84cdc4452a743369be7723735be88d54429327afcaa218275656", bind_230645f10a0e84cd)
-	tmplrt.Register("23e655118776ffdc6152ccf110aab549b851b71fe1c88d2f5aed3b1d1ad23d5c", bind_23e655118776ffdc)
-	tmplrt.Register("24f6f6b170dbb06f4f7b0c21005a609b6aa61e057f5d94ea548f79af94d63c96", bind_24f6f6b170dbb06f)
-	tmplrt.Register("250332dd5512c43281bed9b6122be18d2bbc100a602061985e772493a91cc3b7", bind_250332dd5512c432)
-	tmplrt.Register("2b0ccc015d3a9034304ebe9fe533f18116b133cd9a0a88aa009dac158e3c962e", bind_2b0ccc015d3a9034)
-	tmplrt.Register("2f7f3855654925a2d40d247610256af3182dd55ca6672d1155b21dd4f970aaff", bind_2f7f3855654925a2)
-	tmplrt.Register("31cb3007823cf32ebf79a32ce73ba3f9071eab06f9592a9b4cee6d3ad6474fc9", bind_31cb3007823cf32e)
-	tmplrt.Register("339b7c68e8e94bbef4845ce41f74419eb5fb5465d94127ccbaa85c7b366e7f83", bind_339b7c68e8e94bbe)
-	tmplrt.Register("33fe510fa14ee7889aa5dcc39b9fa758d60270d214508ea8697948f8b5825d7f", bind_33fe510fa14ee788)
-	tmplrt.Register("342f5d9dc0cfc75084b56450808e18b37443abd9be8b96b884a9f51487851c87", bind_342f5d9dc0cfc750)
-	tmplrt.Register("38507e22a9b22d46287207748239fd9ec8028a074aa9998387a81a5cac901cbf", bind_38507e22a9b22d46)
-	tmplrt.Register("38bf6520640d9dfc17d40e99b67f9e087e9a53e3a64cd878dbd4f93610e1070f", bind_38bf6520640d9dfc)
-	tmplrt.Register("3ce9f273a11f7061056d368b7d481ae3b0801e8005552e8da5ed604d714d0115", bind_3ce9f273a11f7061)
-	tmplrt.Register("404322a16f81b346729af0cfd3fcf5cca04fc68b0759ba483e50b66ef96e65d8", bind_404322a16f81b346)
-	tmplrt.Register("424a3245bd39b269f9639056994307085c7e8bdec47a12806e8d8030bbf64ef9", bind_424a3245bd39b269)
-	tmplrt.Register("42ce822e3ebe0d0bbe49f09833e320d0f578d14b185a99cdd2523f94742e9860", bind_42ce822e3ebe0d0b)
-	tmplrt.Register("435d2c06aeeb6ac0b66bf0a80fb7804c454b70653ff84c6f651a7c9fa539cb23", bind_435d2c06aeeb6ac0)
-	tmplrt.Register("45292b628ffae796aa8c1f4bd72116bc305d7d84d20725c894deedf7684e087b", bind_45292b628ffae796)
-	tmplrt.Register("4707ee017ab8e9d9a4f12f8b0ea8d2837f30646d325cce7fa53f2addd821d2b4", bind_4707ee017ab8e9d9)
-	tmplrt.Register("4a20d6ebe22392e7a53adab8a7e0b53c1695b1c00653e4e277c42e3785b56e60", bind_4a20d6ebe22392e7)
-	tmplrt.Register("4b52b3aa55899ae9f6ab5a5e6cd5e6e543f5e729ea2cae5329892634eaadc09a", bind_4b52b3aa55899ae9)
-	tmplrt.Register("4c0d5fef9b1484dc733a6046afd14fd78625dd8fc5feff3145a531f7eabf63e4", bind_4c0d5fef9b1484dc)
-	tmplrt.Register("4fbe4210f13670b00c478b18a4442e57de99d0d964d3c2659fd16d3f1e33e91e", bind_4fbe4210f13670b0)
-	tmplrt.Register("508f70ed937d5846598b2185c3f6a64434f1fc163459c98c7ddf8cf82de8e952", bind_508f70ed937d5846)
-	tmplrt.Register("51d8769939a47ef4672a80404800f638134c0be160616d40707d336c49482d31", bind_51d8769939a47ef4)
-	tmplrt.Register("51feeabf52c3ed6acfbdd89bc72c6f06203caf54022689007b5650704fde59db", bind_51feeabf52c3ed6a)
-	tmplrt.Register("52e153199c8338f69aa59c3b6f3fad893b8dd81404eaebe335c03a24969e7d44", bind_52e153199c8338f6)
-	tmplrt.Register("544c0052ef331808a679d75cc0e2cf1d54a4d2a4ebd55802c723c14fcca45380", bind_544c0052ef331808)
-	tmplrt.Register("54b124cdd6a98cce86883730328ab491b83b08b1b55d31f0426a58e440ab07f6", bind_54b124cdd6a98cce)
-	tmplrt.Register("558d15398949781f4c8a149224816de66ebfc52bcc09c449c0682447e6404c28", bind_558d15398949781f)
-	tmplrt.Register("55f1b473fd46140e87e1b6bc49b940341aaacdca3868c3ada2ef5a4029ec86d1", bind_55f1b473fd46140e)
-	tmplrt.Register("56e2feb118f223de2952f473b04cbcc807f3ab464d5798645440eeecaa85eb59", bind_56e2feb118f223de)
-	tmplrt.Register("573e8f2e557e2b8976e53525454fb11ea9962f1b7b1a737fde4f4ea94aaabab1", bind_573e8f2e557e2b89)
-	tmplrt.Register("574acc82a070a9fadb83577384d3621a0fbc5fa5a97a64df0725ae2fd7da92f9", bind_574acc82a070a9fa)
-	tmplrt.Register("5984bec6d922bd1e6a1606134142be81943efda7a967594b2a893ce069238ac7", bind_5984bec6d922bd1e)
-	tmplrt.Register("5a3d320901fd193adeee7274e77a846d21ddd4f340e87d1abeaeee237a1a35c2", bind_5a3d320901fd193a)
-	tmplrt.Register("5d0ee4335a65f8cafb13165293585e7d1eeacdbc07ef5258b08e68e744292716", bind_5d0ee4335a65f8ca)
-	tmplrt.Register("5de6678892e90cddc288add24ba8cf2f1dee977887e977e447c777e82a27feaa", bind_5de6678892e90cdd)
-	tmplrt.Register("61ca3f9c66551709a06342e5f470ccfe002db6377ce83dac39154ee6ff799270", bind_61ca3f9c66551709)
-	tmplrt.Register("69c95ff7c294b50082d4e0ba8331dd05b7038b45f586986e3612d7451b07a716", bind_69c95ff7c294b500)
-	tmplrt.Register("69e588b94527a276db8276d52e1fe3c4b419b12eb644010575de2c96a0d62e24", bind_69e588b94527a276)
-	tmplrt.Register("6c1785d5d15f1b3e662d9eba0a35c2f05aa34cd34f8bfc8230d106b2229d48a5", bind_6c1785d5d15f1b3e)
-	tmplrt.Register("6e9f4e3ec657a71a90bad68c8ec63ffb78e16af350b46f19717ac8b8c6df7698", bind_6e9f4e3ec657a71a)
-	tmplrt.Register("73f5122c9a581587f6176839908efc9aceecb8984a01cfe7ae5aa6442327639e", bind_73f5122c9a581587)
-	tmplrt.Register("74dcb7c9cc20a8cd0db1ff57ef9ff9b5de6e9d6b9e546e0dd431e4361def5615", bind_74dcb7c9cc20a8cd)
-	tmplrt.Register("7663d4c67de71de295439b57f76d14bb3aa773cd2f6d631561900910fbb70711", bind_7663d4c67de71de2)
-	tmplrt.Register("77ca247387c83766ec664e420a325aac189359af8f369cee707e97185ba1d6b6", bind_77ca247387c83766)
-	tmplrt.Register("787d990b0a5fcb83f6cd197dba2234f772faf72e56d8cf8e874e0d0e4aaeb32e", bind_787d990b0a5fcb83)
-	tmplrt.Register("7f377ae283fc2847f7cd0842109d23f1913d828e095cac2b1fcbba0c9eb27de6", bind_7f377ae283fc2847)
-	tmplrt.Register("80f75a13dbe0048fed0584c1497aae25bbf1cd894335acc1592ecd6818801b44", bind_80f75a13dbe0048f)
-	tmplrt.Register("81b121c512f8ec6f73a5d4d57e24f56a1f024956f7be22d5c981d4c61ad2380c", bind_81b121c512f8ec6f)
-	tmplrt.Register("820fbab31d98272d39a826f9a04439ff402ccfaf703147e889e01fc71aa65f69", bind_820fbab31d98272d)
-	tmplrt.Register("83df6c7ec5fabc5e8962d3ecb5e9859feb6f52874603a4f10a53c019649d3ae4", bind_83df6c7ec5fabc5e)
-	tmplrt.Register("85fd9788e2e77a6291d5e58ab176f8f6c7c99c95e8a8575f5147a50ab929aa4b", bind_85fd9788e2e77a62)
-	tmplrt.Register("8a1e0ce858ec931c2a79fd688091fb897c7953c97c9cb1c91f7d9bd82eec1e50", bind_8a1e0ce858ec931c)
-	tmplrt.Register("8b4b5553e44f9bad26d236b51a122eb5e9b61b71d7da3619033df6400823f9a1", bind_8b4b5553e44f9bad)
-	tmplrt.Register("8b5e743942b2cb0350464c007c7e87f9ed566c1b8732b293d1f24b7c8407e1b5", bind_8b5e743942b2cb03)
-	tmplrt.Register("8c0b286389924fff219eda2930cd4902a29b112e654c6f3cc43671c588474ce8", bind_8c0b286389924fff)
-	tmplrt.Register("8c615da64918643dfedd89cc36bafa21b2eb141ccb04f77ecf456c2c7922e551", bind_8c615da64918643d)
-	tmplrt.Register("8e84db4a12da5f22b1fba8c3a29d12ad2b8f301d37ec27fd3c7b89ed7eae4419", bind_8e84db4a12da5f22)
-	tmplrt.Register("8fc8cd3d560c58a75e327836230a9210f80b3a61bab3defe3ed4cb359cce6eb0", bind_8fc8cd3d560c58a7)
-	tmplrt.Register("932530568cadf4d0fb26c1421bea3490ace3ba77be2f299984479da9eb3630c2", bind_932530568cadf4d0)
-	tmplrt.Register("96bdf2b5ade56abd7d3c23c6009db9dcd0a958a7d8407737b376b9144576dadb", bind_96bdf2b5ade56abd)
-	tmplrt.Register("9834bdbc8cbf763eee7e9192949ff25c041dd61bb9eb46b26e54eb76b8e5e3e3", bind_9834bdbc8cbf763e)
-	tmplrt.Register("98717b1a252f93a754ea23790c256a594cc9c817de9dd75668a50d6923fa46b0", bind_98717b1a252f93a7)
-	tmplrt.Register("9ad2f8749261fec7ed56266f20738f2278796ce8bb954421eff860e5d4337cf3", bind_9ad2f8749261fec7)
-	tmplrt.Register("9d2547cca6ade12ce61d762757d1397cf7a66c24f6b7cd064701a2fad78869c3", bind_9d2547cca6ade12c)
-	tmplrt.Register("a0ab44c96db7b8a6afe6f224d9746e79e777a45d407a34b9e420f86f7bce3691", bind_a0ab44c96db7b8a6)
-	tmplrt.Register("a0c00fd4f4b893ed80ba0788ad44540dec7b5ba5257188ca23aa2e0408627e16", bind_a0c00fd4f4b893ed)
-	tmplrt.Register("a1b66b7e4058cd53f757e7b3d90a1235913e3cb58162280ad95fce6bd8251330", bind_a1b66b7e4058cd53)
-	tmplrt.Register("a1d0b0a45ef29fb99b15b4b5c1129574d76194345e907bff453810bdbae7f3a3", bind_a1d0b0a45ef29fb9)
-	tmplrt.Register("a3bb83c162467059e04eb214a6db65290bb8e87708888f84c0a8cfd4fff35f35", bind_a3bb83c162467059)
-	tmplrt.Register("a4d97cd89a7b24a3b1ed14aea647deb1cb4672dde66f54435fda8859037180a0", bind_a4d97cd89a7b24a3)
-	tmplrt.Register("aa59e9119e8e3883ebd149e4b582e6a74d679abfe11c006ed8e9eb4f778dd65a", bind_aa59e9119e8e3883)
-	tmplrt.Register("abc62fd6ac7090f429360e90ea5ebebc3e8a646ac2c66a35143ceccc265bf0ff", bind_abc62fd6ac7090f4)
-	tmplrt.Register("acfa9226edf3c947b7c7f3e391fc4f0e4319d8827565024d69d29820d75c2dc6", bind_acfa9226edf3c947)
-	tmplrt.Register("af0bfa10c74d24770384578acb8ddfacf0cf64555a5b1633c4201a6015f83312", bind_af0bfa10c74d2477)
-	tmplrt.Register("b13f1c3cea61de72aaa11afe3b6f862351dd70ef7f5672876fd30a7dfd59dbb2", bind_b13f1c3cea61de72)
-	tmplrt.Register("b17a1d18c055acf817b98457bf2fa19df3216d711d85c0a46e005e808d034ae6", bind_b17a1d18c055acf8)
-	tmplrt.Register("b17e12c7898b06f2bdc448e2d0fd39c309d6cbbbd0b09367e03bfc07da266432", bind_b17e12c7898b06f2)
-	tmplrt.Register("b3db786a2ec15fe15a830f1250153182cd32baa1d71b7173a45b3daa86bebe1c", bind_b3db786a2ec15fe1)
-	tmplrt.Register("b4906f50c2d0358f8909e030a3e44d8c6421db062e8073a99bd2124bb833cb22", bind_b4906f50c2d0358f)
-	tmplrt.Register("b4c6335409776e016c692a19a2f76dc62b12f3b04420b48611f84640ca9c9363", bind_b4c6335409776e01)
-	tmplrt.Register("b66284b6c15b99f0d4178d4a21ead61a3cbe850f7b5d34237ff179ab867e20b4", bind_b66284b6c15b99f0)
-	tmplrt.Register("b9a03dfc8162c6488d6febfa8d562a753fb2ddf5ad717581461126766e92d8e2", bind_b9a03dfc8162c648)
-	tmplrt.Register("bc60a6f7c53e614f02f4abb445e394aeff9f1929075710a6af5414a99dc53407", bind_bc60a6f7c53e614f)
-	tmplrt.Register("be05192d80831f5877765bc67f1fe535761c216513b8654a8f593f23d4338351", bind_be05192d80831f58)
-	tmplrt.Register("bfb12d6da9bb077413d49f828ff7c2b2351905d309625ee007f50a08174a918b", bind_bfb12d6da9bb0774)
-	tmplrt.Register("c003f4adf65848a764f1d56ecf80efe0d156bbd39c040520af7b802f1bd2cce4", bind_c003f4adf65848a7)
-	tmplrt.Register("c06ed44f1184dc1333e99ba0040776f83f05fd9a5a9c6db81073ea1e50d2965b", bind_c06ed44f1184dc13)
-	tmplrt.Register("c38122c89e3ba228c2159b6dfbf22d906e850ecd1157be379ba1c04a18e0e38a", bind_c38122c89e3ba228)
-	tmplrt.Register("c4889f18fdf136edfafd8abc52485a97334f2689008714a863d94cfa6c0010ef", bind_c4889f18fdf136ed)
-	tmplrt.Register("c49791ef381fd4b1229b26263c33e1c79f2843a32d1ead05cbd90c6a2781e516", bind_c49791ef381fd4b1)
-	tmplrt.Register("c6cfdcc7759c42d134441ec92a78159a339b5c82e7563ca611b670d7953d7550", bind_c6cfdcc7759c42d1)
-	tmplrt.Register("c7590ac83700031b3be3573dae0155ee5c93a6afdd59bf5ade508572f7223987", bind_c7590ac83700031b)
-	tmplrt.Register("c81aecb22043256ffe7c77d4c1121c0c9018af8521a09e05fdd63e7007ad82fe", bind_c81aecb22043256f)
-	tmplrt.Register("c8c4e1e2a369b7b1454cbbdc8e7dcec3bb8755135536f6b93d57d3bd85f679c5", bind_c8c4e1e2a369b7b1)
-	tmplrt.Register("cd3dce18e3b45d133eb1f4719e69148111f228d75b11af961437ff590e64ecc4", bind_cd3dce18e3b45d13)
-	tmplrt.Register("cd64ed12f1c363e87f5ba404b8d30d4b9ed535e925734369e070763aaa298d02", bind_cd64ed12f1c363e8)
-	tmplrt.Register("d12a5ada0c678fb2eddd7eb551b1dfb9d338e3eeeb57751c91eba43f26f6e5f9", bind_d12a5ada0c678fb2)
-	tmplrt.Register("d1dbe2f11f65b81e9be547cf08a4ac5f5dc6203f16030f6dd813868c0340c72f", bind_d1dbe2f11f65b81e)
-	tmplrt.Register("d67443d1ee562b22073bb93f7f2ab6a7085a5c102607a4de807b061ade5a896d", bind_d67443d1ee562b22)
-	tmplrt.Register("d7096847caf9e0a237ed1bc8f5f809e9dd927934bda1b72323bc85411aad5629", bind_d7096847caf9e0a2)
-	tmplrt.Register("d76f43218a2c5a67485e06b3069f17f8a307e0c7527cf7a787c86a1f369a4a2f", bind_d76f43218a2c5a67)
-	tmplrt.Register("d815f33d3a90f814cf8c4020e01d3f657283854dbc8a01187b2d31cea0c2fbcd", bind_d815f33d3a90f814)
-	tmplrt.Register("d918a2ab9991e5b94ce803942b835cc95d8eefc71850068647aa71cd0710042d", bind_d918a2ab9991e5b9)
-	tmplrt.Register("db3e5657ff55bb1c44e5490cc5cf378a2e8a2c3e05f3d5ec564b9a89e1a20d94", bind_db3e5657ff55bb1c)
-	tmplrt.Register("dc310a2892314a5ba10c7080c916351304fe1c870d208942287432cd560f0e8c", bind_dc310a2892314a5b)
-	tmplrt.Register("de884f27e4d9ce904ee10d77ede55ffbe7764d0f23c5543123fbfe6d04ef6009", bind_de884f27e4d9ce90)
-	tmplrt.Register("dfdf72857d4984b98db0ede2c5de0d2efb7e685ef39a1b7767178da4481db14e", bind_dfdf72857d4984b9)
-	tmplrt.Register("e071ec706a9a8b5188a23ba19d697dda3a196bb7b5b4275e187500dfd6d8a334", bind_e071ec706a9a8b51)
-	tmplrt.Register("e38d9af5e5da0244e90ceb381fe387a8bd67cc99083e3cac5e798276232fce27", bind_e38d9af5e5da0244)
-	tmplrt.Register("e4a753eb9c687aa5af6061a2147b111161cb4dbc9a038b50542f6981832d4cc6", bind_e4a753eb9c687aa5)
-	tmplrt.Register("e5f839f65d8ee0da2d785324c9d8eb73e440ad2f93cb59d64cfa64c57c54451e", bind_e5f839f65d8ee0da)
-	tmplrt.Register("e79f5eb32c5e1b3e89771e05b871f6845d48fa9e81cd00af045d4217b01fac9c", bind_e79f5eb32c5e1b3e)
-	tmplrt.Register("e855fa442122d807f0ecf7abd04bce8b63b357f4fc7528e9ec0a24eed34cf19c", bind_e855fa442122d807)
-	tmplrt.Register("e90929e319c2d73bcfb93fb68259bc494c2b29db831b8493d4c609e8d86b7b07", bind_e90929e319c2d73b)
-	tmplrt.Register("ece6b55e1c87c97d73d951b694449ac6e052a6d577f84e8f49bf5eb506435469", bind_ece6b55e1c87c97d)
-	tmplrt.Register("f189b306eba210e2cdebfbf92f6f12bf7b8317438bd87f89b05ddebb12952748", bind_f189b306eba210e2)
-	tmplrt.Register("f311244df7ec109c2ef07e5c7032e6d7a513cac8e204435b16a73c003536b666", bind_f311244df7ec109c)
-	tmplrt.Register("f34a6492e5b362674dbe0f7ed7edbac753542b116ce368533801dcd986c306d7", bind_f34a6492e5b36267)
-	tmplrt.Register("f40d94ddb1ebda8f5bfa9ae7c551a6793367fe5572cfb2fab204fd147f317c3a", bind_f40d94ddb1ebda8f)
-	tmplrt.Register("f493cc3dc42ca584e902e2dd1ebf2d6c5efe8c0a58f4e246f108c17d068f7cab", bind_f493cc3dc42ca584)
-	tmplrt.Register("f875ce59ecd83565163e5d061a729eda5d59b4518d0ec8b26bcd2540145d59f4", bind_f875ce59ecd83565)
-	tmplrt.Register("fa27a2c3acb3016502b72354f6b09c0ccbacedf9c2f88c257de29853404cabc7", bind_fa27a2c3acb30165)
-	tmplrt.Register("fc91c9bc7b1611890b9ad55642d6b7856559c8149e4d729f8d4f47d40615c54d", bind_fc91c9bc7b161189)
-	tmplrt.Register("fda1e272084628fc9cef51c64fe68c036d175d62f2fa4800ccfcb75c2685deb6", bind_fda1e272084628fc)
-	tmplrt.Register("fe0293e97566a92ccbd811db12d388edddef15f5d762c15b0155a26dd6f9b67d", bind_fe0293e97566a92c)
-	tmplrt.Register("ff51d8a050ed8517302630d5685534e21490c070ebb3ff05c62a74243ccf41fa", bind_ff51d8a050ed8517)
+	tmplrt.RegisterOwner("notes/internal/notes", []string{"e18f60d607fa7baa37ba55b2ab990fe519cb27ee6ec9573ada6761d1bdb64e94", "f2221967b1433bfd95d7817a415a739e928a7852b39121b0ad2ab36b45e5c0da"})
+	tmplrt.Register("0020ba81779630583dd5b2119bf2befb85ad43efdaebcbcae5a3b3b9e60268ed", bind_0020ba8177963058)
+	tmplrt.Register("019e47beaeb973767fb314cd404f8aa046f2c8e0b828bc2b7b43fb7e05209525", bind_019e47beaeb97376)
+	tmplrt.Register("024953e9202583364841eb4060038a22e4877ea7c72cbff4a077fb77f11c4d06", bind_024953e920258336)
+	tmplrt.Register("028c66dc1e52fbfb0ed8440481010bf8bcc6ef973088aaee8c01fa600d0924d7", bind_028c66dc1e52fbfb)
+	tmplrt.Register("0324b4db1992be4960a783df33e66ca8f058d4af17bdf800494ab6310f915594", bind_0324b4db1992be49)
+	tmplrt.Register("05c71dddaf352f4062c3ac703e557fe1c546bba356b4d9a78852690d4e52ed77", bind_05c71dddaf352f40)
+	tmplrt.Register("07c977d73b384e37837376b581cb699385afa103bf3e41f276db9b715b306d41", bind_07c977d73b384e37)
+	tmplrt.Register("0abe0bb23f877cd952d172231dc14d81424988f8b604b049c3f66ce10bcbd205", bind_0abe0bb23f877cd9)
+	tmplrt.Register("0d04f15834517c83cff4ecc8adf517482a34de6eac03d389f65ed5ea10dffca1", bind_0d04f15834517c83)
+	tmplrt.Register("0da565e217eb34c5ea23ee1b5f15207e4292a968682acdd5153856c09b9dd681", bind_0da565e217eb34c5)
+	tmplrt.Register("0f360616362309e58a22784cbe3fbdc6a90ece86d80f02d091f3a18998ed07e6", bind_0f360616362309e5)
+	tmplrt.Register("0f9bc7740d15c17cb8d71301b09c87929c3ae1c01179d527e5a4df063ea45f26", bind_0f9bc7740d15c17c)
+	tmplrt.Register("101692cbccd09bd96162fc50fd56b75ec6d94013cd7d425707ca7332b2b903af", bind_101692cbccd09bd9)
+	tmplrt.Register("1256a806e3758a1a1e792df8042ad98509b6182147eefaed2c07f7d1b6160c61", bind_1256a806e3758a1a)
+	tmplrt.Register("14b3d9a90446d25711b365270382c3081eda5d96dff195f3ae86e2979b0dda7f", bind_14b3d9a90446d257)
+	tmplrt.Register("1570682356e0f04bdbeb310ea79d4009a9046597889bd472d4f676077ebfd8af", bind_1570682356e0f04b)
+	tmplrt.Register("171128fab6d7e1233c58faeace75eb79c38dfed8390d2dad4f4bda66df6c7e07", bind_171128fab6d7e123)
+	tmplrt.Register("195ddc690581681deadfec979ea4e0ea7b4635d6d1283da872cd33fa84c37400", bind_195ddc690581681d)
+	tmplrt.Register("19d69eb21b3b0e611bcf171220bf750934dd5aa56dde8662a5628abd7739de3d", bind_19d69eb21b3b0e61)
+	tmplrt.Register("1aa0b96948ab1b193b6ce349ea9bdfc59c5333eecb1c9d006aed53a95a0e44f4", bind_1aa0b96948ab1b19)
+	tmplrt.Register("1f7701b78f329623262288254b134ebf0361488b388fb6ce00de3a9d921ad0b9", bind_1f7701b78f329623)
+	tmplrt.Register("2087a69852152755d7387743a5b76c3810fc3cae9be8e647d2529f96ae2e4641", bind_2087a69852152755)
+	tmplrt.Register("2123dcf358feebfcfcc5e3a3b7dfc91216c746df52e32a043e5609234de0c9e0", bind_2123dcf358feebfc)
+	tmplrt.Register("2229fda21cb1a8b6b32525b0bc2faf564b0dc40f2936dc2844994fa001a24eea", bind_2229fda21cb1a8b6)
+	tmplrt.Register("23acbb120adf6d34cf795d22f47d569588846f4e3ccfe45facd2bf8da0e3f4df", bind_23acbb120adf6d34)
+	tmplrt.Register("2483b4dc99fc26409390423bdb30e53b163e9667a5e89db157c444a5c8d711d8", bind_2483b4dc99fc2640)
+	tmplrt.Register("24b6349f1e8a856eca14b40ca65a3ceba5ab30140454dabffd2b9341dca90e5c", bind_24b6349f1e8a856e)
+	tmplrt.Register("24fec64205f777348777351b149314865cf4e90d393a53c25c7f61f5d1e01983", bind_24fec64205f77734)
+	tmplrt.Register("256f1d2c0f15fd9339507fa57b2d0e7783df9bf5f583e0e0f98ef3af905c0466", bind_256f1d2c0f15fd93)
+	tmplrt.Register("2704405b517992b64860acdb2ab565061cdba8f364e57dd078dbf5cf17432463", bind_2704405b517992b6)
+	tmplrt.Register("2710adf39cec46f9fb196439067cc3d63c860b0eb836e233f101999baf8d62f6", bind_2710adf39cec46f9)
+	tmplrt.Register("293c74217cf13d26f0770c6b88a62fa6ce616769acad75ec5d5466481be3bb93", bind_293c74217cf13d26)
+	tmplrt.Register("2c3d12a7c6321fa378762da0423373a8184102ddbbc7b13b41a57f8aceb264c0", bind_2c3d12a7c6321fa3)
+	tmplrt.Register("2d154300a41b30153fa5527bb4bbb9fac9a721a88a0e92f702964d0cb2dd9780", bind_2d154300a41b3015)
+	tmplrt.Register("2ef89d720bd835ed7bc904bf19190851d7ba84484d80df341813b75091978133", bind_2ef89d720bd835ed)
+	tmplrt.Register("314a94342e08dea35e1ed7eeef23caf2ebf6786edc238c3c52a8210c266c6c98", bind_314a94342e08dea3)
+	tmplrt.Register("319cce711eaab9a76f7ca7a913f0f3a17280681f9e88904659a1cf21f6da98dd", bind_319cce711eaab9a7)
+	tmplrt.Register("347df9c59e659ca6cc9152d2f8f9f88059a786f4a0931e4b2cb3c1c2df47718c", bind_347df9c59e659ca6)
+	tmplrt.Register("356c19ca40be3d43a7a2696ec41032570c6d37a8de11b09319633408574422aa", bind_356c19ca40be3d43)
+	tmplrt.Register("39c367887c7193ed769c1e24f7b813e9dc3a8913b1003f42199db65486e7b1e8", bind_39c367887c7193ed)
+	tmplrt.Register("3ced046155a0e7b4f3473ee2f99a924029dce9d7a81707bbbd239ee243ce7f58", bind_3ced046155a0e7b4)
+	tmplrt.Register("3dfb17f17807bd4a171d281ac7dd0745fdf0d8cec7744a77cbab82afc975f608", bind_3dfb17f17807bd4a)
+	tmplrt.Register("3e842a229fe115fdd8a969eeadf42711cd7268dec461dfa32e6bad4b4d49dcd6", bind_3e842a229fe115fd)
+	tmplrt.Register("4001ded343beb81c98df990a2284a616b490331a569c0fae2706cc87c130c69e", bind_4001ded343beb81c)
+	tmplrt.Register("43c1863a047317a8ac09b09c8c671efce82c4abe3641bbdba02c63280403e697", bind_43c1863a047317a8)
+	tmplrt.Register("470655fee56dd8ddfaf7ef7730859529a83ff487f9154339affcb009423116f4", bind_470655fee56dd8dd)
+	tmplrt.Register("4da9d5b1050a647ca72ea533f7449366ed847b7528c24b88ec25077dbd4a1b72", bind_4da9d5b1050a647c)
+	tmplrt.Register("4f5717b30dc92c1be193698983c85d0da2cadcf8149b34ca8b906f19167838e7", bind_4f5717b30dc92c1b)
+	tmplrt.Register("520d2cc49ba6c8f9c8f4a32be4f9d5258085913958269799a0683030e1bcd9a6", bind_520d2cc49ba6c8f9)
+	tmplrt.Register("53232634545abe327f9e70d01eb852b70f13fe5b4fcce4867ea559542f2ad8e3", bind_53232634545abe32)
+	tmplrt.Register("53588d4646219440954e8ce3e9d24c31467235fa70a0490ac40ff42e8580c484", bind_53588d4646219440)
+	tmplrt.Register("5373ebd190a5c2328babdd9c1249e3e22950836265b872f20ccfe084ec212270", bind_5373ebd190a5c232)
+	tmplrt.Register("53eff4a6ff6c946a30f17e0bccf6a59b62d3e977e30ebcbcfe65073defb89e9f", bind_53eff4a6ff6c946a)
+	tmplrt.Register("57a04c0c230be439aed1c1d66009e6a98e783c37faef35326e3e58566853865f", bind_57a04c0c230be439)
+	tmplrt.Register("58157fea1b5c641410096373c06d11468a35cbc3d23ea0920fe5b2694f29f4a7", bind_58157fea1b5c6414)
+	tmplrt.Register("582f01d11d2c6755cd6718777c229738172e4de0663e1767b99e0cc31f9df8ea", bind_582f01d11d2c6755)
+	tmplrt.Register("5930694430c835d4b7d373a649f6ee70b9923d768911d695b0e952bc0777f54c", bind_5930694430c835d4)
+	tmplrt.Register("5948d1974b101d41384bdc011c99ec7626c9334316bf4304361f9f0eb64c118a", bind_5948d1974b101d41)
+	tmplrt.Register("6083d7bfaa57326189bb3665138a2d6da05c729509921efc6ba3f95f8e9d97fb", bind_6083d7bfaa573261)
+	tmplrt.Register("614f971d8fbf3a497415f40308b27c619d2ae5993dd803a6227472cff9168fe0", bind_614f971d8fbf3a49)
+	tmplrt.Register("636ecede0fc3aaea59992450fa7e1f88ae7b3d9c30cb78b1317be436588edb23", bind_636ecede0fc3aaea)
+	tmplrt.Register("637b4b31c1388a561f922277b64bc584794f9765aa5d32bf3e8b695e33e6b1c6", bind_637b4b31c1388a56)
+	tmplrt.Register("64cc615a1f7bc54faee19fa942a0a37e5ac6a22b9b8f02b015b33f14279a07da", bind_64cc615a1f7bc54f)
+	tmplrt.Register("64ff8b0bb79732a3c662e2f585761d8a67e58809553dbe017c8c18e8ba66e52b", bind_64ff8b0bb79732a3)
+	tmplrt.Register("656d8f8302a31159c6e7d9afa045913bdb04c55e8d1d701c5ce818f561fa980e", bind_656d8f8302a31159)
+	tmplrt.Register("664b8700494fd3c87c3b6b24184cf1ddae1ccc163b86292b710eb2ed53f888de", bind_664b8700494fd3c8)
+	tmplrt.Register("66956abe3f6258844392661cf7095dd3f581971d671d0c8fa792529d98df7e1a", bind_66956abe3f625884)
+	tmplrt.Register("669e5dda215024078e4f4495de85987689954af5dc6f795fa6b2478f992e2990", bind_669e5dda21502407)
+	tmplrt.Register("699aa46a7e206650767558b66fb566d8bc01b6968d5d4ffe0e074edb3f8ad550", bind_699aa46a7e206650)
+	tmplrt.Register("6a6f90c9c4d6c196b083b505249121f30cd2f1b96312ca1e1eeb8567429e24e4", bind_6a6f90c9c4d6c196)
+	tmplrt.Register("6ba27aae74e4fd00f41b73597778cd8477755477ea11cc13d65533d48298a711", bind_6ba27aae74e4fd00)
+	tmplrt.Register("6bdd698a3076f8db4a6bff610b7857cb69ef7343e7cc68b7fd2cefec8df02692", bind_6bdd698a3076f8db)
+	tmplrt.Register("6f5370ed7e4b16743dac043938b7e8ad35a293b1f0ac80228f4561f1dd1b4b62", bind_6f5370ed7e4b1674)
+	tmplrt.Register("6f8f6148d27c0ec78853bbf452349041a7cf5ac592e8f80e88586ea7e225c981", bind_6f8f6148d27c0ec7)
+	tmplrt.Register("6f9e2c411914230a199b24ea6e50ff57cc55f7834ef67a88d88ff7d97575df66", bind_6f9e2c411914230a)
+	tmplrt.Register("72ccb1d9ed79fa9eca8822f881e5558103a943c7ac727d3252ccd36c0accda66", bind_72ccb1d9ed79fa9e)
+	tmplrt.Register("745a0c59bced997678b02c1bcf1d567613873ac1a8b22c2426b7dab263822b13", bind_745a0c59bced9976)
+	tmplrt.Register("746044e94e63333510c197603b9160491c050992e401b6463c3b44a91db407b2", bind_746044e94e633335)
+	tmplrt.Register("762ff24d3ea0ca9c542133831081e9ece459ff38f03c33923c68407011d7a591", bind_762ff24d3ea0ca9c)
+	tmplrt.Register("79e3b958da5daf7a4abc16e951dd685a47ec908ecb9101beb831d5c0ef7d10a7", bind_79e3b958da5daf7a)
+	tmplrt.Register("7ec1cd7c41a86641877f9485180e9344898a2d2d0fb4c596d4319c6707cf4af9", bind_7ec1cd7c41a86641)
+	tmplrt.Register("7ff693b2544b99653f2f4d80b41dee0775d8ece92e84e35a43238b33f5821386", bind_7ff693b2544b9965)
+	tmplrt.Register("8143922fec197a54e53fe07db142a40319f3032173dc32b2ca7aeac8caaacd8b", bind_8143922fec197a54)
+	tmplrt.Register("83485a66352039f4780d18b754928c77a005105cb4a57da2fcb39132871e25bd", bind_83485a66352039f4)
+	tmplrt.Register("855945d267ac2acf2e6bf2c20e9ff1754f3821acf4d6ac8494fcf8349a3a83ee", bind_855945d267ac2acf)
+	tmplrt.Register("87cc1bd150337d3f6a353b9a931ade8c4031abe9893082af29b14f6dd4b43129", bind_87cc1bd150337d3f)
+	tmplrt.Register("8b6b2dde0e2e12ab139e3fdf72ca85eddd356279175fe977af5e739020df75c9", bind_8b6b2dde0e2e12ab)
+	tmplrt.Register("8e91b4927635ad38fd834a13d753e2c48ebd2df0fbc327e7f09bf36ae06acc2a", bind_8e91b4927635ad38)
+	tmplrt.Register("8ec7105022a9cba1562677bcbbe2bc3ae37faabfc13b44b5f7680814860a98d5", bind_8ec7105022a9cba1)
+	tmplrt.Register("91a7ff9220a984d0460422cad507285c7ee4f36bb629042018e3f8ed41b37ec0", bind_91a7ff9220a984d0)
+	tmplrt.Register("9326db87c72ee185d2b0e3055254c1bbe702169f606c5761cf02e80a7e87862e", bind_9326db87c72ee185)
+	tmplrt.Register("933996e61b065bb6fe331b2ebd17a1be715a7fa363ae8569b0c6ebfa901edce1", bind_933996e61b065bb6)
+	tmplrt.Register("962a6eacf2af22f0af53b614ad01a3292a7af48db06a149e6767935bac092492", bind_962a6eacf2af22f0)
+	tmplrt.Register("97b972e247f673742aa48e8eb9fd26d31a10ff43a980e0134b97f71c10c515be", bind_97b972e247f67374)
+	tmplrt.Register("98f89168804983f33847041d11c520abb16ef0b8edfc9f379511f8f817c84d30", bind_98f89168804983f3)
+	tmplrt.Register("996584fcec905fe169c18e61c5e22a5a18a8e57d9edeaed24f54ccbd951093da", bind_996584fcec905fe1)
+	tmplrt.Register("99a0adbef3d801c0e4ab209fda70bbc364bf05775a41949bc4af60d3e5dbae9b", bind_99a0adbef3d801c0)
+	tmplrt.Register("9b15baa6053bc024e7152ba9cf2c0185adac9d8716b5a8cab72362bb3da3ac66", bind_9b15baa6053bc024)
+	tmplrt.Register("9de8ddd2e1cf6b6eb24ddb98fb6b14a1c30f4fb81b033e61638d56b9589b9c6e", bind_9de8ddd2e1cf6b6e)
+	tmplrt.Register("a202f6cf87f743ed9f8b1753cc26ea84069917c8df9289b61a0df2fb1e8914cb", bind_a202f6cf87f743ed)
+	tmplrt.Register("a43d041cf0c3a0a526d8267f6808800526198f704fee64b2375197766927086e", bind_a43d041cf0c3a0a5)
+	tmplrt.Register("a4a1fd60c2d05b7f1a9897bbab9dcd159ff62c83eb5afc53baad3a33384bd6e6", bind_a4a1fd60c2d05b7f)
+	tmplrt.Register("a84ec9057148e1b4a5f8c65b72fea578a7781f183cee2e57cf304749c0e9ad96", bind_a84ec9057148e1b4)
+	tmplrt.Register("a94fa2743330ae0444854d424befd658122896c51505c62c70de79a5a58e5196", bind_a94fa2743330ae04)
+	tmplrt.Register("a99be3a3f33db248a3db57cf04e9272c1c37cdb8e5084084299cdc1ce830ed24", bind_a99be3a3f33db248)
+	tmplrt.Register("aa61e35b68bf9272dc7d604d25121c3e1e0d3ed19f4e907f135cbee2f97bd79c", bind_aa61e35b68bf9272)
+	tmplrt.Register("ac3fa2b8c85d206686dfd8c19cdb8a7f9dd49796c9781e40035fe4611fba6f42", bind_ac3fa2b8c85d2066)
+	tmplrt.Register("ac7dcb1af23f5295effe775c1463885d3a07977081861d1d2b39b704e51a0eae", bind_ac7dcb1af23f5295)
+	tmplrt.Register("acaf78bb1cd1935021c694d0829ddf9239832fa0037534e87b64c7f316de1026", bind_acaf78bb1cd19350)
+	tmplrt.Register("b01d3d901dd713a997491e553f61d2b8c666d74fc92cee9e93755e64b20e1ba9", bind_b01d3d901dd713a9)
+	tmplrt.Register("b274c1bceb3e53b12ad7b53cc3017dcc84755c3bb90971c9f87d576e3d9b32df", bind_b274c1bceb3e53b1)
+	tmplrt.Register("b7c791f2231f8223cbcd4b0f88d996d07977630f61d1c0fed258409c54392901", bind_b7c791f2231f8223)
+	tmplrt.Register("ba5c6aa79264ed9363e7edbbc58c0fc6885bf7fb92138fadaf85a23d91646959", bind_ba5c6aa79264ed93)
+	tmplrt.Register("bb81cdb40a564872d768eb96f465fe11a434b5a38b89dcb553aa9e70a9ebfa77", bind_bb81cdb40a564872)
+	tmplrt.Register("c10c39ee17f8c8695393d3f74aba7322913bcf77c5f626eaa191eb21e3a6c4a8", bind_c10c39ee17f8c869)
+	tmplrt.Register("c3157cdc7c55636d914658de7ed40dcc0f927aef07d54e7e4bb7fddbe816c64d", bind_c3157cdc7c55636d)
+	tmplrt.Register("c6cfe37a4171dd2db2225c35c1e48aafa6de4e4f305dba8f2622c2d7858bae99", bind_c6cfe37a4171dd2d)
+	tmplrt.Register("c850b6d842484e7ba51853f83a4171d58d3546842074d911fb8dc50de1115f11", bind_c850b6d842484e7b)
+	tmplrt.Register("c90d06809b684bcc9b6e1d808d22f4a6060e4d7c51a7979ec60eb88eb1a8fff2", bind_c90d06809b684bcc)
+	tmplrt.Register("cd06d30508fedf933609bc1feb3861f15f4cd29f5ce35ad3997342d9868a09b8", bind_cd06d30508fedf93)
+	tmplrt.Register("cdb6baf02526771fb29c73b21cc919f71e69cc9c60930ac3a9b7b5c21191ef6e", bind_cdb6baf02526771f)
+	tmplrt.Register("d0ccd54d81650266973cd01e5842fada063d26735dcaa496cba9aded09bf33d4", bind_d0ccd54d81650266)
+	tmplrt.Register("d0f7f8031260c1847c726000215950d053885e06024e19fc64bd7b917233f6e3", bind_d0f7f8031260c184)
+	tmplrt.Register("d1273c9db1c2483ad892fcad2953fbd8e6d52012c85c79e394b94acda268338b", bind_d1273c9db1c2483a)
+	tmplrt.Register("d3b7e30a516de3e10ee9b1c11bb8e5d119960e90d0019d726893d4048141a90a", bind_d3b7e30a516de3e1)
+	tmplrt.Register("d4ea1023d034daa87c4a044c790e248484cb20d153acf61279bdf372a7fd31bc", bind_d4ea1023d034daa8)
+	tmplrt.Register("d509d5bfa42658c511c6a67e2f47d42b228cb8358b3b794c1f934c062733bf7e", bind_d509d5bfa42658c5)
+	tmplrt.Register("d6be46d36c690585f64e47303807bb38ae1f379e8dc4a494c44983c7bf3b73c6", bind_d6be46d36c690585)
+	tmplrt.Register("d6d91ac69d73fc4592c2756a1c458ff9f24d15d7c570885d31dcb79a1f29e9f4", bind_d6d91ac69d73fc45)
+	tmplrt.Register("d9c80545e4270fb21e0a5b04d6c9692b8b3668e4afb08c3d24f48a8148bffbf4", bind_d9c80545e4270fb2)
+	tmplrt.Register("db5755b444f11ffab8de7122515f44a48ad28de0fd58acb5aeca2df8ac5f1c61", bind_db5755b444f11ffa)
+	tmplrt.Register("dc2ed03159684d07c565557b09752dbc32733b54114ef5db07c540a9785367dc", bind_dc2ed03159684d07)
+	tmplrt.Register("e011ba196860bc1c7da64d30b13f7f198bcdf5ae8746ffd7eccf51e703979a47", bind_e011ba196860bc1c)
+	tmplrt.Register("e132e4e545b3d263cff0764c979fb8ef294573e58f091944734bc6dc1e5e02de", bind_e132e4e545b3d263)
+	tmplrt.Register("e15d95fc4977e185196107491d69f5e8f54a6f7a3ff045a61828896c6ec48d9b", bind_e15d95fc4977e185)
+	tmplrt.Register("e160dd8eb4b2f0c4f8ea1c9e762ed634aa0bf908fd9a5bd8d3320ee0597a8f70", bind_e160dd8eb4b2f0c4)
+	tmplrt.Register("e242a6a42a2c9565165e2a2ef70d92b078121c00e73f8110aec1e999f99c95c3", bind_e242a6a42a2c9565)
+	tmplrt.Register("e377c05e74952ad845bfa63a9c003459ad20a22e396e5954463b118195932a61", bind_e377c05e74952ad8)
+	tmplrt.Register("e51d8760ce180bab313acb47e6b6fbf9d6dec0460090e741d2b1dbce37df95a1", bind_e51d8760ce180bab)
+	tmplrt.Register("e976342f65c42378908cc54c547847feccb40cdd2298925a1fb9b6de4a670efd", bind_e976342f65c42378)
+	tmplrt.Register("ebc61c2f979c4711e2c5bc59b5bbbc6a0a4df876425a2d456a03fdb30c7d511f", bind_ebc61c2f979c4711)
+	tmplrt.Register("f2a12d630044b169dd9bd153688d064136a5de8691b1e4abf6b36a7126595000", bind_f2a12d630044b169)
+	tmplrt.Register("f3f41149d9817fdd733aee2c43be0c21bcf3c0d7ebed5d8284dd8e97c3c1222e", bind_f3f41149d9817fdd)
+	tmplrt.Register("f50ac69d602db480c31099f113dd6491fa98f1f59ee078fb91f08b8fd2333bd7", bind_f50ac69d602db480)
+	tmplrt.Register("f592d72a1a859834182c37967005873fb74ba7ea64773900b7e9041cf57aedc2", bind_f592d72a1a859834)
+	tmplrt.Register("f9ab17d71706909c17ed2e65bf6b0c9d460e9ee2c11e2b89521dc193d5170c2a", bind_f9ab17d71706909c)
+	tmplrt.Register("fac5c02be54a44f92905b011129d9ee9ac86e9c69bfd7ba55538f00b8d4d23ad", bind_fac5c02be54a44f9)
+	tmplrt.Register("fd2730aa344e8e35777b6ed0cfd5fc64c9586eda80dd537f481ec58564f7f871", bind_fd2730aa344e8e35)
+	tmplrt.Register("fe72ca316693c1f573a8d53379aeeb271612ac13a54b4aeeb4543091b2badd84", bind_fe72ca316693c1f5)
 }
 
 // templateFuncs holds the FuncMap functions the code calls, which a Bind
@@ -197,16 +197,308 @@ type templateFuncs struct {
 	withL_2f8846c9        func(any, *ui.Localizer) any
 }
 
-// bind_0134fea7b535131c binds "list-bar-search.html".
-func bind_0134fea7b535131c(map[string]any) (tmplrt.Exec, error) {
+// bind_0020ba8177963058 binds "sparkline.html".
+func bind_0020ba8177963058(map[string]any) (tmplrt.Exec, error) {
 	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "list-bar-search.html")
-		return exec_fff3271be2d8a070(b, tmplrt.Data(data), nil, 0)
+		defer tmplrt.Recover(&err, "sparkline.html")
+		return exec_581c142266a96d5e(b, tmplrt.Data(data), nil, 0)
 	}, nil
 }
 
-// bind_02ad54ac586387e0 binds "confirm-form".
-func bind_02ad54ac586387e0(funcs map[string]any) (tmplrt.Exec, error) {
+// bind_019e47beaeb97376 binds "row-menu.html".
+func bind_019e47beaeb97376(map[string]any) (tmplrt.Exec, error) {
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "row-menu.html")
+		return exec_5bd25314d12d2cdb(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
+// bind_024953e920258336 binds "signin-add".
+func bind_024953e920258336(funcs map[string]any) (tmplrt.Exec, error) {
+	fn := new(templateFuncs)
+	var ok bool
+	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("T", funcs["T"])
+	}
+	if fn.dict_72aa8d8f, ok = funcs["dict"].(func(...any) (map[string]any, error)); !ok {
+		return nil, tmplrt.BindError("dict", funcs["dict"])
+	}
+	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
+		return nil, tmplrt.BindError("localizer", funcs["localizer"])
+	}
+	if fn.opt_08785a53, ok = funcs["opt"].(func(any, string) any); !ok {
+		return nil, tmplrt.BindError("opt", funcs["opt"])
+	}
+	if err := tmplrt.Holds(&facts_da77c547a7a0b718); err != nil {
+		return nil, err
+	}
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "signin-add")
+		return exec_da77c547a7a0b718(b, tmplrt.Data(data), fn, 0)
+	}, nil
+}
+
+// bind_028c66dc1e52fbfb binds "show.html".
+func bind_028c66dc1e52fbfb(map[string]any) (tmplrt.Exec, error) {
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "show.html")
+		return exec_50bf256eaf779720(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
+// bind_0324b4db1992be49 binds "form.html".
+func bind_0324b4db1992be49(map[string]any) (tmplrt.Exec, error) {
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "form.html")
+		return exec_19c92c8c0df73bc1(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
+// bind_05c71dddaf352f40 binds "signin-offer".
+func bind_05c71dddaf352f40(funcs map[string]any) (tmplrt.Exec, error) {
+	fn := new(templateFuncs)
+	var ok bool
+	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("T", funcs["T"])
+	}
+	if fn.dict_72aa8d8f, ok = funcs["dict"].(func(...any) (map[string]any, error)); !ok {
+		return nil, tmplrt.BindError("dict", funcs["dict"])
+	}
+	if fn.displayValue_a3eca208, ok = funcs["displayValue"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("displayValue", funcs["displayValue"])
+	}
+	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
+		return nil, tmplrt.BindError("localizer", funcs["localizer"])
+	}
+	if fn.opt_08785a53, ok = funcs["opt"].(func(any, string) any); !ok {
+		return nil, tmplrt.BindError("opt", funcs["opt"])
+	}
+	if err := tmplrt.Holds(&facts_898e25eb0002fb8e, &facts_ecbbac25392c5d58); err != nil {
+		return nil, err
+	}
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "signin-offer")
+		return exec_ecbbac25392c5d58(b, tmplrt.Data(data), fn, 0)
+	}, nil
+}
+
+// bind_07c977d73b384e37 binds "api-tokens".
+func bind_07c977d73b384e37(funcs map[string]any) (tmplrt.Exec, error) {
+	fn := new(templateFuncs)
+	var ok bool
+	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("T", funcs["T"])
+	}
+	if fn.Tf_a3eca208, ok = funcs["Tf"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("Tf", funcs["Tf"])
+	}
+	if fn.actor_a3eca208, ok = funcs["actor"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("actor", funcs["actor"])
+	}
+	if fn.dict_72aa8d8f, ok = funcs["dict"].(func(...any) (map[string]any, error)); !ok {
+		return nil, tmplrt.BindError("dict", funcs["dict"])
+	}
+	if fn.icon_bd1e407c, ok = funcs["icon"].(func(string) template.HTML); !ok {
+		return nil, tmplrt.BindError("icon", funcs["icon"])
+	}
+	if fn.list_ae7df14d, ok = funcs["list"].(func(...any) []any); !ok {
+		return nil, tmplrt.BindError("list", funcs["list"])
+	}
+	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
+		return nil, tmplrt.BindError("localizer", funcs["localizer"])
+	}
+	if fn.menuGroup_fbb579ee, ok = funcs["menuGroup"].(func(any) string); !ok {
+		return nil, tmplrt.BindError("menuGroup", funcs["menuGroup"])
+	}
+	if fn.needs_e5e4fd6b, ok = funcs["needs"].(func(string) (string, error)); !ok {
+		return nil, tmplrt.BindError("needs", funcs["needs"])
+	}
+	if fn.opt_08785a53, ok = funcs["opt"].(func(any, string) any); !ok {
+		return nil, tmplrt.BindError("opt", funcs["opt"])
+	}
+	if fn.rowMenuItems_r = reflect.ValueOf(funcs["rowMenuItems"]); fn.rowMenuItems_r.Kind() != reflect.Func {
+		return nil, tmplrt.BindError("rowMenuItems", funcs["rowMenuItems"])
+	}
+	if err := tmplrt.Holds(&facts_0295a3503a9d9606, &facts_67e9e6211bc1b42d, &facts_8b2ace8336f71233, &facts_a9940eda8e2e00ba, &facts_d1285cef9f043c97); err != nil {
+		return nil, err
+	}
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "api-tokens")
+		return exec_8b2ace8336f71233(b, tmplrt.Data(data), fn, 0)
+	}, nil
+}
+
+// bind_0abe0bb23f877cd9 binds "signin-view".
+func bind_0abe0bb23f877cd9(funcs map[string]any) (tmplrt.Exec, error) {
+	fn := new(templateFuncs)
+	var ok bool
+	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("T", funcs["T"])
+	}
+	if fn.Tbdi_a3eca208, ok = funcs["Tbdi"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("Tbdi", funcs["Tbdi"])
+	}
+	if fn.Tf_a3eca208, ok = funcs["Tf"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("Tf", funcs["Tf"])
+	}
+	if fn.dict_72aa8d8f, ok = funcs["dict"].(func(...any) (map[string]any, error)); !ok {
+		return nil, tmplrt.BindError("dict", funcs["dict"])
+	}
+	if fn.displayValue_a3eca208, ok = funcs["displayValue"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("displayValue", funcs["displayValue"])
+	}
+	if fn.icon_bd1e407c, ok = funcs["icon"].(func(string) template.HTML); !ok {
+		return nil, tmplrt.BindError("icon", funcs["icon"])
+	}
+	if fn.list_ae7df14d, ok = funcs["list"].(func(...any) []any); !ok {
+		return nil, tmplrt.BindError("list", funcs["list"])
+	}
+	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
+		return nil, tmplrt.BindError("localizer", funcs["localizer"])
+	}
+	if fn.opt_08785a53, ok = funcs["opt"].(func(any, string) any); !ok {
+		return nil, tmplrt.BindError("opt", funcs["opt"])
+	}
+	if err := tmplrt.Holds(&facts_567ff6bfe00d3ab4, &facts_5e1403c23c6b36f9, &facts_7483fb941f63a52e, &facts_88bfb5d7d8a8748b, &facts_898e25eb0002fb8e, &facts_da77c547a7a0b718, &facts_db852b1bc4e5bdac, &facts_e89abce5a0a52ff3, &facts_ecbbac25392c5d58, &facts_fa8920b3c9e67243, &facts_fb1ce5b9df238224); err != nil {
+		return nil, err
+	}
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "signin-view")
+		return exec_e89abce5a0a52ff3(b, tmplrt.Data(data), fn, 0)
+	}, nil
+}
+
+// bind_0d04f15834517c83 binds "error-page".
+func bind_0d04f15834517c83(funcs map[string]any) (tmplrt.Exec, error) {
+	fn := new(templateFuncs)
+	var ok bool
+	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("T", funcs["T"])
+	}
+	if fn.Tf_a3eca208, ok = funcs["Tf"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("Tf", funcs["Tf"])
+	}
+	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
+		return nil, tmplrt.BindError("localizer", funcs["localizer"])
+	}
+	if err := tmplrt.Holds(&facts_61fb3a8afbe66b1c); err != nil {
+		return nil, err
+	}
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "error-page")
+		return exec_61fb3a8afbe66b1c(b, tmplrt.Data(data), fn, 0)
+	}, nil
+}
+
+// bind_0da565e217eb34c5 binds "content".
+func bind_0da565e217eb34c5(map[string]any) (tmplrt.Exec, error) {
+	typed0 := tmplrt.Holds(&facts_14165c3ab983d64a_3660315a) == nil
+	typed1 := tmplrt.Holds(&facts_14165c3ab983d64a_0ac538bf) == nil
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "content")
+		switch data := data.(type) {
+		case page:
+			if typed0 {
+				return exec_14165c3ab983d64a_3660315a(b, data, nil, 0)
+			}
+		case *page:
+			if typed1 {
+				return exec_14165c3ab983d64a_0ac538bf(b, data, nil, 0)
+			}
+		}
+		return exec_14165c3ab983d64a(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
+// bind_0f360616362309e5 binds "meter".
+func bind_0f360616362309e5(funcs map[string]any) (tmplrt.Exec, error) {
+	fn := new(templateFuncs)
+	var ok bool
+	if fn.displayValue_a3eca208, ok = funcs["displayValue"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("displayValue", funcs["displayValue"])
+	}
+	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
+		return nil, tmplrt.BindError("localizer", funcs["localizer"])
+	}
+	if err := tmplrt.Holds(&facts_f260b0be7feb536f); err != nil {
+		return nil, err
+	}
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "meter")
+		return exec_f260b0be7feb536f(b, tmplrt.Data(data), fn, 0)
+	}, nil
+}
+
+// bind_0f9bc7740d15c17c binds "form-foot.html".
+func bind_0f9bc7740d15c17c(map[string]any) (tmplrt.Exec, error) {
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "form-foot.html")
+		return exec_b570a8a093aeb0f8(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
+// bind_101692cbccd09bd9 binds "api-tokens.html".
+func bind_101692cbccd09bd9(map[string]any) (tmplrt.Exec, error) {
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "api-tokens.html")
+		return exec_af8609889826d458(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
+// bind_1256a806e3758a1a binds "pagination".
+func bind_1256a806e3758a1a(funcs map[string]any) (tmplrt.Exec, error) {
+	fn := new(templateFuncs)
+	var ok bool
+	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("T", funcs["T"])
+	}
+	if fn.icon_bd1e407c, ok = funcs["icon"].(func(string) template.HTML); !ok {
+		return nil, tmplrt.BindError("icon", funcs["icon"])
+	}
+	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
+		return nil, tmplrt.BindError("localizer", funcs["localizer"])
+	}
+	if fn.number_a3eca208, ok = funcs["number"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("number", funcs["number"])
+	}
+	if fn.paginationItems_r = reflect.ValueOf(funcs["paginationItems"]); fn.paginationItems_r.Kind() != reflect.Func {
+		return nil, tmplrt.BindError("paginationItems", funcs["paginationItems"])
+	}
+	if err := tmplrt.Holds(&facts_d4bb90fc7ac76d9c); err != nil {
+		return nil, err
+	}
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "pagination")
+		return exec_d4bb90fc7ac76d9c(b, tmplrt.Data(data), fn, 0)
+	}, nil
+}
+
+// bind_14b3d9a90446d257 binds "bulk-bar.html".
+func bind_14b3d9a90446d257(map[string]any) (tmplrt.Exec, error) {
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "bulk-bar.html")
+		return exec_ea09462fb9b75dba(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
+// bind_1570682356e0f04b binds "pagination.html".
+func bind_1570682356e0f04b(map[string]any) (tmplrt.Exec, error) {
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "pagination.html")
+		return exec_97b24b851f428451(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
+// bind_171128fab6d7e123 binds "list-row-action.html".
+func bind_171128fab6d7e123(map[string]any) (tmplrt.Exec, error) {
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "list-row-action.html")
+		return exec_4181aa5c9fca9bae(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
+// bind_195ddc690581681d binds "confirm-form".
+func bind_195ddc690581681d(funcs map[string]any) (tmplrt.Exec, error) {
 	fn := new(templateFuncs)
 	var ok bool
 	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
@@ -224,180 +516,32 @@ func bind_02ad54ac586387e0(funcs map[string]any) (tmplrt.Exec, error) {
 	}, nil
 }
 
-// bind_02c7a6197b9e7cb9 binds "content".
-func bind_02c7a6197b9e7cb9(funcs map[string]any) (tmplrt.Exec, error) {
-	fn := new(templateFuncs)
-	var ok bool
-	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("T", funcs["T"])
-	}
-	if fn.dict_72aa8d8f, ok = funcs["dict"].(func(...any) (map[string]any, error)); !ok {
-		return nil, tmplrt.BindError("dict", funcs["dict"])
-	}
-	if fn.icon_bd1e407c, ok = funcs["icon"].(func(string) template.HTML); !ok {
-		return nil, tmplrt.BindError("icon", funcs["icon"])
-	}
-	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
-		return nil, tmplrt.BindError("localizer", funcs["localizer"])
-	}
-	if fn.opt_08785a53, ok = funcs["opt"].(func(any, string) any); !ok {
-		return nil, tmplrt.BindError("opt", funcs["opt"])
-	}
-	if fn.withL_2f8846c9, ok = funcs["withL"].(func(any, *ui.Localizer) any); !ok {
-		return nil, tmplrt.BindError("withL", funcs["withL"])
-	}
-	if err := tmplrt.Holds(&facts_35c8835e99673ad9, &facts_4cad256f522c786d, &facts_d1285cef9f043c97); err != nil {
-		return nil, err
-	}
-	typed0 := tmplrt.Holds(&facts_4cad256f522c786d_3660315a) == nil
-	typed1 := tmplrt.Holds(&facts_4cad256f522c786d_0ac538bf) == nil
+// bind_19d69eb21b3b0e61 binds "actor.html".
+func bind_19d69eb21b3b0e61(map[string]any) (tmplrt.Exec, error) {
 	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "content")
-		switch data := data.(type) {
-		case page:
-			if typed0 {
-				return exec_4cad256f522c786d_3660315a(b, data, fn, 0)
-			}
-		case *page:
-			if typed1 {
-				return exec_4cad256f522c786d_0ac538bf(b, data, fn, 0)
-			}
-		}
-		return exec_4cad256f522c786d(b, tmplrt.Data(data), fn, 0)
+		defer tmplrt.Recover(&err, "actor.html")
+		return exec_2e74757c5db9ac82(b, tmplrt.Data(data), nil, 0)
 	}, nil
 }
 
-// bind_02fcc881e5ed087b binds "signin-more.html".
-func bind_02fcc881e5ed087b(map[string]any) (tmplrt.Exec, error) {
+// bind_1aa0b96948ab1b19 binds "field-check".
+func bind_1aa0b96948ab1b19(map[string]any) (tmplrt.Exec, error) {
 	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "signin-more.html")
-		return exec_2afeb4ab0a2733fa(b, tmplrt.Data(data), nil, 0)
+		defer tmplrt.Recover(&err, "field-check")
+		return exec_dfef0b617c416bce(b, tmplrt.Data(data), nil, 0)
 	}, nil
 }
 
-// bind_039794530178d405 binds "content".
-func bind_039794530178d405(funcs map[string]any) (tmplrt.Exec, error) {
-	fn := new(templateFuncs)
-	var ok bool
-	if fn.Tbdi_a3eca208, ok = funcs["Tbdi"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("Tbdi", funcs["Tbdi"])
-	}
-	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
-		return nil, tmplrt.BindError("localizer", funcs["localizer"])
-	}
-	if fn.strong_r = reflect.ValueOf(funcs["strong"]); fn.strong_r.Kind() != reflect.Func {
-		return nil, tmplrt.BindError("strong", funcs["strong"])
-	}
-	if fn.withL_2f8846c9, ok = funcs["withL"].(func(any, *ui.Localizer) any); !ok {
-		return nil, tmplrt.BindError("withL", funcs["withL"])
-	}
-	if err := tmplrt.Holds(&facts_282eed3df06aa19f, &facts_b8a1185de3a06193); err != nil {
-		return nil, err
-	}
-	typed0 := tmplrt.Holds(&facts_282eed3df06aa19f_3660315a) == nil
-	typed1 := tmplrt.Holds(&facts_282eed3df06aa19f_0ac538bf) == nil
+// bind_1f7701b78f329623 binds "dropdown.html".
+func bind_1f7701b78f329623(map[string]any) (tmplrt.Exec, error) {
 	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "content")
-		switch data := data.(type) {
-		case page:
-			if typed0 {
-				return exec_282eed3df06aa19f_3660315a(b, data, fn, 0)
-			}
-		case *page:
-			if typed1 {
-				return exec_282eed3df06aa19f_0ac538bf(b, data, fn, 0)
-			}
-		}
-		return exec_282eed3df06aa19f(b, tmplrt.Data(data), fn, 0)
+		defer tmplrt.Recover(&err, "dropdown.html")
+		return exec_ae6e1b6107f389ee(b, tmplrt.Data(data), nil, 0)
 	}, nil
 }
 
-// bind_04917a4633734dda binds "media-grid.html".
-func bind_04917a4633734dda(map[string]any) (tmplrt.Exec, error) {
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "media-grid.html")
-		return exec_05e29369b37c6208(b, tmplrt.Data(data), nil, 0)
-	}, nil
-}
-
-// bind_058f1bb63ece28ac binds "layout".
-func bind_058f1bb63ece28ac(funcs map[string]any) (tmplrt.Exec, error) {
-	fn := new(templateFuncs)
-	var ok bool
-	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("T", funcs["T"])
-	}
-	if fn.Tf_a3eca208, ok = funcs["Tf"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("Tf", funcs["Tf"])
-	}
-	if fn.dict_72aa8d8f, ok = funcs["dict"].(func(...any) (map[string]any, error)); !ok {
-		return nil, tmplrt.BindError("dict", funcs["dict"])
-	}
-	if fn.icon_bd1e407c, ok = funcs["icon"].(func(string) template.HTML); !ok {
-		return nil, tmplrt.BindError("icon", funcs["icon"])
-	}
-	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
-		return nil, tmplrt.BindError("localizer", funcs["localizer"])
-	}
-	if fn.menuGroup_fbb579ee, ok = funcs["menuGroup"].(func(any) string); !ok {
-		return nil, tmplrt.BindError("menuGroup", funcs["menuGroup"])
-	}
-	if fn.opt_08785a53, ok = funcs["opt"].(func(any, string) any); !ok {
-		return nil, tmplrt.BindError("opt", funcs["opt"])
-	}
-	if fn.path_c02006f6, ok = funcs["path"].(func(any, string) string); !ok {
-		return nil, tmplrt.BindError("path", funcs["path"])
-	}
-	if fn.withL_2f8846c9, ok = funcs["withL"].(func(any, *ui.Localizer) any); !ok {
-		return nil, tmplrt.BindError("withL", funcs["withL"])
-	}
-	if err := tmplrt.Holds(&facts_901f1347a72b8c7a, &facts_b8d4e78fe86f3693, &facts_d1285cef9f043c97, &facts_ef9ecb83020e9024); err != nil {
-		return nil, err
-	}
-	typed0 := tmplrt.Holds(&facts_901f1347a72b8c7a_3660315a) == nil
-	typed1 := tmplrt.Holds(&facts_901f1347a72b8c7a_0ac538bf) == nil
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "layout")
-		switch data := data.(type) {
-		case page:
-			if typed0 {
-				return exec_901f1347a72b8c7a_3660315a(b, data, fn, 0)
-			}
-		case *page:
-			if typed1 {
-				return exec_901f1347a72b8c7a_0ac538bf(b, data, fn, 0)
-			}
-		}
-		return exec_901f1347a72b8c7a(b, tmplrt.Data(data), fn, 0)
-	}, nil
-}
-
-// bind_07879fb0c2217ba5 binds "page-header".
-func bind_07879fb0c2217ba5(funcs map[string]any) (tmplrt.Exec, error) {
-	fn := new(templateFuncs)
-	var ok bool
-	if fn.icon_bd1e407c, ok = funcs["icon"].(func(string) template.HTML); !ok {
-		return nil, tmplrt.BindError("icon", funcs["icon"])
-	}
-	if err := tmplrt.Holds(&facts_35c8835e99673ad9); err != nil {
-		return nil, err
-	}
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "page-header")
-		return exec_35c8835e99673ad9(b, tmplrt.Data(data), fn, 0)
-	}, nil
-}
-
-// bind_07a81bfa838e79f3 binds "field-check.html".
-func bind_07a81bfa838e79f3(map[string]any) (tmplrt.Exec, error) {
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "field-check.html")
-		return exec_f2fc56b3761f9e96(b, tmplrt.Data(data), nil, 0)
-	}, nil
-}
-
-// bind_098c2934b26b7f75 binds "list-row-action".
-func bind_098c2934b26b7f75(funcs map[string]any) (tmplrt.Exec, error) {
+// bind_2087a69852152755 binds "list-row-action".
+func bind_2087a69852152755(funcs map[string]any) (tmplrt.Exec, error) {
 	fn := new(templateFuncs)
 	var ok bool
 	if fn.Tf_a3eca208, ok = funcs["Tf"].(func(...any) (any, error)); !ok {
@@ -433,114 +577,106 @@ func bind_098c2934b26b7f75(funcs map[string]any) (tmplrt.Exec, error) {
 	}, nil
 }
 
-// bind_0a71d52ec760e77e binds "list-search-submit".
-func bind_0a71d52ec760e77e(funcs map[string]any) (tmplrt.Exec, error) {
+// bind_2123dcf358feebfc binds "locale-menu.html".
+func bind_2123dcf358feebfc(map[string]any) (tmplrt.Exec, error) {
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "locale-menu.html")
+		return exec_88ca0c9f48eaa4da(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
+// bind_2229fda21cb1a8b6 binds "field-textarea.html".
+func bind_2229fda21cb1a8b6(map[string]any) (tmplrt.Exec, error) {
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "field-textarea.html")
+		return exec_ae0e2b3e2c009d84(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
+// bind_23acbb120adf6d34 binds "notice".
+func bind_23acbb120adf6d34(map[string]any) (tmplrt.Exec, error) {
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "notice")
+		return exec_efd0de9d17af8e6d(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
+// bind_2483b4dc99fc2640 binds "list-bar-search.html".
+func bind_2483b4dc99fc2640(map[string]any) (tmplrt.Exec, error) {
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "list-bar-search.html")
+		return exec_fff3271be2d8a070(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
+// bind_24b6349f1e8a856e binds "show.html".
+func bind_24b6349f1e8a856e(map[string]any) (tmplrt.Exec, error) {
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "show.html")
+		return exec_d01cd085a02fd11b(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
+// bind_24fec64205f77734 binds "back-nav".
+func bind_24fec64205f77734(map[string]any) (tmplrt.Exec, error) {
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "back-nav")
+		return exec_2a9433ec58426e70(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
+// bind_256f1d2c0f15fd93 binds "actor".
+func bind_256f1d2c0f15fd93(funcs map[string]any) (tmplrt.Exec, error) {
 	fn := new(templateFuncs)
 	var ok bool
-	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("T", funcs["T"])
+	if fn.actor_a3eca208, ok = funcs["actor"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("actor", funcs["actor"])
 	}
 	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
 		return nil, tmplrt.BindError("localizer", funcs["localizer"])
 	}
-	if err := tmplrt.Holds(&facts_eed2e2429162b6c6); err != nil {
+	if fn.opt_08785a53, ok = funcs["opt"].(func(any, string) any); !ok {
+		return nil, tmplrt.BindError("opt", funcs["opt"])
+	}
+	if err := tmplrt.Holds(&facts_67e9e6211bc1b42d); err != nil {
 		return nil, err
 	}
 	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "list-search-submit")
-		return exec_eed2e2429162b6c6(b, tmplrt.Data(data), fn, 0)
+		defer tmplrt.Recover(&err, "actor")
+		return exec_67e9e6211bc1b42d(b, tmplrt.Data(data), fn, 0)
 	}, nil
 }
 
-// bind_0ad88b6abfe77956 binds "confirm-form.html".
-func bind_0ad88b6abfe77956(map[string]any) (tmplrt.Exec, error) {
+// bind_2704405b517992b6 binds "signin-head".
+func bind_2704405b517992b6(map[string]any) (tmplrt.Exec, error) {
 	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "confirm-form.html")
-		return exec_d14abdef8d485471(b, tmplrt.Data(data), nil, 0)
+		defer tmplrt.Recover(&err, "signin-head")
+		return exec_1eeb275e15cf11ab(b, tmplrt.Data(data), nil, 0)
 	}, nil
 }
 
-// bind_0d12e626d91681dc binds "field-datetime.html".
-func bind_0d12e626d91681dc(map[string]any) (tmplrt.Exec, error) {
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "field-datetime.html")
-		return exec_7066529ba495d1a4(b, tmplrt.Data(data), nil, 0)
-	}, nil
-}
-
-// bind_0f24630096c49b29 binds "callout.html".
-func bind_0f24630096c49b29(map[string]any) (tmplrt.Exec, error) {
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "callout.html")
-		return exec_accf9647d9a9e51e(b, tmplrt.Data(data), nil, 0)
-	}, nil
-}
-
-// bind_1073ec0d38c56faf binds "pagination".
-func bind_1073ec0d38c56faf(funcs map[string]any) (tmplrt.Exec, error) {
-	fn := new(templateFuncs)
-	var ok bool
-	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("T", funcs["T"])
-	}
-	if fn.icon_bd1e407c, ok = funcs["icon"].(func(string) template.HTML); !ok {
-		return nil, tmplrt.BindError("icon", funcs["icon"])
-	}
-	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
-		return nil, tmplrt.BindError("localizer", funcs["localizer"])
-	}
-	if fn.number_a3eca208, ok = funcs["number"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("number", funcs["number"])
-	}
-	if fn.paginationItems_r = reflect.ValueOf(funcs["paginationItems"]); fn.paginationItems_r.Kind() != reflect.Func {
-		return nil, tmplrt.BindError("paginationItems", funcs["paginationItems"])
-	}
-	if err := tmplrt.Holds(&facts_d4bb90fc7ac76d9c); err != nil {
-		return nil, err
-	}
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "pagination")
-		return exec_d4bb90fc7ac76d9c(b, tmplrt.Data(data), fn, 0)
-	}, nil
-}
-
-// bind_13171a839254134d binds "empty-state".
-func bind_13171a839254134d(map[string]any) (tmplrt.Exec, error) {
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "empty-state")
-		return exec_61dfa84b6b25c690(b, tmplrt.Data(data), nil, 0)
-	}, nil
-}
-
-// bind_1634b17f4ecf1deb binds "data-table.html".
-func bind_1634b17f4ecf1deb(map[string]any) (tmplrt.Exec, error) {
+// bind_2710adf39cec46f9 binds "data-table.html".
+func bind_2710adf39cec46f9(map[string]any) (tmplrt.Exec, error) {
 	return func(b *bytes.Buffer, data any) (err error) {
 		defer tmplrt.Recover(&err, "data-table.html")
 		return exec_a21c07886afc8746(b, tmplrt.Data(data), nil, 0)
 	}, nil
 }
 
-// bind_1824615ebc0f6952 binds "signin".
-func bind_1824615ebc0f6952(funcs map[string]any) (tmplrt.Exec, error) {
+// bind_293c74217cf13d26 binds "chart-line.html".
+func bind_293c74217cf13d26(map[string]any) (tmplrt.Exec, error) {
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "chart-line.html")
+		return exec_e60d43a8a6b36f41(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
+// bind_2c3d12a7c6321fa3 binds "live-head".
+func bind_2c3d12a7c6321fa3(funcs map[string]any) (tmplrt.Exec, error) {
 	fn := new(templateFuncs)
 	var ok bool
 	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
 		return nil, tmplrt.BindError("T", funcs["T"])
-	}
-	if fn.Tbdi_a3eca208, ok = funcs["Tbdi"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("Tbdi", funcs["Tbdi"])
-	}
-	if fn.Tf_a3eca208, ok = funcs["Tf"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("Tf", funcs["Tf"])
-	}
-	if fn.dict_72aa8d8f, ok = funcs["dict"].(func(...any) (map[string]any, error)); !ok {
-		return nil, tmplrt.BindError("dict", funcs["dict"])
-	}
-	if fn.icon_bd1e407c, ok = funcs["icon"].(func(string) template.HTML); !ok {
-		return nil, tmplrt.BindError("icon", funcs["icon"])
-	}
-	if fn.list_ae7df14d, ok = funcs["list"].(func(...any) []any); !ok {
-		return nil, tmplrt.BindError("list", funcs["list"])
 	}
 	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
 		return nil, tmplrt.BindError("localizer", funcs["localizer"])
@@ -548,29 +684,24 @@ func bind_1824615ebc0f6952(funcs map[string]any) (tmplrt.Exec, error) {
 	if fn.opt_08785a53, ok = funcs["opt"].(func(any, string) any); !ok {
 		return nil, tmplrt.BindError("opt", funcs["opt"])
 	}
-	if err := tmplrt.Holds(&facts_567ff6bfe00d3ab4, &facts_5e1403c23c6b36f9, &facts_7483fb941f63a52e, &facts_db852b1bc4e5bdac, &facts_fa8920b3c9e67243, &facts_fb1ce5b9df238224); err != nil {
+	if err := tmplrt.Holds(&facts_d935373bc6b1bc24); err != nil {
 		return nil, err
 	}
 	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "signin")
-		return exec_db852b1bc4e5bdac(b, tmplrt.Data(data), fn, 0)
+		defer tmplrt.Recover(&err, "live-head")
+		return exec_d935373bc6b1bc24(b, tmplrt.Data(data), fn, 0)
 	}, nil
 }
 
-// bind_1cd80f8ffc770b1d binds "field.html".
-func bind_1cd80f8ffc770b1d(map[string]any) (tmplrt.Exec, error) {
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "field.html")
-		return exec_637456694030d26d(b, tmplrt.Data(data), nil, 0)
-	}, nil
-}
-
-// bind_20672c55a07cc47d binds "list-bar-search".
-func bind_20672c55a07cc47d(funcs map[string]any) (tmplrt.Exec, error) {
+// bind_2d154300a41b3015 binds "layout".
+func bind_2d154300a41b3015(funcs map[string]any) (tmplrt.Exec, error) {
 	fn := new(templateFuncs)
 	var ok bool
 	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
 		return nil, tmplrt.BindError("T", funcs["T"])
+	}
+	if fn.dict_72aa8d8f, ok = funcs["dict"].(func(...any) (map[string]any, error)); !ok {
+		return nil, tmplrt.BindError("dict", funcs["dict"])
 	}
 	if fn.icon_bd1e407c, ok = funcs["icon"].(func(string) template.HTML); !ok {
 		return nil, tmplrt.BindError("icon", funcs["icon"])
@@ -578,51 +709,35 @@ func bind_20672c55a07cc47d(funcs map[string]any) (tmplrt.Exec, error) {
 	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
 		return nil, tmplrt.BindError("localizer", funcs["localizer"])
 	}
-	if fn.searchClear_fbb579ee, ok = funcs["searchClear"].(func(any) string); !ok {
-		return nil, tmplrt.BindError("searchClear", funcs["searchClear"])
-	}
-	if err := tmplrt.Holds(&facts_879517ac9255e4f6, &facts_eed2e2429162b6c6); err != nil {
-		return nil, err
-	}
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "list-bar-search")
-		return exec_879517ac9255e4f6(b, tmplrt.Data(data), fn, 0)
-	}, nil
-}
-
-// bind_230645f10a0e84cd binds "content".
-func bind_230645f10a0e84cd(funcs map[string]any) (tmplrt.Exec, error) {
-	fn := new(templateFuncs)
-	var ok bool
-	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("T", funcs["T"])
-	}
-	if fn.Tf_a3eca208, ok = funcs["Tf"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("Tf", funcs["Tf"])
-	}
-	if fn.dict_72aa8d8f, ok = funcs["dict"].(func(...any) (map[string]any, error)); !ok {
-		return nil, tmplrt.BindError("dict", funcs["dict"])
-	}
-	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
-		return nil, tmplrt.BindError("localizer", funcs["localizer"])
+	if fn.menuGroup_fbb579ee, ok = funcs["menuGroup"].(func(any) string); !ok {
+		return nil, tmplrt.BindError("menuGroup", funcs["menuGroup"])
 	}
 	if fn.opt_08785a53, ok = funcs["opt"].(func(any, string) any); !ok {
 		return nil, tmplrt.BindError("opt", funcs["opt"])
 	}
-	if fn.path_c02006f6, ok = funcs["path"].(func(any, string) string); !ok {
-		return nil, tmplrt.BindError("path", funcs["path"])
-	}
-	if err := tmplrt.Holds(&facts_b8d4e78fe86f3693, &facts_d1285cef9f043c97); err != nil {
+	if err := tmplrt.Holds(&facts_35c8835e99673ad9, &facts_3ae5b7c9709cbc46, &facts_9ae6d62f441ed982, &facts_d1285cef9f043c97, &facts_ef9ecb83020e9024); err != nil {
 		return nil, err
 	}
+	typed0 := tmplrt.Holds(&facts_0fa5ba82dbbd05e9_3660315a, &facts_3ae5b7c9709cbc46_3660315a, &facts_9ae6d62f441ed982_3660315a) == nil
+	typed1 := tmplrt.Holds(&facts_0fa5ba82dbbd05e9_0ac538bf, &facts_3ae5b7c9709cbc46_0ac538bf, &facts_9ae6d62f441ed982_0ac538bf) == nil
 	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "content")
-		return exec_b8d4e78fe86f3693(b, tmplrt.Data(data), fn, 0)
+		defer tmplrt.Recover(&err, "layout")
+		switch data := data.(type) {
+		case page:
+			if typed0 {
+				return exec_3ae5b7c9709cbc46_3660315a(b, data, fn, 0)
+			}
+		case *page:
+			if typed1 {
+				return exec_3ae5b7c9709cbc46_0ac538bf(b, data, fn, 0)
+			}
+		}
+		return exec_3ae5b7c9709cbc46(b, tmplrt.Data(data), fn, 0)
 	}, nil
 }
 
-// bind_23e655118776ffdc binds "signin-secret-door".
-func bind_23e655118776ffdc(funcs map[string]any) (tmplrt.Exec, error) {
+// bind_2ef89d720bd835ed binds "layout".
+func bind_2ef89d720bd835ed(funcs map[string]any) (tmplrt.Exec, error) {
 	fn := new(templateFuncs)
 	var ok bool
 	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
@@ -631,47 +746,44 @@ func bind_23e655118776ffdc(funcs map[string]any) (tmplrt.Exec, error) {
 	if fn.dict_72aa8d8f, ok = funcs["dict"].(func(...any) (map[string]any, error)); !ok {
 		return nil, tmplrt.BindError("dict", funcs["dict"])
 	}
+	if fn.icon_bd1e407c, ok = funcs["icon"].(func(string) template.HTML); !ok {
+		return nil, tmplrt.BindError("icon", funcs["icon"])
+	}
 	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
 		return nil, tmplrt.BindError("localizer", funcs["localizer"])
+	}
+	if fn.menuGroup_fbb579ee, ok = funcs["menuGroup"].(func(any) string); !ok {
+		return nil, tmplrt.BindError("menuGroup", funcs["menuGroup"])
 	}
 	if fn.opt_08785a53, ok = funcs["opt"].(func(any, string) any); !ok {
 		return nil, tmplrt.BindError("opt", funcs["opt"])
 	}
-	if err := tmplrt.Holds(&facts_5e1403c23c6b36f9); err != nil {
+	if fn.withL_2f8846c9, ok = funcs["withL"].(func(any, *ui.Localizer) any); !ok {
+		return nil, tmplrt.BindError("withL", funcs["withL"])
+	}
+	if err := tmplrt.Holds(&facts_35c8835e99673ad9, &facts_45924e3dbfdcaa10, &facts_4cad256f522c786d, &facts_d1285cef9f043c97, &facts_ef9ecb83020e9024); err != nil {
 		return nil, err
 	}
+	typed0 := tmplrt.Holds(&facts_0fa5ba82dbbd05e9_3660315a, &facts_45924e3dbfdcaa10_3660315a, &facts_4cad256f522c786d_3660315a) == nil
+	typed1 := tmplrt.Holds(&facts_0fa5ba82dbbd05e9_0ac538bf, &facts_45924e3dbfdcaa10_0ac538bf, &facts_4cad256f522c786d_0ac538bf) == nil
 	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "signin-secret-door")
-		return exec_5e1403c23c6b36f9(b, tmplrt.Data(data), fn, 0)
+		defer tmplrt.Recover(&err, "layout")
+		switch data := data.(type) {
+		case page:
+			if typed0 {
+				return exec_45924e3dbfdcaa10_3660315a(b, data, fn, 0)
+			}
+		case *page:
+			if typed1 {
+				return exec_45924e3dbfdcaa10_0ac538bf(b, data, fn, 0)
+			}
+		}
+		return exec_45924e3dbfdcaa10(b, tmplrt.Data(data), fn, 0)
 	}, nil
 }
 
-// bind_24f6f6b170dbb06f binds "job-status.html".
-func bind_24f6f6b170dbb06f(map[string]any) (tmplrt.Exec, error) {
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "job-status.html")
-		return exec_ab9cf25a4bf91d21(b, tmplrt.Data(data), nil, 0)
-	}, nil
-}
-
-// bind_250332dd5512c432 binds "chart-bar.html".
-func bind_250332dd5512c432(map[string]any) (tmplrt.Exec, error) {
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "chart-bar.html")
-		return exec_517a756b773cf4ee(b, tmplrt.Data(data), nil, 0)
-	}, nil
-}
-
-// bind_2b0ccc015d3a9034 binds "sparkline.html".
-func bind_2b0ccc015d3a9034(map[string]any) (tmplrt.Exec, error) {
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "sparkline.html")
-		return exec_581c142266a96d5e(b, tmplrt.Data(data), nil, 0)
-	}, nil
-}
-
-// bind_2f7f3855654925a2 binds "content".
-func bind_2f7f3855654925a2(funcs map[string]any) (tmplrt.Exec, error) {
+// bind_314a94342e08dea3 binds "content".
+func bind_314a94342e08dea3(funcs map[string]any) (tmplrt.Exec, error) {
 	fn := new(templateFuncs)
 	var ok bool
 	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
@@ -725,170 +837,113 @@ func bind_2f7f3855654925a2(funcs map[string]any) (tmplrt.Exec, error) {
 	}, nil
 }
 
-// bind_31cb3007823cf32e binds "field-datetime".
-func bind_31cb3007823cf32e(funcs map[string]any) (tmplrt.Exec, error) {
+// bind_319cce711eaab9a7 binds "signin-brand".
+func bind_319cce711eaab9a7(funcs map[string]any) (tmplrt.Exec, error) {
 	fn := new(templateFuncs)
 	var ok bool
-	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("T", funcs["T"])
-	}
-	if fn.dateWords_a3eca208, ok = funcs["dateWords"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("dateWords", funcs["dateWords"])
-	}
-	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
-		return nil, tmplrt.BindError("localizer", funcs["localizer"])
-	}
-	if fn.needs_e5e4fd6b, ok = funcs["needs"].(func(string) (string, error)); !ok {
-		return nil, tmplrt.BindError("needs", funcs["needs"])
-	}
-	if err := tmplrt.Holds(&facts_ae0db17aab33c528); err != nil {
-		return nil, err
+	if fn.opt_08785a53, ok = funcs["opt"].(func(any, string) any); !ok {
+		return nil, tmplrt.BindError("opt", funcs["opt"])
 	}
 	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "field-datetime")
-		return exec_ae0db17aab33c528(b, tmplrt.Data(data), fn, 0)
+		defer tmplrt.Recover(&err, "signin-brand")
+		return exec_79cb8cc0dd268570(b, tmplrt.Data(data), fn, 0)
 	}, nil
 }
 
-// bind_339b7c68e8e94bbe binds "content".
-func bind_339b7c68e8e94bbe(funcs map[string]any) (tmplrt.Exec, error) {
+// bind_347df9c59e659ca6 binds "field-check.html".
+func bind_347df9c59e659ca6(map[string]any) (tmplrt.Exec, error) {
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "field-check.html")
+		return exec_f2fc56b3761f9e96(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
+// bind_356c19ca40be3d43 binds "scheme-menu.html".
+func bind_356c19ca40be3d43(map[string]any) (tmplrt.Exec, error) {
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "scheme-menu.html")
+		return exec_0e8f557ba2a38dcd(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
+// bind_39c367887c7193ed binds "signin-title".
+func bind_39c367887c7193ed(funcs map[string]any) (tmplrt.Exec, error) {
 	fn := new(templateFuncs)
 	var ok bool
-	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("T", funcs["T"])
-	}
-	if fn.dict_72aa8d8f, ok = funcs["dict"].(func(...any) (map[string]any, error)); !ok {
-		return nil, tmplrt.BindError("dict", funcs["dict"])
-	}
-	if fn.icon_bd1e407c, ok = funcs["icon"].(func(string) template.HTML); !ok {
-		return nil, tmplrt.BindError("icon", funcs["icon"])
+	if fn.Tf_a3eca208, ok = funcs["Tf"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("Tf", funcs["Tf"])
 	}
 	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
 		return nil, tmplrt.BindError("localizer", funcs["localizer"])
 	}
-	if err := tmplrt.Holds(&facts_35c8835e99673ad9, &facts_aa87a6087793992a, &facts_d1ac05bb489f97e4); err != nil {
+	if err := tmplrt.Holds(&facts_e1bbbda806c9e1c9); err != nil {
 		return nil, err
 	}
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "signin-title")
+		return exec_e1bbbda806c9e1c9(b, tmplrt.Data(data), fn, 0)
+	}, nil
+}
+
+// bind_3ced046155a0e7b4 binds "signin-more.html".
+func bind_3ced046155a0e7b4(map[string]any) (tmplrt.Exec, error) {
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "signin-more.html")
+		return exec_2afeb4ab0a2733fa(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
+// bind_3dfb17f17807bd4a binds "confirm-form.html".
+func bind_3dfb17f17807bd4a(map[string]any) (tmplrt.Exec, error) {
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "confirm-form.html")
+		return exec_d14abdef8d485471(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
+// bind_3e842a229fe115fd binds "content".
+func bind_3e842a229fe115fd(map[string]any) (tmplrt.Exec, error) {
+	typed0 := tmplrt.Holds(&facts_083da4f013400a8b_3660315a, &facts_8aa0a0eca8c15053_3660315a) == nil
+	typed1 := tmplrt.Holds(&facts_083da4f013400a8b_0ac538bf, &facts_8aa0a0eca8c15053_0ac538bf) == nil
 	return func(b *bytes.Buffer, data any) (err error) {
 		defer tmplrt.Recover(&err, "content")
-		return exec_d1ac05bb489f97e4(b, tmplrt.Data(data), fn, 0)
+		switch data := data.(type) {
+		case page:
+			if typed0 {
+				return exec_8aa0a0eca8c15053_3660315a(b, data, nil, 0)
+			}
+		case *page:
+			if typed1 {
+				return exec_8aa0a0eca8c15053_0ac538bf(b, data, nil, 0)
+			}
+		}
+		return exec_8aa0a0eca8c15053(b, tmplrt.Data(data), nil, 0)
 	}, nil
 }
 
-// bind_33fe510fa14ee788 binds "genlayout.html".
-func bind_33fe510fa14ee788(map[string]any) (tmplrt.Exec, error) {
+// bind_4001ded343beb81c binds "genlayout.html".
+func bind_4001ded343beb81c(map[string]any) (tmplrt.Exec, error) {
 	return func(b *bytes.Buffer, data any) (err error) {
 		defer tmplrt.Recover(&err, "genlayout.html")
 		return exec_29b540253e88674a(b, tmplrt.Data(data), nil, 0)
 	}, nil
 }
 
-// bind_342f5d9dc0cfc750 binds "actor.html".
-func bind_342f5d9dc0cfc750(map[string]any) (tmplrt.Exec, error) {
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "actor.html")
-		return exec_2e74757c5db9ac82(b, tmplrt.Data(data), nil, 0)
-	}, nil
-}
-
-// bind_38507e22a9b22d46 binds "region:notice".
-func bind_38507e22a9b22d46(map[string]any) (tmplrt.Exec, error) {
-	typed0 := tmplrt.Holds(&facts_0fa5ba82dbbd05e9_3660315a) == nil
-	typed1 := tmplrt.Holds(&facts_0fa5ba82dbbd05e9_0ac538bf) == nil
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "region:notice")
-		switch data := data.(type) {
-		case page:
-			if typed0 {
-				return exec_0fa5ba82dbbd05e9_3660315a(b, data, nil, 0)
-			}
-		case *page:
-			if typed1 {
-				return exec_0fa5ba82dbbd05e9_0ac538bf(b, data, nil, 0)
-			}
-		}
-		return exec_0fa5ba82dbbd05e9(b, tmplrt.Data(data), nil, 0)
-	}, nil
-}
-
-// bind_38bf6520640d9dfc binds "list-bar.html".
-func bind_38bf6520640d9dfc(map[string]any) (tmplrt.Exec, error) {
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "list-bar.html")
-		return exec_b835b92adda3d868(b, tmplrt.Data(data), nil, 0)
-	}, nil
-}
-
-// bind_3ce9f273a11f7061 binds "detail-list.html".
-func bind_3ce9f273a11f7061(map[string]any) (tmplrt.Exec, error) {
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "detail-list.html")
-		return exec_fdeabaf3c84aceef(b, tmplrt.Data(data), nil, 0)
-	}, nil
-}
-
-// bind_404322a16f81b346 binds "actor".
-func bind_404322a16f81b346(funcs map[string]any) (tmplrt.Exec, error) {
-	fn := new(templateFuncs)
-	var ok bool
-	if fn.actor_a3eca208, ok = funcs["actor"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("actor", funcs["actor"])
-	}
-	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
-		return nil, tmplrt.BindError("localizer", funcs["localizer"])
-	}
-	if fn.opt_08785a53, ok = funcs["opt"].(func(any, string) any); !ok {
-		return nil, tmplrt.BindError("opt", funcs["opt"])
-	}
-	if err := tmplrt.Holds(&facts_67e9e6211bc1b42d); err != nil {
-		return nil, err
-	}
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "actor")
-		return exec_67e9e6211bc1b42d(b, tmplrt.Data(data), fn, 0)
-	}, nil
-}
-
-// bind_424a3245bd39b269 binds "form-foot".
-func bind_424a3245bd39b269(funcs map[string]any) (tmplrt.Exec, error) {
+// bind_43c1863a047317a8 binds "layout".
+func bind_43c1863a047317a8(funcs map[string]any) (tmplrt.Exec, error) {
 	fn := new(templateFuncs)
 	var ok bool
 	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
 		return nil, tmplrt.BindError("T", funcs["T"])
-	}
-	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
-		return nil, tmplrt.BindError("localizer", funcs["localizer"])
-	}
-	if fn.opt_08785a53, ok = funcs["opt"].(func(any, string) any); !ok {
-		return nil, tmplrt.BindError("opt", funcs["opt"])
-	}
-	if err := tmplrt.Holds(&facts_d1285cef9f043c97); err != nil {
-		return nil, err
-	}
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "form-foot")
-		return exec_d1285cef9f043c97(b, tmplrt.Data(data), fn, 0)
-	}, nil
-}
-
-// bind_42ce822e3ebe0d0b binds "signin-view".
-func bind_42ce822e3ebe0d0b(funcs map[string]any) (tmplrt.Exec, error) {
-	fn := new(templateFuncs)
-	var ok bool
-	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("T", funcs["T"])
-	}
-	if fn.Tbdi_a3eca208, ok = funcs["Tbdi"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("Tbdi", funcs["Tbdi"])
 	}
 	if fn.Tf_a3eca208, ok = funcs["Tf"].(func(...any) (any, error)); !ok {
 		return nil, tmplrt.BindError("Tf", funcs["Tf"])
 	}
+	if fn.actor_a3eca208, ok = funcs["actor"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("actor", funcs["actor"])
+	}
 	if fn.dict_72aa8d8f, ok = funcs["dict"].(func(...any) (map[string]any, error)); !ok {
 		return nil, tmplrt.BindError("dict", funcs["dict"])
-	}
-	if fn.displayValue_a3eca208, ok = funcs["displayValue"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("displayValue", funcs["displayValue"])
 	}
 	if fn.icon_bd1e407c, ok = funcs["icon"].(func(string) template.HTML); !ok {
 		return nil, tmplrt.BindError("icon", funcs["icon"])
@@ -899,517 +954,41 @@ func bind_42ce822e3ebe0d0b(funcs map[string]any) (tmplrt.Exec, error) {
 	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
 		return nil, tmplrt.BindError("localizer", funcs["localizer"])
 	}
-	if fn.opt_08785a53, ok = funcs["opt"].(func(any, string) any); !ok {
-		return nil, tmplrt.BindError("opt", funcs["opt"])
-	}
-	if err := tmplrt.Holds(&facts_567ff6bfe00d3ab4, &facts_5e1403c23c6b36f9, &facts_7483fb941f63a52e, &facts_88bfb5d7d8a8748b, &facts_898e25eb0002fb8e, &facts_da77c547a7a0b718, &facts_db852b1bc4e5bdac, &facts_e89abce5a0a52ff3, &facts_ecbbac25392c5d58, &facts_fa8920b3c9e67243, &facts_fb1ce5b9df238224); err != nil {
-		return nil, err
-	}
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "signin-view")
-		return exec_e89abce5a0a52ff3(b, tmplrt.Data(data), fn, 0)
-	}, nil
-}
-
-// bind_435d2c06aeeb6ac0 binds "choice-field".
-func bind_435d2c06aeeb6ac0(map[string]any) (tmplrt.Exec, error) {
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "choice-field")
-		return exec_0517b2ea2527aeca(b, tmplrt.Data(data), nil, 0)
-	}, nil
-}
-
-// bind_45292b628ffae796 binds "content".
-func bind_45292b628ffae796(map[string]any) (tmplrt.Exec, error) {
-	typed0 := tmplrt.Holds(&facts_14165c3ab983d64a_3660315a) == nil
-	typed1 := tmplrt.Holds(&facts_14165c3ab983d64a_0ac538bf) == nil
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "content")
-		switch data := data.(type) {
-		case page:
-			if typed0 {
-				return exec_14165c3ab983d64a_3660315a(b, data, nil, 0)
-			}
-		case *page:
-			if typed1 {
-				return exec_14165c3ab983d64a_0ac538bf(b, data, nil, 0)
-			}
-		}
-		return exec_14165c3ab983d64a(b, tmplrt.Data(data), nil, 0)
-	}, nil
-}
-
-// bind_4707ee017ab8e9d9 binds "live-head".
-func bind_4707ee017ab8e9d9(funcs map[string]any) (tmplrt.Exec, error) {
-	fn := new(templateFuncs)
-	var ok bool
-	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("T", funcs["T"])
-	}
-	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
-		return nil, tmplrt.BindError("localizer", funcs["localizer"])
-	}
-	if fn.opt_08785a53, ok = funcs["opt"].(func(any, string) any); !ok {
-		return nil, tmplrt.BindError("opt", funcs["opt"])
-	}
-	if err := tmplrt.Holds(&facts_d935373bc6b1bc24); err != nil {
-		return nil, err
-	}
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "live-head")
-		return exec_d935373bc6b1bc24(b, tmplrt.Data(data), fn, 0)
-	}, nil
-}
-
-// bind_4a20d6ebe22392e7 binds "error-page.html".
-func bind_4a20d6ebe22392e7(map[string]any) (tmplrt.Exec, error) {
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "error-page.html")
-		return exec_883a45166e779d36(b, tmplrt.Data(data), nil, 0)
-	}, nil
-}
-
-// bind_4b52b3aa55899ae9 binds "field-number".
-func bind_4b52b3aa55899ae9(map[string]any) (tmplrt.Exec, error) {
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "field-number")
-		return exec_dbab6dd6360e276b(b, tmplrt.Data(data), nil, 0)
-	}, nil
-}
-
-// bind_4c0d5fef9b1484dc binds "field-time".
-func bind_4c0d5fef9b1484dc(funcs map[string]any) (tmplrt.Exec, error) {
-	fn := new(templateFuncs)
-	var ok bool
-	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("T", funcs["T"])
-	}
-	if fn.dateWords_a3eca208, ok = funcs["dateWords"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("dateWords", funcs["dateWords"])
-	}
-	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
-		return nil, tmplrt.BindError("localizer", funcs["localizer"])
+	if fn.menuGroup_fbb579ee, ok = funcs["menuGroup"].(func(any) string); !ok {
+		return nil, tmplrt.BindError("menuGroup", funcs["menuGroup"])
 	}
 	if fn.needs_e5e4fd6b, ok = funcs["needs"].(func(string) (string, error)); !ok {
 		return nil, tmplrt.BindError("needs", funcs["needs"])
 	}
-	if err := tmplrt.Holds(&facts_72629bf6ccf3f07b); err != nil {
-		return nil, err
-	}
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "field-time")
-		return exec_72629bf6ccf3f07b(b, tmplrt.Data(data), fn, 0)
-	}, nil
-}
-
-// bind_4fbe4210f13670b0 binds "confirm.html".
-func bind_4fbe4210f13670b0(map[string]any) (tmplrt.Exec, error) {
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "confirm.html")
-		return exec_40d53118a1222695(b, tmplrt.Data(data), nil, 0)
-	}, nil
-}
-
-// bind_508f70ed937d5846 binds "layout".
-func bind_508f70ed937d5846(funcs map[string]any) (tmplrt.Exec, error) {
-	fn := new(templateFuncs)
-	var ok bool
-	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("T", funcs["T"])
-	}
-	if fn.dict_72aa8d8f, ok = funcs["dict"].(func(...any) (map[string]any, error)); !ok {
-		return nil, tmplrt.BindError("dict", funcs["dict"])
-	}
-	if fn.icon_bd1e407c, ok = funcs["icon"].(func(string) template.HTML); !ok {
-		return nil, tmplrt.BindError("icon", funcs["icon"])
-	}
-	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
-		return nil, tmplrt.BindError("localizer", funcs["localizer"])
-	}
-	if fn.menuGroup_fbb579ee, ok = funcs["menuGroup"].(func(any) string); !ok {
-		return nil, tmplrt.BindError("menuGroup", funcs["menuGroup"])
-	}
 	if fn.opt_08785a53, ok = funcs["opt"].(func(any, string) any); !ok {
 		return nil, tmplrt.BindError("opt", funcs["opt"])
-	}
-	if fn.withL_2f8846c9, ok = funcs["withL"].(func(any, *ui.Localizer) any); !ok {
-		return nil, tmplrt.BindError("withL", funcs["withL"])
-	}
-	if err := tmplrt.Holds(&facts_35c8835e99673ad9, &facts_45924e3dbfdcaa10, &facts_4cad256f522c786d, &facts_d1285cef9f043c97, &facts_ef9ecb83020e9024); err != nil {
-		return nil, err
-	}
-	typed0 := tmplrt.Holds(&facts_0fa5ba82dbbd05e9_3660315a, &facts_45924e3dbfdcaa10_3660315a, &facts_4cad256f522c786d_3660315a) == nil
-	typed1 := tmplrt.Holds(&facts_0fa5ba82dbbd05e9_0ac538bf, &facts_45924e3dbfdcaa10_0ac538bf, &facts_4cad256f522c786d_0ac538bf) == nil
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "layout")
-		switch data := data.(type) {
-		case page:
-			if typed0 {
-				return exec_45924e3dbfdcaa10_3660315a(b, data, fn, 0)
-			}
-		case *page:
-			if typed1 {
-				return exec_45924e3dbfdcaa10_0ac538bf(b, data, fn, 0)
-			}
-		}
-		return exec_45924e3dbfdcaa10(b, tmplrt.Data(data), fn, 0)
-	}, nil
-}
-
-// bind_51d8769939a47ef4 binds "content".
-func bind_51d8769939a47ef4(funcs map[string]any) (tmplrt.Exec, error) {
-	fn := new(templateFuncs)
-	var ok bool
-	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("T", funcs["T"])
-	}
-	if fn.dict_72aa8d8f, ok = funcs["dict"].(func(...any) (map[string]any, error)); !ok {
-		return nil, tmplrt.BindError("dict", funcs["dict"])
-	}
-	if fn.icon_bd1e407c, ok = funcs["icon"].(func(string) template.HTML); !ok {
-		return nil, tmplrt.BindError("icon", funcs["icon"])
-	}
-	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
-		return nil, tmplrt.BindError("localizer", funcs["localizer"])
-	}
-	if fn.opt_08785a53, ok = funcs["opt"].(func(any, string) any); !ok {
-		return nil, tmplrt.BindError("opt", funcs["opt"])
-	}
-	if err := tmplrt.Holds(&facts_35c8835e99673ad9, &facts_3705b7490b9ec130, &facts_d1285cef9f043c97); err != nil {
-		return nil, err
-	}
-	typed0 := tmplrt.Holds(&facts_3705b7490b9ec130_3660315a) == nil
-	typed1 := tmplrt.Holds(&facts_3705b7490b9ec130_0ac538bf) == nil
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "content")
-		switch data := data.(type) {
-		case page:
-			if typed0 {
-				return exec_3705b7490b9ec130_3660315a(b, data, fn, 0)
-			}
-		case *page:
-			if typed1 {
-				return exec_3705b7490b9ec130_0ac538bf(b, data, fn, 0)
-			}
-		}
-		return exec_3705b7490b9ec130(b, tmplrt.Data(data), fn, 0)
-	}, nil
-}
-
-// bind_51feeabf52c3ed6a binds "empty-state.html".
-func bind_51feeabf52c3ed6a(map[string]any) (tmplrt.Exec, error) {
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "empty-state.html")
-		return exec_08d387ba256f864f(b, tmplrt.Data(data), nil, 0)
-	}, nil
-}
-
-// bind_52e153199c8338f6 binds "layout".
-func bind_52e153199c8338f6(funcs map[string]any) (tmplrt.Exec, error) {
-	fn := new(templateFuncs)
-	var ok bool
-	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("T", funcs["T"])
-	}
-	if fn.dict_72aa8d8f, ok = funcs["dict"].(func(...any) (map[string]any, error)); !ok {
-		return nil, tmplrt.BindError("dict", funcs["dict"])
-	}
-	if fn.icon_bd1e407c, ok = funcs["icon"].(func(string) template.HTML); !ok {
-		return nil, tmplrt.BindError("icon", funcs["icon"])
-	}
-	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
-		return nil, tmplrt.BindError("localizer", funcs["localizer"])
-	}
-	if fn.menuGroup_fbb579ee, ok = funcs["menuGroup"].(func(any) string); !ok {
-		return nil, tmplrt.BindError("menuGroup", funcs["menuGroup"])
-	}
-	if fn.opt_08785a53, ok = funcs["opt"].(func(any, string) any); !ok {
-		return nil, tmplrt.BindError("opt", funcs["opt"])
-	}
-	if err := tmplrt.Holds(&facts_0c0ce64cc896494e, &facts_ef9ecb83020e9024); err != nil {
-		return nil, err
-	}
-	typed0 := tmplrt.Holds(&facts_083da4f013400a8b_3660315a, &facts_0c0ce64cc896494e_3660315a, &facts_0fa5ba82dbbd05e9_3660315a, &facts_8aa0a0eca8c15053_3660315a) == nil
-	typed1 := tmplrt.Holds(&facts_083da4f013400a8b_0ac538bf, &facts_0c0ce64cc896494e_0ac538bf, &facts_0fa5ba82dbbd05e9_0ac538bf, &facts_8aa0a0eca8c15053_0ac538bf) == nil
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "layout")
-		switch data := data.(type) {
-		case page:
-			if typed0 {
-				return exec_0c0ce64cc896494e_3660315a(b, data, fn, 0)
-			}
-		case *page:
-			if typed1 {
-				return exec_0c0ce64cc896494e_0ac538bf(b, data, fn, 0)
-			}
-		}
-		return exec_0c0ce64cc896494e(b, tmplrt.Data(data), fn, 0)
-	}, nil
-}
-
-// bind_544c0052ef331808 binds "media-grid".
-func bind_544c0052ef331808(funcs map[string]any) (tmplrt.Exec, error) {
-	fn := new(templateFuncs)
-	var ok bool
-	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("T", funcs["T"])
-	}
-	if fn.Tf_a3eca208, ok = funcs["Tf"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("Tf", funcs["Tf"])
-	}
-	if fn.dict_72aa8d8f, ok = funcs["dict"].(func(...any) (map[string]any, error)); !ok {
-		return nil, tmplrt.BindError("dict", funcs["dict"])
-	}
-	if fn.displayValue_a3eca208, ok = funcs["displayValue"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("displayValue", funcs["displayValue"])
-	}
-	if fn.icon_bd1e407c, ok = funcs["icon"].(func(string) template.HTML); !ok {
-		return nil, tmplrt.BindError("icon", funcs["icon"])
-	}
-	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
-		return nil, tmplrt.BindError("localizer", funcs["localizer"])
-	}
-	if fn.menuGroup_fbb579ee, ok = funcs["menuGroup"].(func(any) string); !ok {
-		return nil, tmplrt.BindError("menuGroup", funcs["menuGroup"])
 	}
 	if fn.rowMenuItems_r = reflect.ValueOf(funcs["rowMenuItems"]); fn.rowMenuItems_r.Kind() != reflect.Func {
 		return nil, tmplrt.BindError("rowMenuItems", funcs["rowMenuItems"])
 	}
-	if err := tmplrt.Holds(&facts_70b9152c1dc6ad68, &facts_a9940eda8e2e00ba); err != nil {
+	if err := tmplrt.Holds(&facts_0295a3503a9d9606, &facts_0dbc0a08bb3bc23c, &facts_67e9e6211bc1b42d, &facts_8b2ace8336f71233, &facts_950a0534462ac7a3, &facts_a9940eda8e2e00ba, &facts_d1285cef9f043c97, &facts_ef9ecb83020e9024); err != nil {
 		return nil, err
 	}
+	typed0 := tmplrt.Holds(&facts_0dbc0a08bb3bc23c_3660315a, &facts_0fa5ba82dbbd05e9_3660315a, &facts_950a0534462ac7a3_3660315a) == nil
+	typed1 := tmplrt.Holds(&facts_0dbc0a08bb3bc23c_0ac538bf, &facts_0fa5ba82dbbd05e9_0ac538bf, &facts_950a0534462ac7a3_0ac538bf) == nil
 	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "media-grid")
-		return exec_70b9152c1dc6ad68(b, tmplrt.Data(data), fn, 0)
+		defer tmplrt.Recover(&err, "layout")
+		switch data := data.(type) {
+		case page:
+			if typed0 {
+				return exec_950a0534462ac7a3_3660315a(b, data, fn, 0)
+			}
+		case *page:
+			if typed1 {
+				return exec_950a0534462ac7a3_0ac538bf(b, data, fn, 0)
+			}
+		}
+		return exec_950a0534462ac7a3(b, tmplrt.Data(data), fn, 0)
 	}, nil
 }
 
-// bind_54b124cdd6a98cce binds "status-pill".
-func bind_54b124cdd6a98cce(map[string]any) (tmplrt.Exec, error) {
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "status-pill")
-		return exec_452843fb8e86ab18(b, tmplrt.Data(data), nil, 0)
-	}, nil
-}
-
-// bind_558d15398949781f binds "signin-passkey-note".
-func bind_558d15398949781f(funcs map[string]any) (tmplrt.Exec, error) {
-	fn := new(templateFuncs)
-	var ok bool
-	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("T", funcs["T"])
-	}
-	if fn.dict_72aa8d8f, ok = funcs["dict"].(func(...any) (map[string]any, error)); !ok {
-		return nil, tmplrt.BindError("dict", funcs["dict"])
-	}
-	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
-		return nil, tmplrt.BindError("localizer", funcs["localizer"])
-	}
-	if err := tmplrt.Holds(&facts_fb1ce5b9df238224); err != nil {
-		return nil, err
-	}
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "signin-passkey-note")
-		return exec_fb1ce5b9df238224(b, tmplrt.Data(data), fn, 0)
-	}, nil
-}
-
-// bind_55f1b473fd46140e binds "signin-options".
-func bind_55f1b473fd46140e(funcs map[string]any) (tmplrt.Exec, error) {
-	fn := new(templateFuncs)
-	var ok bool
-	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("T", funcs["T"])
-	}
-	if fn.Tf_a3eca208, ok = funcs["Tf"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("Tf", funcs["Tf"])
-	}
-	if fn.dict_72aa8d8f, ok = funcs["dict"].(func(...any) (map[string]any, error)); !ok {
-		return nil, tmplrt.BindError("dict", funcs["dict"])
-	}
-	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
-		return nil, tmplrt.BindError("localizer", funcs["localizer"])
-	}
-	if fn.opt_08785a53, ok = funcs["opt"].(func(any, string) any); !ok {
-		return nil, tmplrt.BindError("opt", funcs["opt"])
-	}
-	if err := tmplrt.Holds(&facts_88bfb5d7d8a8748b); err != nil {
-		return nil, err
-	}
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "signin-options")
-		return exec_88bfb5d7d8a8748b(b, tmplrt.Data(data), fn, 0)
-	}, nil
-}
-
-// bind_56e2feb118f223de binds "scheme-menu".
-func bind_56e2feb118f223de(funcs map[string]any) (tmplrt.Exec, error) {
-	fn := new(templateFuncs)
-	var ok bool
-	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("T", funcs["T"])
-	}
-	if fn.icon_bd1e407c, ok = funcs["icon"].(func(string) template.HTML); !ok {
-		return nil, tmplrt.BindError("icon", funcs["icon"])
-	}
-	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
-		return nil, tmplrt.BindError("localizer", funcs["localizer"])
-	}
-	if fn.opt_08785a53, ok = funcs["opt"].(func(any, string) any); !ok {
-		return nil, tmplrt.BindError("opt", funcs["opt"])
-	}
-	if err := tmplrt.Holds(&facts_d76cb551e53a87b8); err != nil {
-		return nil, err
-	}
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "scheme-menu")
-		return exec_d76cb551e53a87b8(b, tmplrt.Data(data), fn, 0)
-	}, nil
-}
-
-// bind_573e8f2e557e2b89 binds "job-status".
-func bind_573e8f2e557e2b89(funcs map[string]any) (tmplrt.Exec, error) {
-	fn := new(templateFuncs)
-	var ok bool
-	if fn.Tbdi_a3eca208, ok = funcs["Tbdi"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("Tbdi", funcs["Tbdi"])
-	}
-	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
-		return nil, tmplrt.BindError("localizer", funcs["localizer"])
-	}
-	if fn.strong_r = reflect.ValueOf(funcs["strong"]); fn.strong_r.Kind() != reflect.Func {
-		return nil, tmplrt.BindError("strong", funcs["strong"])
-	}
-	if err := tmplrt.Holds(&facts_b8a1185de3a06193); err != nil {
-		return nil, err
-	}
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "job-status")
-		return exec_b8a1185de3a06193(b, tmplrt.Data(data), fn, 0)
-	}, nil
-}
-
-// bind_574acc82a070a9fa binds "field-text".
-func bind_574acc82a070a9fa(map[string]any) (tmplrt.Exec, error) {
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "field-text")
-		return exec_7fc7c4990a56dccd(b, tmplrt.Data(data), nil, 0)
-	}, nil
-}
-
-// bind_5984bec6d922bd1e binds "form-foot.html".
-func bind_5984bec6d922bd1e(map[string]any) (tmplrt.Exec, error) {
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "form-foot.html")
-		return exec_b570a8a093aeb0f8(b, tmplrt.Data(data), nil, 0)
-	}, nil
-}
-
-// bind_5a3d320901fd193a binds "bulk-bar".
-func bind_5a3d320901fd193a(funcs map[string]any) (tmplrt.Exec, error) {
-	fn := new(templateFuncs)
-	var ok bool
-	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("T", funcs["T"])
-	}
-	if fn.icon_bd1e407c, ok = funcs["icon"].(func(string) template.HTML); !ok {
-		return nil, tmplrt.BindError("icon", funcs["icon"])
-	}
-	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
-		return nil, tmplrt.BindError("localizer", funcs["localizer"])
-	}
-	if fn.menuGroup_fbb579ee, ok = funcs["menuGroup"].(func(any) string); !ok {
-		return nil, tmplrt.BindError("menuGroup", funcs["menuGroup"])
-	}
-	if err := tmplrt.Holds(&facts_92de3beba99d723a); err != nil {
-		return nil, err
-	}
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "bulk-bar")
-		return exec_92de3beba99d723a(b, tmplrt.Data(data), fn, 0)
-	}, nil
-}
-
-// bind_5d0ee4335a65f8ca binds "signin-offer".
-func bind_5d0ee4335a65f8ca(funcs map[string]any) (tmplrt.Exec, error) {
-	fn := new(templateFuncs)
-	var ok bool
-	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("T", funcs["T"])
-	}
-	if fn.dict_72aa8d8f, ok = funcs["dict"].(func(...any) (map[string]any, error)); !ok {
-		return nil, tmplrt.BindError("dict", funcs["dict"])
-	}
-	if fn.displayValue_a3eca208, ok = funcs["displayValue"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("displayValue", funcs["displayValue"])
-	}
-	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
-		return nil, tmplrt.BindError("localizer", funcs["localizer"])
-	}
-	if fn.opt_08785a53, ok = funcs["opt"].(func(any, string) any); !ok {
-		return nil, tmplrt.BindError("opt", funcs["opt"])
-	}
-	if err := tmplrt.Holds(&facts_898e25eb0002fb8e, &facts_ecbbac25392c5d58); err != nil {
-		return nil, err
-	}
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "signin-offer")
-		return exec_ecbbac25392c5d58(b, tmplrt.Data(data), fn, 0)
-	}, nil
-}
-
-// bind_5de6678892e90cdd binds "locale-menu.html".
-func bind_5de6678892e90cdd(map[string]any) (tmplrt.Exec, error) {
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "locale-menu.html")
-		return exec_88ca0c9f48eaa4da(b, tmplrt.Data(data), nil, 0)
-	}, nil
-}
-
-// bind_61ca3f9c66551709 binds "row-menu.html".
-func bind_61ca3f9c66551709(map[string]any) (tmplrt.Exec, error) {
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "row-menu.html")
-		return exec_5bd25314d12d2cdb(b, tmplrt.Data(data), nil, 0)
-	}, nil
-}
-
-// bind_69c95ff7c294b500 binds "signin-one-way".
-func bind_69c95ff7c294b500(funcs map[string]any) (tmplrt.Exec, error) {
-	fn := new(templateFuncs)
-	var ok bool
-	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("T", funcs["T"])
-	}
-	if fn.Tbdi_a3eca208, ok = funcs["Tbdi"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("Tbdi", funcs["Tbdi"])
-	}
-	if fn.Tf_a3eca208, ok = funcs["Tf"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("Tf", funcs["Tf"])
-	}
-	if fn.dict_72aa8d8f, ok = funcs["dict"].(func(...any) (map[string]any, error)); !ok {
-		return nil, tmplrt.BindError("dict", funcs["dict"])
-	}
-	if fn.icon_bd1e407c, ok = funcs["icon"].(func(string) template.HTML); !ok {
-		return nil, tmplrt.BindError("icon", funcs["icon"])
-	}
-	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
-		return nil, tmplrt.BindError("localizer", funcs["localizer"])
-	}
-	if fn.opt_08785a53, ok = funcs["opt"].(func(any, string) any); !ok {
-		return nil, tmplrt.BindError("opt", funcs["opt"])
-	}
-	if err := tmplrt.Holds(&facts_567ff6bfe00d3ab4, &facts_5e1403c23c6b36f9, &facts_7483fb941f63a52e, &facts_fa8920b3c9e67243, &facts_fb1ce5b9df238224); err != nil {
-		return nil, err
-	}
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "signin-one-way")
-		return exec_fa8920b3c9e67243(b, tmplrt.Data(data), fn, 0)
-	}, nil
-}
-
-// bind_69e588b94527a276 binds "field-select".
-func bind_69e588b94527a276(funcs map[string]any) (tmplrt.Exec, error) {
+// bind_470655fee56dd8dd binds "field-select".
+func bind_470655fee56dd8dd(funcs map[string]any) (tmplrt.Exec, error) {
 	fn := new(templateFuncs)
 	var ok bool
 	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
@@ -1430,118 +1009,79 @@ func bind_69e588b94527a276(funcs map[string]any) (tmplrt.Exec, error) {
 	}, nil
 }
 
-// bind_6c1785d5d15f1b3e binds "locale-menu".
-func bind_6c1785d5d15f1b3e(funcs map[string]any) (tmplrt.Exec, error) {
+// bind_4da9d5b1050a647c binds "empty-state.html".
+func bind_4da9d5b1050a647c(map[string]any) (tmplrt.Exec, error) {
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "empty-state.html")
+		return exec_08d387ba256f864f(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
+// bind_4f5717b30dc92c1b binds "signin-secret-door".
+func bind_4f5717b30dc92c1b(funcs map[string]any) (tmplrt.Exec, error) {
 	fn := new(templateFuncs)
 	var ok bool
 	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
 		return nil, tmplrt.BindError("T", funcs["T"])
 	}
-	if fn.icon_bd1e407c, ok = funcs["icon"].(func(string) template.HTML); !ok {
-		return nil, tmplrt.BindError("icon", funcs["icon"])
+	if fn.dict_72aa8d8f, ok = funcs["dict"].(func(...any) (map[string]any, error)); !ok {
+		return nil, tmplrt.BindError("dict", funcs["dict"])
 	}
 	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
 		return nil, tmplrt.BindError("localizer", funcs["localizer"])
-	}
-	if fn.menuGroup_fbb579ee, ok = funcs["menuGroup"].(func(any) string); !ok {
-		return nil, tmplrt.BindError("menuGroup", funcs["menuGroup"])
 	}
 	if fn.opt_08785a53, ok = funcs["opt"].(func(any, string) any); !ok {
 		return nil, tmplrt.BindError("opt", funcs["opt"])
 	}
-	if err := tmplrt.Holds(&facts_ef9ecb83020e9024); err != nil {
+	if err := tmplrt.Holds(&facts_5e1403c23c6b36f9); err != nil {
 		return nil, err
 	}
 	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "locale-menu")
-		return exec_ef9ecb83020e9024(b, tmplrt.Data(data), fn, 0)
+		defer tmplrt.Recover(&err, "signin-secret-door")
+		return exec_5e1403c23c6b36f9(b, tmplrt.Data(data), fn, 0)
 	}, nil
 }
 
-// bind_6e9f4e3ec657a71a binds "field-daterange.html".
-func bind_6e9f4e3ec657a71a(map[string]any) (tmplrt.Exec, error) {
+// bind_520d2cc49ba6c8f9 binds "field-money.html".
+func bind_520d2cc49ba6c8f9(map[string]any) (tmplrt.Exec, error) {
 	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "field-daterange.html")
-		return exec_06c132f9b1a951b7(b, tmplrt.Data(data), nil, 0)
+		defer tmplrt.Recover(&err, "field-money.html")
+		return exec_fbb2ae177143aba6(b, tmplrt.Data(data), nil, 0)
 	}, nil
 }
 
-// bind_73f5122c9a581587 binds "form.html".
-func bind_73f5122c9a581587(map[string]any) (tmplrt.Exec, error) {
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "form.html")
-		return exec_19c92c8c0df73bc1(b, tmplrt.Data(data), nil, 0)
-	}, nil
-}
-
-// bind_74dcb7c9cc20a8cd binds "page-header.html".
-func bind_74dcb7c9cc20a8cd(map[string]any) (tmplrt.Exec, error) {
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "page-header.html")
-		return exec_d41595844538cd95(b, tmplrt.Data(data), nil, 0)
-	}, nil
-}
-
-// bind_7663d4c67de71de2 binds "chart-bar".
-func bind_7663d4c67de71de2(funcs map[string]any) (tmplrt.Exec, error) {
+// bind_53232634545abe32 binds "form-foot".
+func bind_53232634545abe32(funcs map[string]any) (tmplrt.Exec, error) {
 	fn := new(templateFuncs)
 	var ok bool
 	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
 		return nil, tmplrt.BindError("T", funcs["T"])
 	}
-	if fn.chartBar_0b9f9587, ok = funcs["chartBar"].(func(any) (chart.BarsPlot, error)); !ok {
-		return nil, tmplrt.BindError("chartBar", funcs["chartBar"])
-	}
 	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
 		return nil, tmplrt.BindError("localizer", funcs["localizer"])
 	}
-	if fn.number_a3eca208, ok = funcs["number"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("number", funcs["number"])
+	if fn.opt_08785a53, ok = funcs["opt"].(func(any, string) any); !ok {
+		return nil, tmplrt.BindError("opt", funcs["opt"])
 	}
-	if err := tmplrt.Holds(&facts_e59c8e4b5dca931f); err != nil {
+	if err := tmplrt.Holds(&facts_d1285cef9f043c97); err != nil {
 		return nil, err
 	}
 	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "chart-bar")
-		return exec_e59c8e4b5dca931f(b, tmplrt.Data(data), fn, 0)
+		defer tmplrt.Recover(&err, "form-foot")
+		return exec_d1285cef9f043c97(b, tmplrt.Data(data), fn, 0)
 	}, nil
 }
 
-// bind_77ca247387c83766 binds "dropdown.html".
-func bind_77ca247387c83766(map[string]any) (tmplrt.Exec, error) {
+// bind_53588d4646219440 binds "stat.html".
+func bind_53588d4646219440(map[string]any) (tmplrt.Exec, error) {
 	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "dropdown.html")
-		return exec_ae6e1b6107f389ee(b, tmplrt.Data(data), nil, 0)
+		defer tmplrt.Recover(&err, "stat.html")
+		return exec_642de6fbf43d94e5(b, tmplrt.Data(data), nil, 0)
 	}, nil
 }
 
-// bind_787d990b0a5fcb83 binds "field-date".
-func bind_787d990b0a5fcb83(funcs map[string]any) (tmplrt.Exec, error) {
-	fn := new(templateFuncs)
-	var ok bool
-	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("T", funcs["T"])
-	}
-	if fn.dateWords_a3eca208, ok = funcs["dateWords"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("dateWords", funcs["dateWords"])
-	}
-	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
-		return nil, tmplrt.BindError("localizer", funcs["localizer"])
-	}
-	if fn.needs_e5e4fd6b, ok = funcs["needs"].(func(string) (string, error)); !ok {
-		return nil, tmplrt.BindError("needs", funcs["needs"])
-	}
-	if err := tmplrt.Holds(&facts_4976ad99edc8a465); err != nil {
-		return nil, err
-	}
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "field-date")
-		return exec_4976ad99edc8a465(b, tmplrt.Data(data), fn, 0)
-	}, nil
-}
-
-// bind_7f377ae283fc2847 binds "content".
-func bind_7f377ae283fc2847(funcs map[string]any) (tmplrt.Exec, error) {
+// bind_5373ebd190a5c232 binds "content".
+func bind_5373ebd190a5c232(funcs map[string]any) (tmplrt.Exec, error) {
 	fn := new(templateFuncs)
 	var ok bool
 	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
@@ -1608,406 +1148,8 @@ func bind_7f377ae283fc2847(funcs map[string]any) (tmplrt.Exec, error) {
 	}, nil
 }
 
-// bind_80f75a13dbe0048f binds "signin-app-problem".
-func bind_80f75a13dbe0048f(funcs map[string]any) (tmplrt.Exec, error) {
-	fn := new(templateFuncs)
-	var ok bool
-	if fn.dict_72aa8d8f, ok = funcs["dict"].(func(...any) (map[string]any, error)); !ok {
-		return nil, tmplrt.BindError("dict", funcs["dict"])
-	}
-	if fn.icon_bd1e407c, ok = funcs["icon"].(func(string) template.HTML); !ok {
-		return nil, tmplrt.BindError("icon", funcs["icon"])
-	}
-	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
-		return nil, tmplrt.BindError("localizer", funcs["localizer"])
-	}
-	if fn.opt_08785a53, ok = funcs["opt"].(func(any, string) any); !ok {
-		return nil, tmplrt.BindError("opt", funcs["opt"])
-	}
-	if err := tmplrt.Holds(&facts_567ff6bfe00d3ab4, &facts_7483fb941f63a52e); err != nil {
-		return nil, err
-	}
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "signin-app-problem")
-		return exec_7483fb941f63a52e(b, tmplrt.Data(data), fn, 0)
-	}, nil
-}
-
-// bind_81b121c512f8ec6f binds "signin.html".
-func bind_81b121c512f8ec6f(map[string]any) (tmplrt.Exec, error) {
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "signin.html")
-		return exec_942b459573ebb06e(b, tmplrt.Data(data), nil, 0)
-	}, nil
-}
-
-// bind_820fbab31d98272d binds "list-bar".
-func bind_820fbab31d98272d(funcs map[string]any) (tmplrt.Exec, error) {
-	fn := new(templateFuncs)
-	var ok bool
-	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("T", funcs["T"])
-	}
-	if fn.dict_72aa8d8f, ok = funcs["dict"].(func(...any) (map[string]any, error)); !ok {
-		return nil, tmplrt.BindError("dict", funcs["dict"])
-	}
-	if fn.icon_bd1e407c, ok = funcs["icon"].(func(string) template.HTML); !ok {
-		return nil, tmplrt.BindError("icon", funcs["icon"])
-	}
-	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
-		return nil, tmplrt.BindError("localizer", funcs["localizer"])
-	}
-	if fn.menuGroup_fbb579ee, ok = funcs["menuGroup"].(func(any) string); !ok {
-		return nil, tmplrt.BindError("menuGroup", funcs["menuGroup"])
-	}
-	if fn.searchClear_fbb579ee, ok = funcs["searchClear"].(func(any) string); !ok {
-		return nil, tmplrt.BindError("searchClear", funcs["searchClear"])
-	}
-	if fn.withL_2f8846c9, ok = funcs["withL"].(func(any, *ui.Localizer) any); !ok {
-		return nil, tmplrt.BindError("withL", funcs["withL"])
-	}
-	if err := tmplrt.Holds(&facts_02406f1496159800, &facts_879517ac9255e4f6, &facts_bdc4404ab629ded7, &facts_eed2e2429162b6c6); err != nil {
-		return nil, err
-	}
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "list-bar")
-		return exec_bdc4404ab629ded7(b, tmplrt.Data(data), fn, 0)
-	}, nil
-}
-
-// bind_83df6c7ec5fabc5e binds "signin-glyph".
-func bind_83df6c7ec5fabc5e(map[string]any) (tmplrt.Exec, error) {
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "signin-glyph")
-		return exec_1b24f25e597ad443(b, tmplrt.Data(data), nil, 0)
-	}, nil
-}
-
-// bind_85fd9788e2e77a62 binds "region:notice".
-func bind_85fd9788e2e77a62(funcs map[string]any) (tmplrt.Exec, error) {
-	fn := new(templateFuncs)
-	var ok bool
-	if fn.opt_08785a53, ok = funcs["opt"].(func(any, string) any); !ok {
-		return nil, tmplrt.BindError("opt", funcs["opt"])
-	}
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "region:notice")
-		return exec_66efbc25fb44ab8f(b, tmplrt.Data(data), fn, 0)
-	}, nil
-}
-
-// bind_8a1e0ce858ec931c binds "tokens.html".
-func bind_8a1e0ce858ec931c(map[string]any) (tmplrt.Exec, error) {
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "tokens.html")
-		return exec_facc624900155ff3(b, tmplrt.Data(data), nil, 0)
-	}, nil
-}
-
-// bind_8b4b5553e44f9bad binds "field-url".
-func bind_8b4b5553e44f9bad(funcs map[string]any) (tmplrt.Exec, error) {
-	fn := new(templateFuncs)
-	var ok bool
-	if fn.opt_08785a53, ok = funcs["opt"].(func(any, string) any); !ok {
-		return nil, tmplrt.BindError("opt", funcs["opt"])
-	}
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "field-url")
-		return exec_ad598a845f3eb7d6(b, tmplrt.Data(data), fn, 0)
-	}, nil
-}
-
-// bind_8b5e743942b2cb03 binds "person".
-func bind_8b5e743942b2cb03(map[string]any) (tmplrt.Exec, error) {
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "person")
-		return exec_7423f184004398c4(b, tmplrt.Data(data), nil, 0)
-	}, nil
-}
-
-// bind_8c0b286389924fff binds "content".
-func bind_8c0b286389924fff(funcs map[string]any) (tmplrt.Exec, error) {
-	fn := new(templateFuncs)
-	var ok bool
-	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("T", funcs["T"])
-	}
-	if fn.dict_72aa8d8f, ok = funcs["dict"].(func(...any) (map[string]any, error)); !ok {
-		return nil, tmplrt.BindError("dict", funcs["dict"])
-	}
-	if fn.displayValue_a3eca208, ok = funcs["displayValue"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("displayValue", funcs["displayValue"])
-	}
-	if fn.icon_bd1e407c, ok = funcs["icon"].(func(string) template.HTML); !ok {
-		return nil, tmplrt.BindError("icon", funcs["icon"])
-	}
-	if fn.list_ae7df14d, ok = funcs["list"].(func(...any) []any); !ok {
-		return nil, tmplrt.BindError("list", funcs["list"])
-	}
-	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
-		return nil, tmplrt.BindError("localizer", funcs["localizer"])
-	}
-	if err := tmplrt.Holds(&facts_35c8835e99673ad9, &facts_4bef590dc316603b, &facts_a62e82e00b67ab12); err != nil {
-		return nil, err
-	}
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "content")
-		return exec_4bef590dc316603b(b, tmplrt.Data(data), fn, 0)
-	}, nil
-}
-
-// bind_8c615da64918643d binds "detail-list".
-func bind_8c615da64918643d(funcs map[string]any) (tmplrt.Exec, error) {
-	fn := new(templateFuncs)
-	var ok bool
-	if fn.displayValue_a3eca208, ok = funcs["displayValue"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("displayValue", funcs["displayValue"])
-	}
-	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
-		return nil, tmplrt.BindError("localizer", funcs["localizer"])
-	}
-	if err := tmplrt.Holds(&facts_a62e82e00b67ab12); err != nil {
-		return nil, err
-	}
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "detail-list")
-		return exec_a62e82e00b67ab12(b, tmplrt.Data(data), fn, 0)
-	}, nil
-}
-
-// bind_8e84db4a12da5f22 binds "badge".
-func bind_8e84db4a12da5f22(funcs map[string]any) (tmplrt.Exec, error) {
-	fn := new(templateFuncs)
-	var ok bool
-	if fn.displayValue_a3eca208, ok = funcs["displayValue"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("displayValue", funcs["displayValue"])
-	}
-	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
-		return nil, tmplrt.BindError("localizer", funcs["localizer"])
-	}
-	if err := tmplrt.Holds(&facts_898e25eb0002fb8e); err != nil {
-		return nil, err
-	}
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "badge")
-		return exec_898e25eb0002fb8e(b, tmplrt.Data(data), fn, 0)
-	}, nil
-}
-
-// bind_8fc8cd3d560c58a7 binds "content".
-func bind_8fc8cd3d560c58a7(map[string]any) (tmplrt.Exec, error) {
-	typed0 := tmplrt.Holds(&facts_083da4f013400a8b_3660315a, &facts_8aa0a0eca8c15053_3660315a) == nil
-	typed1 := tmplrt.Holds(&facts_083da4f013400a8b_0ac538bf, &facts_8aa0a0eca8c15053_0ac538bf) == nil
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "content")
-		switch data := data.(type) {
-		case page:
-			if typed0 {
-				return exec_8aa0a0eca8c15053_3660315a(b, data, nil, 0)
-			}
-		case *page:
-			if typed1 {
-				return exec_8aa0a0eca8c15053_0ac538bf(b, data, nil, 0)
-			}
-		}
-		return exec_8aa0a0eca8c15053(b, tmplrt.Data(data), nil, 0)
-	}, nil
-}
-
-// bind_932530568cadf4d0 binds "row-menu".
-func bind_932530568cadf4d0(funcs map[string]any) (tmplrt.Exec, error) {
-	fn := new(templateFuncs)
-	var ok bool
-	if fn.Tf_a3eca208, ok = funcs["Tf"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("Tf", funcs["Tf"])
-	}
-	if fn.icon_bd1e407c, ok = funcs["icon"].(func(string) template.HTML); !ok {
-		return nil, tmplrt.BindError("icon", funcs["icon"])
-	}
-	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
-		return nil, tmplrt.BindError("localizer", funcs["localizer"])
-	}
-	if fn.menuGroup_fbb579ee, ok = funcs["menuGroup"].(func(any) string); !ok {
-		return nil, tmplrt.BindError("menuGroup", funcs["menuGroup"])
-	}
-	if fn.rowMenuItems_r = reflect.ValueOf(funcs["rowMenuItems"]); fn.rowMenuItems_r.Kind() != reflect.Func {
-		return nil, tmplrt.BindError("rowMenuItems", funcs["rowMenuItems"])
-	}
-	if err := tmplrt.Holds(&facts_a9940eda8e2e00ba); err != nil {
-		return nil, err
-	}
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "row-menu")
-		return exec_a9940eda8e2e00ba(b, tmplrt.Data(data), fn, 0)
-	}, nil
-}
-
-// bind_96bdf2b5ade56abd binds "meter.html".
-func bind_96bdf2b5ade56abd(map[string]any) (tmplrt.Exec, error) {
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "meter.html")
-		return exec_55ad072ac84916d6(b, tmplrt.Data(data), nil, 0)
-	}, nil
-}
-
-// bind_9834bdbc8cbf763e binds "chart-line.html".
-func bind_9834bdbc8cbf763e(map[string]any) (tmplrt.Exec, error) {
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "chart-line.html")
-		return exec_e60d43a8a6b36f41(b, tmplrt.Data(data), nil, 0)
-	}, nil
-}
-
-// bind_98717b1a252f93a7 binds "stat.html".
-func bind_98717b1a252f93a7(map[string]any) (tmplrt.Exec, error) {
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "stat.html")
-		return exec_642de6fbf43d94e5(b, tmplrt.Data(data), nil, 0)
-	}, nil
-}
-
-// bind_9ad2f8749261fec7 binds "notice".
-func bind_9ad2f8749261fec7(map[string]any) (tmplrt.Exec, error) {
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "notice")
-		return exec_efd0de9d17af8e6d(b, tmplrt.Data(data), nil, 0)
-	}, nil
-}
-
-// bind_9d2547cca6ade12c binds "layout".
-func bind_9d2547cca6ade12c(funcs map[string]any) (tmplrt.Exec, error) {
-	fn := new(templateFuncs)
-	var ok bool
-	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("T", funcs["T"])
-	}
-	if fn.dict_72aa8d8f, ok = funcs["dict"].(func(...any) (map[string]any, error)); !ok {
-		return nil, tmplrt.BindError("dict", funcs["dict"])
-	}
-	if fn.icon_bd1e407c, ok = funcs["icon"].(func(string) template.HTML); !ok {
-		return nil, tmplrt.BindError("icon", funcs["icon"])
-	}
-	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
-		return nil, tmplrt.BindError("localizer", funcs["localizer"])
-	}
-	if fn.menuGroup_fbb579ee, ok = funcs["menuGroup"].(func(any) string); !ok {
-		return nil, tmplrt.BindError("menuGroup", funcs["menuGroup"])
-	}
-	if fn.opt_08785a53, ok = funcs["opt"].(func(any, string) any); !ok {
-		return nil, tmplrt.BindError("opt", funcs["opt"])
-	}
-	if fn.withL_2f8846c9, ok = funcs["withL"].(func(any, *ui.Localizer) any); !ok {
-		return nil, tmplrt.BindError("withL", funcs["withL"])
-	}
-	if err := tmplrt.Holds(&facts_35c8835e99673ad9, &facts_927563ef807c5ad3, &facts_aa87a6087793992a, &facts_d1ac05bb489f97e4, &facts_ef9ecb83020e9024); err != nil {
-		return nil, err
-	}
-	typed0 := tmplrt.Holds(&facts_927563ef807c5ad3_3660315a) == nil
-	typed1 := tmplrt.Holds(&facts_927563ef807c5ad3_0ac538bf) == nil
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "layout")
-		switch data := data.(type) {
-		case page:
-			if typed0 {
-				return exec_927563ef807c5ad3_3660315a(b, data, fn, 0)
-			}
-		case *page:
-			if typed1 {
-				return exec_927563ef807c5ad3_0ac538bf(b, data, fn, 0)
-			}
-		}
-		return exec_927563ef807c5ad3(b, tmplrt.Data(data), fn, 0)
-	}, nil
-}
-
-// bind_a0ab44c96db7b8a6 binds "layout".
-func bind_a0ab44c96db7b8a6(funcs map[string]any) (tmplrt.Exec, error) {
-	fn := new(templateFuncs)
-	var ok bool
-	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("T", funcs["T"])
-	}
-	if fn.dict_72aa8d8f, ok = funcs["dict"].(func(...any) (map[string]any, error)); !ok {
-		return nil, tmplrt.BindError("dict", funcs["dict"])
-	}
-	if fn.icon_bd1e407c, ok = funcs["icon"].(func(string) template.HTML); !ok {
-		return nil, tmplrt.BindError("icon", funcs["icon"])
-	}
-	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
-		return nil, tmplrt.BindError("localizer", funcs["localizer"])
-	}
-	if fn.menuGroup_fbb579ee, ok = funcs["menuGroup"].(func(any) string); !ok {
-		return nil, tmplrt.BindError("menuGroup", funcs["menuGroup"])
-	}
-	if fn.opt_08785a53, ok = funcs["opt"].(func(any, string) any); !ok {
-		return nil, tmplrt.BindError("opt", funcs["opt"])
-	}
-	if fn.withL_2f8846c9, ok = funcs["withL"].(func(any, *ui.Localizer) any); !ok {
-		return nil, tmplrt.BindError("withL", funcs["withL"])
-	}
-	if err := tmplrt.Holds(&facts_35c8835e99673ad9, &facts_80a006724c360d36, &facts_ca51780f894088fd, &facts_d1285cef9f043c97, &facts_ef9ecb83020e9024); err != nil {
-		return nil, err
-	}
-	typed0 := tmplrt.Holds(&facts_0fa5ba82dbbd05e9_3660315a, &facts_80a006724c360d36_3660315a, &facts_ca51780f894088fd_3660315a) == nil
-	typed1 := tmplrt.Holds(&facts_0fa5ba82dbbd05e9_0ac538bf, &facts_80a006724c360d36_0ac538bf, &facts_ca51780f894088fd_0ac538bf) == nil
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "layout")
-		switch data := data.(type) {
-		case page:
-			if typed0 {
-				return exec_80a006724c360d36_3660315a(b, data, fn, 0)
-			}
-		case *page:
-			if typed1 {
-				return exec_80a006724c360d36_0ac538bf(b, data, fn, 0)
-			}
-		}
-		return exec_80a006724c360d36(b, tmplrt.Data(data), fn, 0)
-	}, nil
-}
-
-// bind_a0c00fd4f4b893ed binds "index.html".
-func bind_a0c00fd4f4b893ed(map[string]any) (tmplrt.Exec, error) {
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "index.html")
-		return exec_a09833c64bb0a195(b, tmplrt.Data(data), nil, 0)
-	}, nil
-}
-
-// bind_a1b66b7e4058cd53 binds "show.html".
-func bind_a1b66b7e4058cd53(map[string]any) (tmplrt.Exec, error) {
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "show.html")
-		return exec_d01cd085a02fd11b(b, tmplrt.Data(data), nil, 0)
-	}, nil
-}
-
-// bind_a1d0b0a45ef29fb9 binds "signin-head".
-func bind_a1d0b0a45ef29fb9(map[string]any) (tmplrt.Exec, error) {
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "signin-head")
-		return exec_1eeb275e15cf11ab(b, tmplrt.Data(data), nil, 0)
-	}, nil
-}
-
-// bind_a3bb83c162467059 binds "show.html".
-func bind_a3bb83c162467059(map[string]any) (tmplrt.Exec, error) {
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "show.html")
-		return exec_50bf256eaf779720(b, tmplrt.Data(data), nil, 0)
-	}, nil
-}
-
-// bind_a4d97cd89a7b24a3 binds "signin-forget-way".
-func bind_a4d97cd89a7b24a3(map[string]any) (tmplrt.Exec, error) {
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "signin-forget-way")
-		return exec_b29f7da01ee7285f(b, tmplrt.Data(data), nil, 0)
-	}, nil
-}
-
-// bind_aa59e9119e8e3883 binds "stat".
-func bind_aa59e9119e8e3883(funcs map[string]any) (tmplrt.Exec, error) {
+// bind_53eff4a6ff6c946a binds "stat".
+func bind_53eff4a6ff6c946a(funcs map[string]any) (tmplrt.Exec, error) {
 	fn := new(templateFuncs)
 	var ok bool
 	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
@@ -2025,214 +1167,41 @@ func bind_aa59e9119e8e3883(funcs map[string]any) (tmplrt.Exec, error) {
 	}, nil
 }
 
-// bind_abc62fd6ac7090f4 binds "status.html".
-func bind_abc62fd6ac7090f4(map[string]any) (tmplrt.Exec, error) {
+// bind_57a04c0c230be439 binds "tokens.html".
+func bind_57a04c0c230be439(map[string]any) (tmplrt.Exec, error) {
 	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "status.html")
-		return exec_4b0cd6aedb4f5c94(b, tmplrt.Data(data), nil, 0)
+		defer tmplrt.Recover(&err, "tokens.html")
+		return exec_facc624900155ff3(b, tmplrt.Data(data), nil, 0)
 	}, nil
 }
 
-// bind_acfa9226edf3c947 binds "back-nav".
-func bind_acfa9226edf3c947(map[string]any) (tmplrt.Exec, error) {
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "back-nav")
-		return exec_2a9433ec58426e70(b, tmplrt.Data(data), nil, 0)
-	}, nil
-}
-
-// bind_af0bfa10c74d2477 binds "pagination.html".
-func bind_af0bfa10c74d2477(map[string]any) (tmplrt.Exec, error) {
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "pagination.html")
-		return exec_97b24b851f428451(b, tmplrt.Data(data), nil, 0)
-	}, nil
-}
-
-// bind_b13f1c3cea61de72 binds "field-number.html".
-func bind_b13f1c3cea61de72(map[string]any) (tmplrt.Exec, error) {
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "field-number.html")
-		return exec_b8e843c64bed1b73(b, tmplrt.Data(data), nil, 0)
-	}, nil
-}
-
-// bind_b17a1d18c055acf8 binds "layout".
-func bind_b17a1d18c055acf8(funcs map[string]any) (tmplrt.Exec, error) {
+// bind_58157fea1b5c6414 binds "field-datetime".
+func bind_58157fea1b5c6414(funcs map[string]any) (tmplrt.Exec, error) {
 	fn := new(templateFuncs)
 	var ok bool
 	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
 		return nil, tmplrt.BindError("T", funcs["T"])
 	}
-	if fn.dict_72aa8d8f, ok = funcs["dict"].(func(...any) (map[string]any, error)); !ok {
-		return nil, tmplrt.BindError("dict", funcs["dict"])
-	}
-	if fn.displayValue_a3eca208, ok = funcs["displayValue"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("displayValue", funcs["displayValue"])
-	}
-	if fn.icon_bd1e407c, ok = funcs["icon"].(func(string) template.HTML); !ok {
-		return nil, tmplrt.BindError("icon", funcs["icon"])
-	}
-	if fn.list_ae7df14d, ok = funcs["list"].(func(...any) []any); !ok {
-		return nil, tmplrt.BindError("list", funcs["list"])
+	if fn.dateWords_a3eca208, ok = funcs["dateWords"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("dateWords", funcs["dateWords"])
 	}
 	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
 		return nil, tmplrt.BindError("localizer", funcs["localizer"])
-	}
-	if fn.menuGroup_fbb579ee, ok = funcs["menuGroup"].(func(any) string); !ok {
-		return nil, tmplrt.BindError("menuGroup", funcs["menuGroup"])
-	}
-	if fn.opt_08785a53, ok = funcs["opt"].(func(any, string) any); !ok {
-		return nil, tmplrt.BindError("opt", funcs["opt"])
-	}
-	if fn.withL_2f8846c9, ok = funcs["withL"].(func(any, *ui.Localizer) any); !ok {
-		return nil, tmplrt.BindError("withL", funcs["withL"])
-	}
-	if err := tmplrt.Holds(&facts_35c8835e99673ad9, &facts_4bef590dc316603b, &facts_a1b25110dabd3100, &facts_a62e82e00b67ab12, &facts_ef9ecb83020e9024); err != nil {
-		return nil, err
-	}
-	typed0 := tmplrt.Holds(&facts_a1b25110dabd3100_3660315a) == nil
-	typed1 := tmplrt.Holds(&facts_a1b25110dabd3100_0ac538bf) == nil
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "layout")
-		switch data := data.(type) {
-		case page:
-			if typed0 {
-				return exec_a1b25110dabd3100_3660315a(b, data, fn, 0)
-			}
-		case *page:
-			if typed1 {
-				return exec_a1b25110dabd3100_0ac538bf(b, data, fn, 0)
-			}
-		}
-		return exec_a1b25110dabd3100(b, tmplrt.Data(data), fn, 0)
-	}, nil
-}
-
-// bind_b17e12c7898b06f2 binds "signin-title".
-func bind_b17e12c7898b06f2(funcs map[string]any) (tmplrt.Exec, error) {
-	fn := new(templateFuncs)
-	var ok bool
-	if fn.Tf_a3eca208, ok = funcs["Tf"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("Tf", funcs["Tf"])
-	}
-	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
-		return nil, tmplrt.BindError("localizer", funcs["localizer"])
-	}
-	if err := tmplrt.Holds(&facts_e1bbbda806c9e1c9); err != nil {
-		return nil, err
-	}
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "signin-title")
-		return exec_e1bbbda806c9e1c9(b, tmplrt.Data(data), fn, 0)
-	}, nil
-}
-
-// bind_b3db786a2ec15fe1 binds "field-check".
-func bind_b3db786a2ec15fe1(map[string]any) (tmplrt.Exec, error) {
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "field-check")
-		return exec_dfef0b617c416bce(b, tmplrt.Data(data), nil, 0)
-	}, nil
-}
-
-// bind_b4906f50c2d0358f binds "api-tokens.html".
-func bind_b4906f50c2d0358f(map[string]any) (tmplrt.Exec, error) {
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "api-tokens.html")
-		return exec_af8609889826d458(b, tmplrt.Data(data), nil, 0)
-	}, nil
-}
-
-// bind_b4c6335409776e01 binds "api-tokens".
-func bind_b4c6335409776e01(funcs map[string]any) (tmplrt.Exec, error) {
-	fn := new(templateFuncs)
-	var ok bool
-	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("T", funcs["T"])
-	}
-	if fn.Tf_a3eca208, ok = funcs["Tf"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("Tf", funcs["Tf"])
-	}
-	if fn.actor_a3eca208, ok = funcs["actor"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("actor", funcs["actor"])
-	}
-	if fn.dict_72aa8d8f, ok = funcs["dict"].(func(...any) (map[string]any, error)); !ok {
-		return nil, tmplrt.BindError("dict", funcs["dict"])
-	}
-	if fn.icon_bd1e407c, ok = funcs["icon"].(func(string) template.HTML); !ok {
-		return nil, tmplrt.BindError("icon", funcs["icon"])
-	}
-	if fn.list_ae7df14d, ok = funcs["list"].(func(...any) []any); !ok {
-		return nil, tmplrt.BindError("list", funcs["list"])
-	}
-	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
-		return nil, tmplrt.BindError("localizer", funcs["localizer"])
-	}
-	if fn.menuGroup_fbb579ee, ok = funcs["menuGroup"].(func(any) string); !ok {
-		return nil, tmplrt.BindError("menuGroup", funcs["menuGroup"])
 	}
 	if fn.needs_e5e4fd6b, ok = funcs["needs"].(func(string) (string, error)); !ok {
 		return nil, tmplrt.BindError("needs", funcs["needs"])
 	}
-	if fn.opt_08785a53, ok = funcs["opt"].(func(any, string) any); !ok {
-		return nil, tmplrt.BindError("opt", funcs["opt"])
-	}
-	if fn.rowMenuItems_r = reflect.ValueOf(funcs["rowMenuItems"]); fn.rowMenuItems_r.Kind() != reflect.Func {
-		return nil, tmplrt.BindError("rowMenuItems", funcs["rowMenuItems"])
-	}
-	if err := tmplrt.Holds(&facts_0295a3503a9d9606, &facts_67e9e6211bc1b42d, &facts_8b2ace8336f71233, &facts_a9940eda8e2e00ba, &facts_d1285cef9f043c97); err != nil {
+	if err := tmplrt.Holds(&facts_ae0db17aab33c528); err != nil {
 		return nil, err
 	}
 	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "api-tokens")
-		return exec_8b2ace8336f71233(b, tmplrt.Data(data), fn, 0)
+		defer tmplrt.Recover(&err, "field-datetime")
+		return exec_ae0db17aab33c528(b, tmplrt.Data(data), fn, 0)
 	}, nil
 }
 
-// bind_b66284b6c15b99f0 binds "meter".
-func bind_b66284b6c15b99f0(funcs map[string]any) (tmplrt.Exec, error) {
-	fn := new(templateFuncs)
-	var ok bool
-	if fn.displayValue_a3eca208, ok = funcs["displayValue"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("displayValue", funcs["displayValue"])
-	}
-	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
-		return nil, tmplrt.BindError("localizer", funcs["localizer"])
-	}
-	if err := tmplrt.Holds(&facts_f260b0be7feb536f); err != nil {
-		return nil, err
-	}
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "meter")
-		return exec_f260b0be7feb536f(b, tmplrt.Data(data), fn, 0)
-	}, nil
-}
-
-// bind_b9a03dfc8162c648 binds "error-page".
-func bind_b9a03dfc8162c648(funcs map[string]any) (tmplrt.Exec, error) {
-	fn := new(templateFuncs)
-	var ok bool
-	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("T", funcs["T"])
-	}
-	if fn.Tf_a3eca208, ok = funcs["Tf"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("Tf", funcs["Tf"])
-	}
-	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
-		return nil, tmplrt.BindError("localizer", funcs["localizer"])
-	}
-	if err := tmplrt.Holds(&facts_61fb3a8afbe66b1c); err != nil {
-		return nil, err
-	}
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "error-page")
-		return exec_61fb3a8afbe66b1c(b, tmplrt.Data(data), fn, 0)
-	}, nil
-}
-
-// bind_bc60a6f7c53e614f binds "layout".
-func bind_bc60a6f7c53e614f(funcs map[string]any) (tmplrt.Exec, error) {
+// bind_582f01d11d2c6755 binds "layout".
+func bind_582f01d11d2c6755(funcs map[string]any) (tmplrt.Exec, error) {
 	fn := new(templateFuncs)
 	var ok bool
 	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
@@ -2283,16 +1252,36 @@ func bind_bc60a6f7c53e614f(funcs map[string]any) (tmplrt.Exec, error) {
 	}, nil
 }
 
-// bind_be05192d80831f58 binds "field-textarea".
-func bind_be05192d80831f58(map[string]any) (tmplrt.Exec, error) {
+// bind_5930694430c835d4 binds "signin-options".
+func bind_5930694430c835d4(funcs map[string]any) (tmplrt.Exec, error) {
+	fn := new(templateFuncs)
+	var ok bool
+	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("T", funcs["T"])
+	}
+	if fn.Tf_a3eca208, ok = funcs["Tf"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("Tf", funcs["Tf"])
+	}
+	if fn.dict_72aa8d8f, ok = funcs["dict"].(func(...any) (map[string]any, error)); !ok {
+		return nil, tmplrt.BindError("dict", funcs["dict"])
+	}
+	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
+		return nil, tmplrt.BindError("localizer", funcs["localizer"])
+	}
+	if fn.opt_08785a53, ok = funcs["opt"].(func(any, string) any); !ok {
+		return nil, tmplrt.BindError("opt", funcs["opt"])
+	}
+	if err := tmplrt.Holds(&facts_88bfb5d7d8a8748b); err != nil {
+		return nil, err
+	}
 	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "field-textarea")
-		return exec_3e92d1d527224091(b, tmplrt.Data(data), nil, 0)
+		defer tmplrt.Recover(&err, "signin-options")
+		return exec_88bfb5d7d8a8748b(b, tmplrt.Data(data), fn, 0)
 	}, nil
 }
 
-// bind_bfb12d6da9bb0774 binds "layout".
-func bind_bfb12d6da9bb0774(funcs map[string]any) (tmplrt.Exec, error) {
+// bind_5948d1974b101d41 binds "layout".
+func bind_5948d1974b101d41(funcs map[string]any) (tmplrt.Exec, error) {
 	fn := new(templateFuncs)
 	var ok bool
 	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
@@ -2313,70 +1302,32 @@ func bind_bfb12d6da9bb0774(funcs map[string]any) (tmplrt.Exec, error) {
 	if fn.opt_08785a53, ok = funcs["opt"].(func(any, string) any); !ok {
 		return nil, tmplrt.BindError("opt", funcs["opt"])
 	}
-	if err := tmplrt.Holds(&facts_35c8835e99673ad9, &facts_3705b7490b9ec130, &facts_68f04600a32e31df, &facts_d1285cef9f043c97, &facts_ef9ecb83020e9024); err != nil {
+	if fn.withL_2f8846c9, ok = funcs["withL"].(func(any, *ui.Localizer) any); !ok {
+		return nil, tmplrt.BindError("withL", funcs["withL"])
+	}
+	if err := tmplrt.Holds(&facts_35c8835e99673ad9, &facts_927563ef807c5ad3, &facts_aa87a6087793992a, &facts_d1ac05bb489f97e4, &facts_ef9ecb83020e9024); err != nil {
 		return nil, err
 	}
-	typed0 := tmplrt.Holds(&facts_0fa5ba82dbbd05e9_3660315a, &facts_3705b7490b9ec130_3660315a, &facts_68f04600a32e31df_3660315a) == nil
-	typed1 := tmplrt.Holds(&facts_0fa5ba82dbbd05e9_0ac538bf, &facts_3705b7490b9ec130_0ac538bf, &facts_68f04600a32e31df_0ac538bf) == nil
+	typed0 := tmplrt.Holds(&facts_927563ef807c5ad3_3660315a) == nil
+	typed1 := tmplrt.Holds(&facts_927563ef807c5ad3_0ac538bf) == nil
 	return func(b *bytes.Buffer, data any) (err error) {
 		defer tmplrt.Recover(&err, "layout")
 		switch data := data.(type) {
 		case page:
 			if typed0 {
-				return exec_68f04600a32e31df_3660315a(b, data, fn, 0)
+				return exec_927563ef807c5ad3_3660315a(b, data, fn, 0)
 			}
 		case *page:
 			if typed1 {
-				return exec_68f04600a32e31df_0ac538bf(b, data, fn, 0)
+				return exec_927563ef807c5ad3_0ac538bf(b, data, fn, 0)
 			}
 		}
-		return exec_68f04600a32e31df(b, tmplrt.Data(data), fn, 0)
+		return exec_927563ef807c5ad3(b, tmplrt.Data(data), fn, 0)
 	}, nil
 }
 
-// bind_c003f4adf65848a7 binds "field-money".
-func bind_c003f4adf65848a7(map[string]any) (tmplrt.Exec, error) {
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "field-money")
-		return exec_b7e1c3be6f157326(b, tmplrt.Data(data), nil, 0)
-	}, nil
-}
-
-// bind_c06ed44f1184dc13 binds "status-pill.html".
-func bind_c06ed44f1184dc13(map[string]any) (tmplrt.Exec, error) {
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "status-pill.html")
-		return exec_3280c08ef62c802b(b, tmplrt.Data(data), nil, 0)
-	}, nil
-}
-
-// bind_c38122c89e3ba228 binds "signin-add".
-func bind_c38122c89e3ba228(funcs map[string]any) (tmplrt.Exec, error) {
-	fn := new(templateFuncs)
-	var ok bool
-	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("T", funcs["T"])
-	}
-	if fn.dict_72aa8d8f, ok = funcs["dict"].(func(...any) (map[string]any, error)); !ok {
-		return nil, tmplrt.BindError("dict", funcs["dict"])
-	}
-	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
-		return nil, tmplrt.BindError("localizer", funcs["localizer"])
-	}
-	if fn.opt_08785a53, ok = funcs["opt"].(func(any, string) any); !ok {
-		return nil, tmplrt.BindError("opt", funcs["opt"])
-	}
-	if err := tmplrt.Holds(&facts_da77c547a7a0b718); err != nil {
-		return nil, err
-	}
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "signin-add")
-		return exec_da77c547a7a0b718(b, tmplrt.Data(data), fn, 0)
-	}, nil
-}
-
-// bind_c4889f18fdf136ed binds "layout".
-func bind_c4889f18fdf136ed(funcs map[string]any) (tmplrt.Exec, error) {
+// bind_6083d7bfaa573261 binds "content".
+func bind_6083d7bfaa573261(funcs map[string]any) (tmplrt.Exec, error) {
 	fn := new(templateFuncs)
 	var ok bool
 	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
@@ -2391,35 +1342,17 @@ func bind_c4889f18fdf136ed(funcs map[string]any) (tmplrt.Exec, error) {
 	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
 		return nil, tmplrt.BindError("localizer", funcs["localizer"])
 	}
-	if fn.menuGroup_fbb579ee, ok = funcs["menuGroup"].(func(any) string); !ok {
-		return nil, tmplrt.BindError("menuGroup", funcs["menuGroup"])
-	}
-	if fn.opt_08785a53, ok = funcs["opt"].(func(any, string) any); !ok {
-		return nil, tmplrt.BindError("opt", funcs["opt"])
-	}
-	if err := tmplrt.Holds(&facts_35c8835e99673ad9, &facts_3ae5b7c9709cbc46, &facts_9ae6d62f441ed982, &facts_d1285cef9f043c97, &facts_ef9ecb83020e9024); err != nil {
+	if err := tmplrt.Holds(&facts_35c8835e99673ad9, &facts_aa87a6087793992a, &facts_d1ac05bb489f97e4); err != nil {
 		return nil, err
 	}
-	typed0 := tmplrt.Holds(&facts_0fa5ba82dbbd05e9_3660315a, &facts_3ae5b7c9709cbc46_3660315a, &facts_9ae6d62f441ed982_3660315a) == nil
-	typed1 := tmplrt.Holds(&facts_0fa5ba82dbbd05e9_0ac538bf, &facts_3ae5b7c9709cbc46_0ac538bf, &facts_9ae6d62f441ed982_0ac538bf) == nil
 	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "layout")
-		switch data := data.(type) {
-		case page:
-			if typed0 {
-				return exec_3ae5b7c9709cbc46_3660315a(b, data, fn, 0)
-			}
-		case *page:
-			if typed1 {
-				return exec_3ae5b7c9709cbc46_0ac538bf(b, data, fn, 0)
-			}
-		}
-		return exec_3ae5b7c9709cbc46(b, tmplrt.Data(data), fn, 0)
+		defer tmplrt.Recover(&err, "content")
+		return exec_d1ac05bb489f97e4(b, tmplrt.Data(data), fn, 0)
 	}, nil
 }
 
-// bind_c49791ef381fd4b1 binds "chart-line".
-func bind_c49791ef381fd4b1(funcs map[string]any) (tmplrt.Exec, error) {
+// bind_614f971d8fbf3a49 binds "chart-line".
+func bind_614f971d8fbf3a49(funcs map[string]any) (tmplrt.Exec, error) {
 	fn := new(templateFuncs)
 	var ok bool
 	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
@@ -2446,8 +1379,24 @@ func bind_c49791ef381fd4b1(funcs map[string]any) (tmplrt.Exec, error) {
 	}, nil
 }
 
-// bind_c6cfdcc7759c42d1 binds "content".
-func bind_c6cfdcc7759c42d1(funcs map[string]any) (tmplrt.Exec, error) {
+// bind_636ecede0fc3aaea binds "form-error".
+func bind_636ecede0fc3aaea(map[string]any) (tmplrt.Exec, error) {
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "form-error")
+		return exec_af5cc0a684c763c7(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
+// bind_637b4b31c1388a56 binds "field-time.html".
+func bind_637b4b31c1388a56(map[string]any) (tmplrt.Exec, error) {
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "field-time.html")
+		return exec_8cde1e99f92b7062(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
+// bind_64cc615a1f7bc54f binds "content".
+func bind_64cc615a1f7bc54f(funcs map[string]any) (tmplrt.Exec, error) {
 	fn := new(templateFuncs)
 	var ok bool
 	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
@@ -2468,37 +1417,65 @@ func bind_c6cfdcc7759c42d1(funcs map[string]any) (tmplrt.Exec, error) {
 	if fn.withL_2f8846c9, ok = funcs["withL"].(func(any, *ui.Localizer) any); !ok {
 		return nil, tmplrt.BindError("withL", funcs["withL"])
 	}
-	if err := tmplrt.Holds(&facts_35c8835e99673ad9, &facts_ca51780f894088fd, &facts_d1285cef9f043c97); err != nil {
+	if err := tmplrt.Holds(&facts_35c8835e99673ad9, &facts_4cad256f522c786d, &facts_d1285cef9f043c97); err != nil {
 		return nil, err
 	}
-	typed0 := tmplrt.Holds(&facts_ca51780f894088fd_3660315a) == nil
-	typed1 := tmplrt.Holds(&facts_ca51780f894088fd_0ac538bf) == nil
+	typed0 := tmplrt.Holds(&facts_4cad256f522c786d_3660315a) == nil
+	typed1 := tmplrt.Holds(&facts_4cad256f522c786d_0ac538bf) == nil
 	return func(b *bytes.Buffer, data any) (err error) {
 		defer tmplrt.Recover(&err, "content")
 		switch data := data.(type) {
 		case page:
 			if typed0 {
-				return exec_ca51780f894088fd_3660315a(b, data, fn, 0)
+				return exec_4cad256f522c786d_3660315a(b, data, fn, 0)
 			}
 		case *page:
 			if typed1 {
-				return exec_ca51780f894088fd_0ac538bf(b, data, fn, 0)
+				return exec_4cad256f522c786d_0ac538bf(b, data, fn, 0)
 			}
 		}
-		return exec_ca51780f894088fd(b, tmplrt.Data(data), fn, 0)
+		return exec_4cad256f522c786d(b, tmplrt.Data(data), fn, 0)
 	}, nil
 }
 
-// bind_c7590ac83700031b binds "field-date.html".
-func bind_c7590ac83700031b(map[string]any) (tmplrt.Exec, error) {
+// bind_64ff8b0bb79732a3 binds "field-daterange".
+func bind_64ff8b0bb79732a3(funcs map[string]any) (tmplrt.Exec, error) {
+	fn := new(templateFuncs)
+	var ok bool
+	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("T", funcs["T"])
+	}
+	if fn.dateWords_a3eca208, ok = funcs["dateWords"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("dateWords", funcs["dateWords"])
+	}
+	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
+		return nil, tmplrt.BindError("localizer", funcs["localizer"])
+	}
+	if fn.needs_e5e4fd6b, ok = funcs["needs"].(func(string) (string, error)); !ok {
+		return nil, tmplrt.BindError("needs", funcs["needs"])
+	}
+	if fn.withL_2f8846c9, ok = funcs["withL"].(func(any, *ui.Localizer) any); !ok {
+		return nil, tmplrt.BindError("withL", funcs["withL"])
+	}
+	if err := tmplrt.Holds(&facts_4976ad99edc8a465, &facts_4d367691bf74e3e0, &facts_ae0db17aab33c528); err != nil {
+		return nil, err
+	}
 	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "field-date.html")
-		return exec_d9167099a4a33375(b, tmplrt.Data(data), nil, 0)
+		defer tmplrt.Recover(&err, "field-daterange")
+		return exec_4d367691bf74e3e0(b, tmplrt.Data(data), fn, 0)
 	}, nil
 }
 
-// bind_c81aecb22043256f binds "layout".
-func bind_c81aecb22043256f(funcs map[string]any) (tmplrt.Exec, error) {
+// bind_656d8f8302a31159 binds "field-textarea".
+func bind_656d8f8302a31159(map[string]any) (tmplrt.Exec, error) {
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "field-textarea")
+		return exec_3e92d1d527224091(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
+// bind_664b8700494fd3c8 binds "layout".
+func bind_664b8700494fd3c8(funcs map[string]any) (tmplrt.Exec, error) {
 	fn := new(templateFuncs)
 	var ok bool
 	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
@@ -2564,8 +1541,98 @@ func bind_c81aecb22043256f(funcs map[string]any) (tmplrt.Exec, error) {
 	}, nil
 }
 
-// bind_c8c4e1e2a369b7b1 binds "region:notes-list".
-func bind_c8c4e1e2a369b7b1(map[string]any) (tmplrt.Exec, error) {
+// bind_66956abe3f625884 binds "dropdown".
+func bind_66956abe3f625884(funcs map[string]any) (tmplrt.Exec, error) {
+	fn := new(templateFuncs)
+	var ok bool
+	if fn.icon_bd1e407c, ok = funcs["icon"].(func(string) template.HTML); !ok {
+		return nil, tmplrt.BindError("icon", funcs["icon"])
+	}
+	if fn.menuGroup_fbb579ee, ok = funcs["menuGroup"].(func(any) string); !ok {
+		return nil, tmplrt.BindError("menuGroup", funcs["menuGroup"])
+	}
+	if err := tmplrt.Holds(&facts_02406f1496159800); err != nil {
+		return nil, err
+	}
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "dropdown")
+		return exec_02406f1496159800(b, tmplrt.Data(data), fn, 0)
+	}, nil
+}
+
+// bind_669e5dda21502407 binds "field-date".
+func bind_669e5dda21502407(funcs map[string]any) (tmplrt.Exec, error) {
+	fn := new(templateFuncs)
+	var ok bool
+	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("T", funcs["T"])
+	}
+	if fn.dateWords_a3eca208, ok = funcs["dateWords"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("dateWords", funcs["dateWords"])
+	}
+	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
+		return nil, tmplrt.BindError("localizer", funcs["localizer"])
+	}
+	if fn.needs_e5e4fd6b, ok = funcs["needs"].(func(string) (string, error)); !ok {
+		return nil, tmplrt.BindError("needs", funcs["needs"])
+	}
+	if err := tmplrt.Holds(&facts_4976ad99edc8a465); err != nil {
+		return nil, err
+	}
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "field-date")
+		return exec_4976ad99edc8a465(b, tmplrt.Data(data), fn, 0)
+	}, nil
+}
+
+// bind_699aa46a7e206650 binds "signin-view-title".
+func bind_699aa46a7e206650(funcs map[string]any) (tmplrt.Exec, error) {
+	fn := new(templateFuncs)
+	var ok bool
+	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("T", funcs["T"])
+	}
+	if fn.Tf_a3eca208, ok = funcs["Tf"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("Tf", funcs["Tf"])
+	}
+	if fn.dict_72aa8d8f, ok = funcs["dict"].(func(...any) (map[string]any, error)); !ok {
+		return nil, tmplrt.BindError("dict", funcs["dict"])
+	}
+	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
+		return nil, tmplrt.BindError("localizer", funcs["localizer"])
+	}
+	if err := tmplrt.Holds(&facts_cb7841979300ac80, &facts_e1bbbda806c9e1c9); err != nil {
+		return nil, err
+	}
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "signin-view-title")
+		return exec_cb7841979300ac80(b, tmplrt.Data(data), fn, 0)
+	}, nil
+}
+
+// bind_6a6f90c9c4d6c196 binds "field-url".
+func bind_6a6f90c9c4d6c196(funcs map[string]any) (tmplrt.Exec, error) {
+	fn := new(templateFuncs)
+	var ok bool
+	if fn.opt_08785a53, ok = funcs["opt"].(func(any, string) any); !ok {
+		return nil, tmplrt.BindError("opt", funcs["opt"])
+	}
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "field-url")
+		return exec_ad598a845f3eb7d6(b, tmplrt.Data(data), fn, 0)
+	}, nil
+}
+
+// bind_6ba27aae74e4fd00 binds "index.html".
+func bind_6ba27aae74e4fd00(map[string]any) (tmplrt.Exec, error) {
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "index.html")
+		return exec_a09833c64bb0a195(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
+// bind_6bdd698a3076f8db binds "region:notes-list".
+func bind_6bdd698a3076f8db(map[string]any) (tmplrt.Exec, error) {
 	typed0 := tmplrt.Holds(&facts_083da4f013400a8b_3660315a) == nil
 	typed1 := tmplrt.Holds(&facts_083da4f013400a8b_0ac538bf) == nil
 	return func(b *bytes.Buffer, data any) (err error) {
@@ -2584,75 +1651,1187 @@ func bind_c8c4e1e2a369b7b1(map[string]any) (tmplrt.Exec, error) {
 	}, nil
 }
 
-// bind_cd3dce18e3b45d13 binds "seg-tabs".
-func bind_cd3dce18e3b45d13(map[string]any) (tmplrt.Exec, error) {
+// bind_6f5370ed7e4b1674 binds "scheme-menu".
+func bind_6f5370ed7e4b1674(funcs map[string]any) (tmplrt.Exec, error) {
+	fn := new(templateFuncs)
+	var ok bool
+	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("T", funcs["T"])
+	}
+	if fn.icon_bd1e407c, ok = funcs["icon"].(func(string) template.HTML); !ok {
+		return nil, tmplrt.BindError("icon", funcs["icon"])
+	}
+	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
+		return nil, tmplrt.BindError("localizer", funcs["localizer"])
+	}
+	if fn.opt_08785a53, ok = funcs["opt"].(func(any, string) any); !ok {
+		return nil, tmplrt.BindError("opt", funcs["opt"])
+	}
+	if err := tmplrt.Holds(&facts_d76cb551e53a87b8); err != nil {
+		return nil, err
+	}
 	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "seg-tabs")
-		return exec_26da19d60c2192e5(b, tmplrt.Data(data), nil, 0)
+		defer tmplrt.Recover(&err, "scheme-menu")
+		return exec_d76cb551e53a87b8(b, tmplrt.Data(data), fn, 0)
 	}, nil
 }
 
-// bind_cd64ed12f1c363e8 binds "badge.html".
-func bind_cd64ed12f1c363e8(map[string]any) (tmplrt.Exec, error) {
+// bind_6f8f6148d27c0ec7 binds "signin-app-problem".
+func bind_6f8f6148d27c0ec7(funcs map[string]any) (tmplrt.Exec, error) {
+	fn := new(templateFuncs)
+	var ok bool
+	if fn.dict_72aa8d8f, ok = funcs["dict"].(func(...any) (map[string]any, error)); !ok {
+		return nil, tmplrt.BindError("dict", funcs["dict"])
+	}
+	if fn.icon_bd1e407c, ok = funcs["icon"].(func(string) template.HTML); !ok {
+		return nil, tmplrt.BindError("icon", funcs["icon"])
+	}
+	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
+		return nil, tmplrt.BindError("localizer", funcs["localizer"])
+	}
+	if fn.opt_08785a53, ok = funcs["opt"].(func(any, string) any); !ok {
+		return nil, tmplrt.BindError("opt", funcs["opt"])
+	}
+	if err := tmplrt.Holds(&facts_567ff6bfe00d3ab4, &facts_7483fb941f63a52e); err != nil {
+		return nil, err
+	}
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "signin-app-problem")
+		return exec_7483fb941f63a52e(b, tmplrt.Data(data), fn, 0)
+	}, nil
+}
+
+// bind_6f9e2c411914230a binds "status.html".
+func bind_6f9e2c411914230a(map[string]any) (tmplrt.Exec, error) {
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "status.html")
+		return exec_4b0cd6aedb4f5c94(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
+// bind_72ccb1d9ed79fa9e binds "callout.html".
+func bind_72ccb1d9ed79fa9e(map[string]any) (tmplrt.Exec, error) {
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "callout.html")
+		return exec_accf9647d9a9e51e(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
+// bind_745a0c59bced9976 binds "field".
+func bind_745a0c59bced9976(funcs map[string]any) (tmplrt.Exec, error) {
+	fn := new(templateFuncs)
+	var ok bool
+	if fn.opt_08785a53, ok = funcs["opt"].(func(any, string) any); !ok {
+		return nil, tmplrt.BindError("opt", funcs["opt"])
+	}
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "field")
+		return exec_86a6d72433195e11(b, tmplrt.Data(data), fn, 0)
+	}, nil
+}
+
+// bind_746044e94e633335 binds "content".
+func bind_746044e94e633335(funcs map[string]any) (tmplrt.Exec, error) {
+	fn := new(templateFuncs)
+	var ok bool
+	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("T", funcs["T"])
+	}
+	if fn.Tf_a3eca208, ok = funcs["Tf"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("Tf", funcs["Tf"])
+	}
+	if fn.dict_72aa8d8f, ok = funcs["dict"].(func(...any) (map[string]any, error)); !ok {
+		return nil, tmplrt.BindError("dict", funcs["dict"])
+	}
+	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
+		return nil, tmplrt.BindError("localizer", funcs["localizer"])
+	}
+	if fn.opt_08785a53, ok = funcs["opt"].(func(any, string) any); !ok {
+		return nil, tmplrt.BindError("opt", funcs["opt"])
+	}
+	if fn.path_c02006f6, ok = funcs["path"].(func(any, string) string); !ok {
+		return nil, tmplrt.BindError("path", funcs["path"])
+	}
+	if err := tmplrt.Holds(&facts_b8d4e78fe86f3693, &facts_d1285cef9f043c97); err != nil {
+		return nil, err
+	}
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "content")
+		return exec_b8d4e78fe86f3693(b, tmplrt.Data(data), fn, 0)
+	}, nil
+}
+
+// bind_762ff24d3ea0ca9c binds "badge.html".
+func bind_762ff24d3ea0ca9c(map[string]any) (tmplrt.Exec, error) {
 	return func(b *bytes.Buffer, data any) (err error) {
 		defer tmplrt.Recover(&err, "badge.html")
 		return exec_688fcddee6e49381(b, tmplrt.Data(data), nil, 0)
 	}, nil
 }
 
-// bind_d12a5ada0c678fb2 binds "list.html".
-func bind_d12a5ada0c678fb2(map[string]any) (tmplrt.Exec, error) {
+// bind_79e3b958da5daf7a binds "list-bar-search".
+func bind_79e3b958da5daf7a(funcs map[string]any) (tmplrt.Exec, error) {
+	fn := new(templateFuncs)
+	var ok bool
+	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("T", funcs["T"])
+	}
+	if fn.icon_bd1e407c, ok = funcs["icon"].(func(string) template.HTML); !ok {
+		return nil, tmplrt.BindError("icon", funcs["icon"])
+	}
+	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
+		return nil, tmplrt.BindError("localizer", funcs["localizer"])
+	}
+	if fn.searchClear_fbb579ee, ok = funcs["searchClear"].(func(any) string); !ok {
+		return nil, tmplrt.BindError("searchClear", funcs["searchClear"])
+	}
+	if err := tmplrt.Holds(&facts_879517ac9255e4f6, &facts_eed2e2429162b6c6); err != nil {
+		return nil, err
+	}
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "list-bar-search")
+		return exec_879517ac9255e4f6(b, tmplrt.Data(data), fn, 0)
+	}, nil
+}
+
+// bind_7ec1cd7c41a86641 binds "job-status".
+func bind_7ec1cd7c41a86641(funcs map[string]any) (tmplrt.Exec, error) {
+	fn := new(templateFuncs)
+	var ok bool
+	if fn.Tbdi_a3eca208, ok = funcs["Tbdi"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("Tbdi", funcs["Tbdi"])
+	}
+	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
+		return nil, tmplrt.BindError("localizer", funcs["localizer"])
+	}
+	if fn.strong_r = reflect.ValueOf(funcs["strong"]); fn.strong_r.Kind() != reflect.Func {
+		return nil, tmplrt.BindError("strong", funcs["strong"])
+	}
+	if err := tmplrt.Holds(&facts_b8a1185de3a06193); err != nil {
+		return nil, err
+	}
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "job-status")
+		return exec_b8a1185de3a06193(b, tmplrt.Data(data), fn, 0)
+	}, nil
+}
+
+// bind_7ff693b2544b9965 binds "callout".
+func bind_7ff693b2544b9965(funcs map[string]any) (tmplrt.Exec, error) {
+	fn := new(templateFuncs)
+	var ok bool
+	if fn.icon_bd1e407c, ok = funcs["icon"].(func(string) template.HTML); !ok {
+		return nil, tmplrt.BindError("icon", funcs["icon"])
+	}
+	if fn.opt_08785a53, ok = funcs["opt"].(func(any, string) any); !ok {
+		return nil, tmplrt.BindError("opt", funcs["opt"])
+	}
+	if err := tmplrt.Holds(&facts_567ff6bfe00d3ab4); err != nil {
+		return nil, err
+	}
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "callout")
+		return exec_567ff6bfe00d3ab4(b, tmplrt.Data(data), fn, 0)
+	}, nil
+}
+
+// bind_8143922fec197a54 binds "content".
+func bind_8143922fec197a54(funcs map[string]any) (tmplrt.Exec, error) {
+	fn := new(templateFuncs)
+	var ok bool
+	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("T", funcs["T"])
+	}
+	if fn.dict_72aa8d8f, ok = funcs["dict"].(func(...any) (map[string]any, error)); !ok {
+		return nil, tmplrt.BindError("dict", funcs["dict"])
+	}
+	if fn.displayValue_a3eca208, ok = funcs["displayValue"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("displayValue", funcs["displayValue"])
+	}
+	if fn.icon_bd1e407c, ok = funcs["icon"].(func(string) template.HTML); !ok {
+		return nil, tmplrt.BindError("icon", funcs["icon"])
+	}
+	if fn.list_ae7df14d, ok = funcs["list"].(func(...any) []any); !ok {
+		return nil, tmplrt.BindError("list", funcs["list"])
+	}
+	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
+		return nil, tmplrt.BindError("localizer", funcs["localizer"])
+	}
+	if err := tmplrt.Holds(&facts_35c8835e99673ad9, &facts_4bef590dc316603b, &facts_a62e82e00b67ab12); err != nil {
+		return nil, err
+	}
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "content")
+		return exec_4bef590dc316603b(b, tmplrt.Data(data), fn, 0)
+	}, nil
+}
+
+// bind_83485a66352039f4 binds "layout".
+func bind_83485a66352039f4(funcs map[string]any) (tmplrt.Exec, error) {
+	fn := new(templateFuncs)
+	var ok bool
+	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("T", funcs["T"])
+	}
+	if fn.dict_72aa8d8f, ok = funcs["dict"].(func(...any) (map[string]any, error)); !ok {
+		return nil, tmplrt.BindError("dict", funcs["dict"])
+	}
+	if fn.icon_bd1e407c, ok = funcs["icon"].(func(string) template.HTML); !ok {
+		return nil, tmplrt.BindError("icon", funcs["icon"])
+	}
+	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
+		return nil, tmplrt.BindError("localizer", funcs["localizer"])
+	}
+	if fn.menuGroup_fbb579ee, ok = funcs["menuGroup"].(func(any) string); !ok {
+		return nil, tmplrt.BindError("menuGroup", funcs["menuGroup"])
+	}
+	if fn.opt_08785a53, ok = funcs["opt"].(func(any, string) any); !ok {
+		return nil, tmplrt.BindError("opt", funcs["opt"])
+	}
+	if err := tmplrt.Holds(&facts_0c0ce64cc896494e, &facts_ef9ecb83020e9024); err != nil {
+		return nil, err
+	}
+	typed0 := tmplrt.Holds(&facts_083da4f013400a8b_3660315a, &facts_0c0ce64cc896494e_3660315a, &facts_0fa5ba82dbbd05e9_3660315a, &facts_8aa0a0eca8c15053_3660315a) == nil
+	typed1 := tmplrt.Holds(&facts_083da4f013400a8b_0ac538bf, &facts_0c0ce64cc896494e_0ac538bf, &facts_0fa5ba82dbbd05e9_0ac538bf, &facts_8aa0a0eca8c15053_0ac538bf) == nil
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "layout")
+		switch data := data.(type) {
+		case page:
+			if typed0 {
+				return exec_0c0ce64cc896494e_3660315a(b, data, fn, 0)
+			}
+		case *page:
+			if typed1 {
+				return exec_0c0ce64cc896494e_0ac538bf(b, data, fn, 0)
+			}
+		}
+		return exec_0c0ce64cc896494e(b, tmplrt.Data(data), fn, 0)
+	}, nil
+}
+
+// bind_855945d267ac2acf binds "page-header.html".
+func bind_855945d267ac2acf(map[string]any) (tmplrt.Exec, error) {
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "page-header.html")
+		return exec_d41595844538cd95(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
+// bind_87cc1bd150337d3f binds "layout".
+func bind_87cc1bd150337d3f(funcs map[string]any) (tmplrt.Exec, error) {
+	fn := new(templateFuncs)
+	var ok bool
+	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("T", funcs["T"])
+	}
+	if fn.dict_72aa8d8f, ok = funcs["dict"].(func(...any) (map[string]any, error)); !ok {
+		return nil, tmplrt.BindError("dict", funcs["dict"])
+	}
+	if fn.icon_bd1e407c, ok = funcs["icon"].(func(string) template.HTML); !ok {
+		return nil, tmplrt.BindError("icon", funcs["icon"])
+	}
+	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
+		return nil, tmplrt.BindError("localizer", funcs["localizer"])
+	}
+	if fn.menuGroup_fbb579ee, ok = funcs["menuGroup"].(func(any) string); !ok {
+		return nil, tmplrt.BindError("menuGroup", funcs["menuGroup"])
+	}
+	if fn.opt_08785a53, ok = funcs["opt"].(func(any, string) any); !ok {
+		return nil, tmplrt.BindError("opt", funcs["opt"])
+	}
+	if fn.withL_2f8846c9, ok = funcs["withL"].(func(any, *ui.Localizer) any); !ok {
+		return nil, tmplrt.BindError("withL", funcs["withL"])
+	}
+	if err := tmplrt.Holds(&facts_35c8835e99673ad9, &facts_80a006724c360d36, &facts_ca51780f894088fd, &facts_d1285cef9f043c97, &facts_ef9ecb83020e9024); err != nil {
+		return nil, err
+	}
+	typed0 := tmplrt.Holds(&facts_0fa5ba82dbbd05e9_3660315a, &facts_80a006724c360d36_3660315a, &facts_ca51780f894088fd_3660315a) == nil
+	typed1 := tmplrt.Holds(&facts_0fa5ba82dbbd05e9_0ac538bf, &facts_80a006724c360d36_0ac538bf, &facts_ca51780f894088fd_0ac538bf) == nil
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "layout")
+		switch data := data.(type) {
+		case page:
+			if typed0 {
+				return exec_80a006724c360d36_3660315a(b, data, fn, 0)
+			}
+		case *page:
+			if typed1 {
+				return exec_80a006724c360d36_0ac538bf(b, data, fn, 0)
+			}
+		}
+		return exec_80a006724c360d36(b, tmplrt.Data(data), fn, 0)
+	}, nil
+}
+
+// bind_8b6b2dde0e2e12ab binds "choice-field.html".
+func bind_8b6b2dde0e2e12ab(map[string]any) (tmplrt.Exec, error) {
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "choice-field.html")
+		return exec_5bae48b7db798602(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
+// bind_8e91b4927635ad38 binds "signin-forget-way".
+func bind_8e91b4927635ad38(map[string]any) (tmplrt.Exec, error) {
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "signin-forget-way")
+		return exec_b29f7da01ee7285f(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
+// bind_8ec7105022a9cba1 binds "layout.html".
+func bind_8ec7105022a9cba1(map[string]any) (tmplrt.Exec, error) {
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "layout.html")
+		return exec_03f3f031d51be752(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
+// bind_91a7ff9220a984d0 binds "seg-tabs.html".
+func bind_91a7ff9220a984d0(map[string]any) (tmplrt.Exec, error) {
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "seg-tabs.html")
+		return exec_4f06e107ff5efd20(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
+// bind_9326db87c72ee185 binds "error-page.html".
+func bind_9326db87c72ee185(map[string]any) (tmplrt.Exec, error) {
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "error-page.html")
+		return exec_883a45166e779d36(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
+// bind_933996e61b065bb6 binds "signin-one-way".
+func bind_933996e61b065bb6(funcs map[string]any) (tmplrt.Exec, error) {
+	fn := new(templateFuncs)
+	var ok bool
+	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("T", funcs["T"])
+	}
+	if fn.Tbdi_a3eca208, ok = funcs["Tbdi"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("Tbdi", funcs["Tbdi"])
+	}
+	if fn.Tf_a3eca208, ok = funcs["Tf"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("Tf", funcs["Tf"])
+	}
+	if fn.dict_72aa8d8f, ok = funcs["dict"].(func(...any) (map[string]any, error)); !ok {
+		return nil, tmplrt.BindError("dict", funcs["dict"])
+	}
+	if fn.icon_bd1e407c, ok = funcs["icon"].(func(string) template.HTML); !ok {
+		return nil, tmplrt.BindError("icon", funcs["icon"])
+	}
+	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
+		return nil, tmplrt.BindError("localizer", funcs["localizer"])
+	}
+	if fn.opt_08785a53, ok = funcs["opt"].(func(any, string) any); !ok {
+		return nil, tmplrt.BindError("opt", funcs["opt"])
+	}
+	if err := tmplrt.Holds(&facts_567ff6bfe00d3ab4, &facts_5e1403c23c6b36f9, &facts_7483fb941f63a52e, &facts_fa8920b3c9e67243, &facts_fb1ce5b9df238224); err != nil {
+		return nil, err
+	}
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "signin-one-way")
+		return exec_fa8920b3c9e67243(b, tmplrt.Data(data), fn, 0)
+	}, nil
+}
+
+// bind_962a6eacf2af22f0 binds "layout".
+func bind_962a6eacf2af22f0(funcs map[string]any) (tmplrt.Exec, error) {
+	fn := new(templateFuncs)
+	var ok bool
+	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("T", funcs["T"])
+	}
+	if fn.dict_72aa8d8f, ok = funcs["dict"].(func(...any) (map[string]any, error)); !ok {
+		return nil, tmplrt.BindError("dict", funcs["dict"])
+	}
+	if fn.icon_bd1e407c, ok = funcs["icon"].(func(string) template.HTML); !ok {
+		return nil, tmplrt.BindError("icon", funcs["icon"])
+	}
+	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
+		return nil, tmplrt.BindError("localizer", funcs["localizer"])
+	}
+	if fn.menuGroup_fbb579ee, ok = funcs["menuGroup"].(func(any) string); !ok {
+		return nil, tmplrt.BindError("menuGroup", funcs["menuGroup"])
+	}
+	if fn.opt_08785a53, ok = funcs["opt"].(func(any, string) any); !ok {
+		return nil, tmplrt.BindError("opt", funcs["opt"])
+	}
+	if err := tmplrt.Holds(&facts_35c8835e99673ad9, &facts_3705b7490b9ec130, &facts_68f04600a32e31df, &facts_d1285cef9f043c97, &facts_ef9ecb83020e9024); err != nil {
+		return nil, err
+	}
+	typed0 := tmplrt.Holds(&facts_0fa5ba82dbbd05e9_3660315a, &facts_3705b7490b9ec130_3660315a, &facts_68f04600a32e31df_3660315a) == nil
+	typed1 := tmplrt.Holds(&facts_0fa5ba82dbbd05e9_0ac538bf, &facts_3705b7490b9ec130_0ac538bf, &facts_68f04600a32e31df_0ac538bf) == nil
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "layout")
+		switch data := data.(type) {
+		case page:
+			if typed0 {
+				return exec_68f04600a32e31df_3660315a(b, data, fn, 0)
+			}
+		case *page:
+			if typed1 {
+				return exec_68f04600a32e31df_0ac538bf(b, data, fn, 0)
+			}
+		}
+		return exec_68f04600a32e31df(b, tmplrt.Data(data), fn, 0)
+	}, nil
+}
+
+// bind_97b972e247f67374 binds "media-grid.html".
+func bind_97b972e247f67374(map[string]any) (tmplrt.Exec, error) {
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "media-grid.html")
+		return exec_05e29369b37c6208(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
+// bind_98f89168804983f3 binds "signin-view-head".
+func bind_98f89168804983f3(funcs map[string]any) (tmplrt.Exec, error) {
+	fn := new(templateFuncs)
+	var ok bool
+	if fn.dict_72aa8d8f, ok = funcs["dict"].(func(...any) (map[string]any, error)); !ok {
+		return nil, tmplrt.BindError("dict", funcs["dict"])
+	}
+	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
+		return nil, tmplrt.BindError("localizer", funcs["localizer"])
+	}
+	if err := tmplrt.Holds(&facts_e7032d286bb4a80c); err != nil {
+		return nil, err
+	}
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "signin-view-head")
+		return exec_e7032d286bb4a80c(b, tmplrt.Data(data), fn, 0)
+	}, nil
+}
+
+// bind_996584fcec905fe1 binds "status-pill".
+func bind_996584fcec905fe1(map[string]any) (tmplrt.Exec, error) {
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "status-pill")
+		return exec_452843fb8e86ab18(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
+// bind_99a0adbef3d801c0 binds "list-search-submit".
+func bind_99a0adbef3d801c0(funcs map[string]any) (tmplrt.Exec, error) {
+	fn := new(templateFuncs)
+	var ok bool
+	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("T", funcs["T"])
+	}
+	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
+		return nil, tmplrt.BindError("localizer", funcs["localizer"])
+	}
+	if err := tmplrt.Holds(&facts_eed2e2429162b6c6); err != nil {
+		return nil, err
+	}
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "list-search-submit")
+		return exec_eed2e2429162b6c6(b, tmplrt.Data(data), fn, 0)
+	}, nil
+}
+
+// bind_9b15baa6053bc024 binds "meter.html".
+func bind_9b15baa6053bc024(map[string]any) (tmplrt.Exec, error) {
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "meter.html")
+		return exec_55ad072ac84916d6(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
+// bind_9de8ddd2e1cf6b6e binds "field-datetime.html".
+func bind_9de8ddd2e1cf6b6e(map[string]any) (tmplrt.Exec, error) {
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "field-datetime.html")
+		return exec_7066529ba495d1a4(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
+// bind_a202f6cf87f743ed binds "new.html".
+func bind_a202f6cf87f743ed(map[string]any) (tmplrt.Exec, error) {
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "new.html")
+		return exec_a1fc6b9db1b635d0(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
+// bind_a43d041cf0c3a0a5 binds "badge".
+func bind_a43d041cf0c3a0a5(funcs map[string]any) (tmplrt.Exec, error) {
+	fn := new(templateFuncs)
+	var ok bool
+	if fn.displayValue_a3eca208, ok = funcs["displayValue"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("displayValue", funcs["displayValue"])
+	}
+	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
+		return nil, tmplrt.BindError("localizer", funcs["localizer"])
+	}
+	if err := tmplrt.Holds(&facts_898e25eb0002fb8e); err != nil {
+		return nil, err
+	}
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "badge")
+		return exec_898e25eb0002fb8e(b, tmplrt.Data(data), fn, 0)
+	}, nil
+}
+
+// bind_a4a1fd60c2d05b7f binds "row-menu".
+func bind_a4a1fd60c2d05b7f(funcs map[string]any) (tmplrt.Exec, error) {
+	fn := new(templateFuncs)
+	var ok bool
+	if fn.Tf_a3eca208, ok = funcs["Tf"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("Tf", funcs["Tf"])
+	}
+	if fn.icon_bd1e407c, ok = funcs["icon"].(func(string) template.HTML); !ok {
+		return nil, tmplrt.BindError("icon", funcs["icon"])
+	}
+	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
+		return nil, tmplrt.BindError("localizer", funcs["localizer"])
+	}
+	if fn.menuGroup_fbb579ee, ok = funcs["menuGroup"].(func(any) string); !ok {
+		return nil, tmplrt.BindError("menuGroup", funcs["menuGroup"])
+	}
+	if fn.rowMenuItems_r = reflect.ValueOf(funcs["rowMenuItems"]); fn.rowMenuItems_r.Kind() != reflect.Func {
+		return nil, tmplrt.BindError("rowMenuItems", funcs["rowMenuItems"])
+	}
+	if err := tmplrt.Holds(&facts_a9940eda8e2e00ba); err != nil {
+		return nil, err
+	}
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "row-menu")
+		return exec_a9940eda8e2e00ba(b, tmplrt.Data(data), fn, 0)
+	}, nil
+}
+
+// bind_a84ec9057148e1b4 binds "signin.html".
+func bind_a84ec9057148e1b4(map[string]any) (tmplrt.Exec, error) {
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "signin.html")
+		return exec_942b459573ebb06e(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
+// bind_a94fa2743330ae04 binds "region:notice".
+func bind_a94fa2743330ae04(funcs map[string]any) (tmplrt.Exec, error) {
+	fn := new(templateFuncs)
+	var ok bool
+	if fn.opt_08785a53, ok = funcs["opt"].(func(any, string) any); !ok {
+		return nil, tmplrt.BindError("opt", funcs["opt"])
+	}
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "region:notice")
+		return exec_66efbc25fb44ab8f(b, tmplrt.Data(data), fn, 0)
+	}, nil
+}
+
+// bind_a99be3a3f33db248 binds "region:notice".
+func bind_a99be3a3f33db248(map[string]any) (tmplrt.Exec, error) {
+	typed0 := tmplrt.Holds(&facts_0fa5ba82dbbd05e9_3660315a) == nil
+	typed1 := tmplrt.Holds(&facts_0fa5ba82dbbd05e9_0ac538bf) == nil
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "region:notice")
+		switch data := data.(type) {
+		case page:
+			if typed0 {
+				return exec_0fa5ba82dbbd05e9_3660315a(b, data, nil, 0)
+			}
+		case *page:
+			if typed1 {
+				return exec_0fa5ba82dbbd05e9_0ac538bf(b, data, nil, 0)
+			}
+		}
+		return exec_0fa5ba82dbbd05e9(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
+// bind_aa61e35b68bf9272 binds "content".
+func bind_aa61e35b68bf9272(funcs map[string]any) (tmplrt.Exec, error) {
+	fn := new(templateFuncs)
+	var ok bool
+	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("T", funcs["T"])
+	}
+	if fn.dict_72aa8d8f, ok = funcs["dict"].(func(...any) (map[string]any, error)); !ok {
+		return nil, tmplrt.BindError("dict", funcs["dict"])
+	}
+	if fn.icon_bd1e407c, ok = funcs["icon"].(func(string) template.HTML); !ok {
+		return nil, tmplrt.BindError("icon", funcs["icon"])
+	}
+	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
+		return nil, tmplrt.BindError("localizer", funcs["localizer"])
+	}
+	if fn.opt_08785a53, ok = funcs["opt"].(func(any, string) any); !ok {
+		return nil, tmplrt.BindError("opt", funcs["opt"])
+	}
+	if fn.withL_2f8846c9, ok = funcs["withL"].(func(any, *ui.Localizer) any); !ok {
+		return nil, tmplrt.BindError("withL", funcs["withL"])
+	}
+	if err := tmplrt.Holds(&facts_35c8835e99673ad9, &facts_ca51780f894088fd, &facts_d1285cef9f043c97); err != nil {
+		return nil, err
+	}
+	typed0 := tmplrt.Holds(&facts_ca51780f894088fd_3660315a) == nil
+	typed1 := tmplrt.Holds(&facts_ca51780f894088fd_0ac538bf) == nil
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "content")
+		switch data := data.(type) {
+		case page:
+			if typed0 {
+				return exec_ca51780f894088fd_3660315a(b, data, fn, 0)
+			}
+		case *page:
+			if typed1 {
+				return exec_ca51780f894088fd_0ac538bf(b, data, fn, 0)
+			}
+		}
+		return exec_ca51780f894088fd(b, tmplrt.Data(data), fn, 0)
+	}, nil
+}
+
+// bind_ac3fa2b8c85d2066 binds "bulk-bar".
+func bind_ac3fa2b8c85d2066(funcs map[string]any) (tmplrt.Exec, error) {
+	fn := new(templateFuncs)
+	var ok bool
+	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("T", funcs["T"])
+	}
+	if fn.icon_bd1e407c, ok = funcs["icon"].(func(string) template.HTML); !ok {
+		return nil, tmplrt.BindError("icon", funcs["icon"])
+	}
+	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
+		return nil, tmplrt.BindError("localizer", funcs["localizer"])
+	}
+	if fn.menuGroup_fbb579ee, ok = funcs["menuGroup"].(func(any) string); !ok {
+		return nil, tmplrt.BindError("menuGroup", funcs["menuGroup"])
+	}
+	if err := tmplrt.Holds(&facts_92de3beba99d723a); err != nil {
+		return nil, err
+	}
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "bulk-bar")
+		return exec_92de3beba99d723a(b, tmplrt.Data(data), fn, 0)
+	}, nil
+}
+
+// bind_ac7dcb1af23f5295 binds "signin-passkey-note".
+func bind_ac7dcb1af23f5295(funcs map[string]any) (tmplrt.Exec, error) {
+	fn := new(templateFuncs)
+	var ok bool
+	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("T", funcs["T"])
+	}
+	if fn.dict_72aa8d8f, ok = funcs["dict"].(func(...any) (map[string]any, error)); !ok {
+		return nil, tmplrt.BindError("dict", funcs["dict"])
+	}
+	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
+		return nil, tmplrt.BindError("localizer", funcs["localizer"])
+	}
+	if err := tmplrt.Holds(&facts_fb1ce5b9df238224); err != nil {
+		return nil, err
+	}
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "signin-passkey-note")
+		return exec_fb1ce5b9df238224(b, tmplrt.Data(data), fn, 0)
+	}, nil
+}
+
+// bind_acaf78bb1cd19350 binds "field-money".
+func bind_acaf78bb1cd19350(map[string]any) (tmplrt.Exec, error) {
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "field-money")
+		return exec_b7e1c3be6f157326(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
+// bind_b01d3d901dd713a9 binds "chart-bar".
+func bind_b01d3d901dd713a9(funcs map[string]any) (tmplrt.Exec, error) {
+	fn := new(templateFuncs)
+	var ok bool
+	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("T", funcs["T"])
+	}
+	if fn.chartBar_0b9f9587, ok = funcs["chartBar"].(func(any) (chart.BarsPlot, error)); !ok {
+		return nil, tmplrt.BindError("chartBar", funcs["chartBar"])
+	}
+	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
+		return nil, tmplrt.BindError("localizer", funcs["localizer"])
+	}
+	if fn.number_a3eca208, ok = funcs["number"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("number", funcs["number"])
+	}
+	if err := tmplrt.Holds(&facts_e59c8e4b5dca931f); err != nil {
+		return nil, err
+	}
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "chart-bar")
+		return exec_e59c8e4b5dca931f(b, tmplrt.Data(data), fn, 0)
+	}, nil
+}
+
+// bind_b274c1bceb3e53b1 binds "locale-menu".
+func bind_b274c1bceb3e53b1(funcs map[string]any) (tmplrt.Exec, error) {
+	fn := new(templateFuncs)
+	var ok bool
+	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("T", funcs["T"])
+	}
+	if fn.icon_bd1e407c, ok = funcs["icon"].(func(string) template.HTML); !ok {
+		return nil, tmplrt.BindError("icon", funcs["icon"])
+	}
+	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
+		return nil, tmplrt.BindError("localizer", funcs["localizer"])
+	}
+	if fn.menuGroup_fbb579ee, ok = funcs["menuGroup"].(func(any) string); !ok {
+		return nil, tmplrt.BindError("menuGroup", funcs["menuGroup"])
+	}
+	if fn.opt_08785a53, ok = funcs["opt"].(func(any, string) any); !ok {
+		return nil, tmplrt.BindError("opt", funcs["opt"])
+	}
+	if err := tmplrt.Holds(&facts_ef9ecb83020e9024); err != nil {
+		return nil, err
+	}
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "locale-menu")
+		return exec_ef9ecb83020e9024(b, tmplrt.Data(data), fn, 0)
+	}, nil
+}
+
+// bind_b7c791f2231f8223 binds "chart-bar.html".
+func bind_b7c791f2231f8223(map[string]any) (tmplrt.Exec, error) {
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "chart-bar.html")
+		return exec_517a756b773cf4ee(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
+// bind_ba5c6aa79264ed93 binds "page-header".
+func bind_ba5c6aa79264ed93(funcs map[string]any) (tmplrt.Exec, error) {
+	fn := new(templateFuncs)
+	var ok bool
+	if fn.icon_bd1e407c, ok = funcs["icon"].(func(string) template.HTML); !ok {
+		return nil, tmplrt.BindError("icon", funcs["icon"])
+	}
+	if err := tmplrt.Holds(&facts_35c8835e99673ad9); err != nil {
+		return nil, err
+	}
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "page-header")
+		return exec_35c8835e99673ad9(b, tmplrt.Data(data), fn, 0)
+	}, nil
+}
+
+// bind_bb81cdb40a564872 binds "list-bar.html".
+func bind_bb81cdb40a564872(map[string]any) (tmplrt.Exec, error) {
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "list-bar.html")
+		return exec_b835b92adda3d868(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
+// bind_c10c39ee17f8c869 binds "detail-list.html".
+func bind_c10c39ee17f8c869(map[string]any) (tmplrt.Exec, error) {
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "detail-list.html")
+		return exec_fdeabaf3c84aceef(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
+// bind_c3157cdc7c55636d binds "list.html".
+func bind_c3157cdc7c55636d(map[string]any) (tmplrt.Exec, error) {
 	return func(b *bytes.Buffer, data any) (err error) {
 		defer tmplrt.Recover(&err, "list.html")
 		return exec_c4103c119ab1c89c(b, tmplrt.Data(data), nil, 0)
 	}, nil
 }
 
-// bind_d1dbe2f11f65b81e binds "field-text.html".
-func bind_d1dbe2f11f65b81e(map[string]any) (tmplrt.Exec, error) {
+// bind_c6cfe37a4171dd2d binds "field-number.html".
+func bind_c6cfe37a4171dd2d(map[string]any) (tmplrt.Exec, error) {
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "field-number.html")
+		return exec_b8e843c64bed1b73(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
+// bind_c850b6d842484e7b binds "field-text.html".
+func bind_c850b6d842484e7b(map[string]any) (tmplrt.Exec, error) {
 	return func(b *bytes.Buffer, data any) (err error) {
 		defer tmplrt.Recover(&err, "field-text.html")
 		return exec_881bb7561186e1b1(b, tmplrt.Data(data), nil, 0)
 	}, nil
 }
 
-// bind_d67443d1ee562b22 binds "sparkline".
-func bind_d67443d1ee562b22(funcs map[string]any) (tmplrt.Exec, error) {
-	fn := new(templateFuncs)
-	var ok bool
-	if fn.chartSpark_18eb7dea, ok = funcs["chartSpark"].(func(any) (chart.SparkPlot, error)); !ok {
-		return nil, tmplrt.BindError("chartSpark", funcs["chartSpark"])
-	}
-	if err := tmplrt.Holds(&facts_46b0dc9bb8b51e80); err != nil {
-		return nil, err
-	}
+// bind_c90d06809b684bcc binds "seg-tabs".
+func bind_c90d06809b684bcc(map[string]any) (tmplrt.Exec, error) {
 	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "sparkline")
-		return exec_46b0dc9bb8b51e80(b, tmplrt.Data(data), fn, 0)
+		defer tmplrt.Recover(&err, "seg-tabs")
+		return exec_26da19d60c2192e5(b, tmplrt.Data(data), nil, 0)
 	}, nil
 }
 
-// bind_d7096847caf9e0a2 binds "dropdown".
-func bind_d7096847caf9e0a2(funcs map[string]any) (tmplrt.Exec, error) {
+// bind_cd06d30508fedf93 binds "layout".
+func bind_cd06d30508fedf93(funcs map[string]any) (tmplrt.Exec, error) {
 	fn := new(templateFuncs)
 	var ok bool
+	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("T", funcs["T"])
+	}
+	if fn.dict_72aa8d8f, ok = funcs["dict"].(func(...any) (map[string]any, error)); !ok {
+		return nil, tmplrt.BindError("dict", funcs["dict"])
+	}
+	if fn.displayValue_a3eca208, ok = funcs["displayValue"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("displayValue", funcs["displayValue"])
+	}
 	if fn.icon_bd1e407c, ok = funcs["icon"].(func(string) template.HTML); !ok {
 		return nil, tmplrt.BindError("icon", funcs["icon"])
+	}
+	if fn.list_ae7df14d, ok = funcs["list"].(func(...any) []any); !ok {
+		return nil, tmplrt.BindError("list", funcs["list"])
+	}
+	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
+		return nil, tmplrt.BindError("localizer", funcs["localizer"])
 	}
 	if fn.menuGroup_fbb579ee, ok = funcs["menuGroup"].(func(any) string); !ok {
 		return nil, tmplrt.BindError("menuGroup", funcs["menuGroup"])
 	}
-	if err := tmplrt.Holds(&facts_02406f1496159800); err != nil {
+	if fn.opt_08785a53, ok = funcs["opt"].(func(any, string) any); !ok {
+		return nil, tmplrt.BindError("opt", funcs["opt"])
+	}
+	if fn.withL_2f8846c9, ok = funcs["withL"].(func(any, *ui.Localizer) any); !ok {
+		return nil, tmplrt.BindError("withL", funcs["withL"])
+	}
+	if err := tmplrt.Holds(&facts_35c8835e99673ad9, &facts_4bef590dc316603b, &facts_a1b25110dabd3100, &facts_a62e82e00b67ab12, &facts_ef9ecb83020e9024); err != nil {
 		return nil, err
 	}
+	typed0 := tmplrt.Holds(&facts_a1b25110dabd3100_3660315a) == nil
+	typed1 := tmplrt.Holds(&facts_a1b25110dabd3100_0ac538bf) == nil
 	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "dropdown")
-		return exec_02406f1496159800(b, tmplrt.Data(data), fn, 0)
+		defer tmplrt.Recover(&err, "layout")
+		switch data := data.(type) {
+		case page:
+			if typed0 {
+				return exec_a1b25110dabd3100_3660315a(b, data, fn, 0)
+			}
+		case *page:
+			if typed1 {
+				return exec_a1b25110dabd3100_0ac538bf(b, data, fn, 0)
+			}
+		}
+		return exec_a1b25110dabd3100(b, tmplrt.Data(data), fn, 0)
 	}, nil
 }
 
-// bind_d76f43218a2c5a67 binds "content".
-func bind_d76f43218a2c5a67(funcs map[string]any) (tmplrt.Exec, error) {
+// bind_cdb6baf02526771f binds "job-status.html".
+func bind_cdb6baf02526771f(map[string]any) (tmplrt.Exec, error) {
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "job-status.html")
+		return exec_ab9cf25a4bf91d21(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
+// bind_d0ccd54d81650266 binds "content".
+func bind_d0ccd54d81650266(funcs map[string]any) (tmplrt.Exec, error) {
+	fn := new(templateFuncs)
+	var ok bool
+	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("T", funcs["T"])
+	}
+	if fn.dict_72aa8d8f, ok = funcs["dict"].(func(...any) (map[string]any, error)); !ok {
+		return nil, tmplrt.BindError("dict", funcs["dict"])
+	}
+	if fn.icon_bd1e407c, ok = funcs["icon"].(func(string) template.HTML); !ok {
+		return nil, tmplrt.BindError("icon", funcs["icon"])
+	}
+	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
+		return nil, tmplrt.BindError("localizer", funcs["localizer"])
+	}
+	if fn.opt_08785a53, ok = funcs["opt"].(func(any, string) any); !ok {
+		return nil, tmplrt.BindError("opt", funcs["opt"])
+	}
+	if err := tmplrt.Holds(&facts_35c8835e99673ad9, &facts_3705b7490b9ec130, &facts_d1285cef9f043c97); err != nil {
+		return nil, err
+	}
+	typed0 := tmplrt.Holds(&facts_3705b7490b9ec130_3660315a) == nil
+	typed1 := tmplrt.Holds(&facts_3705b7490b9ec130_0ac538bf) == nil
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "content")
+		switch data := data.(type) {
+		case page:
+			if typed0 {
+				return exec_3705b7490b9ec130_3660315a(b, data, fn, 0)
+			}
+		case *page:
+			if typed1 {
+				return exec_3705b7490b9ec130_0ac538bf(b, data, fn, 0)
+			}
+		}
+		return exec_3705b7490b9ec130(b, tmplrt.Data(data), fn, 0)
+	}, nil
+}
+
+// bind_d0f7f8031260c184 binds "field.html".
+func bind_d0f7f8031260c184(map[string]any) (tmplrt.Exec, error) {
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "field.html")
+		return exec_637456694030d26d(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
+// bind_d1273c9db1c2483a binds "field-daterange.html".
+func bind_d1273c9db1c2483a(map[string]any) (tmplrt.Exec, error) {
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "field-daterange.html")
+		return exec_06c132f9b1a951b7(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
+// bind_d3b7e30a516de3e1 binds "signin".
+func bind_d3b7e30a516de3e1(funcs map[string]any) (tmplrt.Exec, error) {
+	fn := new(templateFuncs)
+	var ok bool
+	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("T", funcs["T"])
+	}
+	if fn.Tbdi_a3eca208, ok = funcs["Tbdi"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("Tbdi", funcs["Tbdi"])
+	}
+	if fn.Tf_a3eca208, ok = funcs["Tf"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("Tf", funcs["Tf"])
+	}
+	if fn.dict_72aa8d8f, ok = funcs["dict"].(func(...any) (map[string]any, error)); !ok {
+		return nil, tmplrt.BindError("dict", funcs["dict"])
+	}
+	if fn.icon_bd1e407c, ok = funcs["icon"].(func(string) template.HTML); !ok {
+		return nil, tmplrt.BindError("icon", funcs["icon"])
+	}
+	if fn.list_ae7df14d, ok = funcs["list"].(func(...any) []any); !ok {
+		return nil, tmplrt.BindError("list", funcs["list"])
+	}
+	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
+		return nil, tmplrt.BindError("localizer", funcs["localizer"])
+	}
+	if fn.opt_08785a53, ok = funcs["opt"].(func(any, string) any); !ok {
+		return nil, tmplrt.BindError("opt", funcs["opt"])
+	}
+	if err := tmplrt.Holds(&facts_567ff6bfe00d3ab4, &facts_5e1403c23c6b36f9, &facts_7483fb941f63a52e, &facts_db852b1bc4e5bdac, &facts_fa8920b3c9e67243, &facts_fb1ce5b9df238224); err != nil {
+		return nil, err
+	}
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "signin")
+		return exec_db852b1bc4e5bdac(b, tmplrt.Data(data), fn, 0)
+	}, nil
+}
+
+// bind_d4ea1023d034daa8 binds "list-bar".
+func bind_d4ea1023d034daa8(funcs map[string]any) (tmplrt.Exec, error) {
+	fn := new(templateFuncs)
+	var ok bool
+	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("T", funcs["T"])
+	}
+	if fn.dict_72aa8d8f, ok = funcs["dict"].(func(...any) (map[string]any, error)); !ok {
+		return nil, tmplrt.BindError("dict", funcs["dict"])
+	}
+	if fn.icon_bd1e407c, ok = funcs["icon"].(func(string) template.HTML); !ok {
+		return nil, tmplrt.BindError("icon", funcs["icon"])
+	}
+	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
+		return nil, tmplrt.BindError("localizer", funcs["localizer"])
+	}
+	if fn.menuGroup_fbb579ee, ok = funcs["menuGroup"].(func(any) string); !ok {
+		return nil, tmplrt.BindError("menuGroup", funcs["menuGroup"])
+	}
+	if fn.searchClear_fbb579ee, ok = funcs["searchClear"].(func(any) string); !ok {
+		return nil, tmplrt.BindError("searchClear", funcs["searchClear"])
+	}
+	if fn.withL_2f8846c9, ok = funcs["withL"].(func(any, *ui.Localizer) any); !ok {
+		return nil, tmplrt.BindError("withL", funcs["withL"])
+	}
+	if err := tmplrt.Holds(&facts_02406f1496159800, &facts_879517ac9255e4f6, &facts_bdc4404ab629ded7, &facts_eed2e2429162b6c6); err != nil {
+		return nil, err
+	}
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "list-bar")
+		return exec_bdc4404ab629ded7(b, tmplrt.Data(data), fn, 0)
+	}, nil
+}
+
+// bind_d509d5bfa42658c5 binds "layout".
+func bind_d509d5bfa42658c5(funcs map[string]any) (tmplrt.Exec, error) {
+	fn := new(templateFuncs)
+	var ok bool
+	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("T", funcs["T"])
+	}
+	if fn.Tf_a3eca208, ok = funcs["Tf"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("Tf", funcs["Tf"])
+	}
+	if fn.dict_72aa8d8f, ok = funcs["dict"].(func(...any) (map[string]any, error)); !ok {
+		return nil, tmplrt.BindError("dict", funcs["dict"])
+	}
+	if fn.icon_bd1e407c, ok = funcs["icon"].(func(string) template.HTML); !ok {
+		return nil, tmplrt.BindError("icon", funcs["icon"])
+	}
+	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
+		return nil, tmplrt.BindError("localizer", funcs["localizer"])
+	}
+	if fn.menuGroup_fbb579ee, ok = funcs["menuGroup"].(func(any) string); !ok {
+		return nil, tmplrt.BindError("menuGroup", funcs["menuGroup"])
+	}
+	if fn.opt_08785a53, ok = funcs["opt"].(func(any, string) any); !ok {
+		return nil, tmplrt.BindError("opt", funcs["opt"])
+	}
+	if fn.path_c02006f6, ok = funcs["path"].(func(any, string) string); !ok {
+		return nil, tmplrt.BindError("path", funcs["path"])
+	}
+	if fn.withL_2f8846c9, ok = funcs["withL"].(func(any, *ui.Localizer) any); !ok {
+		return nil, tmplrt.BindError("withL", funcs["withL"])
+	}
+	if err := tmplrt.Holds(&facts_901f1347a72b8c7a, &facts_b8d4e78fe86f3693, &facts_d1285cef9f043c97, &facts_ef9ecb83020e9024); err != nil {
+		return nil, err
+	}
+	typed0 := tmplrt.Holds(&facts_901f1347a72b8c7a_3660315a) == nil
+	typed1 := tmplrt.Holds(&facts_901f1347a72b8c7a_0ac538bf) == nil
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "layout")
+		switch data := data.(type) {
+		case page:
+			if typed0 {
+				return exec_901f1347a72b8c7a_3660315a(b, data, fn, 0)
+			}
+		case *page:
+			if typed1 {
+				return exec_901f1347a72b8c7a_0ac538bf(b, data, fn, 0)
+			}
+		}
+		return exec_901f1347a72b8c7a(b, tmplrt.Data(data), fn, 0)
+	}, nil
+}
+
+// bind_d6be46d36c690585 binds "content".
+func bind_d6be46d36c690585(funcs map[string]any) (tmplrt.Exec, error) {
+	fn := new(templateFuncs)
+	var ok bool
+	if fn.Tbdi_a3eca208, ok = funcs["Tbdi"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("Tbdi", funcs["Tbdi"])
+	}
+	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
+		return nil, tmplrt.BindError("localizer", funcs["localizer"])
+	}
+	if fn.strong_r = reflect.ValueOf(funcs["strong"]); fn.strong_r.Kind() != reflect.Func {
+		return nil, tmplrt.BindError("strong", funcs["strong"])
+	}
+	if fn.withL_2f8846c9, ok = funcs["withL"].(func(any, *ui.Localizer) any); !ok {
+		return nil, tmplrt.BindError("withL", funcs["withL"])
+	}
+	if err := tmplrt.Holds(&facts_282eed3df06aa19f, &facts_b8a1185de3a06193); err != nil {
+		return nil, err
+	}
+	typed0 := tmplrt.Holds(&facts_282eed3df06aa19f_3660315a) == nil
+	typed1 := tmplrt.Holds(&facts_282eed3df06aa19f_0ac538bf) == nil
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "content")
+		switch data := data.(type) {
+		case page:
+			if typed0 {
+				return exec_282eed3df06aa19f_3660315a(b, data, fn, 0)
+			}
+		case *page:
+			if typed1 {
+				return exec_282eed3df06aa19f_0ac538bf(b, data, fn, 0)
+			}
+		}
+		return exec_282eed3df06aa19f(b, tmplrt.Data(data), fn, 0)
+	}, nil
+}
+
+// bind_d6d91ac69d73fc45 binds "person".
+func bind_d6d91ac69d73fc45(map[string]any) (tmplrt.Exec, error) {
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "person")
+		return exec_7423f184004398c4(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
+// bind_d9c80545e4270fb2 binds "choice-field".
+func bind_d9c80545e4270fb2(map[string]any) (tmplrt.Exec, error) {
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "choice-field")
+		return exec_0517b2ea2527aeca(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
+// bind_db5755b444f11ffa binds "field-number".
+func bind_db5755b444f11ffa(map[string]any) (tmplrt.Exec, error) {
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "field-number")
+		return exec_dbab6dd6360e276b(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
+// bind_dc2ed03159684d07 binds "field-select.html".
+func bind_dc2ed03159684d07(map[string]any) (tmplrt.Exec, error) {
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "field-select.html")
+		return exec_5c62ab974ae0ebd1(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
+// bind_e011ba196860bc1c binds "media-grid".
+func bind_e011ba196860bc1c(funcs map[string]any) (tmplrt.Exec, error) {
+	fn := new(templateFuncs)
+	var ok bool
+	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("T", funcs["T"])
+	}
+	if fn.Tf_a3eca208, ok = funcs["Tf"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("Tf", funcs["Tf"])
+	}
+	if fn.dict_72aa8d8f, ok = funcs["dict"].(func(...any) (map[string]any, error)); !ok {
+		return nil, tmplrt.BindError("dict", funcs["dict"])
+	}
+	if fn.displayValue_a3eca208, ok = funcs["displayValue"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("displayValue", funcs["displayValue"])
+	}
+	if fn.icon_bd1e407c, ok = funcs["icon"].(func(string) template.HTML); !ok {
+		return nil, tmplrt.BindError("icon", funcs["icon"])
+	}
+	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
+		return nil, tmplrt.BindError("localizer", funcs["localizer"])
+	}
+	if fn.menuGroup_fbb579ee, ok = funcs["menuGroup"].(func(any) string); !ok {
+		return nil, tmplrt.BindError("menuGroup", funcs["menuGroup"])
+	}
+	if fn.rowMenuItems_r = reflect.ValueOf(funcs["rowMenuItems"]); fn.rowMenuItems_r.Kind() != reflect.Func {
+		return nil, tmplrt.BindError("rowMenuItems", funcs["rowMenuItems"])
+	}
+	if err := tmplrt.Holds(&facts_70b9152c1dc6ad68, &facts_a9940eda8e2e00ba); err != nil {
+		return nil, err
+	}
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "media-grid")
+		return exec_70b9152c1dc6ad68(b, tmplrt.Data(data), fn, 0)
+	}, nil
+}
+
+// bind_e132e4e545b3d263 binds "signup.html".
+func bind_e132e4e545b3d263(map[string]any) (tmplrt.Exec, error) {
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "signup.html")
+		return exec_efe3d4634d84c02c(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
+// bind_e15d95fc4977e185 binds "empty-state".
+func bind_e15d95fc4977e185(map[string]any) (tmplrt.Exec, error) {
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "empty-state")
+		return exec_61dfa84b6b25c690(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
+// bind_e160dd8eb4b2f0c4 binds "content".
+func bind_e160dd8eb4b2f0c4(funcs map[string]any) (tmplrt.Exec, error) {
 	fn := new(templateFuncs)
 	var ok bool
 	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
@@ -2691,170 +2870,16 @@ func bind_d76f43218a2c5a67(funcs map[string]any) (tmplrt.Exec, error) {
 	}, nil
 }
 
-// bind_d815f33d3a90f814 binds "choice-field.html".
-func bind_d815f33d3a90f814(map[string]any) (tmplrt.Exec, error) {
+// bind_e242a6a42a2c9565 binds "signin-glyph".
+func bind_e242a6a42a2c9565(map[string]any) (tmplrt.Exec, error) {
 	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "choice-field.html")
-		return exec_5bae48b7db798602(b, tmplrt.Data(data), nil, 0)
+		defer tmplrt.Recover(&err, "signin-glyph")
+		return exec_1b24f25e597ad443(b, tmplrt.Data(data), nil, 0)
 	}, nil
 }
 
-// bind_d918a2ab9991e5b9 binds "data-table".
-func bind_d918a2ab9991e5b9(funcs map[string]any) (tmplrt.Exec, error) {
-	fn := new(templateFuncs)
-	var ok bool
-	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("T", funcs["T"])
-	}
-	if fn.dataTable_8ebe8b73, ok = funcs["dataTable"].(func(any) (chart.TablePlot, error)); !ok {
-		return nil, tmplrt.BindError("dataTable", funcs["dataTable"])
-	}
-	if fn.displayValue_a3eca208, ok = funcs["displayValue"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("displayValue", funcs["displayValue"])
-	}
-	if fn.icon_bd1e407c, ok = funcs["icon"].(func(string) template.HTML); !ok {
-		return nil, tmplrt.BindError("icon", funcs["icon"])
-	}
-	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
-		return nil, tmplrt.BindError("localizer", funcs["localizer"])
-	}
-	if fn.number_a3eca208, ok = funcs["number"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("number", funcs["number"])
-	}
-	if err := tmplrt.Holds(&facts_fe23b68e4d9740ce); err != nil {
-		return nil, err
-	}
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "data-table")
-		return exec_fe23b68e4d9740ce(b, tmplrt.Data(data), fn, 0)
-	}, nil
-}
-
-// bind_db3e5657ff55bb1c binds "edit.html".
-func bind_db3e5657ff55bb1c(map[string]any) (tmplrt.Exec, error) {
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "edit.html")
-		return exec_09b4c5e0577bdcbe(b, tmplrt.Data(data), nil, 0)
-	}, nil
-}
-
-// bind_dc310a2892314a5b binds "signin-view-title".
-func bind_dc310a2892314a5b(funcs map[string]any) (tmplrt.Exec, error) {
-	fn := new(templateFuncs)
-	var ok bool
-	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("T", funcs["T"])
-	}
-	if fn.Tf_a3eca208, ok = funcs["Tf"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("Tf", funcs["Tf"])
-	}
-	if fn.dict_72aa8d8f, ok = funcs["dict"].(func(...any) (map[string]any, error)); !ok {
-		return nil, tmplrt.BindError("dict", funcs["dict"])
-	}
-	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
-		return nil, tmplrt.BindError("localizer", funcs["localizer"])
-	}
-	if err := tmplrt.Holds(&facts_cb7841979300ac80, &facts_e1bbbda806c9e1c9); err != nil {
-		return nil, err
-	}
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "signin-view-title")
-		return exec_cb7841979300ac80(b, tmplrt.Data(data), fn, 0)
-	}, nil
-}
-
-// bind_de884f27e4d9ce90 binds "layout".
-func bind_de884f27e4d9ce90(funcs map[string]any) (tmplrt.Exec, error) {
-	fn := new(templateFuncs)
-	var ok bool
-	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("T", funcs["T"])
-	}
-	if fn.Tf_a3eca208, ok = funcs["Tf"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("Tf", funcs["Tf"])
-	}
-	if fn.actor_a3eca208, ok = funcs["actor"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("actor", funcs["actor"])
-	}
-	if fn.dict_72aa8d8f, ok = funcs["dict"].(func(...any) (map[string]any, error)); !ok {
-		return nil, tmplrt.BindError("dict", funcs["dict"])
-	}
-	if fn.icon_bd1e407c, ok = funcs["icon"].(func(string) template.HTML); !ok {
-		return nil, tmplrt.BindError("icon", funcs["icon"])
-	}
-	if fn.list_ae7df14d, ok = funcs["list"].(func(...any) []any); !ok {
-		return nil, tmplrt.BindError("list", funcs["list"])
-	}
-	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
-		return nil, tmplrt.BindError("localizer", funcs["localizer"])
-	}
-	if fn.menuGroup_fbb579ee, ok = funcs["menuGroup"].(func(any) string); !ok {
-		return nil, tmplrt.BindError("menuGroup", funcs["menuGroup"])
-	}
-	if fn.needs_e5e4fd6b, ok = funcs["needs"].(func(string) (string, error)); !ok {
-		return nil, tmplrt.BindError("needs", funcs["needs"])
-	}
-	if fn.opt_08785a53, ok = funcs["opt"].(func(any, string) any); !ok {
-		return nil, tmplrt.BindError("opt", funcs["opt"])
-	}
-	if fn.rowMenuItems_r = reflect.ValueOf(funcs["rowMenuItems"]); fn.rowMenuItems_r.Kind() != reflect.Func {
-		return nil, tmplrt.BindError("rowMenuItems", funcs["rowMenuItems"])
-	}
-	if err := tmplrt.Holds(&facts_0295a3503a9d9606, &facts_0dbc0a08bb3bc23c, &facts_67e9e6211bc1b42d, &facts_8b2ace8336f71233, &facts_950a0534462ac7a3, &facts_a9940eda8e2e00ba, &facts_d1285cef9f043c97, &facts_ef9ecb83020e9024); err != nil {
-		return nil, err
-	}
-	typed0 := tmplrt.Holds(&facts_0dbc0a08bb3bc23c_3660315a, &facts_0fa5ba82dbbd05e9_3660315a, &facts_950a0534462ac7a3_3660315a) == nil
-	typed1 := tmplrt.Holds(&facts_0dbc0a08bb3bc23c_0ac538bf, &facts_0fa5ba82dbbd05e9_0ac538bf, &facts_950a0534462ac7a3_0ac538bf) == nil
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "layout")
-		switch data := data.(type) {
-		case page:
-			if typed0 {
-				return exec_950a0534462ac7a3_3660315a(b, data, fn, 0)
-			}
-		case *page:
-			if typed1 {
-				return exec_950a0534462ac7a3_0ac538bf(b, data, fn, 0)
-			}
-		}
-		return exec_950a0534462ac7a3(b, tmplrt.Data(data), fn, 0)
-	}, nil
-}
-
-// bind_dfdf72857d4984b9 binds "new.html".
-func bind_dfdf72857d4984b9(map[string]any) (tmplrt.Exec, error) {
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "new.html")
-		return exec_a1fc6b9db1b635d0(b, tmplrt.Data(data), nil, 0)
-	}, nil
-}
-
-// bind_e071ec706a9a8b51 binds "field-money.html".
-func bind_e071ec706a9a8b51(map[string]any) (tmplrt.Exec, error) {
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "field-money.html")
-		return exec_fbb2ae177143aba6(b, tmplrt.Data(data), nil, 0)
-	}, nil
-}
-
-// bind_e38d9af5e5da0244 binds "field-time.html".
-func bind_e38d9af5e5da0244(map[string]any) (tmplrt.Exec, error) {
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "field-time.html")
-		return exec_8cde1e99f92b7062(b, tmplrt.Data(data), nil, 0)
-	}, nil
-}
-
-// bind_e4a753eb9c687aa5 binds "scheme-menu.html".
-func bind_e4a753eb9c687aa5(map[string]any) (tmplrt.Exec, error) {
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "scheme-menu.html")
-		return exec_0e8f557ba2a38dcd(b, tmplrt.Data(data), nil, 0)
-	}, nil
-}
-
-// bind_e5f839f65d8ee0da binds "layout".
-func bind_e5f839f65d8ee0da(funcs map[string]any) (tmplrt.Exec, error) {
+// bind_e377c05e74952ad8 binds "layout".
+func bind_e377c05e74952ad8(funcs map[string]any) (tmplrt.Exec, error) {
 	fn := new(templateFuncs)
 	var ok bool
 	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
@@ -2896,59 +2921,51 @@ func bind_e5f839f65d8ee0da(funcs map[string]any) (tmplrt.Exec, error) {
 	}, nil
 }
 
-// bind_e79f5eb32c5e1b3e binds "field-url.html".
-func bind_e79f5eb32c5e1b3e(map[string]any) (tmplrt.Exec, error) {
+// bind_e51d8760ce180bab binds "confirm.html".
+func bind_e51d8760ce180bab(map[string]any) (tmplrt.Exec, error) {
 	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "field-url.html")
-		return exec_b3bc235c58d91e45(b, tmplrt.Data(data), nil, 0)
+		defer tmplrt.Recover(&err, "confirm.html")
+		return exec_40d53118a1222695(b, tmplrt.Data(data), nil, 0)
 	}, nil
 }
 
-// bind_e855fa442122d807 binds "person.html".
-func bind_e855fa442122d807(map[string]any) (tmplrt.Exec, error) {
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "person.html")
-		return exec_758abc30f14be553(b, tmplrt.Data(data), nil, 0)
-	}, nil
-}
-
-// bind_e90929e319c2d73b binds "signin-view-head".
-func bind_e90929e319c2d73b(funcs map[string]any) (tmplrt.Exec, error) {
+// bind_e976342f65c42378 binds "sparkline".
+func bind_e976342f65c42378(funcs map[string]any) (tmplrt.Exec, error) {
 	fn := new(templateFuncs)
 	var ok bool
-	if fn.dict_72aa8d8f, ok = funcs["dict"].(func(...any) (map[string]any, error)); !ok {
-		return nil, tmplrt.BindError("dict", funcs["dict"])
+	if fn.chartSpark_18eb7dea, ok = funcs["chartSpark"].(func(any) (chart.SparkPlot, error)); !ok {
+		return nil, tmplrt.BindError("chartSpark", funcs["chartSpark"])
+	}
+	if err := tmplrt.Holds(&facts_46b0dc9bb8b51e80); err != nil {
+		return nil, err
+	}
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "sparkline")
+		return exec_46b0dc9bb8b51e80(b, tmplrt.Data(data), fn, 0)
+	}, nil
+}
+
+// bind_ebc61c2f979c4711 binds "detail-list".
+func bind_ebc61c2f979c4711(funcs map[string]any) (tmplrt.Exec, error) {
+	fn := new(templateFuncs)
+	var ok bool
+	if fn.displayValue_a3eca208, ok = funcs["displayValue"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("displayValue", funcs["displayValue"])
 	}
 	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
 		return nil, tmplrt.BindError("localizer", funcs["localizer"])
 	}
-	if err := tmplrt.Holds(&facts_e7032d286bb4a80c); err != nil {
+	if err := tmplrt.Holds(&facts_a62e82e00b67ab12); err != nil {
 		return nil, err
 	}
 	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "signin-view-head")
-		return exec_e7032d286bb4a80c(b, tmplrt.Data(data), fn, 0)
+		defer tmplrt.Recover(&err, "detail-list")
+		return exec_a62e82e00b67ab12(b, tmplrt.Data(data), fn, 0)
 	}, nil
 }
 
-// bind_ece6b55e1c87c97d binds "field-textarea.html".
-func bind_ece6b55e1c87c97d(map[string]any) (tmplrt.Exec, error) {
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "field-textarea.html")
-		return exec_ae0e2b3e2c009d84(b, tmplrt.Data(data), nil, 0)
-	}, nil
-}
-
-// bind_f189b306eba210e2 binds "signup.html".
-func bind_f189b306eba210e2(map[string]any) (tmplrt.Exec, error) {
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "signup.html")
-		return exec_efe3d4634d84c02c(b, tmplrt.Data(data), nil, 0)
-	}, nil
-}
-
-// bind_f311244df7ec109c binds "field-daterange".
-func bind_f311244df7ec109c(funcs map[string]any) (tmplrt.Exec, error) {
+// bind_f2a12d630044b169 binds "field-time".
+func bind_f2a12d630044b169(funcs map[string]any) (tmplrt.Exec, error) {
 	fn := new(templateFuncs)
 	var ok bool
 	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
@@ -2963,108 +2980,91 @@ func bind_f311244df7ec109c(funcs map[string]any) (tmplrt.Exec, error) {
 	if fn.needs_e5e4fd6b, ok = funcs["needs"].(func(string) (string, error)); !ok {
 		return nil, tmplrt.BindError("needs", funcs["needs"])
 	}
-	if fn.withL_2f8846c9, ok = funcs["withL"].(func(any, *ui.Localizer) any); !ok {
-		return nil, tmplrt.BindError("withL", funcs["withL"])
-	}
-	if err := tmplrt.Holds(&facts_4976ad99edc8a465, &facts_4d367691bf74e3e0, &facts_ae0db17aab33c528); err != nil {
+	if err := tmplrt.Holds(&facts_72629bf6ccf3f07b); err != nil {
 		return nil, err
 	}
 	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "field-daterange")
-		return exec_4d367691bf74e3e0(b, tmplrt.Data(data), fn, 0)
+		defer tmplrt.Recover(&err, "field-time")
+		return exec_72629bf6ccf3f07b(b, tmplrt.Data(data), fn, 0)
 	}, nil
 }
 
-// bind_f34a6492e5b36267 binds "field-select.html".
-func bind_f34a6492e5b36267(map[string]any) (tmplrt.Exec, error) {
+// bind_f3f41149d9817fdd binds "person.html".
+func bind_f3f41149d9817fdd(map[string]any) (tmplrt.Exec, error) {
 	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "field-select.html")
-		return exec_5c62ab974ae0ebd1(b, tmplrt.Data(data), nil, 0)
+		defer tmplrt.Recover(&err, "person.html")
+		return exec_758abc30f14be553(b, tmplrt.Data(data), nil, 0)
 	}, nil
 }
 
-// bind_f40d94ddb1ebda8f binds "field".
-func bind_f40d94ddb1ebda8f(funcs map[string]any) (tmplrt.Exec, error) {
+// bind_f50ac69d602db480 binds "field-url.html".
+func bind_f50ac69d602db480(map[string]any) (tmplrt.Exec, error) {
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "field-url.html")
+		return exec_b3bc235c58d91e45(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
+// bind_f592d72a1a859834 binds "field-text".
+func bind_f592d72a1a859834(map[string]any) (tmplrt.Exec, error) {
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "field-text")
+		return exec_7fc7c4990a56dccd(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
+// bind_f9ab17d71706909c binds "edit.html".
+func bind_f9ab17d71706909c(map[string]any) (tmplrt.Exec, error) {
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "edit.html")
+		return exec_09b4c5e0577bdcbe(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
+// bind_fac5c02be54a44f9 binds "field-date.html".
+func bind_fac5c02be54a44f9(map[string]any) (tmplrt.Exec, error) {
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "field-date.html")
+		return exec_d9167099a4a33375(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
+// bind_fd2730aa344e8e35 binds "status-pill.html".
+func bind_fd2730aa344e8e35(map[string]any) (tmplrt.Exec, error) {
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "status-pill.html")
+		return exec_3280c08ef62c802b(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
+// bind_fe72ca316693c1f5 binds "data-table".
+func bind_fe72ca316693c1f5(funcs map[string]any) (tmplrt.Exec, error) {
 	fn := new(templateFuncs)
 	var ok bool
-	if fn.opt_08785a53, ok = funcs["opt"].(func(any, string) any); !ok {
-		return nil, tmplrt.BindError("opt", funcs["opt"])
+	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("T", funcs["T"])
 	}
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "field")
-		return exec_86a6d72433195e11(b, tmplrt.Data(data), fn, 0)
-	}, nil
-}
-
-// bind_f493cc3dc42ca584 binds "layout.html".
-func bind_f493cc3dc42ca584(map[string]any) (tmplrt.Exec, error) {
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "layout.html")
-		return exec_03f3f031d51be752(b, tmplrt.Data(data), nil, 0)
-	}, nil
-}
-
-// bind_f875ce59ecd83565 binds "callout".
-func bind_f875ce59ecd83565(funcs map[string]any) (tmplrt.Exec, error) {
-	fn := new(templateFuncs)
-	var ok bool
+	if fn.dataTable_8ebe8b73, ok = funcs["dataTable"].(func(any) (chart.TablePlot, error)); !ok {
+		return nil, tmplrt.BindError("dataTable", funcs["dataTable"])
+	}
+	if fn.displayValue_a3eca208, ok = funcs["displayValue"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("displayValue", funcs["displayValue"])
+	}
 	if fn.icon_bd1e407c, ok = funcs["icon"].(func(string) template.HTML); !ok {
 		return nil, tmplrt.BindError("icon", funcs["icon"])
 	}
-	if fn.opt_08785a53, ok = funcs["opt"].(func(any, string) any); !ok {
-		return nil, tmplrt.BindError("opt", funcs["opt"])
+	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
+		return nil, tmplrt.BindError("localizer", funcs["localizer"])
 	}
-	if err := tmplrt.Holds(&facts_567ff6bfe00d3ab4); err != nil {
+	if fn.number_a3eca208, ok = funcs["number"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("number", funcs["number"])
+	}
+	if err := tmplrt.Holds(&facts_fe23b68e4d9740ce); err != nil {
 		return nil, err
 	}
 	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "callout")
-		return exec_567ff6bfe00d3ab4(b, tmplrt.Data(data), fn, 0)
-	}, nil
-}
-
-// bind_fa27a2c3acb30165 binds "bulk-bar.html".
-func bind_fa27a2c3acb30165(map[string]any) (tmplrt.Exec, error) {
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "bulk-bar.html")
-		return exec_ea09462fb9b75dba(b, tmplrt.Data(data), nil, 0)
-	}, nil
-}
-
-// bind_fc91c9bc7b161189 binds "list-row-action.html".
-func bind_fc91c9bc7b161189(map[string]any) (tmplrt.Exec, error) {
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "list-row-action.html")
-		return exec_4181aa5c9fca9bae(b, tmplrt.Data(data), nil, 0)
-	}, nil
-}
-
-// bind_fda1e272084628fc binds "form-error".
-func bind_fda1e272084628fc(map[string]any) (tmplrt.Exec, error) {
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "form-error")
-		return exec_af5cc0a684c763c7(b, tmplrt.Data(data), nil, 0)
-	}, nil
-}
-
-// bind_fe0293e97566a92c binds "signin-brand".
-func bind_fe0293e97566a92c(funcs map[string]any) (tmplrt.Exec, error) {
-	fn := new(templateFuncs)
-	var ok bool
-	if fn.opt_08785a53, ok = funcs["opt"].(func(any, string) any); !ok {
-		return nil, tmplrt.BindError("opt", funcs["opt"])
-	}
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "signin-brand")
-		return exec_79cb8cc0dd268570(b, tmplrt.Data(data), fn, 0)
-	}, nil
-}
-
-// bind_ff51d8a050ed8517 binds "seg-tabs.html".
-func bind_ff51d8a050ed8517(map[string]any) (tmplrt.Exec, error) {
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "seg-tabs.html")
-		return exec_4f06e107ff5efd20(b, tmplrt.Data(data), nil, 0)
+		defer tmplrt.Recover(&err, "data-table")
+		return exec_fe23b68e4d9740ce(b, tmplrt.Data(data), fn, 0)
 	}, nil
 }
 

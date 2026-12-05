@@ -34,7 +34,7 @@ type firstLoadBudget struct {
 }
 
 // frameworkBudget is measured from the shipped files, minified and
-// gzipped at the default level, with each reference rounded up to the
+// gzipped at baselineLevel, with each reference rounded up to the
 // next 100 bytes so a compressor change of a few bytes is not a
 // failure; theme.css's is the largest theme's. A sliced page in any
 // shell gets 16 kB (page-weight 2, change 6): the spec's "about 15 kB",
@@ -302,11 +302,18 @@ func fetchIfThere(
 	return body, true, nil
 }
 
-// gzippedSize is body's size gzipped at the default level, the level a
-// platform's edge compresses at, whatever level Assets sends.
+// baselineLevel is the level at which Go 1.27's gzip writes what Go
+// 1.26's default did, within 1% for every shipped file: the budgets
+// were measured at that default, and CARLOS's edge, built on Go 1.26,
+// compresses at it. It is not the edge's own setting, so compare again
+// when the platform moves to Go 1.27 (crypto v2 spec, section 10).
+const baselineLevel = 8
+
+// gzippedSize is body's size gzipped at baselineLevel, whatever level
+// Assets sends.
 func gzippedSize(body []byte) int {
 	var compressed bytes.Buffer
-	zipper := gzip.NewWriter(&compressed)
+	zipper, _ := gzip.NewWriterLevel(&compressed, baselineLevel)
 	zipper.Write(body)
 	zipper.Close()
 	return compressed.Len()

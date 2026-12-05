@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 //
-// Ported from text/template/exec.go and funcs.go in Go 1.26.10 for
+// Ported from text/template/exec.go and funcs.go in Go 1.27.4 for
 // Rastrillo's compiled templates; see LICENSE-go. Compiled code holds
 // each value as text/template does, as a reflect.Value: an any would
 // lose whether the value is addressable (and so has its pointer
@@ -17,7 +17,7 @@
 // argument converts to a parameter type known only at run time, and
 // what a range ranges over.
 
-//rastrillo:vendored go1.26.10 src/text/template/exec.go and funcs.go, adapted
+//rastrillo:vendored go1.27.4 src/text/template/exec.go and funcs.go, adapted
 
 package tmplrt
 

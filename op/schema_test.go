@@ -271,9 +271,8 @@ func TestSchemaRefusesWhatTheWireWouldContradict(t *testing.T) {
 	type node struct {
 		Children []node `json:"children"`
 	}
-	// The pinned json reads inline only on an embedded field; Go 1.26's
-	// encoding/json/v2 reads it on any field. Meta would be "Meta" on one
-	// wire and flat on the other, so it needs a name of its own.
+	// No json v2 the doors build with reads inline on a named field:
+	// Meta would be nested under "Meta", so it needs a name of its own.
 	type namedInline struct {
 		Meta schemaBase `json:",inline"`
 	}

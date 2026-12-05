@@ -23,10 +23,10 @@
 // that compiled code cannot know until the data arrives (dynamic.go):
 // look up a field, method or map key; convert an argument to a
 // parameter type; range over whatever the value is. Both are ported
-// from text/template in Go 1.26.10, over reflect.Value as there, with
+// from text/template in Go 1.27.4, over reflect.Value as there, with
 // its checks, their order and its errors.
 //
-// The escapers are ported from html/template in Go 1.26.10. Only the
+// The escapers are ported from html/template in Go 1.27.4. Only the
 // names are exported; the code is otherwise unchanged. The state machine
 // that stripTags uses to walk HTML lives in internal/htmlctx, with
 // the CSS and JS helpers it shares with the escapers, because the

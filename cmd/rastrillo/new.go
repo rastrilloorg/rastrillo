@@ -487,12 +487,11 @@ var manifestReadme = scaffoldFile("manifest-README.md")
 
 // staticcheckVersion is the staticcheck release a scaffolded app's gate
 // runs, and the one rastrillo's own Makefile pins;
-// TestStaticcheckPinMatchesRastrillosGate holds the two together.
-// v0.8.2 rather than v0.7.0 so a move of goToolchain to Go 1.27 does not
-// also need this: v0.7.0 cannot read 1.27's export data and fails on
-// every package ("export data version 5 is greater than maximum
-// supported version 2"), turning the gate red with nothing wrong in the
-// code. v0.8.2 needs go 1.26 to build, which goToolchain already is.
+// TestGatePinsMatchRastrillosGate holds the two together. No older than
+// v0.8.2 while goToolchain is Go 1.27: v0.7.0 cannot read 1.27's export
+// data and fails on every package ("export data version 5 is greater
+// than maximum supported version 2"), turning the gate red with nothing
+// wrong in the code.
 const staticcheckVersion = "v0.8.2"
 
 // govulncheckVersion, gitleaksVersion and goToolchain are the scaffold's
@@ -502,7 +501,7 @@ const staticcheckVersion = "v0.8.2"
 const (
 	govulncheckVersion  = "v1.8.0"
 	gitleaksVersion     = "v8.30.1"
-	goToolchain         = "go1.26.11"
+	goToolchain         = "go1.27.4"
 	golangciLintVersion = "v2.15.0"
 )
 

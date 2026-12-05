@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -42,8 +43,8 @@ func (box *outbox) link(t *testing.T) string {
 	t.Helper()
 	box.lock.Lock()
 	defer box.lock.Unlock()
-	for index := len(box.bodies) - 1; index >= 0; index-- {
-		if link := linkPattern.FindString(box.bodies[index]); link != "" {
+	for _, body := range slices.Backward(box.bodies) {
+		if link := linkPattern.FindString(body); link != "" {
 			return link
 		}
 	}

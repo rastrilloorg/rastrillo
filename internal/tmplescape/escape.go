@@ -2,10 +2,10 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 //
-// Forked from html/template/escape.go in Go 1.26.10 for Rastrillo's
+// Forked from html/template/escape.go in Go 1.27.4 for Rastrillo's
 // compiled templates; see LICENSE-go and doc.go for what changed.
 
-//rastrillo:vendored go1.26.10 src/html/template/escape.go
+//rastrillo:vendored go1.27.4 src/html/template/escape.go
 
 package tmplescape
 

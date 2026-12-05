@@ -1,6 +1,6 @@
 module example.com/troubled
 
-go 1.26.0
+go 1.27.0
 
 require amadan.net/rastrillo/rastrillo v0.0.0
 

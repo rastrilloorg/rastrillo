@@ -1,6 +1,6 @@
 module amadan.net/rastrillo/rastrillo/bench/agent
 
-go 1.26.0
+go 1.27.0
 
 require (
 	github.com/chromedp/cdproto v0.158.6

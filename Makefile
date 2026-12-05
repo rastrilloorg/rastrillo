@@ -37,11 +37,11 @@ export CGO_ENABLED = 0
 # security release; govulncheck naming a stdlib package "Found in" this
 # version is the signal.
 #
-# Held on 1.26 deliberately. Go 1.27 writes export data that x/tools
-# before v0.50.0 cannot read, which breaks tmplmigrate's type-check, so
-# moving to 1.27 means moving x/tools too: its own change. Until then
-# next-go checks that apps still build on 1.27.
-export GOTOOLCHAIN = go1.26.11
+# A new minor release is its own change, not a raise of this line:
+# internal/tmplescape's TestForkMatchesToolchain fails until the
+# html/template fork is re-synced from it, and that gives every compiled
+# template a new fingerprint, so each one is generated again.
+export GOTOOLCHAIN = go1.27.4
 
 BIN := $(CURDIR)/.build
 
@@ -192,24 +192,36 @@ test.%: | $(BIN)/tmp
 # the standard library's encoding/json/v2, and the version pinned then
 # did not compile against 1.27's: every app broke while this gate, on
 # 1.26, stayed green. op hooks into json's decoding, and api and mcp
-# write json, so their tests run on the next Go and on this one with the
-# experiment on; with root's plain run, those are the three ways
-# op/decode_pass*.go is built and the three json v2s apps meet. go
-# fetches NEXT_GO through the module proxy on first use, as it does
-# GOTOOLCHAIN, and the runner's module cache keeps it. When GOTOOLCHAIN
-# moves to 1.27, NEXT_GO moves to 1.28.
+# write json, so their tests run on the next Go. go fetches NEXT_GO
+# through the module proxy on first use, as it does GOTOOLCHAIN, and
+# the runner's module cache keeps it.
 #
 # tmplgen and tmplmigrate read the standard library's export data
 # through x/tools, and a building tree says nothing about that: 1.27
 # writes export data version 5, x/tools v0.48.0 read only up to 4, and
 # every app scaffolded on 1.27 shipped with its templates uncompiled.
-NEXT_GO := go1.27.3
+#
+# NEXT_GO is empty while the release after GOTOOLCHAIN's has no release
+# candidate, and the lane then says so instead of building with it. Go
+# 1.28 has none yet: set NEXT_GO to go1.28rc1 when it is out, and move
+# it to each later candidate and release.
+#
+# The last command is about this Go, not the next. From 1.27 root's
+# plain run uses the standard library's json v2, so go-json-experiment's
+# own code, which an app built with GOEXPERIMENT=nojsonv2 still gets, is
+# tested only here.
+NEXT_GO :=
 next-go: | $(BIN)/tmp
+ifeq ($(strip $(NEXT_GO)),)
+	@echo "next-go: skipped building with the next Go: Go 1.28 has no release candidate yet."
+	@echo "next-go: set NEXT_GO in the Makefile to go1.28rc1 when it is out."
+else
 	GOTOOLCHAIN=$(NEXT_GO) go build ./...
 	GOTOOLCHAIN=$(NEXT_GO) go vet ./op/...
 	GOTOOLCHAIN=$(NEXT_GO) go test -count=1 ./op/... ./api/... ./mcp/... \
 		./internal/tmplgen/... ./internal/tmplmigrate/...
-	GOEXPERIMENT=jsonv2 go test -count=1 ./op/... ./api/... ./mcp/...
+endif
+	GOEXPERIMENT=nojsonv2 go test -count=1 ./op/... ./api/... ./mcp/...
 
 # staticcheck catches what vet does not: deprecated APIs, values that are
 # never read, and the &*x that looks like a copy and is not (SA4001 found

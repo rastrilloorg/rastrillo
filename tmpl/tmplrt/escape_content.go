@@ -2,11 +2,11 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 //
-// Ported from html/template/content.go in Go 1.26.10 for Rastrillo's compiled
+// Ported from html/template/content.go in Go 1.27.4 for Rastrillo's compiled
 // templates; see LICENSE-go. Behaviour is unchanged.
 // Only what the escapers need is kept.
 
-//rastrillo:vendored go1.26.10 src/html/template/content.go
+//rastrillo:vendored go1.27.4 src/html/template/content.go
 
 package tmplrt
 

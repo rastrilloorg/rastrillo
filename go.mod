@@ -1,6 +1,6 @@
 module amadan.net/rastrillo/rastrillo
 
-go 1.26.0
+go 1.27.0
 
 require (
 	amadan.net/rastrillo/fiesta/v2 v2.0.0

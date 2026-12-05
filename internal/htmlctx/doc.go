@@ -1,7 +1,7 @@
 // Package htmlctx is html/template's model of where in an HTML document a
 // byte falls: the context type, the transition functions that carry it
 // across a run of text, and the escape error codes those functions
-// raise. It is forked from html/template in Go 1.26.10 for Rastrillo's
+// raise. It is forked from html/template in Go 1.27.4 for Rastrillo's
 // compiled templates.
 //
 // Two packages walk this state machine, and there must be one copy of

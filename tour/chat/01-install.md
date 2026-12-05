@@ -4,7 +4,7 @@ commands = ["go install amadan.net/rastrillo/rastrillo/cmd/rastrillo@{{version}}
 check = "Run `rastrillo` on its own to see a list of its commands."
 +++
 
-You need Go 1.26 or newer, and a terminal on Linux or macOS. On Windows,
+You need Go 1.27 or newer, and a terminal on Linux or macOS. On Windows,
 work inside WSL.
 
 Rastrillo is a Go module with a command-line tool, `rastrillo`, that makes

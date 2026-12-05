@@ -106,8 +106,8 @@ func (walk *walk) collect(at level) ([]property, error) {
 
 // mergeable is an embedded struct with no JSON name. That is the one
 // place every json v2 the doors build with flattens members: the pinned
-// one and Go 1.27's read inline as an unknown option, and Go 1.26's
-// reads it on any field, but all three flatten a Go embedding.
+// one and the standard library's read inline as an unknown option, but
+// both flatten a Go embedding.
 func mergeable(field reflect.StructField, tag jsonTag) (reflect.Type, bool) {
 	embedded := field.Type
 	if embedded.Kind() == reflect.Pointer {

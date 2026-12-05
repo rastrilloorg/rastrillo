@@ -44,7 +44,7 @@ var taken = strings.Fields(`
 	options origin originFrom os outbox page panic path perftest post postOver
 	powtest rastrillo recorder regexp request response rig router routes
 	schema send servingOptions sessions signedInTokenPage signIn
-	signInOver signins signinStore skip slog started staticDir step
+	signInOver signins signinStore skip slices slog started staticDir step
 	string strings suite sync t target template TestAPIAnswersInJSON
 	TestBareAssetNameStaysFresh TestBehindAProxyEachVisitorHasTheirOwnBudget
 	TestBrowserWalk

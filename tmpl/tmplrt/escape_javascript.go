@@ -2,10 +2,10 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 //
-// Ported from html/template/js.go in Go 1.26.10 for Rastrillo's compiled
+// Ported from html/template/js.go in Go 1.27.4 for Rastrillo's compiled
 // templates; see LICENSE-go. Behaviour is unchanged.
 
-//rastrillo:vendored go1.26.10 src/html/template/js.go
+//rastrillo:vendored go1.27.4 src/html/template/js.go
 
 package tmplrt
 

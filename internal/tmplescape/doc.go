@@ -1,4 +1,4 @@
-// Package tmplescape is html/template's escaping pass, forked from Go 1.26.10
+// Package tmplescape is html/template's escaping pass, forked from Go 1.27.4
 // so the template compiler can read its output. EscapeAll takes a set's
 // parse trees and returns, for each template run as an entry, the trees
 // html/template would execute, or the error it would return.

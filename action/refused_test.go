@@ -282,7 +282,12 @@ func TestServeAcceptsACallbackThatRunsOnce(t *testing.T) {
 }
 
 func TestAPointerBadRequestIsABadRequestToo(t *testing.T) {
-	pointer := &action.BadRequest{Status: 400, Message: "Bad request."}
+	// An error, not a *BadRequest: Go 1.27's vet refuses %w on the
+	// pointer where it can see one, and an app that holds it as an
+	// error can still wrap it.
+	var pointer error = &action.BadRequest{
+		Status: 400, Message: "Bad request.",
+	}
 	cases := map[string]error{
 		"direct":  pointer,
 		"wrapped": fmt.Errorf("reading the form: %w", pointer),
