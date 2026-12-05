@@ -10,7 +10,8 @@ override TAG := $(value TAG)
 # runs. None of the four names a real file, so the pattern rule already
 # reruns unconditionally without needing .PHONY's safety here.
 .PHONY: ci suite suite-roles gofmt budget code root next-go perf staticcheck govulncheck gitleaks chromedp-graph gorm-free race generate-check scaffold-smoke browser \
-        browser-sweep mirror mirror-check release release-check money money-cldr bench locale-dates golden-v2 golden-v2-check golden-v2-selftest
+        browser-sweep mirror mirror-check release release-check money money-cldr bench locale-dates golden-v2 golden-v2-check golden-v2-selftest \
+        crypto-v2-mutants
 
 # The READMEs' documented sweeps all run with GOFLAGS=-mod=mod: the tests
 # that build scratch modules (replace => this repo) rely on it to resolve
@@ -219,6 +220,16 @@ golden-v2-check: | $(BIN)/tmp
 
 golden-v2-selftest: | $(BIN)/tmp
 	$(GOLDEN_V2) selftest
+
+# crypto-v2-mutants shows the crypto package's tests failing on each
+# mutation of crypto v2's Go code that the same spec's section 6 lists,
+# on those of the standard library under it, and on a few more:
+# hack/crypto-v2-mutants.sh has the list and says how. It changes
+# nothing in the checkout. It is some thirty runs of one package's
+# tests, a minute or two, and is not in ci. MUTANT=aad runs only the
+# mutants with aad in their names.
+crypto-v2-mutants: | $(BIN)/tmp
+	hack/crypto-v2-mutants.sh $(MUTANT)
 
 # RASTRILLO_TEST_REQUIRE_NODE turns every nodetest skip into a failure
 # here: on a laptop without Node a skip is honest, but a gate that lost

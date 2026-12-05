@@ -1,41 +1,3 @@
-// Package crypto is the family envelope (design doc §6): ECDH P-256
-// ephemeral → HKDF-SHA256 → AES-256-GCM asymmetric sealing, ECDSA P-256
-// signing with raw r‖s signatures, and the symmetric half (Derive,
-// SealSym, OpenSym) — every operation domain-separated by a
-// caller-supplied context string.
-//
-// Wire formats, byte-compatible with keymail's crypto.go, amadan's
-// internal/envelope + internal/repokey, and seapointish's internal/seal
-// (the three hand-rolled copies this package retires):
-//
-//	Seal/Open:       ephPub(65, uncompressed point) ‖ iv(12) ‖ AES-256-GCM ciphertext
-//	Sign/Verify:     ECDSA P-256 over SHA-256(context ‖ 0x00 ‖ msg), raw r‖s (32+32, zero-padded)
-//	SealSym/OpenSym: iv(12) ‖ AES-256-GCM ciphertext
-//	Derive:          HKDF-SHA256, salt=nil, info=context, 32 bytes
-//	DeriveInvite:    id/wrapKey/claimSecret = Derive(T, context+"-id"/"-wrap"/"-claim"),
-//	                 claimHash = hex SHA-256(claimSecret); WrapKey/UnwrapKey = SealSym in base64url
-//
-// A sealed blob is not unique, so never use its bytes to stand for its
-// plaintext: not as a dedupe or cache key, and not to detect a replay.
-// A signature over a blob is fine, since it covers those exact bytes.
-// The ephemeral public key is in neither the HKDF input nor the GCM
-// associated data, and negating its Y coordinate leaves the ECDH shared
-// X unchanged. So anyone holding a blob can write a second byte string
-// that opens to the same plaintext, without any key. Confidentiality
-// and integrity of the plaintext hold. Binding the key would change the
-// wire format pinned below, so it waits for a format v2 (#419).
-//
-// testdata/golden.json is amadan's pinned cross-implementation fixture
-// (see amadan docs/superpowers/specs/2026-08-03-rastrillo-crypto-prompt.md);
-// this package and its JS twin (js/crypto.mjs, see JS) must pass it, and
-// any consumer replacing a local copy with this package keeps its own
-// vectors as the proof of interchangeability.
-//
-// WrapKey/UnwrapKey and DeriveInvite (invite.go) waited until a
-// consumer pinned their contract; eleven's messenger did
-// (internal/e2ee, crypto.js deriveInvite), and testdata/invites.json
-// carries its vectors verbatim — context "lchat-invite" reproduces its
-// wire format byte for byte.
 package crypto
 
 import (
@@ -65,13 +27,15 @@ const ivLen = 12
 const sigHalfLen = 32
 
 // Keypair holds one party's dual keypair: an ECDSA P-256 signing key and
-// an ECDH P-256 box (encryption) key.
+// an ECDH P-256 box (encryption) key. Legacy (v1): new code holds a
+// KeypairV2.
 type Keypair struct {
 	SignPriv *ecdsa.PrivateKey // P-256
 	BoxPriv  *ecdh.PrivateKey  // P-256
 }
 
-// Generate creates a fresh Keypair using crypto/rand.
+// Generate creates a fresh Keypair using crypto/rand. Legacy (v1): new
+// code calls GenerateV2.
 func Generate() (*Keypair, error) {
 	signPriv, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	if err != nil {
@@ -105,7 +69,7 @@ func (kp *Keypair) BoxPub() []byte {
 // Seal encrypts plaintext for recipientBoxPub (a 65-byte uncompressed
 // P-256 point) under an ephemeral ECDH keypair, domain-separated by
 // context. The output is ephPub(65) ‖ iv(12) ‖ ciphertext. It is not
-// unique: see the package doc.
+// unique: see the package doc. Legacy (v1): new code calls SealV2.
 func Seal(recipientBoxPub []byte, context string, plaintext []byte) ([]byte, error) {
 	curve := ecdh.P256()
 
@@ -147,6 +111,7 @@ func Seal(recipientBoxPub []byte, context string, plaintext []byte) ([]byte, err
 // Open decrypts a blob produced by Seal, using kp's box private key. It
 // returns an error if the blob is malformed, the context does not match,
 // the recipient is wrong, or the ciphertext has been tampered with.
+// Legacy (v1): it stays for what Seal already sealed.
 func Open(kp *Keypair, context string, sealed []byte) ([]byte, error) {
 	if len(sealed) < pubKeyLen+ivLen {
 		return nil, errors.New("rastrillo/crypto: sealed input too short")
@@ -179,7 +144,7 @@ func Open(kp *Keypair, context string, sealed []byte) ([]byte, error) {
 }
 
 // Sign produces a raw 64-byte r‖s ECDSA P-256 signature over
-// SHA-256(context ‖ 0x00 ‖ msg).
+// SHA-256(context ‖ 0x00 ‖ msg). Legacy (v1): new code calls SignV2.
 func Sign(kp *Keypair, context string, msg []byte) ([]byte, error) {
 	digest := signDigest(context, msg)
 	r, s, err := ecdsa.Sign(rand.Reader, kp.SignPriv, digest)
@@ -193,7 +158,8 @@ func Sign(kp *Keypair, context string, msg []byte) ([]byte, error) {
 }
 
 // Verify reports whether sig is a valid signature over msg under
-// signPub (a 65-byte uncompressed P-256 point) and context.
+// signPub (a 65-byte uncompressed P-256 point) and context. Legacy
+// (v1): it stays for what Sign already signed.
 func Verify(signPub []byte, context string, msg, sig []byte) bool {
 	if len(signPub) != pubKeyLen || len(sig) != sigHalfLen*2 {
 		return false
@@ -240,9 +206,17 @@ type keypairJSON struct {
 	BoxPrivD  string `json:"box_priv_d"`
 }
 
+// storedKeypair is what UnmarshalKeypair reads: a v1 document, and the
+// v member that only a v2 document has, so that one can be named.
+type storedKeypair struct {
+	keypairJSON
+	Version json.RawMessage `json:"v"`
+}
+
 // MarshalKeypair serializes kp as JSON for on-disk storage (mode 0600).
 // It refuses anything but two whole P-256 keys, with an error rather
 // than a panic, so it never writes a file UnmarshalKeypair cannot read.
+// Legacy (v1): a KeypairV2 is stored with MarshalKeypairV2.
 func MarshalKeypair(kp *Keypair) ([]byte, error) {
 	if err := marshalable(kp); err != nil {
 		return nil, err
@@ -281,10 +255,15 @@ func marshalable(kp *Keypair) error {
 
 // UnmarshalKeypair parses JSON produced by MarshalKeypair back into a
 // Keypair with both private and (derived) public halves populated.
+// Legacy (v1): it refuses a v2 document, which UnmarshalKeypairV2 reads.
 func UnmarshalKeypair(b []byte) (*Keypair, error) {
-	var in keypairJSON
+	var in storedKeypair
 	if err := json.Unmarshal(b, &in); err != nil {
 		return nil, fmt.Errorf("rastrillo/crypto: unmarshal keypair: %w", err)
+	}
+	if string(in.Version) == "2" {
+		return nil, errors.New(
+			"rastrillo/crypto: a v2 keypair: use UnmarshalKeypairV2")
 	}
 
 	signD, err := hex.DecodeString(in.SignPrivD)

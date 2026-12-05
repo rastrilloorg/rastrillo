@@ -4210,12 +4210,8 @@ columns crypto/crypto.go 0ef9e65d77dd 1
 columns crypto/crypto.go 2a0dcf7fda04 1
 columns crypto/crypto.go 3131bc52b470 1
 columns crypto/crypto.go 49df9c5516de 1
-columns crypto/crypto.go 4c8c3b32cb91 1
 columns crypto/crypto.go 63e891049d47 1
-columns crypto/crypto.go 735d7c18dcdf 1
 columns crypto/crypto.go 76e59c68b10b 1
-columns crypto/crypto.go d40de889cfab 1
-columns crypto/crypto.go d7c6d7842492 1
 columns crypto/crypto.go f3cc6c778abf 1
 columns crypto/crypto.go f5e18ce303e8 1
 names crypto/crypto.go Keypair.SignPub/b 1

@@ -370,6 +370,114 @@ note, and who still relies on it. `SKILL.md` gains the v2 lines and loses
 nothing load-bearing (it is byte-budgeted; raise the ceiling if needed and
 say why in its test).
 
+**S3 as built (2026-12-05).** The API is the one above, with its
+parameters spelt out as `skill/code.md` asks (`recipientPublic`,
+`message`, `signature`). The package doc is in `doc.go`: `crypto.go` was 17
+lines under the file limit, and the doc alone is 139. Building it settled
+four things this spec left open and found four it had not seen. Each is
+**[V]**: read from source or run.
+
+Settled, and pinned by Go tests. They are not in `golden-v2.json` yet:
+S4 adds them to the generator (section 12; decided after the review
+below):
+
+1. **A stored keypair has one spelling.** `UnmarshalKeypairV2` reads no
+   JSON. It matches the 164 bytes `MarshalKeypairV2` writes and refuses
+   everything else: white space anywhere, a final newline included, the
+   members in another order, a lone member in another case, an escape.
+   That answers section 3's open cases and section 7's "not exactly
+   canonical", and it leaves no JSON reader's view of duplicate members
+   between a file and a private key. A twin compares bytes. An app that
+   loads the document from where a person can touch it trims it first.
+   The parser's errors never quote the document.
+2. **Fewer than two bytes are refused, not unsupported.** 1.5 has the
+   tag check before the length check, and the replay in discussion 551
+   called an empty input unsupported. `OpenV2` gives `ErrUnsupportedV2`
+   only when two tag bytes are there and are not `02 01`: no bytes are
+   not a newer version's envelope. A v1 envelope begins `04` and so gets
+   it, and `Open` (v1) refuses a v2 envelope.
+3. **The 16 MiB ceiling holds on opening.** An envelope over
+   2 + 1665 + 16 + 16 MiB is `ErrTooLargeV2`, after the tag check and
+   before any key work, so that every twin agrees on what an envelope is.
+4. **The caller's own mistakes come first.** A context that breaks 1.4's
+   rule, or an AAD over 65,536 bytes, is refused by `SealV2` and `OpenV2`
+   alike before the envelope is looked at, each with an error that says
+   so. The one opaque error is for the envelope, the key and what they
+   were bound to.
+
+Found:
+
+5. **Half of section 6's mutations for Go are not in rastrillo's code.**
+   The combiner, the order SHAKE256 is read in and the modulus check are
+   inside `crypto/hpke` and `crypto/mlkem`, and `v2_seal.go` only chooses
+   them. So the done-gate mutates the standard library as well.
+   `make crypto-v2-mutants` (`hack/crypto-v2-mutants.sh`) puts each mutant
+   into the build with `go test -overlay`, and the standard library's in a
+   copy of GOROOT, because go refuses an overlay over the module cache,
+   where a fetched toolchain lives. It is 1.2's promise run for real:
+   change a byte of what Go computes for the suite, and the gate fails.
+   The tests fail on all 17 mutants of the list and on 17 more
+   (discussions 579 and 581). The mutant of Go's own modulus check is
+   caught by one test only, through the file's keys with a coefficient of
+   q and above: a fuzz target that asks the same library what a key is
+   cannot see it.
+6. **`hpke.PrivateKey.Bytes` hands back the key's own slice** (`pq.go`:
+   `return k.seed, nil`), where `mldsa.PrivateKey.Bytes` copies.
+   `BoxKey.Seed` clones it, and both keys hand out copies of their public
+   keys. Go also takes the steps of 1.5 in another order, ML-KEM first and
+   the point after, which nothing a caller sees depends on.
+7. **Section 7's property is close to a million operations.** Every
+   single-bit flip, cut and added byte of the seven envelopes and of the
+   five signatures, their messages and their keys is 977,974 opens and
+   verifications, three and a half minutes of one core, more than half of
+   it the 64 KiB message. A plain `go test` takes an even spread of 17,508
+   and `RASTRILLO_CRYPTO_EXHAUSTIVE=1` takes all. All were refused, each
+   with the error it is owed (discussion 579).
+8. **The docs gate does not wait for S5.** Section 12 gives S3 no docs,
+   but `internal/docsite` fails any exported symbol that its package's
+   reference page does not name, and hub CI failed S3's first push on
+   v2's 29. So S3 put v2 on `docs/site/reference/crypto.md`, v2 first and
+   v1 as the legacy version; that page is prose for people and waits on
+   its copy review. S4 must add `crypto.JSV2` there in the change that
+   exports it, and take out the line saying the twin has no v2 yet.
+
+The tests go beyond S3's row in one way. `kem` and `scalar_rejection` are
+run in Go too, against `crypto/hpke`, `crypto/mlkem` and `crypto/ecdh`
+directly, since rastrillo adds nothing there: the exact secret of ML-KEM's
+implicit rejection, and for the streams only the range rule Go's loop
+rests on. Each new test has been seen failing: 42 of the first 47 against
+the code before the change, the five that no stub can fail by a change
+planted in the file or by a mutant (discussion 578), and the one the
+review added by mutants of its own.
+
+**The review of S3** (gpt-6-Astra, discussion 581 on the hub) found no
+cryptographic defect and no fault in the mutation gate, and two things
+to change. Both are done.
+
+1. **The sealing fuzz target refused correct limits.**
+   `FuzzSealV2ThenOpenV2` required every input with a valid context to
+   seal. A 65,537-byte AAD, or a plaintext of 16 MiB and one byte, is
+   rightly refused and would have failed it, and no seed went near
+   either limit. The target now models `SealV2`'s checks in their order
+   (the context, the AAD, the plaintext), and it is seeded at both
+   limits, one byte to each side of them, and with inputs that break two
+   rules at once.
+2. **The doc comments promised one error where there are several.**
+   `OpenV2`'s said every failure but two was the one opaque error, and
+   the reference page called any input not beginning `02 01`
+   unsupported, which is not so of no bytes or of one. Both now give the
+   order of refusal: no key, the context's form, the AAD's length, fewer
+   than two bytes, the tag, the envelope's length, and then the opaque
+   error. They also say that `ErrUnsupportedV2` describes two bytes
+   nothing authenticates, and proves nothing about who wrote them.
+   `TestV2RefusesInTheOrderItsDocsGive` holds the code to that order
+   with inputs wrong in more than one way, and five mutants that swap
+   the order fail it.
+
+The review also settled what discussion 580 had left open: the four
+cases above become vectors in S4, with an oversized envelope the
+generator seals itself. The test here only adds a byte to a sealed one.
+
 ## 5. The JS twin
 
 ### 5.1 Files and how apps serve them
@@ -1024,7 +1132,7 @@ after, `make ci` green, squash-merged.
 | S1 | Go 1.27 gate: toolchain, `go` directive, stale comment, `next-go`, `GOFIPS140` grep | `make ci` green on 1.27; no crypto change |
 | S2 | Vector generator and `golden-v2.json`, with the published-vector self-checks and pinned revisions and hashes | the generator aborts on a planted mismatch in each published vector and on a changed input hash, then writes the file |
 | S3 | Go v2: keys, seal, sign, marshal, fuzz targets, package doc | every vector passes in Go, and every section 6 mutation that targets Go code (`info`, AAD, combiner and key-schedule choices, contexts, tag handling, ML-KEM modulus check, the plaintext ceiling) has been watched failing. The scalar-rejection mutation is JS-only (section 6) and belongs to S4. Every refused keypair document in `golden-v2.json` is run through `UnmarshalKeypairV2` and refused: the generator holds them only to section 3's rule, not to this parser. The test also pins the file's SHA-256, a second guard beside hub CI's `golden-v2-check` (section 6, the review of S2) |
-| S4 | JS v2: `crypto-v2.mjs`, `pq.mjs` with the admission test, the bundle with `RECORD.md`, its reproduction target and CI step, the hash test, forced-backend tests (noble's hybrid as a third opinion), the Go/JS cross round trip, a browser test of the native path, the phone budget measured | the same vectors pass on every backend; the bundle reproduces byte for byte; every backend negative is refused; the remaining section 6 mutations (the JS admission test reduced to positive rows, fail-open when both backends fail, the bundle hash check removed or the bundle changed, and each JS-side twin of the S3 mutations) have been watched failing |
+| S4 | JS v2: `crypto-v2.mjs`, `pq.mjs` with the admission test, the bundle with `RECORD.md`, its reproduction target and CI step, the hash test, forced-backend tests (noble's hybrid as a third opinion), the Go/JS cross round trip, a browser test of the native path, the phone budget measured. Before any of it, the four cases S3 settled go into the generator, so that the twins are held to vectors and not to Go's tables (decided after the review of S3, discussion 581 on the hub): the spellings of a keypair document that are refused; an input of no bytes and of one; both sides of the ceiling on opening, with a valid envelope over it that the generator seals itself; and inputs wrong in more than one way (context, AAD, tag, length), which fix the order of refusal. The known answers already in the file do not change | the new `golden-v2.json` has been reviewed and its SHA-256 pinned in Go's test, and Go passes it; the same vectors pass on every backend; the bundle reproduces byte for byte; every backend negative is refused; the remaining section 6 mutations (the JS admission test reduced to positive rows, fail-open when both backends fail, the bundle hash check removed or the bundle changed, and each JS-side twin of the S3 mutations) have been watched failing |
 | S5 | `SKILL.md`, CHANGELOG, the three-model security review (`crypto` is area a1, so CONTRIBUTING requires it for this release), then the release | review summary in `docs/security-reviews/` |
 
 The machine rule applies throughout: targeted tests locally, the full suite
