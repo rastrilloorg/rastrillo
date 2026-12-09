@@ -196,6 +196,10 @@ log only under `rastrillo dev`, while the app listens on loopback. A
 live app behind a proxy on the same server logs no link, and nobody
 can sign in by link until you give it a real `Mailer`.
 
+Set `Brand`, a `*mail.Brand` with your name and colour, and the email
+goes out as HTML as well as text, with a Sign in button. The
+[reference](/docs/reference/auth) has the details.
+
 `Authorize func(address string) bool` is the admission gate: given a
 verified address, may it have a session? Nil admits every verified
 address. Membership tables, roles and admin bootstrap are your policy

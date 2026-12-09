@@ -96,11 +96,45 @@ func ascii(value string) bool {
 
 // submitMessage is the raw message for the platform. SES takes a raw
 // message as MIME, so a header that is not ASCII is RFC 2047 encoded and
-// the body is quoted-printable. The inputs are checked before encoding,
-// because encoding would hide a control byte from the platform's
-// header validator rather than remove it.
+// the body is quoted-printable.
 func submitMessage(
 	from string, list ListMessage, now time.Time,
+) ([]byte, error) {
+	return submitRaw(from, list, now, quotedText(list.Body))
+}
+
+// quotedText is text as a quoted-printable text/plain part.
+func quotedText(text string) part {
+	return part{
+		header: "Content-Type: text/plain; charset=utf-8\r\n" +
+			"Content-Transfer-Encoding: quoted-printable\r\n",
+		body: quotedPrintable([]byte(text)),
+	}
+}
+
+// submitRaw is mimeMessage within the platform's size limit.
+func submitRaw(
+	from string, list ListMessage, now time.Time, body part,
+) ([]byte, error) {
+	raw, err := mimeMessage(from, list, now, body)
+	if err != nil {
+		return nil, err
+	}
+	if len(raw) > maxSubmitRaw {
+		return nil, fmt.Errorf("rastrillo/mail: the message is %d bytes "+
+			"encoded, over the platform's %d; send a link instead",
+			len(raw), maxSubmitRaw)
+	}
+	return raw, nil
+}
+
+// mimeMessage is list's headers around body as MIME wants them: checked,
+// RFC 2047 encoded where they are not ASCII, and folded, with no line
+// over 998 characters. The submit path and SMTP's HTML mail use it. The
+// inputs are checked before encoding, because encoding would hide a
+// control byte from a header validator rather than remove it.
+func mimeMessage(
+	from string, list ListMessage, now time.Time, body part,
 ) ([]byte, error) {
 	if err := submitInputs(from, list); err != nil {
 		return nil, err
@@ -109,7 +143,8 @@ func submitMessage(
 	if err != nil {
 		return nil, err
 	}
-	raw, err := message(headerFrom, encoded, now)
+	raw, err := compose(headerFrom, encoded, now,
+		part{header: body.header})
 	if err != nil {
 		return nil, err
 	}
@@ -120,21 +155,13 @@ func submitMessage(
 	if err := headerControlBytes(header); err != nil {
 		return nil, err
 	}
-	raw = slices.Concat(header,
-		[]byte("\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\n"),
-		quotedPrintable([]byte(list.Body)))
-	if len(raw) > maxSubmitRaw {
-		return nil, fmt.Errorf("rastrillo/mail: the message is %d bytes "+
-			"encoded, over the platform's %d; send a link instead",
-			len(raw), maxSubmitRaw)
-	}
-	return raw, nil
+	return slices.Concat(header, []byte("\r\n\r\n"), body.body), nil
 }
 
 // encodedHeaders is list with its To, Subject and Reply-To ready for a
 // MIME header, and the From: header's value. message adds no encoding,
-// and SMTP keeps sending what it always has. To is the bare mailbox, so
-// a comment in it never reaches a reader's display.
+// and SMTP's text-only Send keeps sending what it always has. To is the
+// bare mailbox, so a comment in it never reaches a reader's display.
 func encodedHeaders(
 	from string, list ListMessage,
 ) (ListMessage, string, error) {

@@ -79,7 +79,7 @@ func (a *Auth) Begin(w http.ResponseWriter, r *http.Request) {
 		method = signin.MethodMagicLink
 	}
 
-	next, err := a.flow.Begin(r.Context(), address, clientip.From(r, a.hops), method)
+	next, err := a.begin(r.Context(), address, clientip.From(r, a.hops), method)
 	switch {
 	case errors.Is(err, signin.ErrRateLimited):
 		a.noteAttempt(w, attemptProblem, address, false)

@@ -34,6 +34,7 @@ type Config struct {
 	Proof            *pow.Guard
 	ProofOff         bool
 	Mailer           mail.Sender
+	Brand            *mail.Brand
 	Authorize        func(address string) bool
 	SecondFactor     func(w http.ResponseWriter, r *http.Request, sess sessions.Session) (done bool, err error)
 	SigninPath       string
@@ -110,6 +111,43 @@ returns the whole text, so the email can name your app. Leave it nil and
 you get `DefaultBody`, which says how long the link works. `LinkTTL` is
 that lifetime, 15 minutes. If your body says the number, take it from
 `LinkTTL`.
+
+Set `Brand` to send the sign-in email as HTML as well as text. The HTML
+holds the same words: `Subject` as its heading, then the paragraphs of
+`Body`, with a Sign in button to the link and the link printed under it.
+A link that is a paragraph on its own becomes the button; a link inside
+a sentence stays there, and the button follows the last paragraph. The
+text part is exactly the email you get without `Brand`.
+
+Write `Body` as paragraphs separated by blank lines: a single line break
+inside a paragraph is not kept in the HTML. There is a button only when
+`Body` shows the link it was given standing alone: on a line of its
+own, between spaces, or inside angle brackets or double quotes. A full
+stop or comma straight after the link could be part of it, so it means
+no button, and so does a `Body` that leaves the link out or changes it.
+The button never goes anywhere the text does not.
+
+The button's words and the email's language come from the locale
+rastrillo's middleware chose for the request: with `Options.Locales`,
+a reader in Arabic gets an Arabic button, laid out right to left.
+Without a locale, the button says Sign in. `Body` is yours to write in
+the same language.
+
+```go
+auth.Config{
+	Mailer: mailer,
+	Brand: &mail.Brand{
+		Name:   "Docs",
+		Accent: "#0a7d4f",
+		Footer: "You asked to sign in to Docs.",
+	},
+}
+```
+
+`New` returns an error for a `Brand` it cannot draw, such as a `LogoURL`
+that is not https. [`mail.Brand`](/docs/reference/mail#html-for-one-person)
+lists the fields. A `Mailer` that only implements `Send` is given the
+text. Leave `Brand` nil and the email is plain text, as before.
 
 `Authorize` is the admission gate: given a verified address, may it have
 a session? Nil admits every verified address. Membership tables, roles

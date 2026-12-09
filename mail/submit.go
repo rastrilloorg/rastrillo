@@ -127,7 +127,14 @@ func (sender *submitSender) Delivers() bool { return true }
 func (sender *submitSender) SendList(
 	ctx context.Context, message ListMessage,
 ) error {
-	envelope, err := sender.envelope(message, time.Now())
+	return sender.send(ctx, message, quotedText(message.Body))
+}
+
+// send submits message's headers around body.
+func (sender *submitSender) send(
+	ctx context.Context, message ListMessage, body part,
+) error {
+	envelope, err := sender.envelopeOf(message, body, time.Now())
 	if err != nil {
 		return err
 	}
@@ -149,10 +156,17 @@ type submitEnvelope struct {
 	Raw  string   `json:"raw"`
 }
 
-// envelope builds the message and refuses, before any round trip, what
-// the platform would answer 400 to.
+// envelope builds the text-only message and refuses, before any round
+// trip, what the platform would answer 400 to.
 func (sender *submitSender) envelope(
 	message ListMessage, now time.Time,
+) ([]byte, error) {
+	return sender.envelopeOf(message, quotedText(message.Body), now)
+}
+
+// envelopeOf is envelope with body for the message's content.
+func (sender *submitSender) envelopeOf(
+	message ListMessage, body part, now time.Time,
 ) ([]byte, error) {
 	recipient, err := envelopeRecipient(message.To)
 	if err != nil {
@@ -162,7 +176,7 @@ func (sender *submitSender) envelope(
 	if err != nil {
 		return nil, err
 	}
-	raw, err := submitMessage(sender.from, message, now)
+	raw, err := submitRaw(sender.from, message, now, body)
 	if err != nil {
 		return nil, err
 	}

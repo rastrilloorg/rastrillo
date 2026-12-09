@@ -179,6 +179,105 @@ Once a process has listened anywhere but loopback, `Logged` withholds
 text for good, so a second server on loopback cannot open the first
 one's log.
 
+## HTML for one person
+
+A sign-in link, a receipt or an invitation can go out as HTML as well as
+text:
+
+```go
+type Message struct {
+	To, Subject string
+	Text        string // the message; required when HTML is set
+	HTML        string // the same words, laid out; optional
+}
+
+type MessageSender interface {
+	Sender
+	SendMessage(ctx context.Context, message Message) error
+}
+
+func SendMessage(ctx context.Context, sender Sender, message Message) error
+```
+
+`SendMessage` sends `Text` and `HTML` as `multipart/alternative`, text
+first. Each part is UTF-8 and quoted-printable. Its headers are written
+as Submit writes them, on both transports: a `Subject` or display name
+that is not ASCII is RFC 2047 encoded, long headers are folded, and a
+line break or other control character in `From`, `To` or `Subject` is
+refused before anything is sent. `To` is a bare address. There is no
+`Message-Id`; the relay adds one if it adds any. With no `HTML`, it
+sends exactly what `Send` does. `HTML` without `Text` is refused.
+
+The text is the message, and the HTML is the same message laid out. So
+a `Sender` that only implements `Send`, such as a wrapper you wrote,
+gets the text rather than an error, and `Logged` logs the text alone.
+Both senders in this package implement `MessageSender`. If you wrap
+one and want the HTML to reach it, implement `SendMessage` and pass it
+through.
+
+Build the HTML with Fiesta's transactional email layout:
+
+```go
+type Brand struct {
+	Name    string // your name at the top, and the logo's alt text
+	LogoURL string // https; drawn 32px tall in place of Name
+	Accent  string // the button's colour, #rgb or #rrggbb
+	Footer  string // one line under the message: why it was sent
+}
+
+type Content struct {
+	Lang, Dir     string   // <html lang dir>; "en" and ltr by default
+	Preheader     string   // the line an inbox shows after the subject
+	Heading       string   // required
+	Before, After []string // paragraphs above and below the button
+	Button, Link  string   // the button's label and where it goes
+}
+
+func Transactional(brand Brand, content Content) (string, error)
+```
+
+```go
+link := "https://app.example.com/invite/abc"
+text := "Ana invited you to Docs.\n\n" + link + "\n\nThe invitation lasts a week."
+html, err := mail.Transactional(
+	mail.Brand{Name: "Docs", Footer: "Ana invited you to Docs."},
+	mail.Content{
+		Heading: "Join Docs",
+		Before:  []string{"Ana invited you to Docs."},
+		Button:  "Join Docs",
+		Link:    link,
+		After:   []string{"The invitation lasts a week."},
+	})
+if err != nil {
+	return err
+}
+err = mail.SendMessage(ctx, sender, mail.Message{
+	To: address, Subject: "Join Docs", Text: text, HTML: html,
+})
+```
+
+Give the HTML the words of the text: a reader sees whichever part their
+client shows. The button is drawn when `Button` and `Link` are both
+set, and `Link` is printed under it for a client that drops the button.
+
+Every field is plain text, escaped where it lands, so markup in it is
+shown as written. A `Link` that is not http, https, mailto or relative
+becomes `#ZgotmplZ`, a link to nowhere. `Accent` is used only when the
+button's white words on it have a contrast ratio of at least 4.5:1;
+any other value keeps Fiesta's blue. `Transactional` returns an error
+for an empty `Heading`, for a `LogoURL` that is not an absolute https
+address, and for a `LogoURL` without a `Name`, which the layout would
+leave out. It cannot check the logo's shape: keep the image no wider
+than 6.25 times its height, or classic Outlook draws it past the
+column.
+
+Mail to a list stays text: `SendList` and `ListMessage` do not change.
+
+`Transactional` links Fiesta's embedded files into your program. An
+app that imports `ui` already has them: a program that imports `mail`
+and `ui` grew by 45 KB. A program that imports only `mail` grew from
+7.7 MB to 10.6 MB.
+
 ## Mail to a list
 
 A magic link needs nothing beyond From, To and Subject. Anything sent to

@@ -64,7 +64,6 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
-	"strconv"
 	"strings"
 	"time"
 
@@ -246,6 +245,12 @@ type Config struct {
 	// Body that states the lifetime should take it from LinkTTL.
 	Body func(link string) string
 
+	// Brand, when set, adds an HTML part to the sign-in mail: Subject as
+	// its heading, Body's paragraphs, and a button in the request's locale
+	// to the link, when Body shows it whole (docs/site/reference/auth.md).
+	// Nil sends the text alone, as before.
+	Brand *mail.Brand
+
 	// SessionTTL is the minted session's lifetime. Default
 	// DefaultSessionTTL.
 	SessionTTL time.Duration
@@ -404,15 +409,6 @@ type Auth struct {
 	pendingKey []byte
 }
 
-// DefaultBody is the magic-link email when Config.Body is nil. It
-// replaces keymaildev/signin's own default, which says the link "expires
-// shortly": every sign-in page in front of it says how long, and the
-// email has to agree with them.
-func DefaultBody(link string) string {
-	return "Open this link to sign in:\n\n" + link + "\n\nIt works once and expires in " +
-		strconv.Itoa(int(LinkTTL/time.Minute)) + " minutes. If you didn’t ask for it, you can ignore this email."
-}
-
 // ErrEmptyInstanceKey means Config.InstanceKey was empty — see the
 // field's comment for why this is fatal rather than defaulted.
 var ErrEmptyInstanceKey = errors.New("rastrillo/auth: Config.InstanceKey must not be empty")
@@ -473,12 +469,6 @@ func New(cfg Config) (*Auth, error) {
 	if cfg.Now == nil {
 		cfg.Now = time.Now
 	}
-	if cfg.Subject == "" {
-		cfg.Subject = "Your sign-in link"
-	}
-	if cfg.Body == nil {
-		cfg.Body = DefaultBody
-	}
 	if cfg.SessionTTL == 0 {
 		cfg.SessionTTL = DefaultSessionTTL
 	}
@@ -487,6 +477,9 @@ func New(cfg Config) (*Auth, error) {
 	}
 	if cfg.ForgetPath == "" {
 		cfg.ForgetPath = "/signin/forget"
+	}
+	if err := mailDefaults(&cfg); err != nil {
+		return nil, err
 	}
 
 	a := &Auth{
@@ -580,7 +573,7 @@ func New(cfg Config) (*Auth, error) {
 		Limiter:  signin.NewMemoryLimiter(15 * time.Minute),
 		Key:      sha256.Sum256([]byte("rastrillo/auth/pending\x00" + cfg.InstanceKey)),
 		Origin:   cfg.Origin,
-		LinkPath: "/auth/verify",
+		LinkPath: verifyPath,
 		Subject:  cfg.Subject,
 		Body:     cfg.Body,
 		LinkTTL:  LinkTTL,

@@ -900,7 +900,6 @@ columns auth/auth.go 43cfec074c33 1
 columns auth/auth.go 4b9c4f8974ca 1
 columns auth/auth.go 5f2416350249 1
 columns auth/auth.go 78196ba018dc 1
-columns auth/auth.go 7cd822abaf3a 1
 columns auth/auth.go 7cf83824e75b 1
 columns auth/auth.go 8026b667d115 1
 columns auth/auth.go 8218c10169f3 1
@@ -915,10 +914,9 @@ columns auth/auth.go c8b4b30c46fc 1
 columns auth/auth.go dfd81f7191ea 1
 columns auth/auth.go e29553cd014f 1
 columns auth/auth.go ec14109dd65b 1
-columns auth/auth.go eda525fa5bef 1
 columns auth/auth.go edb224703a41 1
-file auth/auth.go - 653 the public-only keymail client branch in New; Config.Reader for the session lookups (#241); Config.SigninOneWay, the smart door; Config.Now and ErrNoUser refusal docs, raised from 646 when plaza-core's suspension work met main's one-way sign-in; Config.AddressesFor, raised from 661 to 667 for Identify and AddressesFor docs (audit phase 1)
-func auth/auth.go New 158 the public-only keymail client branch; Config.Now default, raised from 152 when plaza-core's suspension work met main's one-way sign-in
+file auth/auth.go - 646 the public-only keymail client branch in New; Config.Reader for the session lookups (#241); Config.SigninOneWay, the smart door; Config.Now and ErrNoUser refusal docs, raised from 646 when plaza-core's suspension work met main's one-way sign-in; Config.AddressesFor, raised from 661 to 667 for Identify and AddressesFor docs (audit phase 1)
+func auth/auth.go New 155 the public-only keymail client branch; Config.Now default, raised from 152 when plaza-core's suspension work met main's one-way sign-in
 names auth/auth.go -/d 1
 names auth/auth.go -/r 3
 names auth/auth.go -/w 3
@@ -1451,7 +1449,6 @@ columns auth/handlers.go 4d122101ede6 1
 columns auth/handlers.go 65b9ad82110f 1
 columns auth/handlers.go 68faa69044fe 1
 columns auth/handlers.go 78d6219a2826 1
-columns auth/handlers.go 7dd126002eb8 1
 columns auth/handlers.go 8b4ab195544a 1
 columns auth/handlers.go 8e338501af06 1
 columns auth/handlers.go aba3d494fe13 1
@@ -13280,16 +13277,13 @@ names locales/storage_test.go TestExponentsAreMinorUnits/c 1
 names locales/storage_test.go TestStorageExpectedCodes/n 1
 names locales/storage_test.go TestStorageSetIsFrozen/c 1
 columns mail/mail.go 1b4d4222775b 1
-columns mail/mail.go 5bc45f8f8e20 1
 columns mail/mail.go 6e91bd891a51 1
 columns mail/mail.go 6ee55419b86d 1
 columns mail/mail.go 71af1fc01fc9 1
-columns mail/mail.go b1b50c8d3786 1
 columns mail/mail.go d88cf09b6e24 1
 columns mail/mail.go dc0f76b3e68b 1
 columns mail/mail.go fee73143e005 1
 columns mail/mail.go ffb1d4f00117 1
-func mail/mail.go message 68
 func mail/mail.go smtpSender.deliver 53 the failed DATA close is wrapped in ErrMaybeSent (one line)
 names mail/mail.go -/m 1
 names mail/mail.go IsConfigured/d 1
@@ -13297,10 +13291,7 @@ names mail/mail.go IsConfigured/s 1
 names mail/mail.go SendList/m 1
 names mail/mail.go SendList/s 1
 names mail/mail.go listID/v 1
-names mail/mail.go message/b 1
-names mail/mail.go message/h 1
 names mail/mail.go message/m 1
-names mail/mail.go message/u 1
 names mail/mail.go messageID/v 1
 names mail/mail.go smtpSender.Delivers/s 1
 names mail/mail.go smtpSender.Send/s 1
