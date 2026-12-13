@@ -44,9 +44,10 @@ fiesta.rastrillo.org/design-system. docs/site/templates.md
   rest); `fiesta.js` closes any on outside click or Escape;
   `MenuGroup` names another group, and a nested `rst-menu-group` MUST
   name a different one or it closes its parent.
-- On a phone a list is `list-row-action` rows, not a table. An
-  `rst-lrow` grid there has room for two cells and the kebab; mark the
-  rest, headings too, `rst-m-hide`, or they take the kebab's place.
+- On a phone a list of linked records is `list-row-action` rows, not a
+  table. A plain `rst-lrow` grid there has room for two cells and the
+  kebab; mark the rest, headings too, `rst-m-hide`, or they take the
+  kebab's place.
   `data-table` (figures across columns) scrolls sideways.
 - A row that stands for an item is a link across its whole width
   through its one name link; never link only the name. Row actions use
