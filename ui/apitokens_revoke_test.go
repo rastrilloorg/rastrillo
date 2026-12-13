@@ -92,3 +92,19 @@ func TestAPITokensConfirmLinksEachRevokeToItsPage(t *testing.T) {
 		}
 	}
 }
+
+// A page at / derives /revoke, not //revoke: a link to //revoke is
+// another host, so the token's ID would leave the app.
+func TestAPITokensAtTheRootKeepsRevokesOnTheSite(t *testing.T) {
+	for _, confirm := range []bool{false, true} {
+		data := map[string]any{"Page": tokensPage(), "Path": "/",
+			"Confirm": confirm}
+		got := render(t, "api-tokens", data)
+		if strings.Contains(got, `"//`) {
+			t.Errorf("confirm %v: a path starts with //:\n%s", confirm, got)
+		}
+		if !strings.Contains(got, `"/revoke-all"`) {
+			t.Errorf("confirm %v: no /revoke-all:\n%s", confirm, got)
+		}
+	}
+}

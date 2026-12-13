@@ -36,8 +36,9 @@
                   create form posts to
        RevokePath, RevokeAgentPath, RevokeAllPath  strings, optional —
                   where the revoke forms post; default Path/revoke,
-                  Path/revoke-agent and Path/revoke-all, the routes a
-                  new app's tokens.go mounts
+                  Path/revoke-agent and Path/revoke-all (/revoke and
+                  so on for a Path of /), the routes a new app's
+                  tokens.go mounts
        Confirm    bool, optional — send each revoke through the app's
                   confirm page, as the destructive-actions convention
                   asks: the kebab item and the buttons become links to
@@ -49,7 +50,7 @@
                   the GET is mounted beside the POST. With Confirm, the
                   three paths carry no query or fragment: the partial
                   adds its own query. */}}
-{{define "api-tokens"}}{{$L := localizer $}}{{$p := .Page}}{{$path := .Path}}{{$revoke := or (opt . "RevokePath") (print $path "/revoke")}}{{$revokeAgent := or (opt . "RevokeAgentPath") (print $path "/revoke-agent")}}{{$revokeAll := or (opt . "RevokeAllPath") (print $path "/revoke-all")}}{{$confirm := opt . "Confirm"}}<div rst-tokens>
+{{define "api-tokens"}}{{$L := localizer $}}{{$p := .Page}}{{$path := .Path}}{{$base := $path}}{{if eq $path "/"}}{{$base = ""}}{{end}}{{$revoke := or (opt . "RevokePath") (print $base "/revoke")}}{{$revokeAgent := or (opt . "RevokeAgentPath") (print $base "/revoke-agent")}}{{$revokeAll := or (opt . "RevokeAllPath") (print $base "/revoke-all")}}{{$confirm := opt . "Confirm"}}<div rst-tokens>
   {{- with $p.Created}}
   <div rst-callout rst-tone="positive" tabindex="-1" autofocus><span rst-callout-ic aria-hidden="true">{{icon "check-circle"}}</span><div rst-callout-body><strong>{{T $L "rastrillo.ui.api_tokens_reveal"}}</strong><p><code rst-tokens-secret>{{.Secret}}</code></p></div></div>
   {{- end}}
