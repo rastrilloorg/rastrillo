@@ -20,12 +20,12 @@ fiesta.rastrillo.org/design-system. docs/site/templates.md
 - **The vocabulary is attributes, not classes.** `<div rst-box>`,
   `<a rst-btn="primary">`, `<div rst-callout-body>`; `class` carries
   only `rst-sr-only`, `rst-mono`, `rst-m-hide`, `rst-grow`, `rst-nm`,
-  `rst-danger`, `rst-cell-mut`; as attributes they match nothing, so
-  `<span rst-sr-only>` shows its label. `rastrillo markup --fix`
-  converts an app written the old way. `rst-list`/`rst-card` hold rows
-  only (unpadded by design). Forms, prose, links go in `rst-box` with a
-  sibling `rst-box-head`. Button sizes `sm`/default/`lg` compose with
-  the variant.
+  `rst-danger`, `rst-cell-mut`: write `<span class="rst-sr-only">`,
+  since `<span rst-sr-only>` matches nothing and shows its label.
+  `rastrillo markup --fix` converts component classes written the old
+  way. `rst-list`/`rst-card` hold rows only (unpadded by design).
+  Forms, prose, links go in `rst-box` with a sibling `rst-box-head`.
+  Button sizes `sm`/default/`lg` compose with the variant.
 - **No `style` attributes and no `<style>` blocks:** the baseline CSP
   blocks them, and the browser drops them without an error. For a grid
   card, give `rst-card` a class and set `--rst-cols` in your stylesheet.
@@ -45,9 +45,9 @@ fiesta.rastrillo.org/design-system. docs/site/templates.md
   `MenuGroup` names another group, and a nested `rst-menu-group` MUST
   name a different one or it closes its parent.
 - On a phone a list is `list-row-action` rows, not a table. An
-  `rst-lrow` grid there keeps its first cell, one more and the kebab;
-  mark the rest `rst-m-hide` or each row stacks them. `data-table`
-  (figures across columns) scrolls sideways.
+  `rst-lrow` grid there has room for two cells and the kebab; mark the
+  rest, headings too, `rst-m-hide`, or they take the kebab's place.
+  `data-table` (figures across columns) scrolls sideways.
 - A row that stands for an item is a link across its whole width
   through its one name link; never link only the name. Row actions use
   `row-menu`, and a destructive one is a link to its confirm page.
