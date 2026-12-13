@@ -25,6 +25,17 @@ func TestAPITokensNothingLiveHasNoRevokeAll(t *testing.T) {
 	}
 }
 
+// A live token of the person's own, with no agent at all, is something
+// Revoke all ends.
+func TestAPITokensALivePersonalTokenKeepsRevokeAll(t *testing.T) {
+	page := tokensPage()
+	page.Tokens, page.Agents = page.Tokens[1:], nil
+	got := render(t, "api-tokens", tokensData(page))
+	if !strings.Contains(got, `action="/tokens/revoke-all"`) {
+		t.Errorf("a live personal token lost Revoke all:\n%s", got)
+	}
+}
+
 // An agent connected by OAuth with no live token is still something
 // Revoke all ends, so the buttons stay.
 func TestAPITokensAConnectedAgentKeepsRevokeAll(t *testing.T) {
@@ -41,7 +52,8 @@ func TestAPITokensAConnectedAgentKeepsRevokeAll(t *testing.T) {
 
 // With Confirm, every revoke is a link to the app's confirm page at
 // the revoke's own path, carrying what the POST would, and the page
-// itself posts nothing: the destructive-actions convention.
+// itself posts no revoke: the destructive-actions convention. Each
+// agent's name is isolated, so "2 Bot" and "Bot 2" never read alike.
 func TestAPITokensConfirmLinksEachRevokeToItsPage(t *testing.T) {
 	page := tokensPage()
 	page.Agents = []string{"Claude", "Nightly & co"}
@@ -52,7 +64,10 @@ func TestAPITokensConfirmLinksEachRevokeToItsPage(t *testing.T) {
 	for _, want := range []string{
 		`<a class="rst-danger" href="/tokens/revoke?id=k3Jx9QpL2mWa">` +
 			revoke + `…</a>`,
-		`<a rst-btn href="/tokens/revoke-agent?agent=Claude">`,
+		`<a class="rst-danger" href="/tokens/revoke?id=Qm2vR8sT4xYb">`,
+		`<a rst-btn href="/tokens/revoke-agent?agent=Claude">` +
+			defaultTf("rastrillo.ui.api_tokens_revoke_agent") +
+			`: <bdi>Claude</bdi></a>`,
 		`<a rst-btn href="/tokens/revoke-agent?agent=Nightly%20%26%20co">`,
 		`<a rst-btn="danger" href="/tokens/revoke-all">` +
 			defaultTf("rastrillo.ui.api_tokens_revoke_all") + `</a>`,
