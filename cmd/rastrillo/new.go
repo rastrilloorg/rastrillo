@@ -501,7 +501,7 @@ const staticcheckVersion = "v0.8.2"
 const (
 	govulncheckVersion  = "v1.8.0"
 	gitleaksVersion     = "v8.30.1"
-	goToolchain         = "go1.27.4"
+	goToolchain         = "go1.27.5"
 	golangciLintVersion = "v2.15.0"
 )
 

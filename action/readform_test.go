@@ -2,8 +2,10 @@ package action_test
 
 import (
 	"bytes"
+	"go/version"
 	"mime/multipart"
 	"net/http"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -51,6 +53,14 @@ func TestAMalformedMultipartBodyIsABadRequest(t *testing.T) {
 			"--xyz\r\nContent-Disposition: form-data; name=\"a\"\r\n\r\nb",
 		},
 		"one stray byte": {"multipart/form-data; boundary=xyz", "x"},
+		"a dotted capital I in the type": {
+			"mult\u0130part/form-data; boundary=xyz", "x",
+		},
+		"two boundaries": {
+			"multipart/form-data; boundary=xyz; boundary=abc",
+			"--xyz\r\nContent-Disposition: form-data; name=\"a\"\r\n\r\nb" +
+				"\r\n--xyz--\r\n",
+		},
 	}
 	for name, scenario := range cases {
 		serveAs(t, scenario.contentType, scenario.body,
@@ -60,6 +70,36 @@ func TestAMalformedMultipartBodyIsABadRequest(t *testing.T) {
 						name, err, want)
 				}
 			})
+	}
+}
+
+// A parameter the form does not use may repeat: from Go 1.27.5 the body
+// parses with all its fields, multipart too, so ReadBody must not refuse
+// it itself. Older releases refuse it, so there it skips (the mirror runs
+// the go directive's 1.27.0).
+func TestTwoCharsetsKeepAFormsFields(t *testing.T) {
+	multipart, multipartType := multipartBody(t, map[string]string{
+		"Name": "Ada",
+	})
+	cases := map[string][2]string{
+		"urlencoded": {"application/x-www-form-urlencoded", "Name=Ada"},
+		"multipart":  {multipartType, multipart},
+	}
+	fields := []form.Field{{Name: "Name", Kind: form.Text, Required: true}}
+	if version.Compare(runtime.Version(), "go1.27.5") < 0 {
+		t.Skipf("%s refuses a repeated parameter", runtime.Version())
+	}
+	for name, scenario := range cases {
+		contentType := scenario[0] + "; charset=a; charset=b"
+		t.Run(name, func(t *testing.T) {
+			serveAs(t, contentType, scenario[1], func(visit *action.Visit) {
+				parsed, err := visit.ReadForm(fields...)
+				if err != nil || parsed.String("Name") != "Ada" {
+					t.Errorf("ReadForm() = %v, %v, want Ada, nil",
+						parsed, err)
+				}
+			})
+		})
 	}
 }
 

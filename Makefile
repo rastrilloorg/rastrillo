@@ -42,7 +42,7 @@ export CGO_ENABLED = 0
 # internal/tmplescape's TestForkMatchesToolchain fails until the
 # html/template fork is re-synced from it, and that gives every compiled
 # template a new fingerprint, so each one is generated again.
-export GOTOOLCHAIN = go1.27.4
+export GOTOOLCHAIN = go1.27.5
 
 BIN := $(CURDIR)/.build
 

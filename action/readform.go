@@ -1,8 +1,8 @@
 package action
 
 import (
-	"mime"
 	"net/http"
+	"strings"
 
 	"amadan.net/rastrillo/rastrillo/form"
 	"amadan.net/rastrillo/rastrillo/op"
@@ -56,9 +56,10 @@ func (visit *Visit) parseBody(multipart bool) error {
 	return visit.request.ParseForm()
 }
 
-// hasMultipartBody is true for a multipart/form-data post that has a
-// body. A request without one, such as a GET or an empty POST, keeps
-// the answer ParseForm gave it: no fields and no refusal.
+// hasMultipartBody is true for a multipart/form-data post with a body;
+// a GET or an empty POST goes to ParseForm, which gives it no fields.
+// It reads the type alone, so ParseMultipartForm refuses a post naming
+// conflicting boundaries, which Go 1.27.5's ParseForm reads as no form.
 func hasMultipartBody(request *http.Request) bool {
 	switch request.Method {
 	case http.MethodPost, http.MethodPut, http.MethodPatch:
@@ -69,8 +70,8 @@ func hasMultipartBody(request *http.Request) bool {
 	if empty || request.ContentLength == 0 {
 		return false
 	}
-	kind, _, err := mime.ParseMediaType(request.Header.Get("Content-Type"))
-	return err == nil && kind == "multipart/form-data"
+	kind, _, _ := strings.Cut(request.Header.Get("Content-Type"), ";")
+	return strings.ToLower(strings.TrimSpace(kind)) == "multipart/form-data"
 }
 
 // ReadForm reads the body, then the fields. A field that does not parse
