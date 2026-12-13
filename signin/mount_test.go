@@ -12,7 +12,6 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"amadan.net/rastrillo/rastrillo/action"
-	"amadan.net/rastrillo/rastrillo/internal/routelist"
 	"amadan.net/rastrillo/rastrillo/passkey"
 )
 
@@ -102,15 +101,19 @@ func TestMountRegistersEveryRoute(t *testing.T) {
 
 // An app that calls op.Define must mark every route for rastrillo
 // routes --check, and it cannot mark the ones Mount registers, so Mount
-// marks them itself: signing in is for a person, never an agent.
+// marks them itself. Each is page-only: an operation's mark would name
+// an operation the app never declared, which paritytest refuses.
 func TestMountMarksEveryRoutePageOnly(t *testing.T) {
 	var unbuilt *Signins
 	routes := action.NewRecorder()
 	unbuilt.Mount(routes)
-	for _, route := range routelist.Unmarked(routes.List()) {
-		t.Errorf("%s %s (%s) has no mark; routes --check refuses it in "+
-			"an app with named operations", route.Method, route.Path,
-			route.Handler)
+	for _, route := range routes.List() {
+		if route.PageOnly == "" || len(route.Operations) > 0 {
+			t.Errorf("%s %s (%s) is marked %q, operations %q; want a "+
+				"page-only reason and no operation", route.Method,
+				route.Path, route.Handler, route.PageOnly,
+				route.Operations)
+		}
 	}
 }
 
