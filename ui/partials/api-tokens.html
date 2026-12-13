@@ -10,14 +10,15 @@
      four facts (access, created, last used, expires) are cells under
      the head row's headings on a desktop; on a phone they stack under
      the identity, each with its heading as a label, because a person
-     checks a token's access and activity before revoking it and a
-     list that hid them there would have them revoke blind. A live
-     token's revoke is the one item of its kebab, a POST, so on a
-     phone it keeps the menu column a row already has; a revoked or
-     expired token shows the word instead and has no kebab. Each date
-     is the ISO day in a <time>, the one form every language reads:
-     the handlers have no locale formatter, and the day is what a
-     person checks a token's age by.
+     checks a token's access and activity before revoking it and a list
+     that hid them there would have them revoke blind. A live token's
+     revoke is the one item of its kebab, a POST, so on a phone it keeps
+     the menu column a row already has; a revoked or expired token shows
+     the word instead and has no kebab. The revoke buttons under the
+     list show only while PageData.Revocable says something is live for
+     them to end. Each date is the ISO day in a <time>, the one form
+     every language reads: the handlers have no locale formatter, and
+     the day is what a person checks a token's age by.
 
      The reveal is a callout focus lands on: the person has one chance
      to copy the secret, and the callout is where the page starts. The
@@ -75,14 +76,14 @@
     {{- end}}
   </div>
   {{- end}}
-  {{- if or $p.Tokens $p.Agents}}
+  {{- if $p.Revocable}}
   <div rst-tokens-revoke>
     {{- range $p.Agents}}
     <form method="post" action="{{$revokeAgent}}"><input type="hidden" name="agent" value="{{.}}"><button rst-btn type="submit">{{T $L "rastrillo.ui.api_tokens_revoke_agent"}}: {{.}}</button></form>
     {{- end}}
     <form method="post" action="{{$revokeAll}}"><button rst-btn="danger" type="submit">{{T $L "rastrillo.ui.api_tokens_revoke_all"}}</button></form>
   </div>
-  {{- else}}
+  {{- else if not $p.Tokens}}
   {{template "empty-state" dict "L" $L "Body" (T $L "rastrillo.ui.api_tokens_empty")}}
   {{- end}}
 </div>{{end}}

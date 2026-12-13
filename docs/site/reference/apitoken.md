@@ -140,6 +140,7 @@ type PageData struct {
 	Form    map[string]string // agent, for_self, access, expiry
 	CSRFOK  bool
 }
+func (page PageData) Revocable() bool // a live token, or an agent in Agents
 type Row struct {
 	Token
 	Display          string // "Claude for Paul"
