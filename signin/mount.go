@@ -9,7 +9,16 @@ import (
 
 	"amadan.net/rastrillo/rastrillo/action"
 	"amadan.net/rastrillo/rastrillo/passkey"
+	"amadan.net/rastrillo/rastrillo/route"
 	"amadan.net/rastrillo/rastrillo/webauthn"
+)
+
+// forPeople and forPages mark the routes Mount registers, because the
+// app cannot: rastrillo routes --check refuses an unmarked Get, Post or
+// Handle once the app calls op.Define, and paritytest.Routes always.
+var (
+	forPeople = route.PageOnly("signing in is for a person")
+	forPages  = route.PageOnly("a script the sign-in pages load")
 )
 
 // Mount registers the routes of the ways that are on, and none for a way
@@ -27,7 +36,8 @@ func (signins *Signins) Mount(routes *action.Routes) {
 	}
 	if ways&Authenticator != 0 {
 		routes.Handle(http.MethodPost, CodePath,
-			http.HandlerFunc(signins.SignInWithCode), "signInWithCode")
+			http.HandlerFunc(signins.SignInWithCode), "signInWithCode",
+			forPeople)
 		signins.mountAdd(routes, AddAuthenticatorPath, "Authenticator",
 			signins.ShowAddAuthenticator, signins.AddAuthenticator)
 	}
@@ -43,7 +53,7 @@ func (signins *Signins) mountPasskey(routes *action.Routes) {
 	handle := func(method string, path action.Path,
 		handler http.HandlerFunc, name string,
 	) {
-		routes.Handle(method, path, handler, name)
+		routes.Handle(method, path, handler, name, forPeople)
 	}
 	handle(http.MethodPost, PasskeyBeginPath,
 		signins.discoverBegin, "passkeySignInBegin")
@@ -66,7 +76,7 @@ func (signins *Signins) mountPasskey(routes *action.Routes) {
 func (signins *Signins) mountPassphrase(routes *action.Routes) {
 	routes.Handle(http.MethodPost, PassphrasePath,
 		http.HandlerFunc(signins.SignInWithPassphrase),
-		"signInWithPassphrase")
+		"signInWithPassphrase", forPeople)
 	signins.mountAdd(routes, AddPassphrasePath, "Passphrase",
 		signins.ShowAddPassphrase, signins.AddPassphrase)
 	module(routes, RevealModulePath, RevealJS(), "revealModule")
@@ -91,19 +101,19 @@ func (signins *Signins) mountAdd(
 	routes *action.Routes, path action.Path, way string,
 	show, save http.HandlerFunc,
 ) {
-	routes.Handle(http.MethodGet, path, show, "showAdd"+way)
-	routes.Handle(http.MethodPost, path, save, "add"+way)
+	routes.Handle(http.MethodGet, path, show, "showAdd"+way, forPeople)
+	routes.Handle(http.MethodPost, path, save, "add"+way, forPeople)
 }
 
 func (signins *Signins) mountManagement(routes *action.Routes) {
 	routes.Handle(http.MethodGet, OfferPath,
-		http.HandlerFunc(signins.ShowOffer), "showOffer")
+		http.HandlerFunc(signins.ShowOffer), "showOffer", forPeople)
 	routes.Handle(http.MethodPost, OfferLaterPath,
-		http.HandlerFunc(signins.LaterOffer), "laterOffer")
+		http.HandlerFunc(signins.LaterOffer), "laterOffer", forPeople)
 	routes.Handle(http.MethodGet, OptionsPath,
-		http.HandlerFunc(signins.ShowOptions), "signinOptions")
+		http.HandlerFunc(signins.ShowOptions), "signinOptions", forPeople)
 	routes.Handle(http.MethodPost, OptionsRemovePath,
-		http.HandlerFunc(signins.RemoveWay), "removeSigninWay")
+		http.HandlerFunc(signins.RemoveWay), "removeSigninWay", forPeople)
 }
 
 // module mounts a JavaScript module. Its URL carries no hash, so the
@@ -129,7 +139,7 @@ func script(
 		header.Set("ETag", tag)
 		http.ServeContent(response, request, "", time.Time{},
 			bytes.NewReader(body))
-	}), name)
+	}), name, forPages)
 }
 
 // hash is the part of body's SHA-256 a URL or an ETag carries.

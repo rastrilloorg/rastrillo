@@ -99,6 +99,25 @@ func TestMountRegistersEveryRoute(t *testing.T) {
 	}
 }
 
+// An app that calls op.Define must mark every Get, Post and Handle for
+// rastrillo routes --check, and it cannot mark the ones Mount
+// registers, so Mount marks them itself. Each is page-only: an
+// operation's mark would name an operation the app never declared,
+// which paritytest refuses.
+func TestMountMarksEveryRoutePageOnly(t *testing.T) {
+	var unbuilt *Signins
+	routes := action.NewRecorder()
+	unbuilt.Mount(routes)
+	for _, route := range routes.List() {
+		if route.PageOnly == "" || len(route.Operations) > 0 {
+			t.Errorf("%s %s (%s) is marked %q, operations %q; want a "+
+				"page-only reason and no operation", route.Method,
+				route.Path, route.Handler, route.PageOnly,
+				route.Operations)
+		}
+	}
+}
+
 func TestModulesServeAsJavaScript(t *testing.T) {
 	test := newRig(t, nil)
 	router := chi.NewRouter()
