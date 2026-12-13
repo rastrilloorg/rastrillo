@@ -32,7 +32,11 @@
    scrolls it sideways when it is wider than the screen, so a phone
    keeps every column: nothing is hidden, the page itself never
    scrolls sideways, and the row header column stays pinned at the
-   inline start while the numbers move under it. The pinned column is
+   inline start while the numbers move under it. The one exception is
+   the page's to make: a column marked rst-m-hide on its head and
+   every cell folds away at 800px and below, by core.css's utility,
+   which no rule here overrides; the row header column is never
+   marked. The pinned column is
    bounded, at least min(9rem, 40cqi) and at most min(12rem, 40cqi) of
    the scrollport (on a phone the two meet at 40%), and a long name
    wraps inside it, an unbreakable word included (overflow-wrap:
@@ -70,6 +74,19 @@
 [rst-table] tbody tr:last-child > th, [rst-table] tbody tr:last-child > td { border-block-end: 0; }
 [rst-table] tfoot th, [rst-table] tfoot td { border-block-end: 0; border-block-start: 1px solid var(--rst-line-strong); font-weight: 650; }
 [rst-table] [rst-num] { font-variant-numeric: tabular-nums; text-align: end; white-space: nowrap; }
+/* A pill broken over two lines reads as two states, and a table that
+   fits the screen breaks one before it scrolls, so a pill in a data
+   cell keeps its one line and the table scrolls instead, up to the
+   room beside the pinned column (at most min(12rem, 40cqi)) less the
+   cell's padding: a pill wider than that, a long label or large text,
+   could never be seen whole, so it wraps there, a long word included,
+   in a number cell too, whose nowrap it would otherwise inherit. A
+   row header's pill wraps as before: the pinned column is bounded, and
+   scrolling cannot move it out of the way. */
+[rst-table] td [rst-status] { box-sizing: border-box; inline-size: max-content; max-inline-size: calc(100cqi - min(12rem, 40cqi) - 2 * var(--rst-sp-4)); overflow-wrap: anywhere; white-space: normal; }
+@container (max-width: 30rem) {
+  [rst-table] td [rst-status] { max-inline-size: calc(100cqi - min(12rem, 40cqi) - 2 * var(--rst-sp-2)); }
+}
 [rst-table~="dense"] th, [rst-table~="dense"] td { padding-block: var(--rst-sp-1); }
 [rst-table-scroll~="bounded"] thead th { inset-block-start: 0; position: sticky; z-index: 2; }
 [rst-table-scroll~="bounded"] thead th:first-child { z-index: 3; }

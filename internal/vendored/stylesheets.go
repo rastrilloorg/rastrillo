@@ -1,6 +1,7 @@
 package vendored
 
 import (
+	"maps"
 	"slices"
 	"strings"
 	"sync"
@@ -113,13 +114,21 @@ var componentStylesheets = []struct {
 	{"data.css", fiesta.DataCSS},
 }
 
-// stylesheetHooks is, per component stylesheet, every hook the pinned
-// Fiesta's copy styles, read once. A page showing any of them links
-// the stylesheet; ui's slice of it keeps only the page's rules.
+// stylesheetHooks is, per component stylesheet, every hook only the
+// pinned Fiesta's copy styles, read once. A page showing any of them
+// links the stylesheet; ui's slice of it keeps only the page's rules.
+// A hook core.css or extras.css styles too is left out: data.css names
+// the status pill for one inside a table, and a pill on its own would
+// otherwise make its page load the file for nothing.
 var stylesheetHooks = sync.OnceValue(func() map[string]map[string]bool {
+	everyPage, _ := StyledHooks(
+		slices.Concat(fiesta.CoreCSS(), fiesta.ExtrasCSS()))
 	hooks := map[string]map[string]bool{}
 	for _, sheet := range componentStylesheets {
 		hooks[sheet.name], _ = StyledHooks(sheet.bytes())
+		maps.DeleteFunc(hooks[sheet.name], func(hook string, _ bool) bool {
+			return everyPage[hook]
+		})
 	}
 	return hooks
 })

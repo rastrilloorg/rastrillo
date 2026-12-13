@@ -1209,8 +1209,10 @@ body {
    shown: a person checks a token's access and activity before revoking
    it, so the facts are not hidden there the way a list's middle cells
    usually are. The identity, the state and the kebab are pinned to the
-   first grid row, or the stacked facts would push them down. The secret
-   wraps anywhere, because a 60-character token that will not break
+   first grid row, or the stacked facts would push them down; a state
+   that holds a pill (revoked, expired: no kebab) takes the second row,
+   whole, and the identity the first (extras.css). The secret wraps
+   anywhere, because a 60-character token that will not break
    overflows a phone and the end of it, the part that is secret, is what
    gets cut. */
 [rst-tokens] { display: grid; gap: var(--rst-sp-5); }

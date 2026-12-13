@@ -8,6 +8,47 @@ This file starts at v0.23.0. Earlier releases are in the git history and their
 tags; nothing has been reconstructed for them, because a changelog written
 backwards from commits is a guess wearing a date.
 
+## v0.57.0
+
+**Upgrade: raise your Go toolchain to 1.27.5.** In order:
+
+1. `go get amadan.net/rastrillo/rastrillo@v0.57.0`, then `go mod tidy`.
+2. Raise `GOTOOLCHAIN` in your Makefile to `go1.27.5`; new apps pin it. Go 1.27.4 has six standard-library advisories that Rastrillo's code reaches, and `make govulncheck` fails on them.
+3. Commit your work, then run `GOTOOLCHAIN=go1.27.5 go install amadan.net/rastrillo/rastrillo/cmd/rastrillo@v0.57.0` and `rastrillo doctor -fix`. Doctor copies Fiesta 2.2.0's files into `static/`, over any change of yours to those files that `vendoredIsMine` does not list, so read the diff. Until you run it, `TestVendoredAssetsMatchTheLibrary` fails in an app that has it.
+4. If your app has compiled templates, run `go tool rastrillo generate`. Until you do, `rastrillo generate --check` fails.
+
+An app made with `--scaffold bare` has no Makefile, no `vendoredIsMine` and no `rastrillo` tool line. Set `GOTOOLCHAIN` where you build it, and skip step 4. If it was also made with `--design-system=false`, skip step 3.
+
+**Upgrade: two partials read new names from your data.** Check these if you pass a partial your own struct or map:
+
+- `list-row-action` reads `Date` and `DateLabel`. A row that already has a `time.Time` named `Date` now shows it.
+- `api-tokens` reads `Confirm`. If you already pass anything but false, zero or empty by that name, each revoke becomes a link to a page your app may not have.
+- `api-tokens` calls `Revocable` on `Page`. `apitoken.PageData` has it. A struct of your own needs a `Revocable() bool` method or a `Revocable bool` field, or it fails to render, and a map needs a `Revocable` key or it shows no revoke buttons under the list.
+- `ui.Funcs` gains `optTime`. Do not give a template function of your own that name.
+
+**Upgrade: Go 1.27.5 reads some unusual form headers differently.** Browsers send none of these, so the forms on your pages are not affected. Check any other client that posts forms to your app, such as a script:
+
+- A `Content-Type` that gives two different values for a parameter Go does not use, such as `charset`, was refused. It is now read.
+- A multipart `Content-Type` with two different `boundary=` values is still a 400 from `action.ReadBody`. Code that calls `ParseForm` instead, generated create and edit actions included, now sees an empty form.
+- A multipart boundary sent only as `boundary*=` or `boundary*0=` is now a 400 from `action.ReadBody`.
+- A field name sent as `name*=` or `name*0=` is ignored. A part that also has a plain `name` now uses that one. A part that does not is skipped, with no error.
+- A part whose file name is sent only in pieces, as `filename*0=` and `filename*1=`, is read as a text field, not a file. `filename*=` still works.
+- A part whose `Content-Disposition` gives two different values for a parameter Go does not use was skipped. It is now read, so it can change which value you get when two parts share a name.
+
+**Fixed: sign-in routes pass `rastrillo routes --check`.** `signin.Mount` now marks every route it registers with `route.PageOnly`. Before, an app that called `op.Define` failed the check on those routes and could not mark them, and `paritytest.Routes` failed on them too. If you filter them out of a parity test, remove the filter. The sign-in routes in your own `auth.go` are still yours to mark.
+
+**Added: `list-row-action` takes a date.** Pass `Date`, a `time.Time` or a `*time.Time`, and the line under the name starts with a `<time>` whose title is the full date in the page's language. Pass your own words for it, such as "in 6 days", as `DateLabel`; without them it shows the date in the page's language. `Sub` follows the date. A zero time, or one before year 1, shows no date.
+
+**Added: API token revokes can go through a confirm page.** Pass `"Confirm" true` to the `api-tokens` partial and each revoke becomes a link to the path it used to post to, with `?id=` for one token, `?agent=` for an agent and nothing for Revoke all. Mount a GET at each path that shows `confirm-form`, posting the same `id` or `agent` to your existing handler. If you set `RevokePath` or the other two paths, leave out any query or fragment. Without `Confirm`, revokes post straight from the list, as before.
+
+**Fixed: the API token page offers Revoke all only when there is something to revoke.** `apitoken.PageData.Revocable()` says so: it is true for a live token or a connected agent. A token page at `/` now revokes at `/revoke`; it used to write `//revoke`, which a browser reads as another site.
+
+**Fixed: an optional key behind a nil embedded pointer no longer fails the page.** The partial now reads it as missing.
+
+**Changed: Rastrillo uses Fiesta 2.2.0.** In the API token list, a long name or token ID wraps instead of running under the Expired or Revoked pill. On a phone, that pill sits on its own line, so the row's height changes. An enhanced date or time field tells a screen reader when it is required or invalid. In a data table you write yourself, a status pill in a `<td>` stays on one line and the table scrolls instead, unless the pill is too wide to fit.
+
+**Changed: the skill covers two mistakes agents made.** `skill/design.md` now says that utilities such as `rst-sr-only` are classes, not attributes, and that linked records on a phone want `list-row-action` rows rather than a table.
+
 ## v0.56.0
 
 **Upgrade: Rastrillo now needs Go 1.27.** After `go get`:

@@ -160,10 +160,21 @@
 [rst-tokens-list] { --rst-cols: 2fr 1fr 1fr 1fr 1fr auto var(--rst-col-menu); }
 [rst-tokens-fact-label] { display: none; }
 [rst-tokens-secret] { overflow-wrap: anywhere; user-select: all; }
+/* An actor named by an address has a word no line break can split, and
+   it ran on out of its cell: under the state pill on a phone, into the
+   Access column on a desktop. */
+[rst-tokens-list] [rst-lrow]:not([rst-lrow~="head"]) > :first-child { overflow-wrap: anywhere; }
 @media (max-width: 800px) {
   [rst-tokens-list] [rst-lrow] > [rst-tokens-fact] { display: flex; font-size: inherit; gap: var(--rst-sp-3); grid-column: 1 / -1; justify-content: space-between; white-space: normal; }
   [rst-tokens-fact] > [rst-tokens-fact-label] { color: var(--rst-text); display: inline; }
   [rst-tokens-list] [rst-lrow] > :first-child, [rst-tokens-list] [rst-lrow] > [rst-tokens-state], [rst-tokens-list] [rst-lrow] > [rst-row-menu], [rst-tokens-list] [rst-lrow] > [role="cell"]:last-child:has(> [rst-row-menu]) { grid-row: 1; }
+  /* A revoked or expired token has a pill and no kebab. Beside the name
+     the pill left it a third of the row, so the pill takes a line of
+     its own under the identity, and the name takes the row. Keyed on
+     the pill, not :not(:empty), which a template's white space defeats.
+     Such a row's height differs from 1.10.0's, on purpose (CHANGELOG). */
+  [rst-tokens-list] [rst-lrow] > [rst-tokens-state]:has(> [rst-status]) { grid-column: 1 / -1; grid-row: 2; }
+  [rst-tokens-list] [rst-lrow]:has(> [rst-tokens-state] > [rst-status]) > :first-child { grid-column: 1 / -1; }
   /* A tokens table keeps its facts on a phone, labelled in the row, so
      the head row's fact headers are moved out of sight rather than
      removed: each fact cell keeps its column header for a screen reader. */

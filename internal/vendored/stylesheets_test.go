@@ -18,20 +18,28 @@ func TestDataCSSIsAVendoredComponentStylesheet(t *testing.T) {
 	}
 }
 
-// A page asks for data.css by showing any hook it styles: the table's,
-// a chart's or a sparkline's.
-func TestEveryHookDataCSSStylesAsksForIt(t *testing.T) {
+// A page asks for data.css by showing any hook only it styles: the
+// table's, a chart's or a sparkline's. Fiesta 2.2.0's data.css also
+// names the status pill, for one inside a table, and a pill alone must
+// not cost its page the file.
+func TestEveryHookOnlyDataCSSStylesAsksForIt(t *testing.T) {
 	styled, err := vendored.StyledHooks(fiesta.DataCSS())
 	if err != nil {
 		t.Fatal(err)
 	}
+	if !styled["rst-status"] {
+		t.Error("data.css no longer names rst-status, so the case " +
+			"below holds nothing")
+	}
+	delete(styled, "rst-status")
 	for hook := range styled {
 		if got := vendored.NeededStylesheets([]string{hook}); !slices.Equal(
 			got, []string{"data.css"}) {
 			t.Errorf("%s asks for %q, want data.css", hook, got)
 		}
 	}
-	for _, hook := range []string{"rst-card", "rst-stat", "rst-lgrid"} {
+	for _, hook := range []string{"rst-card", "rst-stat", "rst-lgrid",
+		"rst-status"} {
 		if got := vendored.NeededStylesheets([]string{hook}); len(got) != 0 {
 			t.Errorf("%s, which core.css styles, asks for %q",
 				hook, got)
