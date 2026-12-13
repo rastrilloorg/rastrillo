@@ -12,6 +12,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"amadan.net/rastrillo/rastrillo/action"
+	"amadan.net/rastrillo/rastrillo/internal/routelist"
 	"amadan.net/rastrillo/rastrillo/passkey"
 )
 
@@ -96,6 +97,20 @@ func TestMountRegistersEveryRoute(t *testing.T) {
 		if got := listed(routes); !slices.Equal(got, want) {
 			t.Errorf("%s: routes\n got %q\nwant %q", row.name, got, want)
 		}
+	}
+}
+
+// An app that calls op.Define must mark every route for rastrillo
+// routes --check, and it cannot mark the ones Mount registers, so Mount
+// marks them itself: signing in is for a person, never an agent.
+func TestMountMarksEveryRoutePageOnly(t *testing.T) {
+	var unbuilt *Signins
+	routes := action.NewRecorder()
+	unbuilt.Mount(routes)
+	for _, route := range routelist.Unmarked(routes.List()) {
+		t.Errorf("%s %s (%s) has no mark; routes --check refuses it in "+
+			"an app with named operations", route.Method, route.Path,
+			route.Handler)
 	}
 }
 
