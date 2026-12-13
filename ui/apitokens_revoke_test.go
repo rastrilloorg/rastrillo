@@ -38,3 +38,33 @@ func TestAPITokensAConnectedAgentKeepsRevokeAll(t *testing.T) {
 		}
 	}
 }
+
+// With Confirm, every revoke is a link to the app's confirm page at
+// the revoke's own path, carrying what the POST would, and the page
+// itself posts nothing: the destructive-actions convention.
+func TestAPITokensConfirmLinksEachRevokeToItsPage(t *testing.T) {
+	page := tokensPage()
+	page.Agents = []string{"Claude", "Nightly & co"}
+	data := tokensData(page)
+	data["Confirm"] = true
+	got := render(t, "api-tokens", data)
+	revoke := defaultTf("rastrillo.ui.api_tokens_revoke")
+	for _, want := range []string{
+		`<a class="rst-danger" href="/tokens/revoke?id=k3Jx9QpL2mWa">` +
+			revoke + `…</a>`,
+		`<a rst-btn href="/tokens/revoke-agent?agent=Claude">`,
+		`<a rst-btn href="/tokens/revoke-agent?agent=Nightly%20%26%20co">`,
+		`<a rst-btn="danger" href="/tokens/revoke-all">` +
+			defaultTf("rastrillo.ui.api_tokens_revoke_all") + `</a>`,
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("missing %q in\n%s", want, got)
+		}
+	}
+	for _, bad := range []string{`action="/tokens/revoke`,
+		`name="id"`} {
+		if strings.Contains(got, bad) {
+			t.Errorf("Confirm still renders %q:\n%s", bad, got)
+		}
+	}
+}
