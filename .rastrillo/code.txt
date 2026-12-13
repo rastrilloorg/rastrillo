@@ -20880,7 +20880,7 @@ columns ui/funcs.go b6d8b3a0ea2d 1
 columns ui/funcs.go cc779ca93205 1
 columns ui/funcs.go ce9bd82b0ad4 1
 columns ui/funcs.go dd0b575a0467 1
-file ui/funcs.go - 835 raised from 833 by Fiesta 2: Funcs says no shell file is linked outside ui.Pages, and what a render in a shell layout binds instead; raised from 827 by page-weight 2: Funcs says what pageStylesheet links outside ui.Pages and how such a render binds its own
+file ui/funcs.go - 839 raised from 835 by list-row-date's review: optKey reads a field promoted through a nil embedded pointer as absent instead of panicking, as localizer does for L; raised from 833 by Fiesta 2: Funcs says no shell file is linked outside ui.Pages, and what a render in a shell layout binds instead; raised from 827 by page-weight 2: Funcs says what pageStylesheet links outside ui.Pages and how such a render binds its own
 func ui/funcs.go paginationItems 75
 func ui/funcs.go rowMenuItems 48
 names ui/funcs.go Funcs/c 1

@@ -22,7 +22,7 @@ func TestListRowActionDrawsItsDateAsATime(t *testing.T) {
 		"Date": due, "DateLabel": "in 6 Tagen", "Sub": "Paul",
 	})
 	want := `<small rst-row-sub><time datetime="2026-12-19" title="` +
-		title + `">in 6 Tagen</time> · Paul</small>`
+		title + `">in 6 Tagen</time> · <bdi>Paul</bdi></small>`
 	if !strings.Contains(got, want) {
 		t.Errorf("the meta line is not the date then Sub\n got %s\nwant %s",
 			got, want)
@@ -68,5 +68,55 @@ func TestListRowActionAbsentDateDrawsNothing(t *testing.T) {
 		if !strings.Contains(withSub, `<small rst-row-sub>Paul</small>`) {
 			t.Errorf("%s: Sub alone is not the meta line: %s", name, withSub)
 		}
+	}
+}
+
+// rowFields are the keys list-row-action reads without opt, which a
+// struct caller has always had to carry.
+type rowFields struct {
+	Href, Main, Sub, Lead, LeadInitial  string
+	StatusTone, StatusLabel             string
+	ActionHref, ActionLabel, ActionAria string
+}
+
+// rowWithStringDate is a row struct written before Date was a key,
+// with a field of that name holding text: it must render as it did,
+// not fail the page.
+type rowWithStringDate struct {
+	rowFields
+	Date string
+}
+
+func TestListRowActionIgnoresADateThatIsNotATime(t *testing.T) {
+	got := render(t, "list-row-action", rowWithStringDate{
+		rowFields: rowFields{Href: "/a", Main: "M", Sub: "Paul"},
+		Date:      "2026-12-19",
+	})
+	if !strings.Contains(got, `<small rst-row-sub>Paul</small>`) ||
+		strings.Contains(got, "<time") {
+		t.Errorf("a string Date changed the row: %s", got)
+	}
+}
+
+// rowParts is embedded by pointer, so its Date and Menu are promoted
+// fields that a nil pointer leaves unreachable.
+type rowParts struct {
+	Date time.Time
+	Menu []any
+}
+
+type rowWithParts struct {
+	*rowParts
+	rowFields
+}
+
+// A key promoted through a nil embedded pointer is absent, as the
+// localizer already treats L: reading it must not panic the render.
+func TestListRowActionNilEmbeddedPartsAreAbsent(t *testing.T) {
+	got := render(t, "list-row-action", rowWithParts{
+		rowFields: rowFields{Href: "/a", Main: "M", Sub: "Paul"},
+	})
+	if !strings.Contains(got, `<small rst-row-sub>Paul</small>`) {
+		t.Errorf("got %s", got)
 	}
 }
