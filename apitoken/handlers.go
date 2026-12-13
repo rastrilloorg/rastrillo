@@ -56,6 +56,22 @@ type PageData struct {
 	CSRFOK bool
 }
 
+// Revocable reports whether Revoke all has anything to end: a live
+// token, or an agent in Agents, which counts one connected by OAuth.
+// The page offers the button only then, so a list of revoked and
+// expired tokens does not ask the person to revoke them again.
+func (page PageData) Revocable() bool {
+	if len(page.Agents) > 0 {
+		return true
+	}
+	for _, row := range page.Tokens {
+		if !row.Revoked && !row.Expired {
+			return true
+		}
+	}
+	return false
+}
+
 // Row is one token on the page: the record, the words that say whose
 // it is ("Claude for Paul", or the person alone), and its state against
 // the store's clock, because a template has no clock of its own. A row

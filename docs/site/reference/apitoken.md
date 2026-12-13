@@ -134,12 +134,13 @@ func (h *Handlers) RevokeAll(w http.ResponseWriter, r *http.Request)   // POST
 
 type PageData struct {
 	Tokens  []Row
-	Agents  []string          // each agent with a live token, once
+	Agents  []string          // each agent with a live token or connection
 	Created *Created          // set only by a successful Create
 	Errors  map[string]string // "agent"
 	Form    map[string]string // agent, for_self, access, expiry
 	CSRFOK  bool
 }
+func (page PageData) Revocable() bool // a live token, or an agent in Agents
 type Row struct {
 	Token
 	Display          string // "Claude for Paul"
@@ -163,8 +164,8 @@ response. Mount them under your session router, behind CSRF, and mount
 language. Set `Name` to turn a subject into a person's name; without
 it, the page shows the subject. `Row.Revoked` and `Row.Expired` say a
 token's state against the store's clock, and `Agents` lists each agent
-with a live token once, for one "revoke all for this agent" button per
-agent.
+with a live token or a live OAuth connection once, for one "revoke all
+for this agent" button per agent.
 
 `Create` reads the form fields `agent`, `for_self`, `access` (`read` or
 `write`) and `expiry` (`30`, `90`, `365` or `never`). It answers 200
