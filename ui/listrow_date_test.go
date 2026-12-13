@@ -49,12 +49,14 @@ func TestListRowActionDateWithoutWordsShowsTheDate(t *testing.T) {
 	}
 }
 
-// A nil pointer or a zero time is no date: the row has no <time>, and
-// no meta line unless Sub gives it one.
+// A nil pointer, a zero time or one before year 1, which no HTML
+// datetime can say, is no date: the row has no <time>, and no meta line
+// unless Sub gives it one.
 func TestListRowActionAbsentDateDrawsNothing(t *testing.T) {
 	var none *time.Time
 	for name, date := range map[string]any{
 		"nil pointer": none, "zero time": time.Time{},
+		"year zero": time.Date(0, 12, 31, 0, 0, 0, 0, time.UTC),
 	} {
 		bare := render(t, "list-row-action", map[string]any{
 			"Href": "/a", "Main": "M", "Date": date,

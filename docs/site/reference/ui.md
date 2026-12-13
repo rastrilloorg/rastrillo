@@ -46,7 +46,8 @@ The function map the partials need, for an app that renders through its own temp
 
 `opt` reads an optional key off a partial's data, whether it is a map or
 a struct, and gives nil when it is missing. `optTime` reads a date the
-same way, and gives nil for anything but a `time.Time` that is not zero. `Tbdi` is `Tf` for a
+same way, from a `time.Time` or a `*time.Time`, and gives nil when it is
+missing, zero or before year 1. `Tbdi` is `Tf` for a
 sentence that shows back something a visitor typed: each value is
 escaped and wrapped in `<bdi>`. `stageArt` draws the stage shell's
 backdrop from a word; the same word always draws the same picture.
