@@ -13,11 +13,9 @@ import (
 	"amadan.net/rastrillo/rastrillo/webauthn"
 )
 
-// forPeople and forPages mark every route Mount registers, which the
-// app cannot mark itself. rastrillo routes --check refuses an unmarked
-// route once the app calls op.Define, and paritytest.Routes refuses one
-// always. An agent never signs in, adds a sign-in way or loads a page's
-// script.
+// forPeople and forPages mark the routes Mount registers, because the
+// app cannot: rastrillo routes --check refuses an unmarked Get, Post or
+// Handle once the app calls op.Define, and paritytest.Routes always.
 var (
 	forPeople = route.PageOnly("signing in is for a person")
 	forPages  = route.PageOnly("a script the sign-in pages load")
