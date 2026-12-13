@@ -101,8 +101,9 @@ func TestMountRegistersEveryRoute(t *testing.T) {
 
 // An app that calls op.Define must mark every Get, Post and Handle for
 // rastrillo routes --check, and it cannot mark the ones Mount
-// registers, so Mount marks them itself. Each is page-only: an operation's mark would name
-// an operation the app never declared, which paritytest refuses.
+// registers, so Mount marks them itself. Each is page-only: an
+// operation's mark would name an operation the app never declared,
+// which paritytest refuses.
 func TestMountMarksEveryRoutePageOnly(t *testing.T) {
 	var unbuilt *Signins
 	routes := action.NewRecorder()
