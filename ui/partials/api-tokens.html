@@ -96,9 +96,9 @@
   <div rst-tokens-revoke>
     {{- range $p.Agents}}
     {{- if $confirm}}
-    <a rst-btn href="{{$revokeAgent}}?agent={{.}}">{{T $L "rastrillo.ui.api_tokens_revoke_agent"}}: <bdi>{{.}}</bdi></a>
+    <a rst-btn href="{{$revokeAgent}}?agent={{.}}"><span>{{T $L "rastrillo.ui.api_tokens_revoke_agent"}}: <bdi>{{.}}</bdi></span></a>
     {{- else}}
-    <form method="post" action="{{$revokeAgent}}"><input type="hidden" name="agent" value="{{.}}"><button rst-btn type="submit">{{T $L "rastrillo.ui.api_tokens_revoke_agent"}}: <bdi>{{.}}</bdi></button></form>
+    <form method="post" action="{{$revokeAgent}}"><input type="hidden" name="agent" value="{{.}}"><button rst-btn type="submit"><span>{{T $L "rastrillo.ui.api_tokens_revoke_agent"}}: <bdi>{{.}}</bdi></span></button></form>
     {{- end}}
     {{- end}}
     {{- if $confirm}}

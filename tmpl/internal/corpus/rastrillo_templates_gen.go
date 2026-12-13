@@ -62,6 +62,7 @@ func init() {
 	tmplrt.Register("1d6ff409d649ccea22edc251ebaff46fbe69d75df43f5e4b9783aede638b44d6", bind_1d6ff409d649ccea)
 	tmplrt.Register("1f02df6469ec95d662f9cb952e4bbbc333f700459d495607b3270c6027da00a1", bind_1f02df6469ec95d6)
 	tmplrt.Register("1f7701b78f329623262288254b134ebf0361488b388fb6ce00de3a9d921ad0b9", bind_1f7701b78f329623)
+	tmplrt.Register("1fc17e80483f851f672e6b17a2eb27207dbbfb6b7a6823e02600de60e4f6dabf", bind_1fc17e80483f851f)
 	tmplrt.Register("20f01f72508ff0f59685875f973c20d1647714242e41cbdf02cc60971c9fac0d", bind_20f01f72508ff0f5)
 	tmplrt.Register("2123dcf358feebfcfcc5e3a3b7dfc91216c746df52e32a043e5609234de0c9e0", bind_2123dcf358feebfc)
 	tmplrt.Register("2229fda21cb1a8b6b32525b0bc2faf564b0dc40f2936dc2844994fa001a24eea", bind_2229fda21cb1a8b6)
@@ -177,7 +178,6 @@ func init() {
 	tmplrt.Register("7fa83874658360963b95b1c4113bb53f858cd2ce40fdd0a21adaad17d8a41361", bind_7fa8387465836096)
 	tmplrt.Register("7ff693b2544b99653f2f4d80b41dee0775d8ece92e84e35a43238b33f5821386", bind_7ff693b2544b9965)
 	tmplrt.Register("81d8713ecbf5725fa0fe86875c81b97b5ab19cdc64c4d72c4e84fd9389001945", bind_81d8713ecbf5725f)
-	tmplrt.Register("8221d1aa6bf6e29dcaa736a8610ac79f843c9d30014a483a946f4c6be3f52665", bind_8221d1aa6bf6e29d)
 	tmplrt.Register("82385abe04c898bcf978ac21f5e665b5e6254cf106d3f60018066f8c0a09dcbe", bind_82385abe04c898bc)
 	tmplrt.Register("8506f201b2b6215aa16c50bc15573be8eb8491d1adb927844115c600b879b6c2", bind_8506f201b2b6215a)
 	tmplrt.Register("855945d267ac2acf2e6bf2c20e9ff1754f3821acf4d6ac8494fcf8349a3a83ee", bind_855945d267ac2acf)
@@ -1287,6 +1287,52 @@ func bind_1f7701b78f329623(map[string]any) (tmplrt.Exec, error) {
 	return func(b *bytes.Buffer, data any) (err error) {
 		defer tmplrt.Recover(&err, "dropdown.html")
 		return exec_ae6e1b6107f389ee(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
+// bind_1fc17e80483f851f binds "api-tokens".
+func bind_1fc17e80483f851f(funcs map[string]any) (tmplrt.Exec, error) {
+	fn := new(templateFuncs)
+	var ok bool
+	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("T", funcs["T"])
+	}
+	if fn.Tf_a3eca208, ok = funcs["Tf"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("Tf", funcs["Tf"])
+	}
+	if fn.actor_a3eca208, ok = funcs["actor"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("actor", funcs["actor"])
+	}
+	if fn.dict_72aa8d8f, ok = funcs["dict"].(func(...any) (map[string]any, error)); !ok {
+		return nil, tmplrt.BindError("dict", funcs["dict"])
+	}
+	if fn.icon_bd1e407c, ok = funcs["icon"].(func(string) template.HTML); !ok {
+		return nil, tmplrt.BindError("icon", funcs["icon"])
+	}
+	if fn.list_ae7df14d, ok = funcs["list"].(func(...any) []any); !ok {
+		return nil, tmplrt.BindError("list", funcs["list"])
+	}
+	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
+		return nil, tmplrt.BindError("localizer", funcs["localizer"])
+	}
+	if fn.menuGroup_fbb579ee, ok = funcs["menuGroup"].(func(any) string); !ok {
+		return nil, tmplrt.BindError("menuGroup", funcs["menuGroup"])
+	}
+	if fn.needs_e5e4fd6b, ok = funcs["needs"].(func(string) (string, error)); !ok {
+		return nil, tmplrt.BindError("needs", funcs["needs"])
+	}
+	if fn.opt_08785a53, ok = funcs["opt"].(func(any, string) any); !ok {
+		return nil, tmplrt.BindError("opt", funcs["opt"])
+	}
+	if fn.rowMenuItems_r = reflect.ValueOf(funcs["rowMenuItems"]); fn.rowMenuItems_r.Kind() != reflect.Func {
+		return nil, tmplrt.BindError("rowMenuItems", funcs["rowMenuItems"])
+	}
+	if err := tmplrt.Holds(&facts_0295a3503a9d9606, &facts_48525194e409630c, &facts_67e9e6211bc1b42d, &facts_a9940eda8e2e00ba, &facts_d1285cef9f043c97); err != nil {
+		return nil, err
+	}
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "api-tokens")
+		return exec_48525194e409630c(b, tmplrt.Data(data), fn, 0)
 	}, nil
 }
 
@@ -3878,52 +3924,6 @@ func bind_81d8713ecbf5725f(map[string]any) (tmplrt.Exec, error) {
 	return func(b *bytes.Buffer, data any) (err error) {
 		defer tmplrt.Recover(&err, "missingkey-print-zero")
 		return exec_8fddf8a4d28f77d8(b, tmplrt.Data(data), nil, 0)
-	}, nil
-}
-
-// bind_8221d1aa6bf6e29d binds "api-tokens".
-func bind_8221d1aa6bf6e29d(funcs map[string]any) (tmplrt.Exec, error) {
-	fn := new(templateFuncs)
-	var ok bool
-	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("T", funcs["T"])
-	}
-	if fn.Tf_a3eca208, ok = funcs["Tf"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("Tf", funcs["Tf"])
-	}
-	if fn.actor_a3eca208, ok = funcs["actor"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("actor", funcs["actor"])
-	}
-	if fn.dict_72aa8d8f, ok = funcs["dict"].(func(...any) (map[string]any, error)); !ok {
-		return nil, tmplrt.BindError("dict", funcs["dict"])
-	}
-	if fn.icon_bd1e407c, ok = funcs["icon"].(func(string) template.HTML); !ok {
-		return nil, tmplrt.BindError("icon", funcs["icon"])
-	}
-	if fn.list_ae7df14d, ok = funcs["list"].(func(...any) []any); !ok {
-		return nil, tmplrt.BindError("list", funcs["list"])
-	}
-	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
-		return nil, tmplrt.BindError("localizer", funcs["localizer"])
-	}
-	if fn.menuGroup_fbb579ee, ok = funcs["menuGroup"].(func(any) string); !ok {
-		return nil, tmplrt.BindError("menuGroup", funcs["menuGroup"])
-	}
-	if fn.needs_e5e4fd6b, ok = funcs["needs"].(func(string) (string, error)); !ok {
-		return nil, tmplrt.BindError("needs", funcs["needs"])
-	}
-	if fn.opt_08785a53, ok = funcs["opt"].(func(any, string) any); !ok {
-		return nil, tmplrt.BindError("opt", funcs["opt"])
-	}
-	if fn.rowMenuItems_r = reflect.ValueOf(funcs["rowMenuItems"]); fn.rowMenuItems_r.Kind() != reflect.Func {
-		return nil, tmplrt.BindError("rowMenuItems", funcs["rowMenuItems"])
-	}
-	if err := tmplrt.Holds(&facts_0295a3503a9d9606, &facts_41a18424b99d33ab, &facts_67e9e6211bc1b42d, &facts_a9940eda8e2e00ba, &facts_d1285cef9f043c97); err != nil {
-		return nil, err
-	}
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "api-tokens")
-		return exec_41a18424b99d33ab(b, tmplrt.Data(data), fn, 0)
 	}, nil
 }
 
@@ -12907,843 +12907,6 @@ func exec_4181aa5c9fca9bae(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs
 	return nil
 }
 
-// exec_41a18424b99d33ab renders "api-tokens".
-func exec_41a18424b99d33ab(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
-	root := dot
-	v1 := fn.localizer_634df8c4(tmplrt.Arg(root))
-	x1 := v1
-	_ = x1
-	v2, err := tmplrt.Field(dot, "Page")
-	if err != nil {
-		return tmplrt.ExecError("api-tokens", ".Page", err)
-	}
-	v3 := tmplrt.Unwrap(v2)
-	x2 := v3
-	_ = x2
-	v4, err := tmplrt.Field(dot, "Path")
-	if err != nil {
-		return tmplrt.ExecError("api-tokens", ".Path", err)
-	}
-	v5 := tmplrt.Unwrap(v4)
-	x3 := v5
-	_ = x3
-	v7 := fn.opt_08785a53(tmplrt.Arg(dot), "RevokePath")
-	v8 := reflect.ValueOf(v7)
-	v6 := tmplrt.ValueArg(v8)
-	if !tmplrt.Truth(v6) {
-		v9 := tmplrt.Print(tmplrt.Arg(x3), "/revoke")
-		v6 = tmplrt.ValueArg(reflect.ValueOf(v9))
-	}
-	v10 := tmplrt.Unwrap(v6)
-	x4 := v10
-	_ = x4
-	v12 := fn.opt_08785a53(tmplrt.Arg(dot), "RevokeAgentPath")
-	v13 := reflect.ValueOf(v12)
-	v11 := tmplrt.ValueArg(v13)
-	if !tmplrt.Truth(v11) {
-		v14 := tmplrt.Print(tmplrt.Arg(x3), "/revoke-agent")
-		v11 = tmplrt.ValueArg(reflect.ValueOf(v14))
-	}
-	v15 := tmplrt.Unwrap(v11)
-	x5 := v15
-	_ = x5
-	v17 := fn.opt_08785a53(tmplrt.Arg(dot), "RevokeAllPath")
-	v18 := reflect.ValueOf(v17)
-	v16 := tmplrt.ValueArg(v18)
-	if !tmplrt.Truth(v16) {
-		v19 := tmplrt.Print(tmplrt.Arg(x3), "/revoke-all")
-		v16 = tmplrt.ValueArg(reflect.ValueOf(v19))
-	}
-	v20 := tmplrt.Unwrap(v16)
-	x6 := v20
-	_ = x6
-	v21 := fn.opt_08785a53(tmplrt.Arg(dot), "Confirm")
-	v22 := reflect.ValueOf(v21)
-	x7 := v22
-	_ = x7
-	b.WriteString("<div rst-tokens>")
-	v23, err := tmplrt.Field(x2, "Created")
-	if err != nil {
-		return tmplrt.ExecError("api-tokens", "$p.Created", err)
-	}
-	v24 := tmplrt.Unwrap(v23)
-	if tmplrt.Truth(v24) {
-		dot := v24
-		_ = dot
-		b.WriteString("\n  <div rst-callout rst-tone=\"positive\" tabindex=\"-1\" autofocus><span rst-callout-ic aria-hidden=\"true\">")
-		v25 := fn.icon_bd1e407c("check-circle")
-		b.WriteString(tmplrt.HTMLEscaper(v25))
-		b.WriteString("</span><div rst-callout-body><strong>")
-		v26, err := fn.T_a3eca208(x1, "rastrillo.ui.api_tokens_reveal")
-		if err != nil {
-			return tmplrt.ExecError("api-tokens", "T $L \"rastrillo.ui.api_tokens_reveal\"", tmplrt.CallError("T", err))
-		}
-		v27 := reflect.ValueOf(v26)
-		b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v27)))
-		b.WriteString("</strong><p><code rst-tokens-secret>")
-		v28, err := tmplrt.Field(dot, "Secret")
-		if err != nil {
-			return tmplrt.ExecError("api-tokens", ".Secret", err)
-		}
-		v29 := tmplrt.Unwrap(v28)
-		b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v29)))
-		b.WriteString("</code></p></div></div>")
-	}
-	b.WriteString("\n  <section rst-box><form rst-form method=\"post\" action=\"")
-	v30 := tmplrt.Unwrap(x3)
-	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilter(tmplrt.Arg(v30))))
-	b.WriteString("\">\n    ")
-	if depth == tmplrt.MaxExecDepth {
-		return tmplrt.ExecError("api-tokens", "{{template \"field\" dict \"L\" $L \"ID\" \"agent\" \"Name\" \"agent\" \"Label\" (T $L \"rastrillo.ui.api_tokens_agent\") \"Value\" (index $p.Form \"agent\") \"Maxlength\" \"40\" \"Error\" (index $p.Errors \"agent\")}}", tmplrt.DepthError())
-	}
-	v31, err := fn.T_a3eca208(x1, "rastrillo.ui.api_tokens_agent")
-	if err != nil {
-		return tmplrt.ExecError("api-tokens", "T $L \"rastrillo.ui.api_tokens_agent\"", tmplrt.CallError("T", err))
-	}
-	v32 := reflect.ValueOf(v31)
-	v33, err := tmplrt.Field(x2, "Form")
-	if err != nil {
-		return tmplrt.ExecError("api-tokens", "$p.Form", err)
-	}
-	v34, err := tmplrt.Index(v33, reflect.ValueOf("agent"))
-	if err != nil {
-		return tmplrt.ExecError("api-tokens", "index $p.Form \"agent\"", tmplrt.CallError("index", err))
-	}
-	v35 := tmplrt.Unwrap(v34)
-	v36, err := tmplrt.Field(x2, "Errors")
-	if err != nil {
-		return tmplrt.ExecError("api-tokens", "$p.Errors", err)
-	}
-	v37, err := tmplrt.Index(v36, reflect.ValueOf("agent"))
-	if err != nil {
-		return tmplrt.ExecError("api-tokens", "index $p.Errors \"agent\"", tmplrt.CallError("index", err))
-	}
-	v38 := tmplrt.Unwrap(v37)
-	v39, err := fn.dict_72aa8d8f("L", x1, "ID", "agent", "Name", "agent", "Label", tmplrt.Arg(v32), "Value", tmplrt.Arg(v35), "Maxlength", "40", "Error", tmplrt.Arg(v38))
-	if err != nil {
-		return tmplrt.ExecError("api-tokens", "dict \"L\" $L \"ID\" \"agent\" \"Name\" \"agent\" \"Label\" (T $L \"rastrillo.ui.api_tokens_agent\") \"Value\" (index $p.Form \"agent\") \"Maxlength\" \"40\" \"Error\" (index $p.Errors \"agent\")", tmplrt.CallError("dict", err))
-	}
-	if err := exec_86a6d72433195e11(b, reflect.ValueOf(v39), fn, depth+1); err != nil {
-		return err
-	}
-	b.WriteString("\n    ")
-	if depth == tmplrt.MaxExecDepth {
-		return tmplrt.ExecError("api-tokens", "{{template \"field-check\" dict \"L\" $L \"Name\" \"for_self\" \"Value\" \"on\" \"Label\" (T $L \"rastrillo.ui.api_tokens_for_self\") \"Checked\" (ne (index $p.Form \"for_self\") \"\")}}", tmplrt.DepthError())
-	}
-	v40, err := fn.T_a3eca208(x1, "rastrillo.ui.api_tokens_for_self")
-	if err != nil {
-		return tmplrt.ExecError("api-tokens", "T $L \"rastrillo.ui.api_tokens_for_self\"", tmplrt.CallError("T", err))
-	}
-	v41 := reflect.ValueOf(v40)
-	v42, err := tmplrt.Field(x2, "Form")
-	if err != nil {
-		return tmplrt.ExecError("api-tokens", "$p.Form", err)
-	}
-	v43, err := tmplrt.Index(v42, reflect.ValueOf("for_self"))
-	if err != nil {
-		return tmplrt.ExecError("api-tokens", "index $p.Form \"for_self\"", tmplrt.CallError("index", err))
-	}
-	v44 := tmplrt.Unwrap(v43)
-	v45, err := tmplrt.Ne(v44, reflect.ValueOf(""))
-	if err != nil {
-		return tmplrt.ExecError("api-tokens", "ne (index $p.Form \"for_self\") \"\"", tmplrt.CallError("ne", err))
-	}
-	v46, err := fn.dict_72aa8d8f("L", x1, "Name", "for_self", "Value", "on", "Label", tmplrt.Arg(v41), "Checked", v45)
-	if err != nil {
-		return tmplrt.ExecError("api-tokens", "dict \"L\" $L \"Name\" \"for_self\" \"Value\" \"on\" \"Label\" (T $L \"rastrillo.ui.api_tokens_for_self\") \"Checked\" (ne (index $p.Form \"for_self\") \"\")", tmplrt.CallError("dict", err))
-	}
-	if err := exec_dfef0b617c416bce(b, reflect.ValueOf(v46), fn, depth+1); err != nil {
-		return err
-	}
-	b.WriteString("\n    ")
-	if depth == tmplrt.MaxExecDepth {
-		return tmplrt.ExecError("api-tokens", "{{template \"choice-field\" dict \"L\" $L \"Legend\" (T $L \"rastrillo.ui.api_tokens_access\") \"Name\" \"access\" \"Options\" (list (dict \"Value\" \"write\" \"Title\" (T $L \"rastrillo.ui.api_tokens_access_write\") \"Checked\" (eq (index $p.Form \"access\") \"write\")) (dict \"Value\" \"read\" \"Title\" (T $L \"rastrillo.ui.api_tokens_access_read\") \"Checked\" (eq (index $p.Form \"access\") \"read\")))}}", tmplrt.DepthError())
-	}
-	v47, err := fn.T_a3eca208(x1, "rastrillo.ui.api_tokens_access")
-	if err != nil {
-		return tmplrt.ExecError("api-tokens", "T $L \"rastrillo.ui.api_tokens_access\"", tmplrt.CallError("T", err))
-	}
-	v48 := reflect.ValueOf(v47)
-	v49, err := fn.T_a3eca208(x1, "rastrillo.ui.api_tokens_access_write")
-	if err != nil {
-		return tmplrt.ExecError("api-tokens", "T $L \"rastrillo.ui.api_tokens_access_write\"", tmplrt.CallError("T", err))
-	}
-	v50 := reflect.ValueOf(v49)
-	v51, err := tmplrt.Field(x2, "Form")
-	if err != nil {
-		return tmplrt.ExecError("api-tokens", "$p.Form", err)
-	}
-	v52, err := tmplrt.Index(v51, reflect.ValueOf("access"))
-	if err != nil {
-		return tmplrt.ExecError("api-tokens", "index $p.Form \"access\"", tmplrt.CallError("index", err))
-	}
-	v53 := tmplrt.Unwrap(v52)
-	v54, err := tmplrt.Eq(v53, reflect.ValueOf("write"))
-	if err != nil {
-		return tmplrt.ExecError("api-tokens", "eq (index $p.Form \"access\") \"write\"", tmplrt.CallError("eq", err))
-	}
-	v55, err := fn.dict_72aa8d8f("Value", "write", "Title", tmplrt.Arg(v50), "Checked", v54)
-	if err != nil {
-		return tmplrt.ExecError("api-tokens", "dict \"Value\" \"write\" \"Title\" (T $L \"rastrillo.ui.api_tokens_access_write\") \"Checked\" (eq (index $p.Form \"access\") \"write\")", tmplrt.CallError("dict", err))
-	}
-	v56, err := fn.T_a3eca208(x1, "rastrillo.ui.api_tokens_access_read")
-	if err != nil {
-		return tmplrt.ExecError("api-tokens", "T $L \"rastrillo.ui.api_tokens_access_read\"", tmplrt.CallError("T", err))
-	}
-	v57 := reflect.ValueOf(v56)
-	v58, err := tmplrt.Field(x2, "Form")
-	if err != nil {
-		return tmplrt.ExecError("api-tokens", "$p.Form", err)
-	}
-	v59, err := tmplrt.Index(v58, reflect.ValueOf("access"))
-	if err != nil {
-		return tmplrt.ExecError("api-tokens", "index $p.Form \"access\"", tmplrt.CallError("index", err))
-	}
-	v60 := tmplrt.Unwrap(v59)
-	v61, err := tmplrt.Eq(v60, reflect.ValueOf("read"))
-	if err != nil {
-		return tmplrt.ExecError("api-tokens", "eq (index $p.Form \"access\") \"read\"", tmplrt.CallError("eq", err))
-	}
-	v62, err := fn.dict_72aa8d8f("Value", "read", "Title", tmplrt.Arg(v57), "Checked", v61)
-	if err != nil {
-		return tmplrt.ExecError("api-tokens", "dict \"Value\" \"read\" \"Title\" (T $L \"rastrillo.ui.api_tokens_access_read\") \"Checked\" (eq (index $p.Form \"access\") \"read\")", tmplrt.CallError("dict", err))
-	}
-	v63 := fn.list_ae7df14d(v55, v62)
-	v64, err := fn.dict_72aa8d8f("L", x1, "Legend", tmplrt.Arg(v48), "Name", "access", "Options", v63)
-	if err != nil {
-		return tmplrt.ExecError("api-tokens", "dict \"L\" $L \"Legend\" (T $L \"rastrillo.ui.api_tokens_access\") \"Name\" \"access\" \"Options\" (list (dict \"Value\" \"write\" \"Title\" (T $L \"rastrillo.ui.api_tokens_access_write\") \"Checked\" (eq (index $p.Form \"access\") \"write\")) (dict \"Value\" \"read\" \"Title\" (T $L \"rastrillo.ui.api_tokens_access_read\") \"Checked\" (eq (index $p.Form \"access\") \"read\")))", tmplrt.CallError("dict", err))
-	}
-	if err := exec_0517b2ea2527aeca(b, reflect.ValueOf(v64), fn, depth+1); err != nil {
-		return err
-	}
-	b.WriteString("\n    ")
-	if depth == tmplrt.MaxExecDepth {
-		return tmplrt.ExecError("api-tokens", "{{template \"field-select\" dict \"L\" $L \"ID\" \"expiry\" \"Name\" \"expiry\" \"Label\" (T $L \"rastrillo.ui.api_tokens_expires\") \"Short\" true \"Options\" (list (dict \"Value\" \"30\" \"Label\" (T $L \"rastrillo.ui.api_tokens_expiry_30\") \"Selected\" (eq (index $p.Form \"expiry\") \"30\")) (dict \"Value\" \"90\" \"Label\" (T $L \"rastrillo.ui.api_tokens_expiry_90\") \"Selected\" (eq (index $p.Form \"expiry\") \"90\")) (dict \"Value\" \"365\" \"Label\" (T $L \"rastrillo.ui.api_tokens_expiry_365\") \"Selected\" (eq (index $p.Form \"expiry\") \"365\")) (dict \"Value\" \"never\" \"Label\" (T $L \"rastrillo.ui.api_tokens_expiry_never\") \"Selected\" (eq (index $p.Form \"expiry\") \"never\")))}}", tmplrt.DepthError())
-	}
-	v65, err := fn.T_a3eca208(x1, "rastrillo.ui.api_tokens_expires")
-	if err != nil {
-		return tmplrt.ExecError("api-tokens", "T $L \"rastrillo.ui.api_tokens_expires\"", tmplrt.CallError("T", err))
-	}
-	v66 := reflect.ValueOf(v65)
-	v67, err := fn.T_a3eca208(x1, "rastrillo.ui.api_tokens_expiry_30")
-	if err != nil {
-		return tmplrt.ExecError("api-tokens", "T $L \"rastrillo.ui.api_tokens_expiry_30\"", tmplrt.CallError("T", err))
-	}
-	v68 := reflect.ValueOf(v67)
-	v69, err := tmplrt.Field(x2, "Form")
-	if err != nil {
-		return tmplrt.ExecError("api-tokens", "$p.Form", err)
-	}
-	v70, err := tmplrt.Index(v69, reflect.ValueOf("expiry"))
-	if err != nil {
-		return tmplrt.ExecError("api-tokens", "index $p.Form \"expiry\"", tmplrt.CallError("index", err))
-	}
-	v71 := tmplrt.Unwrap(v70)
-	v72, err := tmplrt.Eq(v71, reflect.ValueOf("30"))
-	if err != nil {
-		return tmplrt.ExecError("api-tokens", "eq (index $p.Form \"expiry\") \"30\"", tmplrt.CallError("eq", err))
-	}
-	v73, err := fn.dict_72aa8d8f("Value", "30", "Label", tmplrt.Arg(v68), "Selected", v72)
-	if err != nil {
-		return tmplrt.ExecError("api-tokens", "dict \"Value\" \"30\" \"Label\" (T $L \"rastrillo.ui.api_tokens_expiry_30\") \"Selected\" (eq (index $p.Form \"expiry\") \"30\")", tmplrt.CallError("dict", err))
-	}
-	v74, err := fn.T_a3eca208(x1, "rastrillo.ui.api_tokens_expiry_90")
-	if err != nil {
-		return tmplrt.ExecError("api-tokens", "T $L \"rastrillo.ui.api_tokens_expiry_90\"", tmplrt.CallError("T", err))
-	}
-	v75 := reflect.ValueOf(v74)
-	v76, err := tmplrt.Field(x2, "Form")
-	if err != nil {
-		return tmplrt.ExecError("api-tokens", "$p.Form", err)
-	}
-	v77, err := tmplrt.Index(v76, reflect.ValueOf("expiry"))
-	if err != nil {
-		return tmplrt.ExecError("api-tokens", "index $p.Form \"expiry\"", tmplrt.CallError("index", err))
-	}
-	v78 := tmplrt.Unwrap(v77)
-	v79, err := tmplrt.Eq(v78, reflect.ValueOf("90"))
-	if err != nil {
-		return tmplrt.ExecError("api-tokens", "eq (index $p.Form \"expiry\") \"90\"", tmplrt.CallError("eq", err))
-	}
-	v80, err := fn.dict_72aa8d8f("Value", "90", "Label", tmplrt.Arg(v75), "Selected", v79)
-	if err != nil {
-		return tmplrt.ExecError("api-tokens", "dict \"Value\" \"90\" \"Label\" (T $L \"rastrillo.ui.api_tokens_expiry_90\") \"Selected\" (eq (index $p.Form \"expiry\") \"90\")", tmplrt.CallError("dict", err))
-	}
-	v81, err := fn.T_a3eca208(x1, "rastrillo.ui.api_tokens_expiry_365")
-	if err != nil {
-		return tmplrt.ExecError("api-tokens", "T $L \"rastrillo.ui.api_tokens_expiry_365\"", tmplrt.CallError("T", err))
-	}
-	v82 := reflect.ValueOf(v81)
-	v83, err := tmplrt.Field(x2, "Form")
-	if err != nil {
-		return tmplrt.ExecError("api-tokens", "$p.Form", err)
-	}
-	v84, err := tmplrt.Index(v83, reflect.ValueOf("expiry"))
-	if err != nil {
-		return tmplrt.ExecError("api-tokens", "index $p.Form \"expiry\"", tmplrt.CallError("index", err))
-	}
-	v85 := tmplrt.Unwrap(v84)
-	v86, err := tmplrt.Eq(v85, reflect.ValueOf("365"))
-	if err != nil {
-		return tmplrt.ExecError("api-tokens", "eq (index $p.Form \"expiry\") \"365\"", tmplrt.CallError("eq", err))
-	}
-	v87, err := fn.dict_72aa8d8f("Value", "365", "Label", tmplrt.Arg(v82), "Selected", v86)
-	if err != nil {
-		return tmplrt.ExecError("api-tokens", "dict \"Value\" \"365\" \"Label\" (T $L \"rastrillo.ui.api_tokens_expiry_365\") \"Selected\" (eq (index $p.Form \"expiry\") \"365\")", tmplrt.CallError("dict", err))
-	}
-	v88, err := fn.T_a3eca208(x1, "rastrillo.ui.api_tokens_expiry_never")
-	if err != nil {
-		return tmplrt.ExecError("api-tokens", "T $L \"rastrillo.ui.api_tokens_expiry_never\"", tmplrt.CallError("T", err))
-	}
-	v89 := reflect.ValueOf(v88)
-	v90, err := tmplrt.Field(x2, "Form")
-	if err != nil {
-		return tmplrt.ExecError("api-tokens", "$p.Form", err)
-	}
-	v91, err := tmplrt.Index(v90, reflect.ValueOf("expiry"))
-	if err != nil {
-		return tmplrt.ExecError("api-tokens", "index $p.Form \"expiry\"", tmplrt.CallError("index", err))
-	}
-	v92 := tmplrt.Unwrap(v91)
-	v93, err := tmplrt.Eq(v92, reflect.ValueOf("never"))
-	if err != nil {
-		return tmplrt.ExecError("api-tokens", "eq (index $p.Form \"expiry\") \"never\"", tmplrt.CallError("eq", err))
-	}
-	v94, err := fn.dict_72aa8d8f("Value", "never", "Label", tmplrt.Arg(v89), "Selected", v93)
-	if err != nil {
-		return tmplrt.ExecError("api-tokens", "dict \"Value\" \"never\" \"Label\" (T $L \"rastrillo.ui.api_tokens_expiry_never\") \"Selected\" (eq (index $p.Form \"expiry\") \"never\")", tmplrt.CallError("dict", err))
-	}
-	v95 := fn.list_ae7df14d(v73, v80, v87, v94)
-	v96, err := fn.dict_72aa8d8f("L", x1, "ID", "expiry", "Name", "expiry", "Label", tmplrt.Arg(v66), "Short", true, "Options", v95)
-	if err != nil {
-		return tmplrt.ExecError("api-tokens", "dict \"L\" $L \"ID\" \"expiry\" \"Name\" \"expiry\" \"Label\" (T $L \"rastrillo.ui.api_tokens_expires\") \"Short\" true \"Options\" (list (dict \"Value\" \"30\" \"Label\" (T $L \"rastrillo.ui.api_tokens_expiry_30\") \"Selected\" (eq (index $p.Form \"expiry\") \"30\")) (dict \"Value\" \"90\" \"Label\" (T $L \"rastrillo.ui.api_tokens_expiry_90\") \"Selected\" (eq (index $p.Form \"expiry\") \"90\")) (dict \"Value\" \"365\" \"Label\" (T $L \"rastrillo.ui.api_tokens_expiry_365\") \"Selected\" (eq (index $p.Form \"expiry\") \"365\")) (dict \"Value\" \"never\" \"Label\" (T $L \"rastrillo.ui.api_tokens_expiry_never\") \"Selected\" (eq (index $p.Form \"expiry\") \"never\")))", tmplrt.CallError("dict", err))
-	}
-	if err := exec_0295a3503a9d9606(b, reflect.ValueOf(v96), fn, depth+1); err != nil {
-		return err
-	}
-	b.WriteString("\n    ")
-	if depth == tmplrt.MaxExecDepth {
-		return tmplrt.ExecError("api-tokens", "{{template \"form-foot\" dict \"L\" $L \"Submit\" (T $L \"rastrillo.ui.api_tokens_create\")}}", tmplrt.DepthError())
-	}
-	v97, err := fn.T_a3eca208(x1, "rastrillo.ui.api_tokens_create")
-	if err != nil {
-		return tmplrt.ExecError("api-tokens", "T $L \"rastrillo.ui.api_tokens_create\"", tmplrt.CallError("T", err))
-	}
-	v98 := reflect.ValueOf(v97)
-	v99, err := fn.dict_72aa8d8f("L", x1, "Submit", tmplrt.Arg(v98))
-	if err != nil {
-		return tmplrt.ExecError("api-tokens", "dict \"L\" $L \"Submit\" (T $L \"rastrillo.ui.api_tokens_create\")", tmplrt.CallError("dict", err))
-	}
-	if err := exec_d1285cef9f043c97(b, reflect.ValueOf(v99), fn, depth+1); err != nil {
-		return err
-	}
-	b.WriteString("\n  </form></section>")
-	v100, err := tmplrt.Field(x2, "Tokens")
-	if err != nil {
-		return tmplrt.ExecError("api-tokens", "$p.Tokens", err)
-	}
-	v101 := tmplrt.Unwrap(v100)
-	if tmplrt.Truth(v101) {
-		b.WriteString("\n  <div rst-card rst-tokens-list>\n    <div rst-lrow=\"head\"><span>")
-		v102, err := fn.T_a3eca208(x1, "rastrillo.ui.api_tokens_col_token")
-		if err != nil {
-			return tmplrt.ExecError("api-tokens", "T $L \"rastrillo.ui.api_tokens_col_token\"", tmplrt.CallError("T", err))
-		}
-		v103 := reflect.ValueOf(v102)
-		b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v103)))
-		b.WriteString("</span><span class=\"rst-m-hide\">")
-		v104, err := fn.T_a3eca208(x1, "rastrillo.ui.api_tokens_access")
-		if err != nil {
-			return tmplrt.ExecError("api-tokens", "T $L \"rastrillo.ui.api_tokens_access\"", tmplrt.CallError("T", err))
-		}
-		v105 := reflect.ValueOf(v104)
-		b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v105)))
-		b.WriteString("</span><span class=\"rst-m-hide\">")
-		v106, err := fn.T_a3eca208(x1, "rastrillo.ui.api_tokens_col_created")
-		if err != nil {
-			return tmplrt.ExecError("api-tokens", "T $L \"rastrillo.ui.api_tokens_col_created\"", tmplrt.CallError("T", err))
-		}
-		v107 := reflect.ValueOf(v106)
-		b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v107)))
-		b.WriteString("</span><span class=\"rst-m-hide\">")
-		v108, err := fn.T_a3eca208(x1, "rastrillo.ui.api_tokens_col_last_used")
-		if err != nil {
-			return tmplrt.ExecError("api-tokens", "T $L \"rastrillo.ui.api_tokens_col_last_used\"", tmplrt.CallError("T", err))
-		}
-		v109 := reflect.ValueOf(v108)
-		b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v109)))
-		b.WriteString("</span><span class=\"rst-m-hide\">")
-		v110, err := fn.T_a3eca208(x1, "rastrillo.ui.api_tokens_expires")
-		if err != nil {
-			return tmplrt.ExecError("api-tokens", "T $L \"rastrillo.ui.api_tokens_expires\"", tmplrt.CallError("T", err))
-		}
-		v111 := reflect.ValueOf(v110)
-		b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v111)))
-		b.WriteString("</span><span></span><span></span></div>")
-		v112, err := tmplrt.Field(x2, "Tokens")
-		if err != nil {
-			return tmplrt.ExecError("api-tokens", "$p.Tokens", err)
-		}
-		v113 := tmplrt.Unwrap(v112)
-		if err := tmplrt.Range(v113, func(_, dot reflect.Value) error {
-			b.WriteString("\n    <div rst-lrow>\n      <span class=\"rst-nm\">")
-			if depth == tmplrt.MaxExecDepth {
-				return tmplrt.ExecError("api-tokens", "{{template \"actor\" dict \"L\" $L \"Actor\" .Actor \"Display\" .Display}}", tmplrt.DepthError())
-			}
-			v114, err := tmplrt.Field(dot, "Actor")
-			if err != nil {
-				return tmplrt.ExecError("api-tokens", ".Actor", err)
-			}
-			v115, err := tmplrt.Field(dot, "Display")
-			if err != nil {
-				return tmplrt.ExecError("api-tokens", ".Display", err)
-			}
-			v116, err := fn.dict_72aa8d8f("L", x1, "Actor", tmplrt.Arg(v114), "Display", tmplrt.Arg(v115))
-			if err != nil {
-				return tmplrt.ExecError("api-tokens", "dict \"L\" $L \"Actor\" .Actor \"Display\" .Display", tmplrt.CallError("dict", err))
-			}
-			if err := exec_67e9e6211bc1b42d(b, reflect.ValueOf(v116), fn, depth+1); err != nil {
-				return err
-			}
-			b.WriteString("<small><code>")
-			v117, err := tmplrt.Field(dot, "ID")
-			if err != nil {
-				return tmplrt.ExecError("api-tokens", ".ID", err)
-			}
-			v118 := tmplrt.Unwrap(v117)
-			b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v118)))
-			b.WriteString("</code></small></span>\n      <span rst-tokens-fact><span rst-tokens-fact-label>")
-			v119, err := fn.T_a3eca208(x1, "rastrillo.ui.api_tokens_access")
-			if err != nil {
-				return tmplrt.ExecError("api-tokens", "T $L \"rastrillo.ui.api_tokens_access\"", tmplrt.CallError("T", err))
-			}
-			v120 := reflect.ValueOf(v119)
-			b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v120)))
-			b.WriteString("</span>")
-			v121, err := tmplrt.Field(dot, "Access")
-			if err != nil {
-				return tmplrt.ExecError("api-tokens", ".Access.String", err)
-			}
-			v122, err := tmplrt.Field(v121, "String")
-			if err != nil {
-				return tmplrt.ExecError("api-tokens", ".Access.String", err)
-			}
-			v123, err := tmplrt.Eq(v122, reflect.ValueOf("write"))
-			if err != nil {
-				return tmplrt.ExecError("api-tokens", "eq .Access.String \"write\"", tmplrt.CallError("eq", err))
-			}
-			if v123 {
-				v124, err := fn.T_a3eca208(x1, "rastrillo.ui.api_tokens_access_write")
-				if err != nil {
-					return tmplrt.ExecError("api-tokens", "T $L \"rastrillo.ui.api_tokens_access_write\"", tmplrt.CallError("T", err))
-				}
-				v125 := reflect.ValueOf(v124)
-				b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v125)))
-			} else {
-				v126, err := fn.T_a3eca208(x1, "rastrillo.ui.api_tokens_access_read")
-				if err != nil {
-					return tmplrt.ExecError("api-tokens", "T $L \"rastrillo.ui.api_tokens_access_read\"", tmplrt.CallError("T", err))
-				}
-				v127 := reflect.ValueOf(v126)
-				b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v127)))
-			}
-			b.WriteString("</span>\n      <span rst-tokens-fact><span rst-tokens-fact-label>")
-			v128, err := fn.T_a3eca208(x1, "rastrillo.ui.api_tokens_col_created")
-			if err != nil {
-				return tmplrt.ExecError("api-tokens", "T $L \"rastrillo.ui.api_tokens_col_created\"", tmplrt.CallError("T", err))
-			}
-			v129 := reflect.ValueOf(v128)
-			b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v129)))
-			b.WriteString("</span><time datetime=\"")
-			v130, err := tmplrt.Field(dot, "CreatedAt")
-			if err != nil {
-				return tmplrt.ExecError("api-tokens", ".CreatedAt.Format", err)
-			}
-			var v131 reflect.Value
-			if v130.IsValid() {
-				v132, err := tmplrt.MethodOf(v130, "Format")
-				if err != nil {
-					return tmplrt.ExecError("api-tokens", ".CreatedAt.Format", err)
-				}
-				v133, err := v132.Call(tmplrt.ConstString("2006-01-02", "\"2006-01-02\""))
-				if err != nil {
-					return tmplrt.ExecError("api-tokens", ".CreatedAt.Format", err)
-				}
-				v131 = v133
-			}
-			v134 := tmplrt.Unwrap(v131)
-			b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v134)))
-			b.WriteString("\">")
-			v135, err := tmplrt.Field(dot, "CreatedAt")
-			if err != nil {
-				return tmplrt.ExecError("api-tokens", ".CreatedAt.Format", err)
-			}
-			var v136 reflect.Value
-			if v135.IsValid() {
-				v137, err := tmplrt.MethodOf(v135, "Format")
-				if err != nil {
-					return tmplrt.ExecError("api-tokens", ".CreatedAt.Format", err)
-				}
-				v138, err := v137.Call(tmplrt.ConstString("2006-01-02", "\"2006-01-02\""))
-				if err != nil {
-					return tmplrt.ExecError("api-tokens", ".CreatedAt.Format", err)
-				}
-				v136 = v138
-			}
-			v139 := tmplrt.Unwrap(v136)
-			b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v139)))
-			b.WriteString("</time></span>\n      <span rst-tokens-fact><span rst-tokens-fact-label>")
-			v140, err := fn.T_a3eca208(x1, "rastrillo.ui.api_tokens_col_last_used")
-			if err != nil {
-				return tmplrt.ExecError("api-tokens", "T $L \"rastrillo.ui.api_tokens_col_last_used\"", tmplrt.CallError("T", err))
-			}
-			v141 := reflect.ValueOf(v140)
-			b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v141)))
-			b.WriteString("</span>")
-			v142, err := tmplrt.Field(dot, "LastUsed")
-			if err != nil {
-				return tmplrt.ExecError("api-tokens", ".LastUsed", err)
-			}
-			v143 := tmplrt.Unwrap(v142)
-			if tmplrt.Truth(v143) {
-				dot := v143
-				_ = dot
-				b.WriteString("<time datetime=\"")
-				var v144 reflect.Value
-				if dot.IsValid() {
-					v145, err := tmplrt.MethodOf(dot, "Format")
-					if err != nil {
-						return tmplrt.ExecError("api-tokens", ".Format", err)
-					}
-					v146, err := v145.Call(tmplrt.ConstString("2006-01-02", "\"2006-01-02\""))
-					if err != nil {
-						return tmplrt.ExecError("api-tokens", ".Format", err)
-					}
-					v144 = v146
-				}
-				v147 := tmplrt.Unwrap(v144)
-				b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v147)))
-				b.WriteString("\">")
-				var v148 reflect.Value
-				if dot.IsValid() {
-					v149, err := tmplrt.MethodOf(dot, "Format")
-					if err != nil {
-						return tmplrt.ExecError("api-tokens", ".Format", err)
-					}
-					v150, err := v149.Call(tmplrt.ConstString("2006-01-02", "\"2006-01-02\""))
-					if err != nil {
-						return tmplrt.ExecError("api-tokens", ".Format", err)
-					}
-					v148 = v150
-				}
-				v151 := tmplrt.Unwrap(v148)
-				b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v151)))
-				b.WriteString("</time>")
-			}
-			b.WriteString("</span>\n      <span rst-tokens-fact><span rst-tokens-fact-label>")
-			v152, err := fn.T_a3eca208(x1, "rastrillo.ui.api_tokens_expires")
-			if err != nil {
-				return tmplrt.ExecError("api-tokens", "T $L \"rastrillo.ui.api_tokens_expires\"", tmplrt.CallError("T", err))
-			}
-			v153 := reflect.ValueOf(v152)
-			b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v153)))
-			b.WriteString("</span>")
-			v154, err := tmplrt.Field(dot, "ExpiresAt")
-			if err != nil {
-				return tmplrt.ExecError("api-tokens", ".ExpiresAt", err)
-			}
-			v155 := tmplrt.Unwrap(v154)
-			if tmplrt.Truth(v155) {
-				dot := v155
-				_ = dot
-				b.WriteString("<time datetime=\"")
-				var v156 reflect.Value
-				if dot.IsValid() {
-					v157, err := tmplrt.MethodOf(dot, "Format")
-					if err != nil {
-						return tmplrt.ExecError("api-tokens", ".Format", err)
-					}
-					v158, err := v157.Call(tmplrt.ConstString("2006-01-02", "\"2006-01-02\""))
-					if err != nil {
-						return tmplrt.ExecError("api-tokens", ".Format", err)
-					}
-					v156 = v158
-				}
-				v159 := tmplrt.Unwrap(v156)
-				b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v159)))
-				b.WriteString("\">")
-				var v160 reflect.Value
-				if dot.IsValid() {
-					v161, err := tmplrt.MethodOf(dot, "Format")
-					if err != nil {
-						return tmplrt.ExecError("api-tokens", ".Format", err)
-					}
-					v162, err := v161.Call(tmplrt.ConstString("2006-01-02", "\"2006-01-02\""))
-					if err != nil {
-						return tmplrt.ExecError("api-tokens", ".Format", err)
-					}
-					v160 = v162
-				}
-				v163 := tmplrt.Unwrap(v160)
-				b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v163)))
-				b.WriteString("</time>")
-			} else {
-				v164, err := fn.T_a3eca208(x1, "rastrillo.ui.api_tokens_expiry_never")
-				if err != nil {
-					return tmplrt.ExecError("api-tokens", "T $L \"rastrillo.ui.api_tokens_expiry_never\"", tmplrt.CallError("T", err))
-				}
-				v165 := reflect.ValueOf(v164)
-				b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v165)))
-			}
-			b.WriteString("</span>")
-			v166, err := tmplrt.Field(dot, "Revoked")
-			if err != nil {
-				return tmplrt.ExecError("api-tokens", ".Revoked", err)
-			}
-			v167 := tmplrt.Unwrap(v166)
-			if tmplrt.Truth(v167) {
-				b.WriteString("\n      <span rst-tokens-state>")
-				if depth == tmplrt.MaxExecDepth {
-					return tmplrt.ExecError("api-tokens", "{{template \"status-pill\" dict \"L\" $L \"Label\" (T $L \"rastrillo.ui.api_tokens_revoked\")}}", tmplrt.DepthError())
-				}
-				v168, err := fn.T_a3eca208(x1, "rastrillo.ui.api_tokens_revoked")
-				if err != nil {
-					return tmplrt.ExecError("api-tokens", "T $L \"rastrillo.ui.api_tokens_revoked\"", tmplrt.CallError("T", err))
-				}
-				v169 := reflect.ValueOf(v168)
-				v170, err := fn.dict_72aa8d8f("L", x1, "Label", tmplrt.Arg(v169))
-				if err != nil {
-					return tmplrt.ExecError("api-tokens", "dict \"L\" $L \"Label\" (T $L \"rastrillo.ui.api_tokens_revoked\")", tmplrt.CallError("dict", err))
-				}
-				if err := exec_452843fb8e86ab18(b, reflect.ValueOf(v170), fn, depth+1); err != nil {
-					return err
-				}
-				b.WriteString("</span>")
-			} else {
-				v171, err := tmplrt.Field(dot, "Expired")
-				if err != nil {
-					return tmplrt.ExecError("api-tokens", ".Expired", err)
-				}
-				v172 := tmplrt.Unwrap(v171)
-				if tmplrt.Truth(v172) {
-					b.WriteString("\n      <span rst-tokens-state>")
-					if depth == tmplrt.MaxExecDepth {
-						return tmplrt.ExecError("api-tokens", "{{template \"status-pill\" dict \"L\" $L \"Tone\" \"warning\" \"Label\" (T $L \"rastrillo.ui.api_tokens_expired\")}}", tmplrt.DepthError())
-					}
-					v173, err := fn.T_a3eca208(x1, "rastrillo.ui.api_tokens_expired")
-					if err != nil {
-						return tmplrt.ExecError("api-tokens", "T $L \"rastrillo.ui.api_tokens_expired\"", tmplrt.CallError("T", err))
-					}
-					v174 := reflect.ValueOf(v173)
-					v175, err := fn.dict_72aa8d8f("L", x1, "Tone", "warning", "Label", tmplrt.Arg(v174))
-					if err != nil {
-						return tmplrt.ExecError("api-tokens", "dict \"L\" $L \"Tone\" \"warning\" \"Label\" (T $L \"rastrillo.ui.api_tokens_expired\")", tmplrt.CallError("dict", err))
-					}
-					if err := exec_452843fb8e86ab18(b, reflect.ValueOf(v175), fn, depth+1); err != nil {
-						return err
-					}
-					b.WriteString("</span>")
-				} else {
-					b.WriteString("\n      <span rst-tokens-state></span>")
-					v176 := tmplrt.Unwrap(x7)
-					if tmplrt.Truth(v176) {
-						b.WriteString("\n      ")
-						if depth == tmplrt.MaxExecDepth {
-							return tmplrt.ExecError("api-tokens", "{{template \"row-menu\" dict \"L\" $L \"Name\" .Display \"Items\" (list (dict \"Label\" (print (T $L \"rastrillo.ui.api_tokens_revoke\") \"…\") \"Href\" (print $revoke \"?id=\" (urlquery .ID)) \"Danger\" true))}}", tmplrt.DepthError())
-						}
-						v177, err := tmplrt.Field(dot, "Display")
-						if err != nil {
-							return tmplrt.ExecError("api-tokens", ".Display", err)
-						}
-						v178, err := fn.T_a3eca208(x1, "rastrillo.ui.api_tokens_revoke")
-						if err != nil {
-							return tmplrt.ExecError("api-tokens", "T $L \"rastrillo.ui.api_tokens_revoke\"", tmplrt.CallError("T", err))
-						}
-						v179 := reflect.ValueOf(v178)
-						v180 := tmplrt.Print(tmplrt.Arg(v179), "…")
-						v181, err := tmplrt.Field(dot, "ID")
-						if err != nil {
-							return tmplrt.ExecError("api-tokens", ".ID", err)
-						}
-						v182 := tmplrt.URLQueryEscaper(tmplrt.Arg(v181))
-						v183 := tmplrt.Print(tmplrt.Arg(x4), "?id=", v182)
-						v184, err := fn.dict_72aa8d8f("Label", v180, "Href", v183, "Danger", true)
-						if err != nil {
-							return tmplrt.ExecError("api-tokens", "dict \"Label\" (print (T $L \"rastrillo.ui.api_tokens_revoke\") \"…\") \"Href\" (print $revoke \"?id=\" (urlquery .ID)) \"Danger\" true", tmplrt.CallError("dict", err))
-						}
-						v185 := fn.list_ae7df14d(v184)
-						v186, err := fn.dict_72aa8d8f("L", x1, "Name", tmplrt.Arg(v177), "Items", v185)
-						if err != nil {
-							return tmplrt.ExecError("api-tokens", "dict \"L\" $L \"Name\" .Display \"Items\" (list (dict \"Label\" (print (T $L \"rastrillo.ui.api_tokens_revoke\") \"…\") \"Href\" (print $revoke \"?id=\" (urlquery .ID)) \"Danger\" true))", tmplrt.CallError("dict", err))
-						}
-						if err := exec_a9940eda8e2e00ba(b, reflect.ValueOf(v186), fn, depth+1); err != nil {
-							return err
-						}
-					} else {
-						b.WriteString("\n      ")
-						if depth == tmplrt.MaxExecDepth {
-							return tmplrt.ExecError("api-tokens", "{{template \"row-menu\" dict \"L\" $L \"Name\" .Display \"Items\" (list (dict \"Label\" (T $L \"rastrillo.ui.api_tokens_revoke\") \"Action\" $revoke \"Hidden\" (list (list \"id\" .ID))))}}", tmplrt.DepthError())
-						}
-						v187, err := tmplrt.Field(dot, "Display")
-						if err != nil {
-							return tmplrt.ExecError("api-tokens", ".Display", err)
-						}
-						v188, err := fn.T_a3eca208(x1, "rastrillo.ui.api_tokens_revoke")
-						if err != nil {
-							return tmplrt.ExecError("api-tokens", "T $L \"rastrillo.ui.api_tokens_revoke\"", tmplrt.CallError("T", err))
-						}
-						v189 := reflect.ValueOf(v188)
-						v190, err := tmplrt.Field(dot, "ID")
-						if err != nil {
-							return tmplrt.ExecError("api-tokens", ".ID", err)
-						}
-						v191 := fn.list_ae7df14d("id", tmplrt.Arg(v190))
-						v192 := fn.list_ae7df14d(v191)
-						v193, err := fn.dict_72aa8d8f("Label", tmplrt.Arg(v189), "Action", tmplrt.Arg(x4), "Hidden", v192)
-						if err != nil {
-							return tmplrt.ExecError("api-tokens", "dict \"Label\" (T $L \"rastrillo.ui.api_tokens_revoke\") \"Action\" $revoke \"Hidden\" (list (list \"id\" .ID))", tmplrt.CallError("dict", err))
-						}
-						v194 := fn.list_ae7df14d(v193)
-						v195, err := fn.dict_72aa8d8f("L", x1, "Name", tmplrt.Arg(v187), "Items", v194)
-						if err != nil {
-							return tmplrt.ExecError("api-tokens", "dict \"L\" $L \"Name\" .Display \"Items\" (list (dict \"Label\" (T $L \"rastrillo.ui.api_tokens_revoke\") \"Action\" $revoke \"Hidden\" (list (list \"id\" .ID))))", tmplrt.CallError("dict", err))
-						}
-						if err := exec_a9940eda8e2e00ba(b, reflect.ValueOf(v195), fn, depth+1); err != nil {
-							return err
-						}
-					}
-				}
-			}
-			b.WriteString("\n    </div>")
-			return nil
-		}); err != nil {
-			return tmplrt.ExecError("api-tokens", "$p.Tokens", err)
-		}
-		b.WriteString("\n  </div>")
-	}
-	v196, err := tmplrt.Field(x2, "Revocable")
-	if err != nil {
-		return tmplrt.ExecError("api-tokens", "$p.Revocable", err)
-	}
-	v197 := tmplrt.Unwrap(v196)
-	if tmplrt.Truth(v197) {
-		b.WriteString("\n  <div rst-tokens-revoke>")
-		v198, err := tmplrt.Field(x2, "Agents")
-		if err != nil {
-			return tmplrt.ExecError("api-tokens", "$p.Agents", err)
-		}
-		v199 := tmplrt.Unwrap(v198)
-		if err := tmplrt.Range(v199, func(_, dot reflect.Value) error {
-			v200 := tmplrt.Unwrap(x7)
-			if tmplrt.Truth(v200) {
-				b.WriteString("\n    <a rst-btn href=\"")
-				v201 := tmplrt.Unwrap(x5)
-				tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilter(tmplrt.Arg(v201))))
-				b.WriteString("?agent=")
-				v202 := tmplrt.Unwrap(dot)
-				tmplrt.WriteAttrEscaped(b, tmplrt.URLEscaper(tmplrt.Arg(v202)))
-				b.WriteString("\">")
-				v203, err := fn.T_a3eca208(x1, "rastrillo.ui.api_tokens_revoke_agent")
-				if err != nil {
-					return tmplrt.ExecError("api-tokens", "T $L \"rastrillo.ui.api_tokens_revoke_agent\"", tmplrt.CallError("T", err))
-				}
-				v204 := reflect.ValueOf(v203)
-				b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v204)))
-				b.WriteString(": <bdi>")
-				v205 := tmplrt.Unwrap(dot)
-				b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v205)))
-				b.WriteString("</bdi></a>")
-			} else {
-				b.WriteString("\n    <form method=\"post\" action=\"")
-				v206 := tmplrt.Unwrap(x5)
-				tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilter(tmplrt.Arg(v206))))
-				b.WriteString("\"><input type=\"hidden\" name=\"agent\" value=\"")
-				v207 := tmplrt.Unwrap(dot)
-				b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v207)))
-				b.WriteString("\"><button rst-btn type=\"submit\">")
-				v208, err := fn.T_a3eca208(x1, "rastrillo.ui.api_tokens_revoke_agent")
-				if err != nil {
-					return tmplrt.ExecError("api-tokens", "T $L \"rastrillo.ui.api_tokens_revoke_agent\"", tmplrt.CallError("T", err))
-				}
-				v209 := reflect.ValueOf(v208)
-				b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v209)))
-				b.WriteString(": <bdi>")
-				v210 := tmplrt.Unwrap(dot)
-				b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v210)))
-				b.WriteString("</bdi></button></form>")
-			}
-			return nil
-		}); err != nil {
-			return tmplrt.ExecError("api-tokens", "$p.Agents", err)
-		}
-		v211 := tmplrt.Unwrap(x7)
-		if tmplrt.Truth(v211) {
-			b.WriteString("\n    <a rst-btn=\"danger\" href=\"")
-			v212 := tmplrt.Unwrap(x6)
-			tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilter(tmplrt.Arg(v212))))
-			b.WriteString("\">")
-			v213, err := fn.T_a3eca208(x1, "rastrillo.ui.api_tokens_revoke_all")
-			if err != nil {
-				return tmplrt.ExecError("api-tokens", "T $L \"rastrillo.ui.api_tokens_revoke_all\"", tmplrt.CallError("T", err))
-			}
-			v214 := reflect.ValueOf(v213)
-			b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v214)))
-			b.WriteString("</a>")
-		} else {
-			b.WriteString("\n    <form method=\"post\" action=\"")
-			v215 := tmplrt.Unwrap(x6)
-			tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilter(tmplrt.Arg(v215))))
-			b.WriteString("\"><button rst-btn=\"danger\" type=\"submit\">")
-			v216, err := fn.T_a3eca208(x1, "rastrillo.ui.api_tokens_revoke_all")
-			if err != nil {
-				return tmplrt.ExecError("api-tokens", "T $L \"rastrillo.ui.api_tokens_revoke_all\"", tmplrt.CallError("T", err))
-			}
-			v217 := reflect.ValueOf(v216)
-			b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v217)))
-			b.WriteString("</button></form>")
-		}
-		b.WriteString("\n  </div>")
-	} else {
-		v218, err := tmplrt.Field(x2, "Tokens")
-		if err != nil {
-			return tmplrt.ExecError("api-tokens", "$p.Tokens", err)
-		}
-		v219 := tmplrt.Not(v218)
-		if v219 {
-			b.WriteString("\n  ")
-			if depth == tmplrt.MaxExecDepth {
-				return tmplrt.ExecError("api-tokens", "{{template \"empty-state\" dict \"L\" $L \"Body\" (T $L \"rastrillo.ui.api_tokens_empty\")}}", tmplrt.DepthError())
-			}
-			v220, err := fn.T_a3eca208(x1, "rastrillo.ui.api_tokens_empty")
-			if err != nil {
-				return tmplrt.ExecError("api-tokens", "T $L \"rastrillo.ui.api_tokens_empty\"", tmplrt.CallError("T", err))
-			}
-			v221 := reflect.ValueOf(v220)
-			v222, err := fn.dict_72aa8d8f("L", x1, "Body", tmplrt.Arg(v221))
-			if err != nil {
-				return tmplrt.ExecError("api-tokens", "dict \"L\" $L \"Body\" (T $L \"rastrillo.ui.api_tokens_empty\")", tmplrt.CallError("dict", err))
-			}
-			if err := exec_61dfa84b6b25c690(b, reflect.ValueOf(v222), fn, depth+1); err != nil {
-				return err
-			}
-		}
-	}
-	b.WriteString("\n</div>")
-	return nil
-}
-
-// facts_41a18424b99d33ab is what exec_41a18424b99d33ab assumes of the types it reads.
-var facts_41a18424b99d33ab = tmplrt.Facts{
-	Funcs: map[string]reflect.Type{
-		"icon_bd1e407c":      reflect.TypeFor[func(string) template.HTML](),
-		"localizer_634df8c4": reflect.TypeFor[func(any) *ui.Localizer](),
-	},
-	Facts: []tmplrt.Fact{
-		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
-		{Func: "icon_bd1e407c", Type: "html/template.HTML string"},
-	},
-}
-
 // exec_439b41252dea7c73 renders "func-error-reflected".
 func exec_439b41252dea7c73(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
 	b.WriteString("<p>")
@@ -14572,6 +13735,843 @@ var facts_46b0dc9bb8b51e80 = tmplrt.Facts{
 		{Func: "chartSpark_18eb7dea", Path: []string{".End"}, Type: "string"},
 		{Func: "chartSpark_18eb7dea", Path: []string{".Period"}, Type: "string"},
 		{Func: "chartSpark_18eb7dea", Path: []string{".Desc"}, Type: "string"},
+	},
+}
+
+// exec_48525194e409630c renders "api-tokens".
+func exec_48525194e409630c(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
+	root := dot
+	v1 := fn.localizer_634df8c4(tmplrt.Arg(root))
+	x1 := v1
+	_ = x1
+	v2, err := tmplrt.Field(dot, "Page")
+	if err != nil {
+		return tmplrt.ExecError("api-tokens", ".Page", err)
+	}
+	v3 := tmplrt.Unwrap(v2)
+	x2 := v3
+	_ = x2
+	v4, err := tmplrt.Field(dot, "Path")
+	if err != nil {
+		return tmplrt.ExecError("api-tokens", ".Path", err)
+	}
+	v5 := tmplrt.Unwrap(v4)
+	x3 := v5
+	_ = x3
+	v7 := fn.opt_08785a53(tmplrt.Arg(dot), "RevokePath")
+	v8 := reflect.ValueOf(v7)
+	v6 := tmplrt.ValueArg(v8)
+	if !tmplrt.Truth(v6) {
+		v9 := tmplrt.Print(tmplrt.Arg(x3), "/revoke")
+		v6 = tmplrt.ValueArg(reflect.ValueOf(v9))
+	}
+	v10 := tmplrt.Unwrap(v6)
+	x4 := v10
+	_ = x4
+	v12 := fn.opt_08785a53(tmplrt.Arg(dot), "RevokeAgentPath")
+	v13 := reflect.ValueOf(v12)
+	v11 := tmplrt.ValueArg(v13)
+	if !tmplrt.Truth(v11) {
+		v14 := tmplrt.Print(tmplrt.Arg(x3), "/revoke-agent")
+		v11 = tmplrt.ValueArg(reflect.ValueOf(v14))
+	}
+	v15 := tmplrt.Unwrap(v11)
+	x5 := v15
+	_ = x5
+	v17 := fn.opt_08785a53(tmplrt.Arg(dot), "RevokeAllPath")
+	v18 := reflect.ValueOf(v17)
+	v16 := tmplrt.ValueArg(v18)
+	if !tmplrt.Truth(v16) {
+		v19 := tmplrt.Print(tmplrt.Arg(x3), "/revoke-all")
+		v16 = tmplrt.ValueArg(reflect.ValueOf(v19))
+	}
+	v20 := tmplrt.Unwrap(v16)
+	x6 := v20
+	_ = x6
+	v21 := fn.opt_08785a53(tmplrt.Arg(dot), "Confirm")
+	v22 := reflect.ValueOf(v21)
+	x7 := v22
+	_ = x7
+	b.WriteString("<div rst-tokens>")
+	v23, err := tmplrt.Field(x2, "Created")
+	if err != nil {
+		return tmplrt.ExecError("api-tokens", "$p.Created", err)
+	}
+	v24 := tmplrt.Unwrap(v23)
+	if tmplrt.Truth(v24) {
+		dot := v24
+		_ = dot
+		b.WriteString("\n  <div rst-callout rst-tone=\"positive\" tabindex=\"-1\" autofocus><span rst-callout-ic aria-hidden=\"true\">")
+		v25 := fn.icon_bd1e407c("check-circle")
+		b.WriteString(tmplrt.HTMLEscaper(v25))
+		b.WriteString("</span><div rst-callout-body><strong>")
+		v26, err := fn.T_a3eca208(x1, "rastrillo.ui.api_tokens_reveal")
+		if err != nil {
+			return tmplrt.ExecError("api-tokens", "T $L \"rastrillo.ui.api_tokens_reveal\"", tmplrt.CallError("T", err))
+		}
+		v27 := reflect.ValueOf(v26)
+		b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v27)))
+		b.WriteString("</strong><p><code rst-tokens-secret>")
+		v28, err := tmplrt.Field(dot, "Secret")
+		if err != nil {
+			return tmplrt.ExecError("api-tokens", ".Secret", err)
+		}
+		v29 := tmplrt.Unwrap(v28)
+		b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v29)))
+		b.WriteString("</code></p></div></div>")
+	}
+	b.WriteString("\n  <section rst-box><form rst-form method=\"post\" action=\"")
+	v30 := tmplrt.Unwrap(x3)
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilter(tmplrt.Arg(v30))))
+	b.WriteString("\">\n    ")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("api-tokens", "{{template \"field\" dict \"L\" $L \"ID\" \"agent\" \"Name\" \"agent\" \"Label\" (T $L \"rastrillo.ui.api_tokens_agent\") \"Value\" (index $p.Form \"agent\") \"Maxlength\" \"40\" \"Error\" (index $p.Errors \"agent\")}}", tmplrt.DepthError())
+	}
+	v31, err := fn.T_a3eca208(x1, "rastrillo.ui.api_tokens_agent")
+	if err != nil {
+		return tmplrt.ExecError("api-tokens", "T $L \"rastrillo.ui.api_tokens_agent\"", tmplrt.CallError("T", err))
+	}
+	v32 := reflect.ValueOf(v31)
+	v33, err := tmplrt.Field(x2, "Form")
+	if err != nil {
+		return tmplrt.ExecError("api-tokens", "$p.Form", err)
+	}
+	v34, err := tmplrt.Index(v33, reflect.ValueOf("agent"))
+	if err != nil {
+		return tmplrt.ExecError("api-tokens", "index $p.Form \"agent\"", tmplrt.CallError("index", err))
+	}
+	v35 := tmplrt.Unwrap(v34)
+	v36, err := tmplrt.Field(x2, "Errors")
+	if err != nil {
+		return tmplrt.ExecError("api-tokens", "$p.Errors", err)
+	}
+	v37, err := tmplrt.Index(v36, reflect.ValueOf("agent"))
+	if err != nil {
+		return tmplrt.ExecError("api-tokens", "index $p.Errors \"agent\"", tmplrt.CallError("index", err))
+	}
+	v38 := tmplrt.Unwrap(v37)
+	v39, err := fn.dict_72aa8d8f("L", x1, "ID", "agent", "Name", "agent", "Label", tmplrt.Arg(v32), "Value", tmplrt.Arg(v35), "Maxlength", "40", "Error", tmplrt.Arg(v38))
+	if err != nil {
+		return tmplrt.ExecError("api-tokens", "dict \"L\" $L \"ID\" \"agent\" \"Name\" \"agent\" \"Label\" (T $L \"rastrillo.ui.api_tokens_agent\") \"Value\" (index $p.Form \"agent\") \"Maxlength\" \"40\" \"Error\" (index $p.Errors \"agent\")", tmplrt.CallError("dict", err))
+	}
+	if err := exec_86a6d72433195e11(b, reflect.ValueOf(v39), fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n    ")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("api-tokens", "{{template \"field-check\" dict \"L\" $L \"Name\" \"for_self\" \"Value\" \"on\" \"Label\" (T $L \"rastrillo.ui.api_tokens_for_self\") \"Checked\" (ne (index $p.Form \"for_self\") \"\")}}", tmplrt.DepthError())
+	}
+	v40, err := fn.T_a3eca208(x1, "rastrillo.ui.api_tokens_for_self")
+	if err != nil {
+		return tmplrt.ExecError("api-tokens", "T $L \"rastrillo.ui.api_tokens_for_self\"", tmplrt.CallError("T", err))
+	}
+	v41 := reflect.ValueOf(v40)
+	v42, err := tmplrt.Field(x2, "Form")
+	if err != nil {
+		return tmplrt.ExecError("api-tokens", "$p.Form", err)
+	}
+	v43, err := tmplrt.Index(v42, reflect.ValueOf("for_self"))
+	if err != nil {
+		return tmplrt.ExecError("api-tokens", "index $p.Form \"for_self\"", tmplrt.CallError("index", err))
+	}
+	v44 := tmplrt.Unwrap(v43)
+	v45, err := tmplrt.Ne(v44, reflect.ValueOf(""))
+	if err != nil {
+		return tmplrt.ExecError("api-tokens", "ne (index $p.Form \"for_self\") \"\"", tmplrt.CallError("ne", err))
+	}
+	v46, err := fn.dict_72aa8d8f("L", x1, "Name", "for_self", "Value", "on", "Label", tmplrt.Arg(v41), "Checked", v45)
+	if err != nil {
+		return tmplrt.ExecError("api-tokens", "dict \"L\" $L \"Name\" \"for_self\" \"Value\" \"on\" \"Label\" (T $L \"rastrillo.ui.api_tokens_for_self\") \"Checked\" (ne (index $p.Form \"for_self\") \"\")", tmplrt.CallError("dict", err))
+	}
+	if err := exec_dfef0b617c416bce(b, reflect.ValueOf(v46), fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n    ")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("api-tokens", "{{template \"choice-field\" dict \"L\" $L \"Legend\" (T $L \"rastrillo.ui.api_tokens_access\") \"Name\" \"access\" \"Options\" (list (dict \"Value\" \"write\" \"Title\" (T $L \"rastrillo.ui.api_tokens_access_write\") \"Checked\" (eq (index $p.Form \"access\") \"write\")) (dict \"Value\" \"read\" \"Title\" (T $L \"rastrillo.ui.api_tokens_access_read\") \"Checked\" (eq (index $p.Form \"access\") \"read\")))}}", tmplrt.DepthError())
+	}
+	v47, err := fn.T_a3eca208(x1, "rastrillo.ui.api_tokens_access")
+	if err != nil {
+		return tmplrt.ExecError("api-tokens", "T $L \"rastrillo.ui.api_tokens_access\"", tmplrt.CallError("T", err))
+	}
+	v48 := reflect.ValueOf(v47)
+	v49, err := fn.T_a3eca208(x1, "rastrillo.ui.api_tokens_access_write")
+	if err != nil {
+		return tmplrt.ExecError("api-tokens", "T $L \"rastrillo.ui.api_tokens_access_write\"", tmplrt.CallError("T", err))
+	}
+	v50 := reflect.ValueOf(v49)
+	v51, err := tmplrt.Field(x2, "Form")
+	if err != nil {
+		return tmplrt.ExecError("api-tokens", "$p.Form", err)
+	}
+	v52, err := tmplrt.Index(v51, reflect.ValueOf("access"))
+	if err != nil {
+		return tmplrt.ExecError("api-tokens", "index $p.Form \"access\"", tmplrt.CallError("index", err))
+	}
+	v53 := tmplrt.Unwrap(v52)
+	v54, err := tmplrt.Eq(v53, reflect.ValueOf("write"))
+	if err != nil {
+		return tmplrt.ExecError("api-tokens", "eq (index $p.Form \"access\") \"write\"", tmplrt.CallError("eq", err))
+	}
+	v55, err := fn.dict_72aa8d8f("Value", "write", "Title", tmplrt.Arg(v50), "Checked", v54)
+	if err != nil {
+		return tmplrt.ExecError("api-tokens", "dict \"Value\" \"write\" \"Title\" (T $L \"rastrillo.ui.api_tokens_access_write\") \"Checked\" (eq (index $p.Form \"access\") \"write\")", tmplrt.CallError("dict", err))
+	}
+	v56, err := fn.T_a3eca208(x1, "rastrillo.ui.api_tokens_access_read")
+	if err != nil {
+		return tmplrt.ExecError("api-tokens", "T $L \"rastrillo.ui.api_tokens_access_read\"", tmplrt.CallError("T", err))
+	}
+	v57 := reflect.ValueOf(v56)
+	v58, err := tmplrt.Field(x2, "Form")
+	if err != nil {
+		return tmplrt.ExecError("api-tokens", "$p.Form", err)
+	}
+	v59, err := tmplrt.Index(v58, reflect.ValueOf("access"))
+	if err != nil {
+		return tmplrt.ExecError("api-tokens", "index $p.Form \"access\"", tmplrt.CallError("index", err))
+	}
+	v60 := tmplrt.Unwrap(v59)
+	v61, err := tmplrt.Eq(v60, reflect.ValueOf("read"))
+	if err != nil {
+		return tmplrt.ExecError("api-tokens", "eq (index $p.Form \"access\") \"read\"", tmplrt.CallError("eq", err))
+	}
+	v62, err := fn.dict_72aa8d8f("Value", "read", "Title", tmplrt.Arg(v57), "Checked", v61)
+	if err != nil {
+		return tmplrt.ExecError("api-tokens", "dict \"Value\" \"read\" \"Title\" (T $L \"rastrillo.ui.api_tokens_access_read\") \"Checked\" (eq (index $p.Form \"access\") \"read\")", tmplrt.CallError("dict", err))
+	}
+	v63 := fn.list_ae7df14d(v55, v62)
+	v64, err := fn.dict_72aa8d8f("L", x1, "Legend", tmplrt.Arg(v48), "Name", "access", "Options", v63)
+	if err != nil {
+		return tmplrt.ExecError("api-tokens", "dict \"L\" $L \"Legend\" (T $L \"rastrillo.ui.api_tokens_access\") \"Name\" \"access\" \"Options\" (list (dict \"Value\" \"write\" \"Title\" (T $L \"rastrillo.ui.api_tokens_access_write\") \"Checked\" (eq (index $p.Form \"access\") \"write\")) (dict \"Value\" \"read\" \"Title\" (T $L \"rastrillo.ui.api_tokens_access_read\") \"Checked\" (eq (index $p.Form \"access\") \"read\")))", tmplrt.CallError("dict", err))
+	}
+	if err := exec_0517b2ea2527aeca(b, reflect.ValueOf(v64), fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n    ")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("api-tokens", "{{template \"field-select\" dict \"L\" $L \"ID\" \"expiry\" \"Name\" \"expiry\" \"Label\" (T $L \"rastrillo.ui.api_tokens_expires\") \"Short\" true \"Options\" (list (dict \"Value\" \"30\" \"Label\" (T $L \"rastrillo.ui.api_tokens_expiry_30\") \"Selected\" (eq (index $p.Form \"expiry\") \"30\")) (dict \"Value\" \"90\" \"Label\" (T $L \"rastrillo.ui.api_tokens_expiry_90\") \"Selected\" (eq (index $p.Form \"expiry\") \"90\")) (dict \"Value\" \"365\" \"Label\" (T $L \"rastrillo.ui.api_tokens_expiry_365\") \"Selected\" (eq (index $p.Form \"expiry\") \"365\")) (dict \"Value\" \"never\" \"Label\" (T $L \"rastrillo.ui.api_tokens_expiry_never\") \"Selected\" (eq (index $p.Form \"expiry\") \"never\")))}}", tmplrt.DepthError())
+	}
+	v65, err := fn.T_a3eca208(x1, "rastrillo.ui.api_tokens_expires")
+	if err != nil {
+		return tmplrt.ExecError("api-tokens", "T $L \"rastrillo.ui.api_tokens_expires\"", tmplrt.CallError("T", err))
+	}
+	v66 := reflect.ValueOf(v65)
+	v67, err := fn.T_a3eca208(x1, "rastrillo.ui.api_tokens_expiry_30")
+	if err != nil {
+		return tmplrt.ExecError("api-tokens", "T $L \"rastrillo.ui.api_tokens_expiry_30\"", tmplrt.CallError("T", err))
+	}
+	v68 := reflect.ValueOf(v67)
+	v69, err := tmplrt.Field(x2, "Form")
+	if err != nil {
+		return tmplrt.ExecError("api-tokens", "$p.Form", err)
+	}
+	v70, err := tmplrt.Index(v69, reflect.ValueOf("expiry"))
+	if err != nil {
+		return tmplrt.ExecError("api-tokens", "index $p.Form \"expiry\"", tmplrt.CallError("index", err))
+	}
+	v71 := tmplrt.Unwrap(v70)
+	v72, err := tmplrt.Eq(v71, reflect.ValueOf("30"))
+	if err != nil {
+		return tmplrt.ExecError("api-tokens", "eq (index $p.Form \"expiry\") \"30\"", tmplrt.CallError("eq", err))
+	}
+	v73, err := fn.dict_72aa8d8f("Value", "30", "Label", tmplrt.Arg(v68), "Selected", v72)
+	if err != nil {
+		return tmplrt.ExecError("api-tokens", "dict \"Value\" \"30\" \"Label\" (T $L \"rastrillo.ui.api_tokens_expiry_30\") \"Selected\" (eq (index $p.Form \"expiry\") \"30\")", tmplrt.CallError("dict", err))
+	}
+	v74, err := fn.T_a3eca208(x1, "rastrillo.ui.api_tokens_expiry_90")
+	if err != nil {
+		return tmplrt.ExecError("api-tokens", "T $L \"rastrillo.ui.api_tokens_expiry_90\"", tmplrt.CallError("T", err))
+	}
+	v75 := reflect.ValueOf(v74)
+	v76, err := tmplrt.Field(x2, "Form")
+	if err != nil {
+		return tmplrt.ExecError("api-tokens", "$p.Form", err)
+	}
+	v77, err := tmplrt.Index(v76, reflect.ValueOf("expiry"))
+	if err != nil {
+		return tmplrt.ExecError("api-tokens", "index $p.Form \"expiry\"", tmplrt.CallError("index", err))
+	}
+	v78 := tmplrt.Unwrap(v77)
+	v79, err := tmplrt.Eq(v78, reflect.ValueOf("90"))
+	if err != nil {
+		return tmplrt.ExecError("api-tokens", "eq (index $p.Form \"expiry\") \"90\"", tmplrt.CallError("eq", err))
+	}
+	v80, err := fn.dict_72aa8d8f("Value", "90", "Label", tmplrt.Arg(v75), "Selected", v79)
+	if err != nil {
+		return tmplrt.ExecError("api-tokens", "dict \"Value\" \"90\" \"Label\" (T $L \"rastrillo.ui.api_tokens_expiry_90\") \"Selected\" (eq (index $p.Form \"expiry\") \"90\")", tmplrt.CallError("dict", err))
+	}
+	v81, err := fn.T_a3eca208(x1, "rastrillo.ui.api_tokens_expiry_365")
+	if err != nil {
+		return tmplrt.ExecError("api-tokens", "T $L \"rastrillo.ui.api_tokens_expiry_365\"", tmplrt.CallError("T", err))
+	}
+	v82 := reflect.ValueOf(v81)
+	v83, err := tmplrt.Field(x2, "Form")
+	if err != nil {
+		return tmplrt.ExecError("api-tokens", "$p.Form", err)
+	}
+	v84, err := tmplrt.Index(v83, reflect.ValueOf("expiry"))
+	if err != nil {
+		return tmplrt.ExecError("api-tokens", "index $p.Form \"expiry\"", tmplrt.CallError("index", err))
+	}
+	v85 := tmplrt.Unwrap(v84)
+	v86, err := tmplrt.Eq(v85, reflect.ValueOf("365"))
+	if err != nil {
+		return tmplrt.ExecError("api-tokens", "eq (index $p.Form \"expiry\") \"365\"", tmplrt.CallError("eq", err))
+	}
+	v87, err := fn.dict_72aa8d8f("Value", "365", "Label", tmplrt.Arg(v82), "Selected", v86)
+	if err != nil {
+		return tmplrt.ExecError("api-tokens", "dict \"Value\" \"365\" \"Label\" (T $L \"rastrillo.ui.api_tokens_expiry_365\") \"Selected\" (eq (index $p.Form \"expiry\") \"365\")", tmplrt.CallError("dict", err))
+	}
+	v88, err := fn.T_a3eca208(x1, "rastrillo.ui.api_tokens_expiry_never")
+	if err != nil {
+		return tmplrt.ExecError("api-tokens", "T $L \"rastrillo.ui.api_tokens_expiry_never\"", tmplrt.CallError("T", err))
+	}
+	v89 := reflect.ValueOf(v88)
+	v90, err := tmplrt.Field(x2, "Form")
+	if err != nil {
+		return tmplrt.ExecError("api-tokens", "$p.Form", err)
+	}
+	v91, err := tmplrt.Index(v90, reflect.ValueOf("expiry"))
+	if err != nil {
+		return tmplrt.ExecError("api-tokens", "index $p.Form \"expiry\"", tmplrt.CallError("index", err))
+	}
+	v92 := tmplrt.Unwrap(v91)
+	v93, err := tmplrt.Eq(v92, reflect.ValueOf("never"))
+	if err != nil {
+		return tmplrt.ExecError("api-tokens", "eq (index $p.Form \"expiry\") \"never\"", tmplrt.CallError("eq", err))
+	}
+	v94, err := fn.dict_72aa8d8f("Value", "never", "Label", tmplrt.Arg(v89), "Selected", v93)
+	if err != nil {
+		return tmplrt.ExecError("api-tokens", "dict \"Value\" \"never\" \"Label\" (T $L \"rastrillo.ui.api_tokens_expiry_never\") \"Selected\" (eq (index $p.Form \"expiry\") \"never\")", tmplrt.CallError("dict", err))
+	}
+	v95 := fn.list_ae7df14d(v73, v80, v87, v94)
+	v96, err := fn.dict_72aa8d8f("L", x1, "ID", "expiry", "Name", "expiry", "Label", tmplrt.Arg(v66), "Short", true, "Options", v95)
+	if err != nil {
+		return tmplrt.ExecError("api-tokens", "dict \"L\" $L \"ID\" \"expiry\" \"Name\" \"expiry\" \"Label\" (T $L \"rastrillo.ui.api_tokens_expires\") \"Short\" true \"Options\" (list (dict \"Value\" \"30\" \"Label\" (T $L \"rastrillo.ui.api_tokens_expiry_30\") \"Selected\" (eq (index $p.Form \"expiry\") \"30\")) (dict \"Value\" \"90\" \"Label\" (T $L \"rastrillo.ui.api_tokens_expiry_90\") \"Selected\" (eq (index $p.Form \"expiry\") \"90\")) (dict \"Value\" \"365\" \"Label\" (T $L \"rastrillo.ui.api_tokens_expiry_365\") \"Selected\" (eq (index $p.Form \"expiry\") \"365\")) (dict \"Value\" \"never\" \"Label\" (T $L \"rastrillo.ui.api_tokens_expiry_never\") \"Selected\" (eq (index $p.Form \"expiry\") \"never\")))", tmplrt.CallError("dict", err))
+	}
+	if err := exec_0295a3503a9d9606(b, reflect.ValueOf(v96), fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n    ")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("api-tokens", "{{template \"form-foot\" dict \"L\" $L \"Submit\" (T $L \"rastrillo.ui.api_tokens_create\")}}", tmplrt.DepthError())
+	}
+	v97, err := fn.T_a3eca208(x1, "rastrillo.ui.api_tokens_create")
+	if err != nil {
+		return tmplrt.ExecError("api-tokens", "T $L \"rastrillo.ui.api_tokens_create\"", tmplrt.CallError("T", err))
+	}
+	v98 := reflect.ValueOf(v97)
+	v99, err := fn.dict_72aa8d8f("L", x1, "Submit", tmplrt.Arg(v98))
+	if err != nil {
+		return tmplrt.ExecError("api-tokens", "dict \"L\" $L \"Submit\" (T $L \"rastrillo.ui.api_tokens_create\")", tmplrt.CallError("dict", err))
+	}
+	if err := exec_d1285cef9f043c97(b, reflect.ValueOf(v99), fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n  </form></section>")
+	v100, err := tmplrt.Field(x2, "Tokens")
+	if err != nil {
+		return tmplrt.ExecError("api-tokens", "$p.Tokens", err)
+	}
+	v101 := tmplrt.Unwrap(v100)
+	if tmplrt.Truth(v101) {
+		b.WriteString("\n  <div rst-card rst-tokens-list>\n    <div rst-lrow=\"head\"><span>")
+		v102, err := fn.T_a3eca208(x1, "rastrillo.ui.api_tokens_col_token")
+		if err != nil {
+			return tmplrt.ExecError("api-tokens", "T $L \"rastrillo.ui.api_tokens_col_token\"", tmplrt.CallError("T", err))
+		}
+		v103 := reflect.ValueOf(v102)
+		b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v103)))
+		b.WriteString("</span><span class=\"rst-m-hide\">")
+		v104, err := fn.T_a3eca208(x1, "rastrillo.ui.api_tokens_access")
+		if err != nil {
+			return tmplrt.ExecError("api-tokens", "T $L \"rastrillo.ui.api_tokens_access\"", tmplrt.CallError("T", err))
+		}
+		v105 := reflect.ValueOf(v104)
+		b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v105)))
+		b.WriteString("</span><span class=\"rst-m-hide\">")
+		v106, err := fn.T_a3eca208(x1, "rastrillo.ui.api_tokens_col_created")
+		if err != nil {
+			return tmplrt.ExecError("api-tokens", "T $L \"rastrillo.ui.api_tokens_col_created\"", tmplrt.CallError("T", err))
+		}
+		v107 := reflect.ValueOf(v106)
+		b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v107)))
+		b.WriteString("</span><span class=\"rst-m-hide\">")
+		v108, err := fn.T_a3eca208(x1, "rastrillo.ui.api_tokens_col_last_used")
+		if err != nil {
+			return tmplrt.ExecError("api-tokens", "T $L \"rastrillo.ui.api_tokens_col_last_used\"", tmplrt.CallError("T", err))
+		}
+		v109 := reflect.ValueOf(v108)
+		b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v109)))
+		b.WriteString("</span><span class=\"rst-m-hide\">")
+		v110, err := fn.T_a3eca208(x1, "rastrillo.ui.api_tokens_expires")
+		if err != nil {
+			return tmplrt.ExecError("api-tokens", "T $L \"rastrillo.ui.api_tokens_expires\"", tmplrt.CallError("T", err))
+		}
+		v111 := reflect.ValueOf(v110)
+		b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v111)))
+		b.WriteString("</span><span></span><span></span></div>")
+		v112, err := tmplrt.Field(x2, "Tokens")
+		if err != nil {
+			return tmplrt.ExecError("api-tokens", "$p.Tokens", err)
+		}
+		v113 := tmplrt.Unwrap(v112)
+		if err := tmplrt.Range(v113, func(_, dot reflect.Value) error {
+			b.WriteString("\n    <div rst-lrow>\n      <span class=\"rst-nm\">")
+			if depth == tmplrt.MaxExecDepth {
+				return tmplrt.ExecError("api-tokens", "{{template \"actor\" dict \"L\" $L \"Actor\" .Actor \"Display\" .Display}}", tmplrt.DepthError())
+			}
+			v114, err := tmplrt.Field(dot, "Actor")
+			if err != nil {
+				return tmplrt.ExecError("api-tokens", ".Actor", err)
+			}
+			v115, err := tmplrt.Field(dot, "Display")
+			if err != nil {
+				return tmplrt.ExecError("api-tokens", ".Display", err)
+			}
+			v116, err := fn.dict_72aa8d8f("L", x1, "Actor", tmplrt.Arg(v114), "Display", tmplrt.Arg(v115))
+			if err != nil {
+				return tmplrt.ExecError("api-tokens", "dict \"L\" $L \"Actor\" .Actor \"Display\" .Display", tmplrt.CallError("dict", err))
+			}
+			if err := exec_67e9e6211bc1b42d(b, reflect.ValueOf(v116), fn, depth+1); err != nil {
+				return err
+			}
+			b.WriteString("<small><code>")
+			v117, err := tmplrt.Field(dot, "ID")
+			if err != nil {
+				return tmplrt.ExecError("api-tokens", ".ID", err)
+			}
+			v118 := tmplrt.Unwrap(v117)
+			b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v118)))
+			b.WriteString("</code></small></span>\n      <span rst-tokens-fact><span rst-tokens-fact-label>")
+			v119, err := fn.T_a3eca208(x1, "rastrillo.ui.api_tokens_access")
+			if err != nil {
+				return tmplrt.ExecError("api-tokens", "T $L \"rastrillo.ui.api_tokens_access\"", tmplrt.CallError("T", err))
+			}
+			v120 := reflect.ValueOf(v119)
+			b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v120)))
+			b.WriteString("</span>")
+			v121, err := tmplrt.Field(dot, "Access")
+			if err != nil {
+				return tmplrt.ExecError("api-tokens", ".Access.String", err)
+			}
+			v122, err := tmplrt.Field(v121, "String")
+			if err != nil {
+				return tmplrt.ExecError("api-tokens", ".Access.String", err)
+			}
+			v123, err := tmplrt.Eq(v122, reflect.ValueOf("write"))
+			if err != nil {
+				return tmplrt.ExecError("api-tokens", "eq .Access.String \"write\"", tmplrt.CallError("eq", err))
+			}
+			if v123 {
+				v124, err := fn.T_a3eca208(x1, "rastrillo.ui.api_tokens_access_write")
+				if err != nil {
+					return tmplrt.ExecError("api-tokens", "T $L \"rastrillo.ui.api_tokens_access_write\"", tmplrt.CallError("T", err))
+				}
+				v125 := reflect.ValueOf(v124)
+				b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v125)))
+			} else {
+				v126, err := fn.T_a3eca208(x1, "rastrillo.ui.api_tokens_access_read")
+				if err != nil {
+					return tmplrt.ExecError("api-tokens", "T $L \"rastrillo.ui.api_tokens_access_read\"", tmplrt.CallError("T", err))
+				}
+				v127 := reflect.ValueOf(v126)
+				b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v127)))
+			}
+			b.WriteString("</span>\n      <span rst-tokens-fact><span rst-tokens-fact-label>")
+			v128, err := fn.T_a3eca208(x1, "rastrillo.ui.api_tokens_col_created")
+			if err != nil {
+				return tmplrt.ExecError("api-tokens", "T $L \"rastrillo.ui.api_tokens_col_created\"", tmplrt.CallError("T", err))
+			}
+			v129 := reflect.ValueOf(v128)
+			b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v129)))
+			b.WriteString("</span><time datetime=\"")
+			v130, err := tmplrt.Field(dot, "CreatedAt")
+			if err != nil {
+				return tmplrt.ExecError("api-tokens", ".CreatedAt.Format", err)
+			}
+			var v131 reflect.Value
+			if v130.IsValid() {
+				v132, err := tmplrt.MethodOf(v130, "Format")
+				if err != nil {
+					return tmplrt.ExecError("api-tokens", ".CreatedAt.Format", err)
+				}
+				v133, err := v132.Call(tmplrt.ConstString("2006-01-02", "\"2006-01-02\""))
+				if err != nil {
+					return tmplrt.ExecError("api-tokens", ".CreatedAt.Format", err)
+				}
+				v131 = v133
+			}
+			v134 := tmplrt.Unwrap(v131)
+			b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v134)))
+			b.WriteString("\">")
+			v135, err := tmplrt.Field(dot, "CreatedAt")
+			if err != nil {
+				return tmplrt.ExecError("api-tokens", ".CreatedAt.Format", err)
+			}
+			var v136 reflect.Value
+			if v135.IsValid() {
+				v137, err := tmplrt.MethodOf(v135, "Format")
+				if err != nil {
+					return tmplrt.ExecError("api-tokens", ".CreatedAt.Format", err)
+				}
+				v138, err := v137.Call(tmplrt.ConstString("2006-01-02", "\"2006-01-02\""))
+				if err != nil {
+					return tmplrt.ExecError("api-tokens", ".CreatedAt.Format", err)
+				}
+				v136 = v138
+			}
+			v139 := tmplrt.Unwrap(v136)
+			b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v139)))
+			b.WriteString("</time></span>\n      <span rst-tokens-fact><span rst-tokens-fact-label>")
+			v140, err := fn.T_a3eca208(x1, "rastrillo.ui.api_tokens_col_last_used")
+			if err != nil {
+				return tmplrt.ExecError("api-tokens", "T $L \"rastrillo.ui.api_tokens_col_last_used\"", tmplrt.CallError("T", err))
+			}
+			v141 := reflect.ValueOf(v140)
+			b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v141)))
+			b.WriteString("</span>")
+			v142, err := tmplrt.Field(dot, "LastUsed")
+			if err != nil {
+				return tmplrt.ExecError("api-tokens", ".LastUsed", err)
+			}
+			v143 := tmplrt.Unwrap(v142)
+			if tmplrt.Truth(v143) {
+				dot := v143
+				_ = dot
+				b.WriteString("<time datetime=\"")
+				var v144 reflect.Value
+				if dot.IsValid() {
+					v145, err := tmplrt.MethodOf(dot, "Format")
+					if err != nil {
+						return tmplrt.ExecError("api-tokens", ".Format", err)
+					}
+					v146, err := v145.Call(tmplrt.ConstString("2006-01-02", "\"2006-01-02\""))
+					if err != nil {
+						return tmplrt.ExecError("api-tokens", ".Format", err)
+					}
+					v144 = v146
+				}
+				v147 := tmplrt.Unwrap(v144)
+				b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v147)))
+				b.WriteString("\">")
+				var v148 reflect.Value
+				if dot.IsValid() {
+					v149, err := tmplrt.MethodOf(dot, "Format")
+					if err != nil {
+						return tmplrt.ExecError("api-tokens", ".Format", err)
+					}
+					v150, err := v149.Call(tmplrt.ConstString("2006-01-02", "\"2006-01-02\""))
+					if err != nil {
+						return tmplrt.ExecError("api-tokens", ".Format", err)
+					}
+					v148 = v150
+				}
+				v151 := tmplrt.Unwrap(v148)
+				b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v151)))
+				b.WriteString("</time>")
+			}
+			b.WriteString("</span>\n      <span rst-tokens-fact><span rst-tokens-fact-label>")
+			v152, err := fn.T_a3eca208(x1, "rastrillo.ui.api_tokens_expires")
+			if err != nil {
+				return tmplrt.ExecError("api-tokens", "T $L \"rastrillo.ui.api_tokens_expires\"", tmplrt.CallError("T", err))
+			}
+			v153 := reflect.ValueOf(v152)
+			b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v153)))
+			b.WriteString("</span>")
+			v154, err := tmplrt.Field(dot, "ExpiresAt")
+			if err != nil {
+				return tmplrt.ExecError("api-tokens", ".ExpiresAt", err)
+			}
+			v155 := tmplrt.Unwrap(v154)
+			if tmplrt.Truth(v155) {
+				dot := v155
+				_ = dot
+				b.WriteString("<time datetime=\"")
+				var v156 reflect.Value
+				if dot.IsValid() {
+					v157, err := tmplrt.MethodOf(dot, "Format")
+					if err != nil {
+						return tmplrt.ExecError("api-tokens", ".Format", err)
+					}
+					v158, err := v157.Call(tmplrt.ConstString("2006-01-02", "\"2006-01-02\""))
+					if err != nil {
+						return tmplrt.ExecError("api-tokens", ".Format", err)
+					}
+					v156 = v158
+				}
+				v159 := tmplrt.Unwrap(v156)
+				b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v159)))
+				b.WriteString("\">")
+				var v160 reflect.Value
+				if dot.IsValid() {
+					v161, err := tmplrt.MethodOf(dot, "Format")
+					if err != nil {
+						return tmplrt.ExecError("api-tokens", ".Format", err)
+					}
+					v162, err := v161.Call(tmplrt.ConstString("2006-01-02", "\"2006-01-02\""))
+					if err != nil {
+						return tmplrt.ExecError("api-tokens", ".Format", err)
+					}
+					v160 = v162
+				}
+				v163 := tmplrt.Unwrap(v160)
+				b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v163)))
+				b.WriteString("</time>")
+			} else {
+				v164, err := fn.T_a3eca208(x1, "rastrillo.ui.api_tokens_expiry_never")
+				if err != nil {
+					return tmplrt.ExecError("api-tokens", "T $L \"rastrillo.ui.api_tokens_expiry_never\"", tmplrt.CallError("T", err))
+				}
+				v165 := reflect.ValueOf(v164)
+				b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v165)))
+			}
+			b.WriteString("</span>")
+			v166, err := tmplrt.Field(dot, "Revoked")
+			if err != nil {
+				return tmplrt.ExecError("api-tokens", ".Revoked", err)
+			}
+			v167 := tmplrt.Unwrap(v166)
+			if tmplrt.Truth(v167) {
+				b.WriteString("\n      <span rst-tokens-state>")
+				if depth == tmplrt.MaxExecDepth {
+					return tmplrt.ExecError("api-tokens", "{{template \"status-pill\" dict \"L\" $L \"Label\" (T $L \"rastrillo.ui.api_tokens_revoked\")}}", tmplrt.DepthError())
+				}
+				v168, err := fn.T_a3eca208(x1, "rastrillo.ui.api_tokens_revoked")
+				if err != nil {
+					return tmplrt.ExecError("api-tokens", "T $L \"rastrillo.ui.api_tokens_revoked\"", tmplrt.CallError("T", err))
+				}
+				v169 := reflect.ValueOf(v168)
+				v170, err := fn.dict_72aa8d8f("L", x1, "Label", tmplrt.Arg(v169))
+				if err != nil {
+					return tmplrt.ExecError("api-tokens", "dict \"L\" $L \"Label\" (T $L \"rastrillo.ui.api_tokens_revoked\")", tmplrt.CallError("dict", err))
+				}
+				if err := exec_452843fb8e86ab18(b, reflect.ValueOf(v170), fn, depth+1); err != nil {
+					return err
+				}
+				b.WriteString("</span>")
+			} else {
+				v171, err := tmplrt.Field(dot, "Expired")
+				if err != nil {
+					return tmplrt.ExecError("api-tokens", ".Expired", err)
+				}
+				v172 := tmplrt.Unwrap(v171)
+				if tmplrt.Truth(v172) {
+					b.WriteString("\n      <span rst-tokens-state>")
+					if depth == tmplrt.MaxExecDepth {
+						return tmplrt.ExecError("api-tokens", "{{template \"status-pill\" dict \"L\" $L \"Tone\" \"warning\" \"Label\" (T $L \"rastrillo.ui.api_tokens_expired\")}}", tmplrt.DepthError())
+					}
+					v173, err := fn.T_a3eca208(x1, "rastrillo.ui.api_tokens_expired")
+					if err != nil {
+						return tmplrt.ExecError("api-tokens", "T $L \"rastrillo.ui.api_tokens_expired\"", tmplrt.CallError("T", err))
+					}
+					v174 := reflect.ValueOf(v173)
+					v175, err := fn.dict_72aa8d8f("L", x1, "Tone", "warning", "Label", tmplrt.Arg(v174))
+					if err != nil {
+						return tmplrt.ExecError("api-tokens", "dict \"L\" $L \"Tone\" \"warning\" \"Label\" (T $L \"rastrillo.ui.api_tokens_expired\")", tmplrt.CallError("dict", err))
+					}
+					if err := exec_452843fb8e86ab18(b, reflect.ValueOf(v175), fn, depth+1); err != nil {
+						return err
+					}
+					b.WriteString("</span>")
+				} else {
+					b.WriteString("\n      <span rst-tokens-state></span>")
+					v176 := tmplrt.Unwrap(x7)
+					if tmplrt.Truth(v176) {
+						b.WriteString("\n      ")
+						if depth == tmplrt.MaxExecDepth {
+							return tmplrt.ExecError("api-tokens", "{{template \"row-menu\" dict \"L\" $L \"Name\" .Display \"Items\" (list (dict \"Label\" (print (T $L \"rastrillo.ui.api_tokens_revoke\") \"…\") \"Href\" (print $revoke \"?id=\" (urlquery .ID)) \"Danger\" true))}}", tmplrt.DepthError())
+						}
+						v177, err := tmplrt.Field(dot, "Display")
+						if err != nil {
+							return tmplrt.ExecError("api-tokens", ".Display", err)
+						}
+						v178, err := fn.T_a3eca208(x1, "rastrillo.ui.api_tokens_revoke")
+						if err != nil {
+							return tmplrt.ExecError("api-tokens", "T $L \"rastrillo.ui.api_tokens_revoke\"", tmplrt.CallError("T", err))
+						}
+						v179 := reflect.ValueOf(v178)
+						v180 := tmplrt.Print(tmplrt.Arg(v179), "…")
+						v181, err := tmplrt.Field(dot, "ID")
+						if err != nil {
+							return tmplrt.ExecError("api-tokens", ".ID", err)
+						}
+						v182 := tmplrt.URLQueryEscaper(tmplrt.Arg(v181))
+						v183 := tmplrt.Print(tmplrt.Arg(x4), "?id=", v182)
+						v184, err := fn.dict_72aa8d8f("Label", v180, "Href", v183, "Danger", true)
+						if err != nil {
+							return tmplrt.ExecError("api-tokens", "dict \"Label\" (print (T $L \"rastrillo.ui.api_tokens_revoke\") \"…\") \"Href\" (print $revoke \"?id=\" (urlquery .ID)) \"Danger\" true", tmplrt.CallError("dict", err))
+						}
+						v185 := fn.list_ae7df14d(v184)
+						v186, err := fn.dict_72aa8d8f("L", x1, "Name", tmplrt.Arg(v177), "Items", v185)
+						if err != nil {
+							return tmplrt.ExecError("api-tokens", "dict \"L\" $L \"Name\" .Display \"Items\" (list (dict \"Label\" (print (T $L \"rastrillo.ui.api_tokens_revoke\") \"…\") \"Href\" (print $revoke \"?id=\" (urlquery .ID)) \"Danger\" true))", tmplrt.CallError("dict", err))
+						}
+						if err := exec_a9940eda8e2e00ba(b, reflect.ValueOf(v186), fn, depth+1); err != nil {
+							return err
+						}
+					} else {
+						b.WriteString("\n      ")
+						if depth == tmplrt.MaxExecDepth {
+							return tmplrt.ExecError("api-tokens", "{{template \"row-menu\" dict \"L\" $L \"Name\" .Display \"Items\" (list (dict \"Label\" (T $L \"rastrillo.ui.api_tokens_revoke\") \"Action\" $revoke \"Hidden\" (list (list \"id\" .ID))))}}", tmplrt.DepthError())
+						}
+						v187, err := tmplrt.Field(dot, "Display")
+						if err != nil {
+							return tmplrt.ExecError("api-tokens", ".Display", err)
+						}
+						v188, err := fn.T_a3eca208(x1, "rastrillo.ui.api_tokens_revoke")
+						if err != nil {
+							return tmplrt.ExecError("api-tokens", "T $L \"rastrillo.ui.api_tokens_revoke\"", tmplrt.CallError("T", err))
+						}
+						v189 := reflect.ValueOf(v188)
+						v190, err := tmplrt.Field(dot, "ID")
+						if err != nil {
+							return tmplrt.ExecError("api-tokens", ".ID", err)
+						}
+						v191 := fn.list_ae7df14d("id", tmplrt.Arg(v190))
+						v192 := fn.list_ae7df14d(v191)
+						v193, err := fn.dict_72aa8d8f("Label", tmplrt.Arg(v189), "Action", tmplrt.Arg(x4), "Hidden", v192)
+						if err != nil {
+							return tmplrt.ExecError("api-tokens", "dict \"Label\" (T $L \"rastrillo.ui.api_tokens_revoke\") \"Action\" $revoke \"Hidden\" (list (list \"id\" .ID))", tmplrt.CallError("dict", err))
+						}
+						v194 := fn.list_ae7df14d(v193)
+						v195, err := fn.dict_72aa8d8f("L", x1, "Name", tmplrt.Arg(v187), "Items", v194)
+						if err != nil {
+							return tmplrt.ExecError("api-tokens", "dict \"L\" $L \"Name\" .Display \"Items\" (list (dict \"Label\" (T $L \"rastrillo.ui.api_tokens_revoke\") \"Action\" $revoke \"Hidden\" (list (list \"id\" .ID))))", tmplrt.CallError("dict", err))
+						}
+						if err := exec_a9940eda8e2e00ba(b, reflect.ValueOf(v195), fn, depth+1); err != nil {
+							return err
+						}
+					}
+				}
+			}
+			b.WriteString("\n    </div>")
+			return nil
+		}); err != nil {
+			return tmplrt.ExecError("api-tokens", "$p.Tokens", err)
+		}
+		b.WriteString("\n  </div>")
+	}
+	v196, err := tmplrt.Field(x2, "Revocable")
+	if err != nil {
+		return tmplrt.ExecError("api-tokens", "$p.Revocable", err)
+	}
+	v197 := tmplrt.Unwrap(v196)
+	if tmplrt.Truth(v197) {
+		b.WriteString("\n  <div rst-tokens-revoke>")
+		v198, err := tmplrt.Field(x2, "Agents")
+		if err != nil {
+			return tmplrt.ExecError("api-tokens", "$p.Agents", err)
+		}
+		v199 := tmplrt.Unwrap(v198)
+		if err := tmplrt.Range(v199, func(_, dot reflect.Value) error {
+			v200 := tmplrt.Unwrap(x7)
+			if tmplrt.Truth(v200) {
+				b.WriteString("\n    <a rst-btn href=\"")
+				v201 := tmplrt.Unwrap(x5)
+				tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilter(tmplrt.Arg(v201))))
+				b.WriteString("?agent=")
+				v202 := tmplrt.Unwrap(dot)
+				tmplrt.WriteAttrEscaped(b, tmplrt.URLEscaper(tmplrt.Arg(v202)))
+				b.WriteString("\"><span>")
+				v203, err := fn.T_a3eca208(x1, "rastrillo.ui.api_tokens_revoke_agent")
+				if err != nil {
+					return tmplrt.ExecError("api-tokens", "T $L \"rastrillo.ui.api_tokens_revoke_agent\"", tmplrt.CallError("T", err))
+				}
+				v204 := reflect.ValueOf(v203)
+				b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v204)))
+				b.WriteString(": <bdi>")
+				v205 := tmplrt.Unwrap(dot)
+				b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v205)))
+				b.WriteString("</bdi></span></a>")
+			} else {
+				b.WriteString("\n    <form method=\"post\" action=\"")
+				v206 := tmplrt.Unwrap(x5)
+				tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilter(tmplrt.Arg(v206))))
+				b.WriteString("\"><input type=\"hidden\" name=\"agent\" value=\"")
+				v207 := tmplrt.Unwrap(dot)
+				b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v207)))
+				b.WriteString("\"><button rst-btn type=\"submit\"><span>")
+				v208, err := fn.T_a3eca208(x1, "rastrillo.ui.api_tokens_revoke_agent")
+				if err != nil {
+					return tmplrt.ExecError("api-tokens", "T $L \"rastrillo.ui.api_tokens_revoke_agent\"", tmplrt.CallError("T", err))
+				}
+				v209 := reflect.ValueOf(v208)
+				b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v209)))
+				b.WriteString(": <bdi>")
+				v210 := tmplrt.Unwrap(dot)
+				b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v210)))
+				b.WriteString("</bdi></span></button></form>")
+			}
+			return nil
+		}); err != nil {
+			return tmplrt.ExecError("api-tokens", "$p.Agents", err)
+		}
+		v211 := tmplrt.Unwrap(x7)
+		if tmplrt.Truth(v211) {
+			b.WriteString("\n    <a rst-btn=\"danger\" href=\"")
+			v212 := tmplrt.Unwrap(x6)
+			tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilter(tmplrt.Arg(v212))))
+			b.WriteString("\">")
+			v213, err := fn.T_a3eca208(x1, "rastrillo.ui.api_tokens_revoke_all")
+			if err != nil {
+				return tmplrt.ExecError("api-tokens", "T $L \"rastrillo.ui.api_tokens_revoke_all\"", tmplrt.CallError("T", err))
+			}
+			v214 := reflect.ValueOf(v213)
+			b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v214)))
+			b.WriteString("</a>")
+		} else {
+			b.WriteString("\n    <form method=\"post\" action=\"")
+			v215 := tmplrt.Unwrap(x6)
+			tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilter(tmplrt.Arg(v215))))
+			b.WriteString("\"><button rst-btn=\"danger\" type=\"submit\">")
+			v216, err := fn.T_a3eca208(x1, "rastrillo.ui.api_tokens_revoke_all")
+			if err != nil {
+				return tmplrt.ExecError("api-tokens", "T $L \"rastrillo.ui.api_tokens_revoke_all\"", tmplrt.CallError("T", err))
+			}
+			v217 := reflect.ValueOf(v216)
+			b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v217)))
+			b.WriteString("</button></form>")
+		}
+		b.WriteString("\n  </div>")
+	} else {
+		v218, err := tmplrt.Field(x2, "Tokens")
+		if err != nil {
+			return tmplrt.ExecError("api-tokens", "$p.Tokens", err)
+		}
+		v219 := tmplrt.Not(v218)
+		if v219 {
+			b.WriteString("\n  ")
+			if depth == tmplrt.MaxExecDepth {
+				return tmplrt.ExecError("api-tokens", "{{template \"empty-state\" dict \"L\" $L \"Body\" (T $L \"rastrillo.ui.api_tokens_empty\")}}", tmplrt.DepthError())
+			}
+			v220, err := fn.T_a3eca208(x1, "rastrillo.ui.api_tokens_empty")
+			if err != nil {
+				return tmplrt.ExecError("api-tokens", "T $L \"rastrillo.ui.api_tokens_empty\"", tmplrt.CallError("T", err))
+			}
+			v221 := reflect.ValueOf(v220)
+			v222, err := fn.dict_72aa8d8f("L", x1, "Body", tmplrt.Arg(v221))
+			if err != nil {
+				return tmplrt.ExecError("api-tokens", "dict \"L\" $L \"Body\" (T $L \"rastrillo.ui.api_tokens_empty\")", tmplrt.CallError("dict", err))
+			}
+			if err := exec_61dfa84b6b25c690(b, reflect.ValueOf(v222), fn, depth+1); err != nil {
+				return err
+			}
+		}
+	}
+	b.WriteString("\n</div>")
+	return nil
+}
+
+// facts_48525194e409630c is what exec_48525194e409630c assumes of the types it reads.
+var facts_48525194e409630c = tmplrt.Facts{
+	Funcs: map[string]reflect.Type{
+		"icon_bd1e407c":      reflect.TypeFor[func(string) template.HTML](),
+		"localizer_634df8c4": reflect.TypeFor[func(any) *ui.Localizer](),
+	},
+	Facts: []tmplrt.Fact{
+		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
+		{Func: "icon_bd1e407c", Type: "html/template.HTML string"},
 	},
 }
 

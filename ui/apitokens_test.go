@@ -72,9 +72,9 @@ func TestAPITokensListsEveryToken(t *testing.T) {
 		`<summary aria-label="` + template.HTMLEscapeString(defaultTf("rastrillo.ui.row_menu", "name", "Claude for Paul")) + `">`,
 		`<form method="post" action="/tokens/revoke-agent">` +
 			`<input type="hidden" name="agent" value="Claude">` +
-			`<button rst-btn type="submit">` +
+			`<button rst-btn type="submit"><span>` +
 			defaultTf("rastrillo.ui.api_tokens_revoke_agent") +
-			`: <bdi>Claude</bdi></button></form>`,
+			`: <bdi>Claude</bdi></span></button></form>`,
 		`<form method="post" action="/tokens/revoke-all"><button rst-btn="danger" type="submit">` + defaultTf("rastrillo.ui.api_tokens_revoke_all") + `</button></form>`,
 	} {
 		if !strings.Contains(got, want) {

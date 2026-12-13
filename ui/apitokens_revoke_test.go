@@ -3,6 +3,8 @@ package ui
 import (
 	"strings"
 	"testing"
+
+	"amadan.net/rastrillo/rastrillo/apitoken"
 )
 
 // Tokens that are all revoked or expired leave Revoke all nothing to
@@ -11,8 +13,10 @@ func TestAPITokensNothingLiveHasNoRevokeAll(t *testing.T) {
 	page := tokensPage()
 	page.Tokens, page.Agents = page.Tokens[2:], nil
 	got := render(t, "api-tokens", tokensData(page))
-	if !strings.Contains(got, "rst-tokens-list") {
-		t.Fatalf("the dead tokens are not listed:\n%s", got)
+	for _, id := range []string{"Zp7wN1cH6kLd", "Vb4tG9yK3nMe"} {
+		if !strings.Contains(got, "<code>"+id+"</code>") {
+			t.Errorf("dead token %s is not listed:\n%s", id, got)
+		}
 	}
 	for _, bad := range []string{"rst-tokens-revoke", "/tokens/revoke-all"} {
 		if strings.Contains(got, bad) {
@@ -37,15 +41,20 @@ func TestAPITokensALivePersonalTokenKeepsRevokeAll(t *testing.T) {
 }
 
 // An agent connected by OAuth with no live token is still something
-// Revoke all ends, so the buttons stay.
+// Revoke all ends, so the buttons stay, with dead tokens beside it or
+// with no token at all.
 func TestAPITokensAConnectedAgentKeepsRevokeAll(t *testing.T) {
 	page := tokensPage()
-	page.Tokens, page.Agents = page.Tokens[2:], []string{"Claude"}
-	got := render(t, "api-tokens", tokensData(page))
-	for _, want := range []string{`action="/tokens/revoke-agent"`,
-		`action="/tokens/revoke-all"`} {
-		if !strings.Contains(got, want) {
-			t.Errorf("missing %q in\n%s", want, got)
+	for name, tokens := range map[string][]apitoken.Row{
+		"dead tokens": page.Tokens[2:], "no tokens": nil,
+	} {
+		page.Tokens, page.Agents = tokens, []string{"Claude"}
+		got := render(t, "api-tokens", tokensData(page))
+		for _, want := range []string{`action="/tokens/revoke-agent"`,
+			`action="/tokens/revoke-all"`} {
+			if !strings.Contains(got, want) {
+				t.Errorf("%s: missing %q in\n%s", name, want, got)
+			}
 		}
 	}
 }
@@ -65,9 +74,9 @@ func TestAPITokensConfirmLinksEachRevokeToItsPage(t *testing.T) {
 		`<a class="rst-danger" href="/tokens/revoke?id=k3Jx9QpL2mWa">` +
 			revoke + `…</a>`,
 		`<a class="rst-danger" href="/tokens/revoke?id=Qm2vR8sT4xYb">`,
-		`<a rst-btn href="/tokens/revoke-agent?agent=Claude">` +
+		`<a rst-btn href="/tokens/revoke-agent?agent=Claude"><span>` +
 			defaultTf("rastrillo.ui.api_tokens_revoke_agent") +
-			`: <bdi>Claude</bdi></a>`,
+			`: <bdi>Claude</bdi></span></a>`,
 		`<a rst-btn href="/tokens/revoke-agent?agent=Nightly%20%26%20co">`,
 		`<a rst-btn="danger" href="/tokens/revoke-all">` +
 			defaultTf("rastrillo.ui.api_tokens_revoke_all") + `</a>`,

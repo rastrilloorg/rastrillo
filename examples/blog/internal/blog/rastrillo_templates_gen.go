@@ -35,6 +35,7 @@ func init() {
 	tmplrt.Register("19d69eb21b3b0e611bcf171220bf750934dd5aa56dde8662a5628abd7739de3d", bind_19d69eb21b3b0e61)
 	tmplrt.Register("1aa0b96948ab1b193b6ce349ea9bdfc59c5333eecb1c9d006aed53a95a0e44f4", bind_1aa0b96948ab1b19)
 	tmplrt.Register("1f7701b78f329623262288254b134ebf0361488b388fb6ce00de3a9d921ad0b9", bind_1f7701b78f329623)
+	tmplrt.Register("1fc17e80483f851f672e6b17a2eb27207dbbfb6b7a6823e02600de60e4f6dabf", bind_1fc17e80483f851f)
 	tmplrt.Register("2123dcf358feebfcfcc5e3a3b7dfc91216c746df52e32a043e5609234de0c9e0", bind_2123dcf358feebfc)
 	tmplrt.Register("2181056240795cfbfc34872aeb88112f01ec54f669e53ef4ddfe9162345e9a28", bind_2181056240795cfb)
 	tmplrt.Register("2229fda21cb1a8b6b32525b0bc2faf564b0dc40f2936dc2844994fa001a24eea", bind_2229fda21cb1a8b6)
@@ -89,7 +90,6 @@ func init() {
 	tmplrt.Register("7ec1cd7c41a86641877f9485180e9344898a2d2d0fb4c596d4319c6707cf4af9", bind_7ec1cd7c41a86641)
 	tmplrt.Register("7f2f55391a940ab04ef6b698c4d9a821348812abf3fc45d9ee7d8ca61bae72b4", bind_7f2f55391a940ab0)
 	tmplrt.Register("7ff693b2544b99653f2f4d80b41dee0775d8ece92e84e35a43238b33f5821386", bind_7ff693b2544b9965)
-	tmplrt.Register("8221d1aa6bf6e29dcaa736a8610ac79f843c9d30014a483a946f4c6be3f52665", bind_8221d1aa6bf6e29d)
 	tmplrt.Register("855945d267ac2acf2e6bf2c20e9ff1754f3821acf4d6ac8494fcf8349a3a83ee", bind_855945d267ac2acf)
 	tmplrt.Register("8599b6460c03c4af51589bacd7b81ef0edbfd2b7ac391651be32affde659fc44", bind_8599b6460c03c4af)
 	tmplrt.Register("8784bddaf0aa191bee4f6d44bd3a6686f33554903978d9363a543bd615f64580", bind_8784bddaf0aa191b)
@@ -482,6 +482,52 @@ func bind_1f7701b78f329623(map[string]any) (tmplrt.Exec, error) {
 	return func(b *bytes.Buffer, data any) (err error) {
 		defer tmplrt.Recover(&err, "dropdown.html")
 		return exec_ae6e1b6107f389ee(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
+// bind_1fc17e80483f851f binds "api-tokens".
+func bind_1fc17e80483f851f(funcs map[string]any) (tmplrt.Exec, error) {
+	fn := new(templateFuncs)
+	var ok bool
+	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("T", funcs["T"])
+	}
+	if fn.Tf_a3eca208, ok = funcs["Tf"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("Tf", funcs["Tf"])
+	}
+	if fn.actor_a3eca208, ok = funcs["actor"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("actor", funcs["actor"])
+	}
+	if fn.dict_72aa8d8f, ok = funcs["dict"].(func(...any) (map[string]any, error)); !ok {
+		return nil, tmplrt.BindError("dict", funcs["dict"])
+	}
+	if fn.icon_bd1e407c, ok = funcs["icon"].(func(string) template.HTML); !ok {
+		return nil, tmplrt.BindError("icon", funcs["icon"])
+	}
+	if fn.list_ae7df14d, ok = funcs["list"].(func(...any) []any); !ok {
+		return nil, tmplrt.BindError("list", funcs["list"])
+	}
+	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
+		return nil, tmplrt.BindError("localizer", funcs["localizer"])
+	}
+	if fn.menuGroup_fbb579ee, ok = funcs["menuGroup"].(func(any) string); !ok {
+		return nil, tmplrt.BindError("menuGroup", funcs["menuGroup"])
+	}
+	if fn.needs_e5e4fd6b, ok = funcs["needs"].(func(string) (string, error)); !ok {
+		return nil, tmplrt.BindError("needs", funcs["needs"])
+	}
+	if fn.opt_08785a53, ok = funcs["opt"].(func(any, string) any); !ok {
+		return nil, tmplrt.BindError("opt", funcs["opt"])
+	}
+	if fn.rowMenuItems_r = reflect.ValueOf(funcs["rowMenuItems"]); fn.rowMenuItems_r.Kind() != reflect.Func {
+		return nil, tmplrt.BindError("rowMenuItems", funcs["rowMenuItems"])
+	}
+	if err := tmplrt.Holds(&facts_0295a3503a9d9606, &facts_48525194e409630c, &facts_67e9e6211bc1b42d, &facts_a9940eda8e2e00ba, &facts_d1285cef9f043c97); err != nil {
+		return nil, err
+	}
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "api-tokens")
+		return exec_48525194e409630c(b, tmplrt.Data(data), fn, 0)
 	}, nil
 }
 
@@ -1669,52 +1715,6 @@ func bind_7ff693b2544b9965(funcs map[string]any) (tmplrt.Exec, error) {
 	return func(b *bytes.Buffer, data any) (err error) {
 		defer tmplrt.Recover(&err, "callout")
 		return exec_567ff6bfe00d3ab4(b, tmplrt.Data(data), fn, 0)
-	}, nil
-}
-
-// bind_8221d1aa6bf6e29d binds "api-tokens".
-func bind_8221d1aa6bf6e29d(funcs map[string]any) (tmplrt.Exec, error) {
-	fn := new(templateFuncs)
-	var ok bool
-	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("T", funcs["T"])
-	}
-	if fn.Tf_a3eca208, ok = funcs["Tf"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("Tf", funcs["Tf"])
-	}
-	if fn.actor_a3eca208, ok = funcs["actor"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("actor", funcs["actor"])
-	}
-	if fn.dict_72aa8d8f, ok = funcs["dict"].(func(...any) (map[string]any, error)); !ok {
-		return nil, tmplrt.BindError("dict", funcs["dict"])
-	}
-	if fn.icon_bd1e407c, ok = funcs["icon"].(func(string) template.HTML); !ok {
-		return nil, tmplrt.BindError("icon", funcs["icon"])
-	}
-	if fn.list_ae7df14d, ok = funcs["list"].(func(...any) []any); !ok {
-		return nil, tmplrt.BindError("list", funcs["list"])
-	}
-	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
-		return nil, tmplrt.BindError("localizer", funcs["localizer"])
-	}
-	if fn.menuGroup_fbb579ee, ok = funcs["menuGroup"].(func(any) string); !ok {
-		return nil, tmplrt.BindError("menuGroup", funcs["menuGroup"])
-	}
-	if fn.needs_e5e4fd6b, ok = funcs["needs"].(func(string) (string, error)); !ok {
-		return nil, tmplrt.BindError("needs", funcs["needs"])
-	}
-	if fn.opt_08785a53, ok = funcs["opt"].(func(any, string) any); !ok {
-		return nil, tmplrt.BindError("opt", funcs["opt"])
-	}
-	if fn.rowMenuItems_r = reflect.ValueOf(funcs["rowMenuItems"]); fn.rowMenuItems_r.Kind() != reflect.Func {
-		return nil, tmplrt.BindError("rowMenuItems", funcs["rowMenuItems"])
-	}
-	if err := tmplrt.Holds(&facts_0295a3503a9d9606, &facts_41a18424b99d33ab, &facts_67e9e6211bc1b42d, &facts_a9940eda8e2e00ba, &facts_d1285cef9f043c97); err != nil {
-		return nil, err
-	}
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "api-tokens")
-		return exec_41a18424b99d33ab(b, tmplrt.Data(data), fn, 0)
 	}, nil
 }
 
@@ -5882,8 +5882,96 @@ func exec_4181aa5c9fca9bae(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs
 	return nil
 }
 
-// exec_41a18424b99d33ab renders "api-tokens".
-func exec_41a18424b99d33ab(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
+// exec_452843fb8e86ab18 renders "status-pill".
+func exec_452843fb8e86ab18(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
+	b.WriteString("<span rst-status rst-tone=\"")
+	v1, err := tmplrt.Field(dot, "Tone")
+	if err != nil {
+		return tmplrt.ExecError("status-pill", ".Tone", err)
+	}
+	v2 := tmplrt.Unwrap(v1)
+	if tmplrt.Truth(v2) {
+		v3, err := tmplrt.Field(dot, "Tone")
+		if err != nil {
+			return tmplrt.ExecError("status-pill", ".Tone", err)
+		}
+		v4 := tmplrt.Unwrap(v3)
+		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v4)))
+	} else {
+		b.WriteString("neutral")
+	}
+	b.WriteString("\">")
+	v5, err := tmplrt.Field(dot, "Label")
+	if err != nil {
+		return tmplrt.ExecError("status-pill", ".Label", err)
+	}
+	v6 := tmplrt.Unwrap(v5)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v6)))
+	b.WriteString("</span>")
+	return nil
+}
+
+// exec_46b0dc9bb8b51e80 renders "sparkline".
+func exec_46b0dc9bb8b51e80(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
+	root := dot
+	v1, err := fn.chartSpark_18eb7dea(tmplrt.Arg(root))
+	if err != nil {
+		return tmplrt.ExecError("sparkline", "chartSpark $", tmplrt.CallError("chartSpark", err))
+	}
+	x1 := v1
+	_ = x1
+	b.WriteString("<figure rst-spark>")
+	v2 := !x1.NoData
+	if v2 {
+		b.WriteString("<svg viewBox=\"0 0 100 24\" preserveAspectRatio=\"none\" aria-hidden=\"true\" focusable=\"false\">")
+		v3 := x1.Runs
+		for v4 := range v3 {
+			dot := &v3[v4]
+			_ = dot
+			b.WriteString("<polyline rst-chart-line points=\"")
+			tmplrt.WriteAttrEscaped(b, (*dot))
+			b.WriteString("\"/>")
+		}
+		v5 := x1.Lone
+		for v6 := range v5 {
+			dot := &v5[v6]
+			_ = dot
+			b.WriteString("<path rst-chart-dot d=\"")
+			tmplrt.WriteAttrEscaped(b, (*dot))
+			b.WriteString("\"/>")
+		}
+		b.WriteString("<path rst-chart-ring d=\"")
+		tmplrt.WriteAttrEscaped(b, x1.End)
+		b.WriteString("\"/><path rst-chart-dot d=\"")
+		tmplrt.WriteAttrEscaped(b, x1.End)
+		b.WriteString("\"/></svg>")
+	}
+	b.WriteString("\n<figcaption><strong>")
+	tmplrt.WriteHTMLEscaped(b, x1.Period)
+	b.WriteString("</strong> ")
+	tmplrt.WriteHTMLEscaped(b, x1.Desc)
+	b.WriteString("</figcaption></figure>")
+	return nil
+}
+
+// facts_46b0dc9bb8b51e80 is what exec_46b0dc9bb8b51e80 assumes of the types it reads.
+var facts_46b0dc9bb8b51e80 = tmplrt.Facts{
+	Funcs: map[string]reflect.Type{
+		"chartSpark_18eb7dea": reflect.TypeFor[func(any) (chart.SparkPlot, error)](),
+	},
+	Facts: []tmplrt.Fact{
+		{Func: "chartSpark_18eb7dea", Type: "amadan.net/rastrillo/rastrillo/chart.SparkPlot struct"},
+		{Func: "chartSpark_18eb7dea", Path: []string{".NoData"}, Type: "bool"},
+		{Func: "chartSpark_18eb7dea", Path: []string{".Runs"}, Type: "[]string"},
+		{Func: "chartSpark_18eb7dea", Path: []string{".Lone"}, Type: "[]string"},
+		{Func: "chartSpark_18eb7dea", Path: []string{".End"}, Type: "string"},
+		{Func: "chartSpark_18eb7dea", Path: []string{".Period"}, Type: "string"},
+		{Func: "chartSpark_18eb7dea", Path: []string{".Desc"}, Type: "string"},
+	},
+}
+
+// exec_48525194e409630c renders "api-tokens".
+func exec_48525194e409630c(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
 	root := dot
 	v1 := fn.localizer_634df8c4(tmplrt.Arg(root))
 	x1 := v1
@@ -6617,7 +6705,7 @@ func exec_41a18424b99d33ab(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs
 				b.WriteString("?agent=")
 				v202 := tmplrt.Unwrap(dot)
 				tmplrt.WriteAttrEscaped(b, tmplrt.URLEscaper(tmplrt.Arg(v202)))
-				b.WriteString("\">")
+				b.WriteString("\"><span>")
 				v203, err := fn.T_a3eca208(x1, "rastrillo.ui.api_tokens_revoke_agent")
 				if err != nil {
 					return tmplrt.ExecError("api-tokens", "T $L \"rastrillo.ui.api_tokens_revoke_agent\"", tmplrt.CallError("T", err))
@@ -6627,7 +6715,7 @@ func exec_41a18424b99d33ab(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs
 				b.WriteString(": <bdi>")
 				v205 := tmplrt.Unwrap(dot)
 				b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v205)))
-				b.WriteString("</bdi></a>")
+				b.WriteString("</bdi></span></a>")
 			} else {
 				b.WriteString("\n    <form method=\"post\" action=\"")
 				v206 := tmplrt.Unwrap(x5)
@@ -6635,7 +6723,7 @@ func exec_41a18424b99d33ab(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs
 				b.WriteString("\"><input type=\"hidden\" name=\"agent\" value=\"")
 				v207 := tmplrt.Unwrap(dot)
 				b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v207)))
-				b.WriteString("\"><button rst-btn type=\"submit\">")
+				b.WriteString("\"><button rst-btn type=\"submit\"><span>")
 				v208, err := fn.T_a3eca208(x1, "rastrillo.ui.api_tokens_revoke_agent")
 				if err != nil {
 					return tmplrt.ExecError("api-tokens", "T $L \"rastrillo.ui.api_tokens_revoke_agent\"", tmplrt.CallError("T", err))
@@ -6645,7 +6733,7 @@ func exec_41a18424b99d33ab(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs
 				b.WriteString(": <bdi>")
 				v210 := tmplrt.Unwrap(dot)
 				b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v210)))
-				b.WriteString("</bdi></button></form>")
+				b.WriteString("</bdi></span></button></form>")
 			}
 			return nil
 		}); err != nil {
@@ -6707,8 +6795,8 @@ func exec_41a18424b99d33ab(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs
 	return nil
 }
 
-// facts_41a18424b99d33ab is what exec_41a18424b99d33ab assumes of the types it reads.
-var facts_41a18424b99d33ab = tmplrt.Facts{
+// facts_48525194e409630c is what exec_48525194e409630c assumes of the types it reads.
+var facts_48525194e409630c = tmplrt.Facts{
 	Funcs: map[string]reflect.Type{
 		"icon_bd1e407c":      reflect.TypeFor[func(string) template.HTML](),
 		"localizer_634df8c4": reflect.TypeFor[func(any) *ui.Localizer](),
@@ -6716,94 +6804,6 @@ var facts_41a18424b99d33ab = tmplrt.Facts{
 	Facts: []tmplrt.Fact{
 		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
 		{Func: "icon_bd1e407c", Type: "html/template.HTML string"},
-	},
-}
-
-// exec_452843fb8e86ab18 renders "status-pill".
-func exec_452843fb8e86ab18(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
-	b.WriteString("<span rst-status rst-tone=\"")
-	v1, err := tmplrt.Field(dot, "Tone")
-	if err != nil {
-		return tmplrt.ExecError("status-pill", ".Tone", err)
-	}
-	v2 := tmplrt.Unwrap(v1)
-	if tmplrt.Truth(v2) {
-		v3, err := tmplrt.Field(dot, "Tone")
-		if err != nil {
-			return tmplrt.ExecError("status-pill", ".Tone", err)
-		}
-		v4 := tmplrt.Unwrap(v3)
-		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v4)))
-	} else {
-		b.WriteString("neutral")
-	}
-	b.WriteString("\">")
-	v5, err := tmplrt.Field(dot, "Label")
-	if err != nil {
-		return tmplrt.ExecError("status-pill", ".Label", err)
-	}
-	v6 := tmplrt.Unwrap(v5)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v6)))
-	b.WriteString("</span>")
-	return nil
-}
-
-// exec_46b0dc9bb8b51e80 renders "sparkline".
-func exec_46b0dc9bb8b51e80(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
-	root := dot
-	v1, err := fn.chartSpark_18eb7dea(tmplrt.Arg(root))
-	if err != nil {
-		return tmplrt.ExecError("sparkline", "chartSpark $", tmplrt.CallError("chartSpark", err))
-	}
-	x1 := v1
-	_ = x1
-	b.WriteString("<figure rst-spark>")
-	v2 := !x1.NoData
-	if v2 {
-		b.WriteString("<svg viewBox=\"0 0 100 24\" preserveAspectRatio=\"none\" aria-hidden=\"true\" focusable=\"false\">")
-		v3 := x1.Runs
-		for v4 := range v3 {
-			dot := &v3[v4]
-			_ = dot
-			b.WriteString("<polyline rst-chart-line points=\"")
-			tmplrt.WriteAttrEscaped(b, (*dot))
-			b.WriteString("\"/>")
-		}
-		v5 := x1.Lone
-		for v6 := range v5 {
-			dot := &v5[v6]
-			_ = dot
-			b.WriteString("<path rst-chart-dot d=\"")
-			tmplrt.WriteAttrEscaped(b, (*dot))
-			b.WriteString("\"/>")
-		}
-		b.WriteString("<path rst-chart-ring d=\"")
-		tmplrt.WriteAttrEscaped(b, x1.End)
-		b.WriteString("\"/><path rst-chart-dot d=\"")
-		tmplrt.WriteAttrEscaped(b, x1.End)
-		b.WriteString("\"/></svg>")
-	}
-	b.WriteString("\n<figcaption><strong>")
-	tmplrt.WriteHTMLEscaped(b, x1.Period)
-	b.WriteString("</strong> ")
-	tmplrt.WriteHTMLEscaped(b, x1.Desc)
-	b.WriteString("</figcaption></figure>")
-	return nil
-}
-
-// facts_46b0dc9bb8b51e80 is what exec_46b0dc9bb8b51e80 assumes of the types it reads.
-var facts_46b0dc9bb8b51e80 = tmplrt.Facts{
-	Funcs: map[string]reflect.Type{
-		"chartSpark_18eb7dea": reflect.TypeFor[func(any) (chart.SparkPlot, error)](),
-	},
-	Facts: []tmplrt.Fact{
-		{Func: "chartSpark_18eb7dea", Type: "amadan.net/rastrillo/rastrillo/chart.SparkPlot struct"},
-		{Func: "chartSpark_18eb7dea", Path: []string{".NoData"}, Type: "bool"},
-		{Func: "chartSpark_18eb7dea", Path: []string{".Runs"}, Type: "[]string"},
-		{Func: "chartSpark_18eb7dea", Path: []string{".Lone"}, Type: "[]string"},
-		{Func: "chartSpark_18eb7dea", Path: []string{".End"}, Type: "string"},
-		{Func: "chartSpark_18eb7dea", Path: []string{".Period"}, Type: "string"},
-		{Func: "chartSpark_18eb7dea", Path: []string{".Desc"}, Type: "string"},
 	},
 }
 
