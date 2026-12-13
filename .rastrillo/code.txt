@@ -18663,7 +18663,6 @@ columns skill_partials_test.go 2393b93fe8dd 1
 columns skill_partials_test.go 3053ad69d990 1
 columns skill_partials_test.go 476623db2c55 1
 columns skill_partials_test.go 62ade59e24de 1
-columns skill_partials_test.go 65514a4c8c8a 1
 columns skill_partials_test.go 6ae092ee49ea 1
 columns skill_partials_test.go 73cc33365ba0 1
 columns skill_partials_test.go 79b6d736ff13 1
