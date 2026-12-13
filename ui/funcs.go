@@ -107,8 +107,8 @@ func WithT(t func(key string, args ...any) string) Option {
 // escaped and isolated in <bdi> so an address in a right-to-left script
 // cannot reorder the sentence around it.
 //
-// stageArt draws the stage shell's default backdrop from a seed (see
-// its own comment).
+// stageArt draws the stage shell's default backdrop from a seed, and
+// optTime reads an optional date (see their own comments).
 //
 // rowMenuItems checks the row-menu partial's Items and hands the partial
 // one ready-to-render item each, stopping the render on an item it
@@ -152,7 +152,7 @@ func WithT(t func(key string, args ...any) string) Option {
 // a page at the root renders as it always did.
 //
 // An app is free to add its own entries on top; it must not drop these
-// thirty-five. The shipped partials and shells stop parsing without
+// thirty-six. The shipped partials and shells stop parsing without
 // most of them, and the docs promise the rest.
 func Funcs(opts ...Option) template.FuncMap {
 	c := config{
@@ -171,7 +171,7 @@ func Funcs(opts ...Option) template.FuncMap {
 		"displayURL": form.DisplayURL, "safeHref": form.SafeHref,
 		"rowMenuItems": rowMenuItems, "paginationItems": paginationItems,
 		"localizer": localizer, "withL": withL,
-		"strong": strong, "path": pathFunc,
+		"strong": strong, "path": pathFunc, "optTime": optTime,
 	}
 	maps.Copy(m, localeFuncs(c))
 	maps.Copy(m, scriptFuncs())
@@ -395,7 +395,11 @@ func optKey(data any, key string) reflect.Value {
 			got = v.MapIndex(reflect.ValueOf(key).Convert(v.Type().Key()))
 		}
 	case reflect.Struct:
-		got = v.FieldByName(key)
+		// FieldByName panics on a field promoted through a nil embedded
+		// pointer; that data merely lacks the key, as in localizer.
+		if field, ok := v.Type().FieldByName(key); ok {
+			got, _ = v.FieldByIndexErr(field.Index)
+		}
 	}
 	if !got.IsValid() {
 		return reflect.Value{}

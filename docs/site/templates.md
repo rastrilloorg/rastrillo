@@ -60,7 +60,7 @@ layout can show a notice. See [Forms](/docs/forms).
 ## Template functions
 
 `ui.Pages` registers the template functions `dict`, `list`, `menuGroup`,
-`searchClear`, `icon`, `iconAssets`, `opt`, `stageArt`, `displayURL`,
+`searchClear`, `icon`, `iconAssets`, `opt`, `optTime`, `stageArt`, `displayURL`,
 `safeHref`, `rowMenuItems`, `paginationItems`, `localizer`, `withL`,
 `path`, `needs`, `pageStylesheet`, `pageScripts` and `neededScripts`.
 It also registers the locale functions `T`, `Tf`, `Tbdi`, `Taround`,

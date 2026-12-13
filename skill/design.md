@@ -56,7 +56,9 @@ fiesta.rastrillo.org/design-system. docs/site/templates.md
 - A page of pictures is `media-grid` (4:3 frames; `Fit "contain"` for
   logos and banners; `Select` for the bulk-bar's form; `Menu` for a
   kebab). `detail-list` takes `DateTime` beside `Value` for a moment
-  (`<time>`).
+  (`<time>`). `list-row-action`'s `Date` (a `time.Time`) starts its
+  meta line as a `<time>` titled with the full date; pass the relative
+  words ("in 6 days") as `DateLabel`.
 
 ## Localizer
 

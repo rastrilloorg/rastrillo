@@ -14,6 +14,22 @@
        Href         string, required — the row's primary target
        Main         string, required — the record's name
        Sub          string, optional — one meta line under the name
+       Date         time.Time or *time.Time, optional — the day the row
+                    is about (due, done, published). It starts the meta
+                    line, before Sub, as a <time> whose datetime is the
+                    day and whose title is the full date in the page's
+                    language, and Sub after it is isolated in <bdi>.
+                    A nil pointer, a zero time or a value that is not
+                    a time is no date.
+       DateLabel    string, optional — what that <time> says. Pass the
+                    date relative to today ("in 6 days", "yesterday"),
+                    as the considered profile's Dates convention asks;
+                    the app words it, because the framework has no
+                    relative-date wording. Without it the <time> shows
+                    the date, as {{date $L .Date "date"}} writes it.
+                    Date (through optTime) and DateLabel (through opt)
+                    are optional reads, so a struct written before they
+                    existed still renders, whatever its fields hold.
        ActionHref   string, optional — the secondary action pill, with
        ActionLabel  string           — its visible text
        ActionAria   string, optional — an explicit aria-label for the
@@ -41,11 +57,11 @@
                     second copy of the name to drift. Read through opt,
                     so a struct written before Menu existed still
                     renders. */}}
-{{define "list-row-action"}}{{$L := localizer $}}<div rst-row>
+{{define "list-row-action"}}{{$L := localizer $}}{{$date := optTime . "Date"}}<div rst-row>
   {{- if .Lead}}
   <span rst-row-lead data-lead="{{.Lead}}" aria-hidden="true">{{if .LeadInitial}}{{.LeadInitial}}{{end}}</span>
   {{- end}}
-  <span rst-row-main><a href="{{.Href}}">{{displayValue $L .Main}}</a>{{if .Sub}}<small rst-row-sub>{{displayValue $L .Sub}}</small>{{end}}</span>
+  <span rst-row-main><a href="{{.Href}}">{{displayValue $L .Main}}</a>{{if or $date .Sub}}<small rst-row-sub>{{with $date}}<time datetime="{{.Format "2006-01-02"}}" title="{{date $L . "dateYear"}}">{{or (opt $ "DateLabel") (date $L . "date")}}</time>{{with $.Sub}} · <bdi>{{displayValue $L .}}</bdi>{{end}}{{else}}{{if .Sub}}{{displayValue $L .Sub}}{{end}}{{end}}</small>{{end}}</span>
   {{- if .StatusLabel}}
   {{template "status-pill" dict "L" $L "Tone" .StatusTone "Label" .StatusLabel}}
   {{- end}}

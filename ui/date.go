@@ -2,6 +2,7 @@ package ui
 
 import (
 	"fmt"
+	"reflect"
 	"slices"
 	"strings"
 	"time"
@@ -41,4 +42,21 @@ func dateCall(call localeCall, locale string) (any, error) {
 			call.rest[0], "time.Time")
 	}
 	return dates.For(locale).Format(kind, at), nil
+}
+
+// optTime is opt for a date: the key's time.Time, read through a
+// pointer, or nil when it is absent, nil, zero, before year 1 (which no
+// HTML datetime can say) or not a time at all. A struct written before
+// the key existed may hold a string there, and .IsZero would fail it.
+func optTime(data any, key string) any {
+	got := optKey(data, key)
+	if !got.IsValid() || got.Type() != reflect.TypeFor[time.Time]() ||
+		!got.CanInterface() {
+		return nil
+	}
+	at, _ := got.Interface().(time.Time)
+	if at.IsZero() || at.Year() < 1 {
+		return nil
+	}
+	return at
 }

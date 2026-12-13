@@ -842,7 +842,8 @@ func TestActorIsALocaleFunc(t *testing.T) {
 // documentedFuncs is every name Funcs registers: the 18 it began with,
 // then localizer, withL, money, actor, strong, path, needs,
 // neededScripts, pageStylesheet, pageScripts, date, Taround,
-// pageComponentStylesheets and the four data partials' readers.
+// pageComponentStylesheets, the four data partials' readers and
+// optTime.
 var documentedFuncs = []string{
 	"dict", "list", "menuGroup", "searchClear", "icon", "iconAssets",
 	"T", "Tf", "dateWords", "opt", "Tbdi", "stageArt", "displayURL",
@@ -850,5 +851,5 @@ var documentedFuncs = []string{
 	"localizer", "withL", "money", "actor", "strong", "path",
 	"needs", "neededScripts", "pageStylesheet", "pageScripts", "date",
 	"Taround", "pageComponentStylesheets", "dataTable", "chartBar",
-	"chartLine", "chartSpark",
+	"chartLine", "chartSpark", "optTime",
 }

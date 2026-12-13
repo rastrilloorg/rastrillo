@@ -219,9 +219,11 @@ func walkKeys(n parse.Node, depth int, under string, st *walkState) {
 			walkKeys(c, depth, under, st)
 		}
 	case *parse.CommandNode:
-		// opt . "Key" and opt $ "Key" read Key as surely as .Key does.
+		// opt . "Key" and opt $ "Key" read Key as surely as .Key does,
+		// and optTime, opt for a date, does too.
 		if len(n.Args) >= 3 {
-			if id, ok := n.Args[0].(*parse.IdentifierNode); ok && id.Ident == "opt" {
+			if id, ok := n.Args[0].(*parse.IdentifierNode); ok &&
+				(id.Ident == "opt" || id.Ident == "optTime") {
 				if k, ok := n.Args[2].(*parse.StringNode); ok {
 					switch on := n.Args[1].(type) {
 					case *parse.DotNode:
@@ -316,12 +318,16 @@ func formatKeys(keys map[string]map[string]bool) []string {
 
 // TestPartialDocsReadsWhatTemplatesRead pins the extraction on small
 // templates, independently of the generated file: a key read through
-// opt counts as much as a field, a range's item keys sit under it, a
-// partial that renders dot itself is called with a value rather than a
-// dict, and each define takes the comment written just above it.
+// opt or optTime counts as much as a field, a range's item keys sit
+// under it, a partial that renders dot itself is called with a value
+// rather than a dict, and each define takes the comment written just
+// above it.
 func TestPartialDocsReadsWhatTemplatesRead(t *testing.T) {
 	text := `{{/* box: a box with a title. More words. */}}
 {{define "box"}}<b>{{.Title}}</b>{{if opt . "Note"}}{{opt $ "Note"}}{{end}}{{range .Items}}{{.Label}}{{end}}{{end}}
+
+{{/* due: a date. */}}
+{{define "due"}}{{with optTime . "Due"}}{{.}}{{end}}{{end}}
 
 {{/* hint: one line of help; renders nothing when empty. */}}
 {{define "hint"}}{{if .}}<p>{{.}}</p>{{end}}{{end}}`
@@ -335,6 +341,9 @@ func TestPartialDocsReadsWhatTemplatesRead(t *testing.T) {
 	}
 	if box := got["box"]; box.summary != "A box with a title." || strings.Join(box.keys, ", ") != "`Items[]` (Label), `Note`, `Title`" || box.scalar {
 		t.Errorf("box = %+v", box)
+	}
+	if due := strings.Join(got["due"].keys, ", "); due != "`Due`" {
+		t.Errorf("due's keys = %q, want `Due`", due)
 	}
 	if hint := got["hint"]; hint.summary != "One line of help; renders nothing when empty." || !hint.scalar || len(hint.keys) != 0 {
 		t.Errorf("hint = %+v", hint)

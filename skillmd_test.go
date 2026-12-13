@@ -321,8 +321,10 @@ const (
 	// a sign-in page loads in its head (discussion #433), which took it
 	// to 10,233. Raised on 2026-11-26 for the data table, the bar and
 	// line charts and the sparkline, whose keys a Go reader takes and
-	// so are in each summary, which took it to 11,075.
-	skillPartialsBudget = 11_100
+	// so are in each summary, which took it to 11,075. Raised on
+	// 2026-12-13 for list-row-action's Date and DateLabel, the row's
+	// relative <time>, which took it to 11,106.
+	skillPartialsBudget = 11_200
 	// skillSecurityBudget is skill/security.md's own. Most of the topic
 	// is the brief, one fenced block handed to a reviewer verbatim, so
 	// it cannot split as other topics do: half a brief is a review that
