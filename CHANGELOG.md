@@ -19,7 +19,7 @@ backwards from commits is a guess wearing a date.
 
 **Fixed: a failed `make perf` no longer prints its list of measurements twice.** The list came once above the failure and once below it. Now it comes only below.
 
-**Fixed: advice on weight that did not work when followed.** The record `make perf` suggests for a page is now always one it accepts. Before, a page just under the 16 kB default could be told a number that then failed as unnecessary. The steps for linking a page's own slice of the stylesheet now say to remove a `fiesta.js` tag, which would otherwise load twice.
+**Fixed: the steps for linking a page's own slice of the stylesheet load `fiesta.js` once.** They now say to remove its tag, which would otherwise load it a second time.
 
 ## v0.57.0
 

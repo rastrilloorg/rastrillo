@@ -134,7 +134,8 @@ GET /orders: 25690 bytes of framework CSS and JS, gzipped, over its 23600-byte b
 
 When the page fails, the same line goes on to say what record would let
 it through, as `weight GET /orders 28300 <reason>`: its weight plus 10%,
-rounded up to the next 100.
+rounded up to the next 100. A page of under 100 bytes or so is given
+its weight plus 10%, unrounded.
 
 For a page that links the whole set of stylesheets, it names the files that
 grew instead. A file grows when you edit your copy in `static/`. Run
@@ -157,7 +158,8 @@ weight GET /reports  28000  draws every chart on one page
 A `weight *` limit is the same for every page, live or not, with no
 allowance added for the scripts or `data.css` it loads.
 
-A page over its record is told to raise it the same way. A page that
+A page over its record is told to raise it the same way, but no higher
+than the limit it would have without one, if it is within that. A page that
 gets lighter never fails `Screens`: once it weighs under 60% of its
 record, a line starting `advice:` suggests a lower number, or deleting
 the record. When there is a `weight *` record, a page record that allows
