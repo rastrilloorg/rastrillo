@@ -345,10 +345,20 @@ const scalarLoaders = {
   },
 };
 
+const importSeed = (subtle, seed, algorithm, usage) =>
+  subtle.importKey("raw-seed", seed, algorithm, false, [usage]);
+
+// askFor makes the two calls that a browser without algorithm, or from
+// before the draft, does not know: see absent. What they give back is
+// for the known answers to judge.
+async function askFor(subtle, seed, algorithm, usage, publicUsage) {
+  const key = await importSeed(subtle, seed, algorithm, usage);
+  await subtle.getPublicKey(key, [publicUsage]);
+}
+
 const nativeMLKEM = (subtle) => ({
   async keygen(seed) {
-    const key = await subtle.importKey("raw-seed", seed, MLKEM, false,
-      ["decapsulateBits"]);
+    const key = await importSeed(subtle, seed, MLKEM, "decapsulateBits");
     const publicKey = await subtle.getPublicKey(key, ["encapsulateBits"]);
     return {
       key,
@@ -452,8 +462,7 @@ function composedKEM(parts) {
 // The whole KEM from the browser, where it has one.
 const nativeKEM = (subtle) => ({
   async keygen(seed) {
-    const key = await subtle.importKey("raw-seed", seed, HYBRID, false,
-      ["decapsulateBits"]);
+    const key = await importSeed(subtle, seed, HYBRID, "decapsulateBits");
     const publicKey = await subtle.getPublicKey(key, ["encapsulateBits"]);
     return {
       key,
@@ -499,8 +508,7 @@ const nobleDSA = (noble) => ({
 
 const nativeDSA = (subtle) => ({
   async keygen(seed) {
-    const key = await subtle.importKey("raw-seed", seed, MLDSA, false,
-      ["sign"]);
+    const key = await importSeed(subtle, seed, MLDSA, "sign");
     const publicKey = await subtle.getPublicKey(key, ["verify"]);
     return {
       key,
@@ -774,12 +782,17 @@ export function selectBackends(options = {}) {
   // say that it has not: see absent. A candidate the browser has and
   // gets wrong is warned about, and since what is chosen is kept, once.
   async function passes(what, first, check) {
-    try {
-      await first();
-    } catch (error) {
-      if (absent(error)) return false;
-    }
-    const failed = await tried(check);
+    let asked = true;
+    const failed = await tried(async () => {
+      try {
+        await first();
+      } catch (error) {
+        asked = !absent(error);
+        throw error;
+      }
+      return check();
+    });
+    if (!asked) return false;
     if (failed === "") return true;
     warn("rastrillo/crypto: this browser's " + what + " failed its " +
       "known answers (" + failed + ") and is not used. The next " +
@@ -854,10 +867,10 @@ export function selectBackends(options = {}) {
       has("digest", "SHA3-256"), () => nativeSHA3(known.seed),
       sha3Answers, nativeSHA3,
       (lib) => async (data) => lib.sha3_256(data));
-    const mlkem = nativeMLKEM(subtle);
     parts.mlkem = await choose("mlkem", MLKEM, has("decapsulateBits", MLKEM),
-      () => mlkem.keygen(known.expanded.subarray(0, 64)), mlkemAnswers,
-      mlkem, nobleMLKEM);
+      () => askFor(subtle, known.expanded.subarray(0, 64), MLKEM,
+        "decapsulateBits", "encapsulateBits"), mlkemAnswers,
+      nativeMLKEM(subtle), nobleMLKEM);
     // Neither native way is warned about: a browser may have no
     // getPublicKey, or refuse a PKCS#8 key with no public half, as
     // Safari has, and both only mean that the next way is taken.
@@ -878,7 +891,9 @@ export function selectBackends(options = {}) {
   async function chooseKEM() {
     if (has("decapsulateBits", HYBRID)) {
       const kem = nativeKEM(subtle);
-      if (await passes(HYBRID, () => kem.keygen(kat.kem.seed),
+      if (await passes(HYBRID,
+        () => askFor(subtle, kat.kem.seed, HYBRID, "decapsulateBits",
+          "encapsulateBits"),
         () => admitKEM(kem, sha256))) {
         using.kem = "native";
         return kem;
@@ -908,7 +923,8 @@ export function selectBackends(options = {}) {
   async function chooseDSA() {
     if (has("sign", MLDSA)) {
       const dsa = nativeDSA(subtle);
-      if (await passes(MLDSA, () => dsa.keygen(kat.dsa.seed),
+      if (await passes(MLDSA,
+        () => askFor(subtle, kat.dsa.seed, MLDSA, "sign", "verify"),
         () => admitDSA(dsa, sha256))) {
         using.mldsa = "native";
         return dsa;

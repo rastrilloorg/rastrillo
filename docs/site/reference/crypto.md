@@ -571,4 +571,6 @@ Tried on 2026-12-14 in Playwright's builds of Chromium 151, Firefox 155
 and WebKit 26.6 on Linux, in a page and in a module worker. The fallback
 loaded in all three. Sealing and signing with it were checked in
 Chromium and Firefox. rastrillo's browser tests run the Chromium cases
-on every push. Safari itself was not tried.
+on every push. Safari 27.0 on a Mac was tried the same day, in a page:
+it ran the fallback, and sealed, opened, signed and verified with it. No
+phone was tried.

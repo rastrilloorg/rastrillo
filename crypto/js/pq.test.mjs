@@ -118,6 +118,8 @@ const wrongSigners = [
   ["built to an older draft", { olderDraft: true }],
   ["that verifies every key's signatures under its first",
     { verifierKeepsItsFirstKey: true }],
+  ["that fails the first time only", { failsItsFirstSeed: true }],
+  ["that takes its key and gives no public key", { givesNoPublicKey: true }],
   // It took the key, so it has the algorithm: this is a fault, though
   // the errors are those that a browser without it may give a key.
   ["that takes its key and then fails to sign",

@@ -64,6 +64,7 @@ export function fakeSubtle(noble, { algorithms = [], faults = {} } = {}) {
   };
   const kemOf = (algorithm) => (algorithm === "MLKEM1024-P384"
     ? noble.ml_kem1024_p384 : noble.ml_kem1024);
+  let seeds = 0;
   let firstSecret;
   let firstVerifier;
   let firstCiphertext;
@@ -87,6 +88,9 @@ export function fakeSubtle(noble, { algorithms = [], faults = {} } = {}) {
       }
       const bytes = new Uint8Array(data);
       if (format === "raw-seed") {
+        if (faults.failsItsFirstSeed === true && seeds++ === 0) {
+          throw new DOMException("try again", "OperationError");
+        }
         return make(name(algorithm), "private",
           keygen(name(algorithm), bytes));
       }
@@ -101,6 +105,7 @@ export function fakeSubtle(noble, { algorithms = [], faults = {} } = {}) {
       }
       const fake = fakes.get(key);
       if (fake === undefined) return real.getPublicKey(key, usages);
+      if (faults.givesNoPublicKey === true) return undefined;
       return make(fake.algorithm, "public", { publicKey: fake.publicKey });
     },
     async exportKey(format, key) {

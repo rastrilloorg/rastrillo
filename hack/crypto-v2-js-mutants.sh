@@ -260,7 +260,11 @@ mutant a-browser-without-it-warned-about $pq $backends \
 # fault.
 mutant a-fault-taken-for-absence $pq $backends \
     'a native signer that takes its key and then fails to sign is' \
-    's#\Qif (absent(error)) return false;\E\n    \}\n    \Qconst failed = await tried(check);\E#if (absent(error)) return false;\n    }\n    let failed;\n    try {\n      failed = await check();\n    } catch (error) {\n      if (absent(error)) return false;\n      failed = "an error";\n    }# or die'
+    's#\Q        await first();\E#        await first();\n        return await check();# or die'
+
+mutant a-first-fault-tried-again $pq $backends \
+    'a native signer that fails the first time only is refused' \
+    's#(asked = !absent\(error\);\n\s*)throw error;#$1if (!asked) throw error;# or die'
 
 mutant signer-admission-with-one-key $pq $backends \
     "a native signer that verifies every key's signatures under its first" \
