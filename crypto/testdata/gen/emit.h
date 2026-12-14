@@ -1,7 +1,7 @@
 /* Writing golden-v2.json. Each emit_* function builds one section of
  * the file and proves it before writing it: every positive case opens
  * or verifies here, and every negative one is refused here. gen.c says
- * what "refused here" is worth for a keypair document. */
+ * what "refused here" is worth. */
 #ifndef GEN_EMIT_H
 #define GEN_EMIT_H
 
@@ -17,6 +17,7 @@ void w_begin(writer *w, const char *key, char bracket);
 void w_end(writer *w);
 void w_text(writer *w, const char *key, const char *value);
 void w_bytes_text(writer *w, const char *key, bytes value);
+void w_document(writer *w, const char *key, bytes value);
 void w_literal(writer *w, const char *key, const char *json_string);
 void w_hex(writer *w, const char *key, bytes value);
 void w_int(writer *w, const char *key, long value);
@@ -56,11 +57,20 @@ typedef struct {
 enum { BAD_POINTS = 9 };
 size_t bad_points(bytes point, bad_point out[BAD_POINTS]);
 
+/* One of emit_seal.c's envelopes, for the cases that emit_limits.c
+ * builds on it. */
+typedef struct {
+    const box_key *to;
+    bytes context, aad, plaintext, sealed;
+} sealed_case;
+sealed_case sealed_envelope(const char *name);
+
 void emit_header(writer *w);
 void emit_keys(writer *w);
 void emit_inputs(writer *w);
 void emit_seal(writer *w);
 void emit_sign(writer *w);
 void emit_kem(writer *w);
+void emit_limits(writer *w);
 
 #endif

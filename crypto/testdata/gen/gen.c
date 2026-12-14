@@ -13,11 +13,11 @@
  * (check_hpke.c, check_acvp.c) from files pinned by SHA-256 (inputs.c),
  * and stops on the first difference. It then proves its own output
  * (emit_*.c): every positive case opens or verifies here, and every
- * negative one is refused here. For a keypair document "refused here"
- * is weaker than for the rest. No parser of the Go package exists for
- * this program to run, so each document is refused by v2.c's reading of
- * the spec's section 3 at its loosest, and the Go package's tests must
- * still run every one through UnmarshalKeypairV2.
+ * negative one is refused here, with the error the file gives it. That
+ * is this program's own reading of the spec and of what the Go package
+ * then settled, the one spelling of a keypair document and the order
+ * of refusal among it. It is no twin's parser, so each twin's tests
+ * still run every case through its own.
  *
  *   gen -pins                    list the pinned inputs, for run.sh
  *   gen -inputs DIR              verify the inputs and check, write nothing
@@ -98,6 +98,7 @@ static bytes build(void) {
     emit_seal(w);
     emit_sign(w);
     emit_kem(w);
+    emit_limits(w);
     w_end(w);
     w_finish(w);
     if (fclose(memory) != 0)

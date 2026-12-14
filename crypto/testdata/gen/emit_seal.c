@@ -55,10 +55,17 @@ static const sealing *sealed(const char *name) {
     die("no seal case is called %s", name);
 }
 
+sealed_case sealed_envelope(const char *name) {
+    const sealing *s = sealed(name);
+    sealed_case out = {s->to, s->context, s->aad, s->plaintext,
+                       s->env.sealed};
+    return out;
+}
+
 static void emit_sealing(writer *w, const sealing *s) {
     bytes back;
     if (v2_open(&s->to->key, s->context, s->aad, s->env.sealed, &back) !=
-            V2_OPENED ||
+            V2_OK ||
         !b_eq(back, s->plaintext) ||
         s->env.sealed.n != s->plaintext.n + V2_SEAL_OVERHEAD)
         die("%s does not open to its plaintext", s->c->name);
@@ -100,7 +107,7 @@ static void refuse(refusals *r, const char *why, const box_key *opener,
                    v2_result expected) {
     bytes plaintext;
     v2_result got = v2_open(&opener->key, context, aad, envelope, &plaintext);
-    if (got != expected || expected == V2_OPENED)
+    if (got != expected || expected == V2_OK)
         die("open_refused \"%s\": answered %d here, not %d", why, got,
             expected);
     w_begin(r->w, NULL, '{');
@@ -110,8 +117,7 @@ static void refuse(refusals *r, const char *why, const box_key *opener,
     w_bytes_text(r->w, "context", context);
     w_hex(r->w, "aad", aad);
     w_hex(r->w, "sealed", envelope);
-    w_text(r->w, "error",
-           expected == V2_UNSUPPORTED ? "unsupported" : "refused");
+    w_text(r->w, "error", v2_error_name(expected));
     w_end(r->w);
 }
 
@@ -231,6 +237,20 @@ static void refuse_inputs(refusals *r) {
            context, s->aad, s->env.sealed, V2_REFUSED);
 }
 
+/* What the Go package settled for an input too short to hold a tag
+ * (spec, "S3 as built"): it is refused as any other malformed envelope
+ * is. Unsupported is for two tag bytes that are not 02 01, and no
+ * bytes, or one, are not another version's envelope. */
+static void refuse_short(refusals *r) {
+    const uint8_t two = V2_VERSION, three = 0x03;
+    changed(r, "no bytes at all", b_new(0));
+    changed(r, "one byte, 02: the first byte of the tag and no second",
+            b_of(&two, 1));
+    changed(r,
+            "one byte, 03: not unsupported, because one byte is not a tag",
+            b_of(&three, 1));
+}
+
 void emit_seal(writer *w) {
     refusals r = {w, sealed("seal-96")};
     w_begin(w, "seal", '[');
@@ -245,5 +265,7 @@ void emit_seal(writer *w) {
     refuse_inputs(&r);
     r.base = sealed("seal-96");
     refuse_lengths(&r);
+    r.base = sealed("seal-96");
+    refuse_short(&r);
     w_end(w);
 }

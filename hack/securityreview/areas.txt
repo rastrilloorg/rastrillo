@@ -111,6 +111,7 @@ a4 xlsx
 a5 Makefile
 a5 background
 a5 cmd/rastrillo
+a5 crypto/js/vendor
 a5 eventlog
 a5 hack/allowed_signers
 a5 hack/release.sh

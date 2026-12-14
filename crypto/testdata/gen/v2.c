@@ -4,8 +4,6 @@
 
 #include "json.h"
 
-enum { MAX_AAD = 65536, MAX_PLAINTEXT = 16 * 1024 * 1024 };
-
 /* A domain label with the 0x00 that ends it. */
 static bytes label(const char *text) { return b_of(text, strlen(text) + 1); }
 
@@ -68,14 +66,38 @@ static hpke_context schedule(bytes shared_secret, bytes info) {
                          info);
 }
 
+const char *v2_error_name(v2_result result) {
+    switch (result) {
+    case V2_BAD_CONTEXT: return "context";
+    case V2_BAD_AAD: return "aad";
+    case V2_UNSUPPORTED: return "unsupported";
+    case V2_TOO_LARGE: return "too_large";
+    case V2_BAD_RECIPIENT: return "recipient";
+    case V2_REFUSED: return "refused";
+    case V2_OK: break;
+    }
+    die("no error is named for a result of %d", result);
+}
+
+v2_result v2_seal_refusal(bytes recipient_pub, bytes context,
+                          size_t aad_length, size_t plaintext_length) {
+    if (!v2_context_valid(context))
+        return V2_BAD_CONTEXT;
+    if (aad_length > V2_MAX_AAD)
+        return V2_BAD_AAD;
+    if (plaintext_length > V2_MAX_PLAINTEXT)
+        return V2_TOO_LARGE;
+    if (!v2_box_public_valid(recipient_pub))
+        return V2_BAD_RECIPIENT;
+    return V2_OK;
+}
+
 /* One message per context, so the sequence number is always 0 and the
  * nonce is HPKE's base_nonce. */
-v2_envelope v2_seal(bytes recipient_pub, bytes context, bytes caller_aad,
-                    bytes plaintext, bytes ikme) {
+static v2_envelope seal_envelope(bytes recipient_pub, bytes context,
+                                 bytes caller_aad, bytes plaintext,
+                                 bytes ikme) {
     v2_envelope out;
-    if (!v2_box_public_valid(recipient_pub) || !v2_context_valid(context) ||
-        caller_aad.n > MAX_AAD || plaintext.n > MAX_PLAINTEXT)
-        die("v2_seal: an input the spec refuses");
     hybrid_secret kem =
         hybrid_encap(b_sub(recipient_pub, V2_TAG, recipient_pub.n), ikme);
     out.enc = kem.enc;
@@ -90,15 +112,45 @@ v2_envelope v2_seal(bytes recipient_pub, bytes context, bytes caller_aad,
     return out;
 }
 
-/* The six steps of spec 1.5, in its order. */
-v2_result v2_open(const hybrid_key *key, bytes context, bytes caller_aad,
-                  bytes sealed, bytes *plaintext) {
+v2_envelope v2_seal(bytes recipient_pub, bytes context, bytes caller_aad,
+                    bytes plaintext, bytes ikme) {
+    if (v2_seal_refusal(recipient_pub, context, caller_aad.n, plaintext.n) !=
+        V2_OK)
+        die("v2_seal: an input the spec refuses");
+    return seal_envelope(recipient_pub, context, caller_aad, plaintext, ikme);
+}
+
+v2_envelope v2_seal_over_ceiling(bytes recipient_pub, bytes context,
+                                 bytes caller_aad, bytes plaintext,
+                                 bytes ikme) {
+    if (v2_seal_refusal(recipient_pub, context, caller_aad.n, plaintext.n) !=
+            V2_TOO_LARGE ||
+        v2_seal_refusal(recipient_pub, context, caller_aad.n, 0) != V2_OK)
+        die("v2_seal_over_ceiling: not refused for its length alone");
+    return seal_envelope(recipient_pub, context, caller_aad, plaintext, ikme);
+}
+
+/* Opening, in the order the Go package settled (spec, "S3 as built").
+ * The caller's own mistakes come first, the context's form and then
+ * the AAD's length. Fewer than two bytes hold no tag to call
+ * unsupported. The tag is read before either length, and both lengths
+ * before any work with the key: steps 3 to 6 of spec 1.5 follow. */
+static v2_result open_envelope(const hybrid_key *key, bytes context,
+                               bytes caller_aad, bytes sealed,
+                               bytes *plaintext, int ceiling) {
     hybrid_secret kem;
+    if (!v2_context_valid(context))
+        return V2_BAD_CONTEXT;
+    if (caller_aad.n > V2_MAX_AAD)
+        return V2_BAD_AAD;
+    if (sealed.n < V2_TAG)
+        return V2_REFUSED;
     if (!has_tag(sealed, V2_SUITE_SEAL))
         return V2_UNSUPPORTED;
-    if (sealed.n < V2_SEAL_OVERHEAD || !v2_context_valid(context) ||
-        caller_aad.n > MAX_AAD)
+    if (sealed.n < V2_SEAL_OVERHEAD)
         return V2_REFUSED;
+    if (ceiling && sealed.n > V2_SEAL_OVERHEAD + V2_MAX_PLAINTEXT)
+        return V2_TOO_LARGE;
     bytes enc = b_sub(sealed, V2_TAG, V2_TAG + HYBRID_ENC);
     if (!hybrid_decap(key, enc, &kem))
         return V2_REFUSED;
@@ -107,7 +159,18 @@ v2_result v2_open(const hybrid_key *key, bytes context, bytes caller_aad,
     bytes ciphertext = b_sub(sealed, V2_TAG + HYBRID_ENC, sealed.n);
     if (!hpke_open(&ctx, 0, v2_aad(enc, caller_aad), ciphertext, plaintext))
         return V2_REFUSED;
-    return V2_OPENED;
+    return V2_OK;
+}
+
+v2_result v2_open(const hybrid_key *key, bytes context, bytes caller_aad,
+                  bytes sealed, bytes *plaintext) {
+    return open_envelope(key, context, caller_aad, sealed, plaintext, 1);
+}
+
+v2_result v2_open_over_ceiling(const hybrid_key *key, bytes context,
+                               bytes caller_aad, bytes sealed,
+                               bytes *plaintext) {
+    return open_envelope(key, context, caller_aad, sealed, plaintext, 0);
 }
 
 bytes v2_sign(bytes sign_sk, bytes context, bytes message) {
@@ -127,15 +190,45 @@ int v2_verify(bytes sign_pub, bytes context, bytes message, bytes signature) {
 }
 
 /* A seed in a keypair document: 64 hex digits, none in upper case. */
-static int seed_value(const jval *v, bytes *seed) {
-    if (v == NULL || v->type != J_STRING ||
-        strlen(v->string) != 2 * HYBRID_SEED)
+static int seed_hex(const uint8_t *text, size_t length, bytes *seed) {
+    if (length != 2 * HYBRID_SEED)
         return 0;
-    for (const char *c = v->string; *c != 0; c++)
-        if ((*c < '0' || *c > '9') && (*c < 'a' || *c > 'f'))
+    for (size_t i = 0; i < length; i++)
+        if ((text[i] < '0' || text[i] > '9') &&
+            (text[i] < 'a' || text[i] > 'f'))
             return 0;
-    *seed = b_hex(v->string, "a seed");
+    *seed = b_hex(xprintf("%.*s", (int)length, (const char *)text), "a seed");
     return 1;
+}
+
+/* The three fixed pieces of a stored keypair, around its two seeds. */
+static const char KEYPAIR_HEAD[] = "{\"v\":2,\"sign_seed\":\"";
+static const char KEYPAIR_MID[] = "\",\"box_seed\":\"";
+static const char KEYPAIR_TAIL[] = "\"}";
+
+static int piece(bytes document, size_t at, const char *text) {
+    return memcmp(document.p + at, text, strlen(text)) == 0;
+}
+
+/* A stored keypair has one spelling, so this compares bytes and reads
+ * no JSON: no reader's view of white space, of the members' order or
+ * case, of a number or of an escape comes between a file and a key. */
+int v2_keypair_valid(bytes document, bytes *sign_seed, bytes *box_seed) {
+    size_t hex = 2 * HYBRID_SEED, sign_at = strlen(KEYPAIR_HEAD);
+    size_t mid_at = sign_at + hex, box_at = mid_at + strlen(KEYPAIR_MID);
+    size_t tail_at = box_at + hex;
+    if (document.n != tail_at + strlen(KEYPAIR_TAIL) ||
+        !piece(document, 0, KEYPAIR_HEAD) ||
+        !piece(document, mid_at, KEYPAIR_MID) ||
+        !piece(document, tail_at, KEYPAIR_TAIL))
+        return 0;
+    return seed_hex(document.p + sign_at, hex, sign_seed) &&
+           seed_hex(document.p + box_at, hex, box_seed);
+}
+
+static int seed_value(const jval *v, bytes *seed) {
+    return v != NULL && v->type == J_STRING &&
+           seed_hex((const uint8_t *)v->string, strlen(v->string), seed);
 }
 
 /* fold spells a member's name as Go's encoding/json compares names:
@@ -161,14 +254,13 @@ static const char *fold(const char *name) {
 /* Spec section 3 accepts {"v":2,"sign_seed":"...","box_seed":"..."} and
  * refuses unknown members, members given twice "at any case folding
  * encoding/json would merge", upper-case hex, other lengths and any v
- * but 2. It does not say whether whitespace, another order of the
- * members or a lone member spelt in another case is refused, so all
- * three are let through here: that is the loosest reading, and what it
- * refuses every reading refuses. */
-int v2_keypair_valid(const char *document, bytes *sign_seed,
-                     bytes *box_seed) {
+ * but 2. As first written it did not say whether white space, another
+ * order of the members or a lone member spelt in another case is
+ * refused, so all three are let through here, with whatever else this
+ * program's reader of JSON takes: that is the loosest reading. */
+int v2_keypair_loose(bytes document, bytes *sign_seed, bytes *box_seed) {
     static const char *const names[] = {"v", "sign_seed", "box_seed"};
-    const jval *doc = json_try_parse(b_str(document));
+    const jval *doc = json_try_parse(document);
     const jval *member[3] = {NULL, NULL, NULL};
     if (doc == NULL || doc->type != J_OBJECT)
         return 0;

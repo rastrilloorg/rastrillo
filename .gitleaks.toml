@@ -7,6 +7,12 @@
 #
 # A path, not a pattern: anything else that looks like a key, anywhere,
 # still fails the gate.
+#
+# crypto/js/pq-kat.mjs is the same kind of thing in a file a browser
+# loads: the known answers that crypto v2's JavaScript twin admits a
+# backend on, each of them a value of crypto/testdata/golden-v2.json.
+# The twin's tests hold the file to exactly those values and to no
+# others, so nothing else can be put in it.
 [extend]
 useDefault = true
 
@@ -15,6 +21,7 @@ description = "committed test vectors"
 paths = [
   '''^crypto/testdata/''',
   '''^keyring/testdata/''',
+  '''^crypto/js/pq-kat\.mjs$''',
 ]
 
 # Two single values that look like keys and are not, allowed by their
@@ -46,6 +53,17 @@ description = "oidc ceremony-cookie derivation label, quoted in the spec's prose
 condition = "AND"
 paths = ['''^docs/superpowers/specs/2026-10-26-oidc-signin-design\.md$''']
 regexes = ['''^rastrillo/oidc/ceremony/v1$''']
+
+# hack/crypto-v2-js-mutants.sh keeps the names of the JavaScript twin's
+# three test files in shell variables, and the one for the tests of the
+# twin's API is called api. So "api=crypto-v2.test.mjs" reads to the
+# default generic-api-key rule as a key, and is a file name. Scoped to
+# the one file and the one value.
+[[allowlists]]
+description = "a shell variable called api that holds a test file's name"
+condition = "AND"
+paths = ['''^hack/crypto-v2-js-mutants\.sh$''']
+regexes = ['''^crypto-v2\.test\.mjs$''']
 
 # RFC 6238's published TOTP test key: base32 for "12345678901234567890".
 [[allowlists]]

@@ -34,4 +34,6 @@ Look first at:
 - **Mail.** `mail/`: header injection through names and subjects, and
   whose address a link is sent to.
 - **Key material.** `crypto/`, `keyring/`, `vault/`: nonce reuse,
-  context strings, what a server operator can unwrap.
+  context strings, what a server operator can unwrap. In `crypto/js/`,
+  the browser twin of v2: a backend admitted on too little, and any
+  path that seals, opens, signs or verifies after admission failed.

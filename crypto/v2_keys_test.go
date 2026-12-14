@@ -150,6 +150,9 @@ func TestUnmarshalKeypairV2RefusesEveryGoldenRefusedDocument(t *testing.T) {
 // reader would load as the same keypair, and one that it would not.
 // The spec's section 3 left white space, member order and a lone
 // member in another case open; S3 settled them: one spelling only.
+// S4 put each of them among the file's refused documents, which every
+// twin runs, and TestUnmarshalKeypairV2TakesOneSpellingOnly checks
+// that they are still there.
 func keypairVariantsV2(valid string) map[string]string {
 	signSeed, boxSeed := valid[20:84], valid[98:162]
 	return map[string]string{
@@ -199,6 +202,10 @@ func TestUnmarshalKeypairV2TakesOneSpellingOnly(t *testing.T) {
 	if _, err := UnmarshalKeypairV2([]byte(valid)); err != nil {
 		t.Fatalf("the golden document itself: %v", err)
 	}
+	refused := map[string]bool{}
+	for _, vector := range golden.KeypairJSON.Refused {
+		refused[vector.JSON] = true
+	}
 	for name, document := range keypairVariantsV2(valid) {
 		if document == valid {
 			t.Fatalf("%s: the variant is the golden document", name)
@@ -206,6 +213,10 @@ func TestUnmarshalKeypairV2TakesOneSpellingOnly(t *testing.T) {
 		if _, err := UnmarshalKeypairV2([]byte(document)); err == nil {
 			t.Errorf("%s: the document loads, so one keypair has two "+
 				"spellings", name)
+		}
+		if !refused[document] {
+			t.Errorf("%s: the spelling is not among the file's refused "+
+				"documents, so no other twin is held to it", name)
 		}
 	}
 }

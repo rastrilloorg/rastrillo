@@ -280,10 +280,256 @@ did, and `testdata/invites.json` carries its vectors verbatim — context
 
 ```go
 func JS() []byte
+func JSV2() fs.FS
 ```
 
-The WebCrypto twin as an embedded ES module, so a browser can open what
-a server sealed. It passes the same golden vectors, which is what makes
-it a twin instead of a second implementation.
+These embedded ES modules are WebCrypto twins. A browser can open what a
+server sealed, and a server can verify what a browser signed. Each
+passes the same golden vectors as the Go code. That is what makes it a
+twin instead of a second implementation.
 
-The twin supports v1 and the symmetric half. It does not support v2 yet.
+`JS` is one file. It supports v1 and the symmetric half.
+
+`JSV2` is v2's twin. It has four files that find each other by relative
+path, so serve them under one path:
+
+```go
+mux.Handle("GET /crypto/", http.StripPrefix("/crypto/",
+	http.FileServerFS(crypto.JSV2())))
+```
+
+```js
+import { sealV2, openV2, signV2, verifyV2 } from "/crypto/crypto-v2.mjs";
+```
+
+| File | What it is |
+|---|---|
+| `crypto-v2.mjs` | The API. Import this file. |
+| `pq.mjs` | Chooses a backend for each primitive and tests it. |
+| `pq-kat.mjs` | The known answers of that test. |
+| `vendor/noble-pq-0.7.1.mjs` | The fallback. The twin fetches it only if it is needed. |
+
+There is no build step. The fallback needs one source in your
+Content-Security-Policy: see
+[The fallback and your policy](#the-fallback-and-your-policy).
+
+### The v2 API
+
+It mirrors Go's API. Every byte value is a `Uint8Array`. Every function
+returns a promise except `marshalKeypairV2`. Each reads its arguments
+before returning, so you can zero a seed or reuse a buffer as soon as
+you make the call.
+
+```js
+generateV2()                         // {signSeed, boxSeed, signPub, boxPub}
+signKeyFromSeed(seed)                // {seed, pub}
+boxKeyFromSeed(seed)                 // {seed, pub}
+marshalKeypairV2(keypair)            // the stored document, a string
+unmarshalKeypairV2(document)         // a keypair
+keyId(pub)                           // 32 bytes
+sealV2(recipientPub, context, aad, plaintext)
+openV2(boxKey, context, aad, sealed)
+signV2(signKey, context, message)
+verifyV2(signPub, context, message, signature)   // true or false
+backends()                           // which backend each primitive uses
+```
+
+`openV2` and `signV2` take a key from `boxKeyFromSeed` or
+`signKeyFromSeed`, or a whole keypair. Pass `null` for `aad` if you have
+none.
+
+`sealV2` and `openV2` check their inputs in the same order as `SealV2`
+and `OpenV2`. For the AAD, plaintext, envelope and message to sign,
+`null` and `undefined` count as no bytes, and anything else that is not
+a `Uint8Array` throws a `TypeError`. A call with no working backend
+throws `BackendUnavailable`, described below. Every other refusal throws
+`CryptoV2Error`. Its `code` says which check failed: `context`, `aad`,
+`too_large`, `unsupported`, `refused`, `public_key`, `key`, `seed` or
+`keypair`. `refused` is the one error that does not say whether the key,
+the context, the AAD or the envelope was wrong. `verifyV2` returns
+`false` for anything malformed.
+
+### Backends
+
+The twin uses the browser's own ML-KEM-1024 and ML-DSA-65 where the
+browser has them. Where it does not, the twin fetches the fallback file.
+Sealing and opening also need SHA-3, which Chromium does not have, so
+a page that seals or opens fetches the fallback file there too.
+P-384 ECDH, HMAC, SHA-256 and AES-256-GCM are always the browser's.
+
+Before the twin uses any backend, it tests it against known answers from
+the golden vectors. Some of those are answers the backend must refuse to
+give. If a browser's own primitive fails, the twin does not use it. It
+tries the next backend, with the fallback last, and writes a warning to
+the console. There is no warning when the browser cannot derive a P-384
+public point, because some browsers are known not to. If the fallback
+fails too, or did not load, every call that needs that primitive throws
+`BackendUnavailable`. Sealing and signing are checked separately, so one
+can work without the other. Nothing is sealed, opened, signed or
+verified by code that has not passed.
+
+A fallback file that did not load is the one failure the twin does not
+keep. The error's `reload` is `true`, and the next call fetches the
+file again.
+[When the fallback does not load](#when-the-fallback-does-not-load)
+lists the three reasons. Every other failure is kept until the page is
+reloaded.
+
+`backends()` tells you what a page is using.
+
+The fallback is `@noble/post-quantum` 0.7.1 with `@noble/curves` and
+`@noble/hashes`, under the MIT licence, bundled into one file.
+`crypto/js/vendor/RECORD.md` lists what it is built from and how to
+build it again, byte for byte.
+
+### What the fallback costs
+
+- JavaScript is not constant-time. Another tab, process or virtual
+  machine on the same hardware that can measure timing may learn bits
+  of a secret. The fallback has not been independently audited. The
+  twin prefers the browser's own primitives for these reasons.
+- On the fallback, opening and signing run in JavaScript every time. So
+  does deriving a box key's P-384 public point, once for each key the
+  page loads, whenever `(await backends()).p384Point` is `"noble"`. That
+  is so in a browser that cannot derive the point natively, and in one
+  whose own parts fail the known answers when they are put together.
+- You can zero a seed you hold as a `Uint8Array`. You cannot zero one
+  that was ever a string. The twin keeps what it derived from a key for
+  as long as the key object is reachable, so drop the object as well.
+- Your server serves this JavaScript. The twin holds the fallback file
+  to its hash, as the next section says. Nothing holds the twin or the
+  page: they are trusted exactly as much as every other script you
+  serve.
+
+### The fallback and your policy
+
+```go
+func JSV2CSPAllow(allow map[string][]string) map[string][]string
+```
+
+The twin does not import the fallback file from its URL. It fetches the
+file, takes the SHA-256 of what arrived, and compares it with the hash
+written in `pq.mjs`. Only if they match does it run anything, and what
+it runs is those bytes, from a `blob:` URL that it makes for them and
+revokes afterwards.
+
+So the fallback that runs in a page is, byte for byte, the one built
+into your rastrillo. That holds whatever happened to the file's own
+URL: a server or a cache that sends another file, an import map that
+points the URL somewhere else, or a module the page had already loaded
+from it. Your application never copies the hash: it is in `pq.mjs`,
+and rastrillo's own tests and the bundle's rebuild check it against the
+embedded file.
+
+Under Node there is no server and no `blob:` import. There the twin
+reads the file from the disk beside `pq.mjs`, holds it to the same
+hash, and runs it from a `data:` URL. Your own tests of code that uses
+the twin need nothing extra.
+
+The browser has to be allowed to run a module from a `blob:` URL. The
+default CSP refuses that, so allow it:
+
+```go
+return rastrillo.Serve(rastrillo.Options{
+	Mux:      mux,
+	CSPAllow: crypto.JSV2CSPAllow(nil),
+})
+```
+
+- `JSV2CSPAllow` adds `blob:` to `script-src-elem` and nothing else. To
+  allow other sources too, pass your own `CSPAllow` map in place of
+  `nil`.
+- `script-src-elem` is the directive a browser checks for `import()`.
+  It is narrower than `script-src`, which would also let a page start a
+  worker from a `blob:` URL.
+- If you write your own policy in `Options.CSP`, the helper adds
+  `blob:` to its `script-src-elem`, or starts one from your
+  `script-src`.
+- The twin fetches the file from beside `pq.mjs`, so `connect-src` has
+  to allow your own origin. The default CSP does.
+
+Allowing `blob:` has a cost, and it is wider than the twin:
+
+- The policy now allows every script at a `blob:` URL, in a `<script>`
+  element or an `import()`. It does not allow only the twin's.
+- The twin checks the bytes of the one blob it makes. Nothing checks
+  any other.
+- A script on your origin can build code from text and run it, which
+  the policy otherwise refuses.
+- If your own code makes `blob:` URLs from data it was sent, such as an
+  attachment or a download, keep those URLs away from anything that
+  loads a script. Before this change the policy would have refused
+  one. Now it runs.
+
+#### When the fallback does not load
+
+Every call that needs the fallback throws `BackendUnavailable`. Its
+message says which of three things happened:
+
+| What happened | The message says |
+|---|---|
+| The file did not arrive. The request failed, or the server answered with an error. | `the fallback file did not arrive` |
+| Something arrived, and its hash is not the file's. | `what arrived as the fallback file is not the file this rastrillo was built with, and was not run` |
+| The file was right, and the import of it failed. | `the import of it failed`, and that a policy which refused it has to allow `blob:` in `script-src-elem` |
+
+In the first two, nothing that arrived was run. In the third, the bytes
+were the right ones and the twin has no fallback to use. A policy
+refuses an import before any of it runs. The twin cannot tell that from
+an import that began to run and then failed, so it does not say which.
+
+In all three the error's `reload` is `true`, and the next call fetches
+the file again and checks it the same way.
+
+A policy without `blob:` is the usual reason for the third, and the
+browser's console says so: in Chromium, `Loading the script 'blob:…'
+violates the following Content Security Policy directive`.
+
+Three things can keep a copy of the file, and the twin treats each
+differently:
+
+- **The twin** keeps a fallback that loaded, for the life of the page.
+  It does not keep one of the three failures above.
+- **The browser's module map** keeps a module by its URL. The twin
+  never imports the file's URL, so what is there does not matter.
+- **The browser's HTTP cache** keeps what your server sent, for as long
+  as the server's headers allow. The twin's first request may be
+  answered from it. After a request that brought no file or the wrong
+  one, every later request by the same twin goes past the cache. The
+  response can replace the cached copy when caching rules permit: a
+  `no-store` response is not stored. The first call can still fail on
+  a bad answer that was already cached, and the next call retries. A
+  page that is loaded afresh starts with the cache again.
+
+A service worker or a proxy between the browser and your server can
+still send the wrong bytes. The twin refuses them each time.
+
+One failure is not in the table. If the browser cannot compute the
+SHA-256 at all, the twin throws `BackendUnavailable` with `reload`
+`false`, runs nothing, and keeps that answer until the page is
+reloaded.
+
+To learn when the page loads whether the fallback will run, and not at
+the first seal, call `backends()`:
+
+```js
+const using = await backends();
+// { kem: "composed", mldsa: "noble", … }                    it ran
+// { kem: "unavailable: …", mldsa: "unavailable: …", … }     it did not
+```
+
+It chooses every backend as the first seal and the first signature
+would. So it fetches, checks and runs the fallback if this browser
+needs it, and fetches nothing if it does not.
+
+#### What the check does not show
+
+The check holds the fallback file to the twin. It does not show that
+the twin, or the page that imported it, are the ones you served.
+Someone who can change `pq.mjs` can change the hash in it. The page and
+the twin's other three files are trusted exactly as much as every other
+script you serve.
+
+Tried on 2026-12-06 in Chromium 151 and 159 and in WebKit 27.2
+(Playwright's build), in a page and in a module worker. rastrillo's
+browser tests run the Chromium cases on every push. Firefox was not
+tried.

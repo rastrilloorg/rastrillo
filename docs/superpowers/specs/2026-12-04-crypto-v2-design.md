@@ -377,9 +377,9 @@ lines under the file limit, and the doc alone is 139. Building it settled
 four things this spec left open and found four it had not seen. Each is
 **[V]**: read from source or run.
 
-Settled, and pinned by Go tests. They are not in `golden-v2.json` yet:
-S4 adds them to the generator (section 12; decided after the review
-below):
+Settled, and pinned by Go tests. They were not in `golden-v2.json` when
+S3 landed: S4 added them to the generator (section 12; decided after
+the review below; "S4 as built", under section 5):
 
 1. **A stored keypair has one spelling.** `UnmarshalKeypairV2` reads no
    JSON. It matches the 164 bytes `MarshalKeypairV2` writes and refuses
@@ -618,7 +618,329 @@ new output hash, the vectors again.
   became hex strings cannot be.
 - The server serves this JS. SRI does not apply to a dynamic `import()`
   in any shipping browser **[B]**, so the vendored file has exactly the
-  trust of every other script the app serves.
+  trust of every other script the app serves. (As designed. S4 as
+  built, note 25, replaces the conclusion: the twin does not import the
+  vendored file, and holds its bytes to a hash itself. The twin's own
+  files still have that trust.)
+
+**S4 as built (2026-12-05).** The twin is `crypto.JSV2`: four files, not
+three, because the known answers of the admission test are a file of
+their own, `pq-kat.mjs`, which a test holds to `golden-v2.json` value
+for value. `crypto-v2.mjs` is some 600 lines and `pq.mjs` 750, against
+the 250 and 200 guessed above; the bundle is 151,925 bytes. The API is
+5.1's, with `backends()` returning a promise, and with `openV2` and
+`signV2` taking either a key from a `FromSeed` function or a whole
+keypair. Building it settled five things this spec left open and found
+ten it had wrong or had not seen. Each is **[V]**: run, or read from
+source.
+
+Settled:
+
+1. **The four cases S3 settled are vectors, and the 16 MiB ones are
+   recipes.** `golden-v2.json` gained 21 spellings of the keypair
+   document, the inputs of no bytes and of one, and three sections:
+   `limits` (an AAD of 65,536 bytes and a plaintext of 16 MiB, which
+   seal and open), `refusal_order` (7 cases of sealing and 15 of
+   opening, each wrong in one way or in several, with the error of the
+   first refusal that applies) and `large`. A value too long to carry
+   whole is in `large` as a length, a SHA-256 and one of three recipes:
+   a fixture; `02 01 ‖ enc ‖ AES-256-GCM(key, base_nonce, aead_aad,
+   plaintext)` from values the file gives; or another large value with
+   another tag. A twin builds it and checks the hash before using it,
+   so one built wrong is found out, which was the reason for carrying
+   negatives whole. A member ending `_large` names one. The envelope
+   over the ceiling is sealed by the generator and opened by it with
+   the ceiling left out, and by `crypto/hpke` in Go's test, so nothing
+   but its length is wrong with it. Every value that was in the file is
+   unchanged and in place (only two sentences of its guide differ); it
+   is 1,105,850 bytes, SHA-256
+   `13f03cc6a10f0d9ddfc01b4a38090f52e701d3bcc64997e383d98f286e89cbfd`.
+2. **The file names six refusals**, and a twin has an error for each:
+   `context`, `aad`, `too_large`, `unsupported`, `refused`, and
+   `recipient` for what `SealV2` is given in place of a box key. Each
+   case of `refusal_order` names the faults it means to have, and the
+   generator stops unless it has exactly those, so a case cannot show
+   less about the order than it says.
+3. **Admission is per backend, and its positive known answers are per
+   part.** Each part of the composed KEM (SHAKE256, SHA3-256, ML-KEM,
+   the P-384 point of a scalar) is native where the browser has it and
+   it gives its own positive answer, else noble's. The whole KEM those
+   parts make must then pass 5.2's table, negatives included. If it
+   fails with any native part, every native part is dropped together
+   and the all-noble KEM is held to the same table. The table gained
+   one row: two encapsulations must differ.
+4. **A key is loaded once.** 5.4 has the P-384 scalar multiplied "at
+   every key load". The twin keeps what a seed loads to against the key
+   object for as long as the object is reachable, so that is once for
+   each key a page loads. A key's kind is known by the object, not by
+   its `pub`, which a caller may write over.
+5. **The twin makes FIPS 203's modulus check itself**, whatever a
+   backend does with such a key, so every backend refuses the same
+   keys, and `keyId` needs no backend.
+
+Found:
+
+6. **Chromium has no SHA-3.** Chromium 159 has ML-KEM-1024, ML-DSA-65,
+   `getPublicKey` and `SubtleCrypto.supports`, and neither `SHA3-256`
+   nor `cSHAKE256`. So sealing loads the fallback file in every browser
+   tested, in Chromium 159 for its SHAKE256 and SHA3-256 alone, and
+   section 9's "loads only on fallback" is true of signing only. Node
+   24.18 has all of them. No runtime tested has `MLKEM1024-P384`
+   itself: Chromium 159 has the X25519 hybrid and not ours. That
+   adapter is run by a simulated browser only.
+7. **WebCrypto reads a compressed point.** Chromium's raw import of a
+   P-384 key takes the 49-byte form, as OpenSSL's does the hybrid one.
+   The twin checks the length and the `04` itself, in `enc` and in a
+   public key.
+8. **A positive row already refuses "decapsulation ignores its
+   input".** Section 6's backend negative is refused by the round trip
+   as well as by the changed ciphertext, so it could not show that the
+   negative rows are needed. The mutant that reduces admission to its
+   positive rows survived until the tests gained two KEMs that are
+   right in every honest use and have no implicit rejection: one
+   answers a changed ciphertext with the same secret, one with an
+   error.
+9. **`@noble/ciphers` is not an input, and `@noble/hashes` has no
+   licence header.** Only Falcon imports the first, and none of it is
+   in the bundle. The built files of the second carry no licence
+   comment for a bundler to keep, so the banner holds the MIT text and
+   the build stops unless it has every line of each package's
+   `LICENSE`. The ACVP study that 5.3 cites is not in the README the
+   0.7.1 package carries.
+10. **The build runs the platform's esbuild binary itself**, so the
+    `esbuild` package is recorded and not fetched. Hub CI is
+    linux/arm64, and builds the same bytes as a Mac.
+11. **cSHAKE's length is `outputLength`** in the draft now, and was
+    `length`. The twin passes both: a dictionary ignores the member it
+    does not know, and the known answer decides.
+12. **Safari is as 5.2 said, by Playwright's WebKit 27.2**: no native
+    primitive, no `getPublicKey`, and a PKCS#8 key with no public half
+    refused, so the scalar is multiplied in noble. Chromium 151, before
+    its native ML-KEM, takes that PKCS#8 key. Firefox 154 would not
+    start from the building session, and Safari itself has no headless
+    mode: neither was run.
+13. **Section 9 gives the budget to the CHANGELOG, and section 12 the
+    CHANGELOG to S5.** The numbers are here for S5 to use. No phone was
+    to hand: a throttled laptop stands in for one, as in `pow`'s
+    measurement.
+14. **A page that is no secure context has no `crypto.subtle`.** The
+    twin says so with `BackendUnavailable`, where it would otherwise
+    fail with a `TypeError` from somewhere inside.
+15. **The fallback file can be pinned.** (History: this was the first
+    answer, and 25 replaced it.) 5.4 believed that SRI does not
+    apply to a dynamic `import()`. The import takes no `integrity`
+    attribute, but an import map's `integrity` gives a URL a hash, and
+    Chromium 159 and WebKit 27.2 hold this import to it: with a wrong
+    hash the file does not load and the twin fails closed, and with the
+    right one it loads. `RECORD.md` and the reference page give the
+    hash in that form. It is the page that carries the hash, so this
+    pins the file to the page, not the page to anything.
+
+Found by the cross-provider review (gpt-6-Astra, 2026-12-06, discussion
+596), and one more while answering it:
+
+16. **Every function takes its arguments at the call.** A `Buffer`'s
+    `slice` is a view of the same memory, so a seed zeroed before
+    `signKeyFromSeed`'s promise settled made the key of the all-zero
+    seed. The twin now copies every byte argument, seeds, keys,
+    messages and envelopes alike, into an array of its own before it
+    first waits for anything, as WebCrypto does.
+17. **A browser may keep a failed import.** (History: true of the twin
+    that imported the file from its address. Since 25 it fetches the
+    file, and 26 says what keeps a fetch.) The twin does not keep a
+    fallback file's failure to load, and asks for the file again at
+    the next call. Chromium 159 and WebKit 27.2 then fetch it again.
+    Chromium 151 keeps the failed import for the life of the page and
+    asks nobody. Every way round that imports another URL, which a
+    page's import map does not hold to its hash, so the twin takes
+    none: the error's `reload` is true, the docs say that such a
+    browser needs the page reloaded, and a browser test holds a real
+    import to it.
+18. **The rebuild's check of what the bundle reaches is a tripwire.**
+    It looks for names, now as whole words, so `globalThis["fetch"]`
+    stops it. A name put together as the code runs does not.
+    `RECORD.md` says so, and that raising a version still means
+    reading what changed.
+19. **The provenance commands as first recorded stop with
+    `EBADPLATFORM`**, since two of the three esbuild binaries are for
+    another platform than any one machine. `RECORD.md` has the
+    manifest and the flags that work.
+20. **The pin of 15 needs the policy's leave.** The framework's
+    default CSP refuses an inline import map, and the file then loads
+    unpinned, in both browsers. The map needs its own hash in
+    `script-src`.
+
+Found by the same reviewer's second look, at the answers to those:
+
+21. **A check of the pin changes two hashes.** The docs of 20 said to
+    give the map a wrong hash once and see the twin throw. The
+    policy's hash is of the map's text, so a map changed that way is
+    refused, the file loads unpinned and nothing throws. The check now
+    changes the policy's hash with the map's, makes the twin use the
+    fallback, and asks for the browser's word that the integrity check
+    failed: a file that is missing throws the same error, and in
+    Chromium with the same `cause`. Tried in Chromium 159 and WebKit
+    27.2, with a missing file beside it. No test in the repository
+    held this, or 20, until 22.
+
+Ruled on discussion 594 after that, and built:
+
+22. **The package makes the pin, and the twin holds a page to it.**
+    (History: 24 found it unsound, and 25 removed all of it.)
+    `crypto.PinJSV2(mount)` gave an app the import map, with the hash
+    of the embedded file at the URL the twin imports it from, the
+    map's script element, the source that allows that text in
+    `script-src` through `Options.CSPAllow`, and a handler for the
+    mount: one value, so none of them can disagree, and no hash is
+    copied from `RECORD.md`. The map carries two more entries. One
+    gives a bare name an address, which only a map in force resolves:
+    the twin reads the page's maps and, where one names the fallback
+    and is not in force or names it at another URL, loads no fallback
+    and throws. So 20's silent loading is now a refusal. The other
+    gives a fifth file, `pin-canary.mjs`, a hash that is not its own:
+    `fallbackPin()` imports it and reports `pinned` only if the
+    browser refused it and a plain fetch shows it is there.
+23. **No browser says whether it holds an import to a map's hash.**
+    (History: still true of browsers, and nothing in the twin turns on
+    it since 25.) A browser with import maps and without their `integrity` takes the
+    map and checks nothing, and nothing in the page can tell, short of
+    watching it refuse a file. That costs a line in the console at
+    every asking, so the twin does it only when asked. Unasked, it
+    shows that the map is in force and no more, and the docs say so.
+    Browser tests under `rastrillo.Handler`'s own headers hold 20, 21
+    and 22 in Chromium, in the `browser.crypto` role; WebKit 27.2 was
+    tried by hand.
+
+Found by the same reviewer's look at 22 and 23 (discussion 594), and
+ruled there on 2026-12-06:
+
+24. **The pin of 22 said it held when it did not.** Five ways, each
+    with altered fallback code running in Chromium 159 while
+    `fallbackPin()` said `pinned`: an import map that sent the file's
+    address elsewhere; a marker borrowed from one map while the map
+    with the file's hash was refused, or lost to an earlier entry; an
+    `integrity` value that was empty or `null`; a `modulepreload` of
+    the address before the map; and a canary refused for any reason at
+    all. They have one cause. The twin asked the browser to hold an
+    address to a hash, and then tried to work out from the page
+    whether it had, and a page can be arranged so that the answer is
+    wrong.
+25. **The twin holds the fallback to its hash itself.** 22's map,
+    marker, canary, `fallbackPin` and `PinJSV2` are gone, and 15, 20
+    and 21 with them. `pq.mjs` fetches the file, takes the SHA-256 of
+    what arrived, compares it with a hash it carries, and runs those
+    bytes from a `blob:` address, which it then revokes. A Go test
+    holds the carried hash to the embedded file. So what runs is the
+    file this rastrillo was built with, whatever the address gives:
+    none of 24's five reaches bytes that are fetched and hashed. An
+    import map cannot name the `blob:` address either: `blob:` is not
+    a special scheme, so a map matches it only whole, and it does not
+    exist until the bytes are verified. The vendored file imports
+    nothing and reads no `import.meta`, so it runs from there
+    unchanged. A page's policy has to allow it:
+    `crypto.JSV2CSPAllow` adds `blob:` to `script-src-elem`, which is
+    the directive Chromium 151 and 159 and WebKit 27.2 hold `import()`
+    to, in a page and in a module worker, and is narrower than
+    `script-src`, which a worker's own source falls back to. A file
+    that did not arrive, one that is not the file, and an import that
+    failed, as under a policy that refuses, are each
+    `BackendUnavailable` with its reason, and none of the three is
+    kept (26 says what is). Under Node, whose fetch
+    reads no `file:` address and whose import takes no `blob:` one,
+    the twin reads the file from its own disk and runs it from a
+    `data:` address, after the same check: hub CI's Node needs the
+    fallback, and the module's own exports must work there. 17's kept
+    import no longer applies, since the module map has no part in a
+    fetch. What this does not show is
+    what 15 did not: the page and the twin's other files are trusted
+    as served. Browser tests under `rastrillo.Handler`'s own headers
+    hold all of it in Chromium, 24's map and preload among them.
+
+Found by the same reviewer's look at 25 (discussion 594, 2026-12-06),
+which found no way to run bytes that were not held to the hash:
+
+26. **A fetch is kept too, by the browser's HTTP cache.** 25 first
+    said that a fetch is kept by nobody. A server that sent other
+    bytes with a freshness lifetime had them given again from the
+    cache at every retry, in Chromium 159, after the server was
+    mended: nothing ran, and nothing recovered short of clearing the
+    cache. Three things keep what was sent, and they are told apart
+    now. The module map keeps a module by its address, and the twin
+    never asks it for the file's. The twin keeps a fallback that
+    loaded, and none of 25's three failures. The HTTP cache keeps the
+    server's answer: the twin's first request leaves it to answer,
+    since a file that never changes is what it is for, and after a
+    request that brought no file or another file every later one by
+    that selector is made with `cache: "reload"`, which passes the
+    cache's lookup by. The answer can then take the cached one's place
+    where the rules of caching let it be kept, and a `no-store` answer
+    is not. The first call can still fail on a bad answer the cache
+    already had; the next call retries, and a new selector begins
+    with the cache again. `no-store` at every request was
+    the other way, and would fetch 152 KB at every page load in every
+    browser that needs the fallback. A service worker or a proxy can
+    still send other bytes, and they are refused each time.
+27. **What 25 claimed too widely.** Three corrections, none to what
+    runs. A failed import is not proof that nothing ran: a policy
+    refuses before anything does, a module that throws as it runs has
+    begun, and the twin cannot tell them apart, so it says that the
+    import failed and that there is no fallback, and no more. A hash
+    that could not be worked out at all is a `BackendUnavailable`
+    that is kept, with `reload` false: only 25's three are asked for
+    again. And `blob:` in `script-src-elem` allows every script at a
+    `blob:` address, not the twin's alone: an app that makes such
+    addresses from what it was sent must keep them from anything that
+    loads a script. The hash in `pq.mjs` is typed by whoever raises
+    the bundle's version and checked by two tests and the rebuild; it
+    is not generated. `file:` as the mark of 25's Node path says how
+    `pq.mjs` was loaded, not what runs it: a browser given the module
+    from a `file:` address takes that path, finds no
+    `node:fs/promises`, and has no fallback.
+
+What ran where, with `backends()`' answer:
+
+| Runtime | ML-KEM-1024 | ML-DSA-65 | SHAKE256, SHA3-256 | P-384 point |
+|---|---|---|---|---|
+| Node 24.18.0 (OpenSSL 3.5.7) | native | native | native | `getPublicKey` |
+| Chromium 159.0.8154.6 | native | native | noble | `getPublicKey` |
+| Chromium 151.0.7922.34 | noble | noble | noble | PKCS#8, then JWK |
+| WebKit 27.2 (Playwright's build) | noble | noble | noble | noble |
+
+Every section of `golden-v2.json` passes in each, with these backends
+and with the fallback alone, and no native primitive failed its known
+answers. Hub CI runs the Node tests and, as the suite's
+`browser.crypto` role, the same checks in its Chromium.
+
+The budget of section 9, in Chromium 159 on an Apple M-series laptop
+that was not idle, median and 95th percentile of forty calls in
+milliseconds. "First seal" is everything a first seal waits for on a
+page that has loaded nothing: the four files from the same machine, the
+KEM's admission, a key loaded from its seed, and the seal. "First sign"
+is the signer's admission, a key and a signature after that.
+
+| CPU | Path | First seal | First sign | Seal | Open | Sign | Verify |
+|---|---|---|---|---|---|---|---|
+| 1× | fallback | 70 | 28 | 1.6, 1.7 | 1.3, 1.6 | 4.6, 16.1 | 1.4, 1.5 |
+| 4× slower | fallback | 154 | 114 | 6.7, 7.2 | 5.8, 6.5 | 19.0, 39.9 | 6.0, 6.7 |
+| 6× slower | fallback | 225 | 168 | 10.6, 11.6 | 9.1, 10.1 | 35.4, 121.8 | 9.4, 10.5 |
+| 4× slower | native | 58 | 4 | 3.7, 4.4 | 2.2, 2.9 | 1.0, 3.7 | 0.2, 1.0 |
+| 6× slower | native | 84 | 5 | 5.5, 7.2 | 3.2, 4.1 | 1.3, 3.0 | 0.4, 1.5 |
+
+At four times slower the fallback is inside the budget everywhere. At
+six it is at the limit for sealing, and ML-DSA's rejection loop takes
+signing's 95th percentile past 50 ms. A page that seals and signs at
+once waits for both first costs. `CRYPTO_V2_MEASURE=1 go test -tags
+browser -run Measure -v ./crypto/` measures again.
+
+The done-gate is `make crypto-v2-js-mutants`
+(`hack/crypto-v2-js-mutants.sh`): 74 mutants, of the twin, of its
+admission and of the bundle, and a test of its own fails on each. The
+JS twins of section 6's list are among them, with two differences.
+WebCrypto never hands out Y, so "X and Y both hashed" is "more than X
+hashed". And a twin that composes the KEM wrongly gives none of its
+known answers, so it admits no backend and every call throws: for the
+four mutants of the combiner, the seed's expansion and the point's
+prefix, what is watched failing is the module failing closed.
 
 ## 6. Golden vectors
 

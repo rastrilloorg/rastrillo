@@ -76,8 +76,14 @@ static void emit_guide(writer *w) {
            "mlkem_seed and p384_scalar are the first 64 bytes of "
            "SHAKE256(seed) and the 48 after them.");
     w_text(w, "keypair_json",
-           "A valid document loads as the two named keys, and is what "
-           "marshalling them writes. A refused one must not load.");
+           "A stored keypair has one spelling: valid, the 164 bytes that "
+           "marshalling the two named keys writes, which loads as them. A "
+           "twin compares bytes and reads no JSON. No refused document may "
+           "load, whether it is wrong under any reading of the format or is "
+           "valid written another way: with white space, with its members "
+           "in another order or case, or with the number 2 or a character "
+           "written differently. A document's bytes are the UTF-8 of its "
+           "json string.");
     w_text(w, "contexts_refused",
            "Sealing, opening and signing refuse each context, and "
            "verifying answers false.");
@@ -98,8 +104,9 @@ static void emit_guide(writer *w) {
            "reproduces key and base_nonce from shared_secret and info.");
     w_text(w, "open_refused",
            "Opening with the recipient's seed, the context and aad fails. "
-           "error is unsupported where the first two bytes are not 02 01, "
-           "and refused otherwise. base is the seal case that was changed.");
+           "error is unsupported where sealed begins with two bytes that "
+           "are not 02 01, and refused otherwise: no bytes, or one, are "
+           "refused. base is the seal case it was made from.");
     w_text(w, "sign",
            "signature verifies under the key, with the context, over "
            "message. It is the deterministic signature of FIPS 204, rnd "
@@ -119,6 +126,39 @@ static void emit_guide(writer *w) {
            "first 48-byte block after them in [1, n-1], rejected blocks "
            "counted in rejected. For twins that expand the seed "
            "themselves; Go's crypto/hpke takes no stream.");
+    w_text(w, "large",
+           "Values too long to carry whole. Each has its length and its "
+           "SHA-256 here, and a twin builds it and checks both before "
+           "using it. With fixture, it is fixture(that label, length). "
+           "With sealed, it is 02 01 || enc || AES-256-GCM(key, base_nonce, "
+           "aead_aad, the large value named by plaintext): ciphertext, "
+           "then the tag, as in every envelope. With retagged, it is the "
+           "large value named by of, with its first two bytes replaced by "
+           "tag. A member whose name ends in _large holds the name of one "
+           "of these, in the place of the member without that ending.");
+    w_text(w, "limits",
+           "Sealing and opening at each limit: an AAD of 65,536 bytes and "
+           "a plaintext of 16 MiB are the most there may be, and both "
+           "work. As in seal, sealed opens to plaintext, a twin that can "
+           "inject ikm_e reproduces enc and sealed, and every twin "
+           "reproduces key and base_nonce. One byte more of either is "
+           "refused, under refusal_order.");
+    w_text(w, "refusal_order",
+           "Inputs that are wrong in one way or in several, and the one "
+           "error each must get: that of the first refusal that applies. "
+           "Sealing refuses in this order: context, for a context that is "
+           "not 1 to 255 bytes of printable ASCII with no space; aad, for "
+           "an aad over 65,536 bytes; too_large, for a plaintext over 16 "
+           "MiB; recipient, where public is not a box public key. Opening "
+           "refuses in this order: context; aad; refused, for fewer than "
+           "two bytes; unsupported, for two bytes that are not 02 01; "
+           "refused, for an envelope under 1,683 bytes; too_large, for an "
+           "envelope over 16 MiB and 1,683 bytes; and refused for "
+           "everything else that does not open. A twin has an error of its "
+           "own for each name. refused is one error, which never says "
+           "whether the key, the context, the aad or the envelope was "
+           "wrong. A twin that can be asked to open with no key at all "
+           "refuses that before any of these; no case here holds it.");
     w_end(w);
 }
 

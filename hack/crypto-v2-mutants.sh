@@ -235,7 +235,7 @@ mutant key-hands-out-its-own-slice crypto/v2_keys.go \
 
 mutant keypair-error-quotes-the-document crypto/v2_keys.go \
     TestUnmarshalKeypairV2NeverQuotesTheDocument \
-    's#\Qreturn errors.New(`rastrillo/crypto: not a v2 keypair: want exactly ` +\E#return errors.New(string(document) + `: want exactly ` +# or die'
+    's#\Qreturn errors.New(`rastrillo/crypto: not a v2 keypair: use exactly ` +\E#return errors.New(string(document) + `: use exactly ` +# or die'
 
 mutant v1-reader-takes-a-v2-document crypto/crypto.go \
     TestEachKeypairReaderNamesTheOtherVersionsDocument \

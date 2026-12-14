@@ -10,20 +10,22 @@ static const char *keypair(const char *v, const char *sign_seed,
                    sign_seed, box_seed);
 }
 
-/* document writes one refused keypair document, after v2_keypair_valid
- * has refused it. That is this program's reading of section 3 at its
- * loosest, so a document that some reading would load cannot be listed
- * here as refused. It is not the Go package's parser: its tests must
- * still run every one of these through UnmarshalKeypairV2. */
+/* document writes one refused keypair document, after this program
+ * has refused it twice: by v2_keypair_valid, the rule every twin is
+ * held to, and by v2_keypair_loose, the spec's section 3 read at its
+ * loosest. So each of these is wrong under every reading, and not only
+ * because a stored keypair has one spelling. */
 static void document(writer *w, const char *why, const char *json) {
-    bytes sign_seed, box_seed;
-    if (v2_keypair_valid(json, &sign_seed, &box_seed))
+    bytes sign_seed, box_seed, text = b_str(json);
+    if (v2_keypair_valid(text, &sign_seed, &box_seed))
+        die("keypair_json refused \"%s\": it is the valid document", why);
+    if (v2_keypair_loose(text, &sign_seed, &box_seed))
         die("keypair_json refused \"%s\": a reading of the spec's section "
             "3 loads it",
             why);
     w_begin(w, NULL, '{');
     w_text(w, "why", why);
-    w_text(w, "json", json);
+    w_document(w, "json", text);
     w_end(w);
 }
 
@@ -35,8 +37,8 @@ static char *upper(const char *hex) {
     return out;
 }
 
-/* Only what the spec's section 3 names is here: whitespace and member
- * order are for the Go package to settle, not for this file. */
+/* What the spec's section 3 names. The spellings it left open, which
+ * the Go package then settled, are refuse_spellings'. */
 static void refuse_members(writer *w, const char *s, const char *b) {
     const char *s2 = hex_of(signer("sign-b")->seed);
     const char *b2 = hex_of(box("box-b")->seed);
@@ -84,15 +86,118 @@ static void refuse_values(writer *w, const char *s, const char *b) {
     document(w, "nothing at all", "");
 }
 
+typedef struct {
+    writer *w;
+    bytes valid, sign_seed, box_seed;
+} spellings;
+
+/* spelling writes one document that is the valid one written another
+ * way, or near enough to be taken for it, after v2_keypair_valid has
+ * refused it. Where same is set the loose reader must load it as the
+ * valid document's own two seeds. That is what makes it a second
+ * spelling of one keypair, which nothing but the one-spelling rule
+ * refuses, and it is how a variant built wrong here would show. */
+static void spelling(spellings *s, const char *why, bytes text, int same) {
+    bytes sign_seed, box_seed;
+    if (v2_keypair_valid(text, &sign_seed, &box_seed))
+        die("keypair_json refused \"%s\": it is the valid document", why);
+    int loads = v2_keypair_loose(text, &sign_seed, &box_seed) &&
+                b_eq(sign_seed, s->sign_seed) && b_eq(box_seed, s->box_seed);
+    if (loads != same)
+        die("keypair_json refused \"%s\": the loose reader %s it as the "
+            "valid document's keys",
+            why, loads ? "loads" : "does not load");
+    w_begin(s->w, NULL, '{');
+    w_text(s->w, "why", why);
+    w_document(s->w, "json", text);
+    w_end(s->w);
+}
+
+/* with puts new in the place of old, which text must hold once. */
+static bytes with(bytes text, const char *old, const char *new) {
+    size_t n = strlen(old), at = 0, found = 0;
+    for (size_t i = 0; i + n <= text.n; i++)
+        if (memcmp(text.p + i, old, n) == 0) {
+            at = i;
+            found++;
+        }
+    if (found != 1)
+        die("a keypair spelling: \"%s\" is in the document %zu times", old,
+            found);
+    return b_splice(text, at, at + n, b_str(new));
+}
+
+static void refuse_space(spellings *s) {
+    bytes valid = s->valid, mark = b_hex("efbbbf", "a byte order mark");
+    spelling(s, "a space after the opening brace",
+             b_splice(valid, 1, 1, b_str(" ")), 1);
+    spelling(s, "a space after a colon", with(valid, "\"v\":2", "\"v\": 2"),
+             1);
+    spelling(s, "a space after a comma", with(valid, ",\"box", ", \"box"), 1);
+    spelling(s, "a space before the closing brace",
+             b_splice(valid, valid.n - 1, valid.n - 1, b_str(" ")), 1);
+    spelling(s, "a space at the start", b_cat(2, b_str(" "), valid), 1);
+    spelling(s, "a newline at the end", b_cat(2, valid, b_str("\n")), 1);
+    spelling(s, "a carriage return and a newline at the end",
+             b_cat(2, valid, b_str("\r\n")), 1);
+    spelling(s, "a tab at the end", b_cat(2, valid, b_str("\t")), 1);
+    spelling(s, "a byte order mark, ef bb bf, at the start",
+             b_cat(2, mark, valid), 0);
+    spelling(s, "a NUL at the end", b_cat(2, valid, b_new(1)), 0);
+}
+
+/* The six characters \u00XX, which a reader of JSON takes for the one
+ * character they name. */
+static const char *escaped(char character) {
+    return xprintf("\\u00%02x", (unsigned)character);
+}
+
+static void refuse_respelt(spellings *s, const char *sign, const char *box) {
+    bytes valid = s->valid;
+    spelling(s, "box_seed before sign_seed",
+             b_str(xprintf("{\"v\":2,\"box_seed\":\"%s\",\"sign_seed\":\"%s\"}",
+                           box, sign)),
+             1);
+    spelling(s, "v last",
+             b_str(xprintf("{\"sign_seed\":\"%s\",\"box_seed\":\"%s\",\"v\":2}",
+                           sign, box)),
+             1);
+    spelling(s, "Sign_Seed for sign_seed, and no other member of that name",
+             with(valid, "sign_seed", "Sign_Seed"), 1);
+    spelling(s, "BOX_SEED for box_seed", with(valid, "box_seed", "BOX_SEED"),
+             1);
+    spelling(s, "V for v", with(valid, "\"v\"", "\"V\""), 1);
+    spelling(s, "v is 2.0", with(valid, ":2,", ":2.0,"), 1);
+    spelling(s, "v is 2e0", with(valid, ":2,", ":2e0,"), 1);
+    spelling(s, "v is 02", with(valid, ":2,", ":02,"), 1);
+    spelling(s,
+             "the name v written as an escape: a backslash, u0076",
+             with(valid, "\"v\"", xprintf("\"%s\"", escaped('v'))), 1);
+    spelling(s, "the first digit of sign_seed written as an escape",
+             with(valid, xprintf(":\"%s\"", sign),
+                  xprintf(":\"%s%s\"", escaped(sign[0]), sign + 1)),
+             1);
+    spelling(s,
+             "both seeds in sign_seed and none in box_seed: the document's "
+             "length, 164 bytes, with the seeds not where they belong",
+             b_str(xprintf("{\"v\":2,\"sign_seed\":\"%s%s\",\"box_seed\":\"\"}",
+                           sign, box)),
+             0);
+}
+
 static void emit_keypairs(writer *w) {
     const sign_key *sign = signer("sign-a");
     const box_key *to = box("box-a");
     const char *s = hex_of(sign->seed), *b = hex_of(to->seed);
     const char *good = keypair("2", s, b);
+    spellings spelt = {w, b_str(good), sign->seed, to->seed};
     bytes sign_seed, box_seed;
-    if (!v2_keypair_valid(good, &sign_seed, &box_seed) ||
+    if (!v2_keypair_valid(spelt.valid, &sign_seed, &box_seed) ||
         !b_eq(sign_seed, sign->seed) || !b_eq(box_seed, to->seed))
         die("the valid keypair document does not load as its two keys");
+    if (!v2_keypair_loose(spelt.valid, &sign_seed, &box_seed) ||
+        !b_eq(sign_seed, sign->seed) || !b_eq(box_seed, to->seed))
+        die("the loose reader does not load the valid keypair document");
     w_begin(w, "keypair_json", '{');
     w_begin(w, "valid", '[');
     w_begin(w, NULL, '{');
@@ -104,6 +209,8 @@ static void emit_keypairs(writer *w) {
     w_begin(w, "refused", '[');
     refuse_members(w, s, b);
     refuse_values(w, s, b);
+    refuse_space(&spelt);
+    refuse_respelt(&spelt, s, b);
     w_end(w);
     w_end(w);
 }

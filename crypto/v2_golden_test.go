@@ -19,8 +19,8 @@ import (
 // reviewed. Hub CI's golden-v2-check already holds the file to its
 // generator, byte for byte; this second guard means the bytes that
 // define the two suites cannot change without a Go test changing too.
-const goldenV2SHA256 = "0b018f77b4a034fd41b4b3f8a55b0add" +
-	"39d72c57c83d78ed267db3530005e5bf"
+const goldenV2SHA256 = "13f03cc6a10f0d9ddfc01b4a38090f52" +
+	"e701d3bcc64997e383d98f286e89cbfd"
 
 // goldenV2 is testdata/golden-v2.json. It is decoded with every member
 // named, so a section the generator adds fails here until a test reads
@@ -67,6 +67,12 @@ type goldenV2 struct {
 	VerifyRefused     []goldenVerifyRefusedV2 `json:"verify_refused"`
 	KEM               []goldenKEMV2           `json:"kem"`
 	ScalarRejection   []goldenScalarV2        `json:"scalar_rejection"`
+	Large             []goldenLargeV2         `json:"large"`
+	Limits            []goldenLimitV2         `json:"limits"`
+	RefusalOrder      struct {
+		Seal []goldenSealOrderV2 `json:"seal"`
+		Open []goldenOpenOrderV2 `json:"open"`
+	} `json:"refusal_order"`
 }
 
 type goldenBoxKeyV2 struct {
@@ -161,6 +167,71 @@ type goldenScalarV2 struct {
 	MLKEMSeed  string `json:"mlkem_seed"`
 	P384Scalar string `json:"p384_scalar"`
 	Public     string `json:"public"`
+}
+
+// goldenLargeV2 is a value too long for the file to carry whole. One of
+// Fixture, Sealed and Retagged says how it is built, and the file holds
+// what is built to Length and SHA256.
+type goldenLargeV2 struct {
+	Name    string `json:"name"`
+	Length  int    `json:"length"`
+	SHA256  string `json:"sha256"`
+	Fixture string `json:"fixture"`
+	Sealed  *struct {
+		Enc       string `json:"enc"`
+		Key       string `json:"key"`
+		BaseNonce string `json:"base_nonce"`
+		AEADAAD   string `json:"aead_aad"`
+		Plaintext string `json:"plaintext"`
+	} `json:"sealed"`
+	Retagged *struct {
+		Of  string `json:"of"`
+		Tag string `json:"tag"`
+	} `json:"retagged"`
+}
+
+// goldenLimitV2 is a seal case at a limit. Each of AAD, Plaintext and
+// Sealed is given whole, as hex, or by its name among the large values.
+type goldenLimitV2 struct {
+	Name           string `json:"name"`
+	Why            string `json:"why"`
+	Recipient      string `json:"recipient"`
+	Context        string `json:"context"`
+	AAD            string `json:"aad"`
+	AADLarge       string `json:"aad_large"`
+	Plaintext      string `json:"plaintext"`
+	PlaintextLarge string `json:"plaintext_large"`
+	IKME           string `json:"ikm_e"`
+	Enc            string `json:"enc"`
+	SharedSecret   string `json:"shared_secret"`
+	Info           string `json:"info"`
+	AEADAAD        string `json:"aead_aad"`
+	Key            string `json:"key"`
+	BaseNonce      string `json:"base_nonce"`
+	Sealed         string `json:"sealed"`
+	SealedLarge    string `json:"sealed_large"`
+}
+
+type goldenSealOrderV2 struct {
+	Why            string `json:"why"`
+	Public         string `json:"public"`
+	Context        string `json:"context"`
+	AAD            string `json:"aad"`
+	AADLarge       string `json:"aad_large"`
+	Plaintext      string `json:"plaintext"`
+	PlaintextLarge string `json:"plaintext_large"`
+	Error          string `json:"error"`
+}
+
+type goldenOpenOrderV2 struct {
+	Why         string `json:"why"`
+	Recipient   string `json:"recipient"`
+	Context     string `json:"context"`
+	AAD         string `json:"aad"`
+	AADLarge    string `json:"aad_large"`
+	Sealed      string `json:"sealed"`
+	SealedLarge string `json:"sealed_large"`
+	Error       string `json:"error"`
 }
 
 var goldenV2Once = sync.OnceValues(func() (*goldenV2, error) {
@@ -271,17 +342,21 @@ func TestGoldenV2IsTheFileThatWasReviewed(t *testing.T) {
 		"keys.box":             {len(golden.Keys.Box), 3},
 		"keys.sign":            {len(golden.Keys.Sign), 3},
 		"keypair_json.valid":   {len(golden.KeypairJSON.Valid), 1},
-		"keypair_json.refused": {len(golden.KeypairJSON.Refused), 23},
+		"keypair_json.refused": {len(golden.KeypairJSON.Refused), 44},
 		"contexts_refused":     {len(golden.ContextsRefused), 8},
 		"public_keys_accepted": {len(golden.PublicKeysAccepted), 1},
 		"public_keys_refused":  {len(golden.PublicKeysRefused), 30},
 		"seal_refused":         {len(golden.SealRefused), 1},
 		"seal":                 {len(golden.Seal), 7},
-		"open_refused":         {len(golden.OpenRefused), 43},
+		"open_refused":         {len(golden.OpenRefused), 46},
 		"sign":                 {len(golden.Sign), 5},
 		"verify_refused":       {len(golden.VerifyRefused), 29},
 		"kem":                  {len(golden.KEM), 2},
 		"scalar_rejection":     {len(golden.ScalarRejection), 5},
+		"large":                {len(golden.Large), 7},
+		"limits":               {len(golden.Limits), 2},
+		"refusal_order.seal":   {len(golden.RefusalOrder.Seal), 7},
+		"refusal_order.open":   {len(golden.RefusalOrder.Open), 15},
 	}
 	counted := map[string]bool{}
 	for section, count := range counts {

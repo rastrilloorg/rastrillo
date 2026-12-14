@@ -22,6 +22,11 @@ Look first at:
   `hack/sign-ssh.sh`, `hack/allowed_signers`, `Makefile`: what is
   signed, whether checksums cover every artifact, tag verification, and
   tool versions pinned by hash rather than by name.
+- **The vendored JavaScript.** `crypto/js/vendor/`: `build.mjs`,
+  `RECORD.md` and the bundle they pin, which every app using crypto v2
+  serves. An input that is fetched and used before its hash is checked,
+  a pin that can move without the bundle's recorded hash moving, and
+  anything the bundle exports that `entry.mjs` does not name.
 - **Outbox replay.** `outbox/`: a row delivered twice after a crash or a
   concurrent drain, a retry storm against a down relay, a message
   rendered with data from another tenant, retention that keeps secrets.

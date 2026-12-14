@@ -74,6 +74,41 @@ void w_text(writer *w, const char *key, const char *value) {
     w_bytes_text(w, key, b_str(value));
 }
 
+/* A keypair document that must be refused may hold what text here may
+ * not: a line break, a tab, a NUL, a byte order mark. Each is written
+ * as its JSON escape, and the document's bytes are the UTF-8 of the
+ * string a reader gets back. Nothing else outside printable ASCII has
+ * an escape here, so no byte can be written two ways. */
+void w_document(writer *w, const char *key, bytes value) {
+    static const uint8_t mark[] = {0xef, 0xbb, 0xbf};
+    member(w, key);
+    fputc('"', w->out);
+    for (size_t i = 0; i < value.n; i++) {
+        uint8_t c = value.p[i];
+        if (c == '\n')
+            fputs("\\n", w->out);
+        else if (c == '\r')
+            fputs("\\r", w->out);
+        else if (c == '\t')
+            fputs("\\t", w->out);
+        else if (c == 0)
+            fputs("\\u0000", w->out);
+        else if (value.n - i >= sizeof mark &&
+                 memcmp(value.p + i, mark, sizeof mark) == 0) {
+            fputs("\\ufeff", w->out);
+            i += sizeof mark - 1;
+        } else if (c < 0x20 || c > 0x7e)
+            die("writer: byte %02x in the document of \"%s\"", c,
+                key ? key : "an item");
+        else {
+            if (c == '"' || c == '\\')
+                fputc('\\', w->out);
+            fputc(c, w->out);
+        }
+    }
+    fputc('"', w->out);
+}
+
 /* A string already written as JSON, for the few that need a \u escape. */
 void w_literal(writer *w, const char *key, const char *json_string) {
     size_t n = strlen(json_string);

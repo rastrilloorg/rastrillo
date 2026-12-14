@@ -11,7 +11,7 @@ override TAG := $(value TAG)
 # reruns unconditionally without needing .PHONY's safety here.
 .PHONY: ci suite suite-roles gofmt budget code root next-go perf staticcheck govulncheck gitleaks chromedp-graph gorm-free race generate-check scaffold-smoke browser \
         browser-sweep mirror mirror-check release release-check money money-cldr bench locale-dates golden-v2 golden-v2-check golden-v2-selftest \
-        crypto-v2-mutants
+        crypto-v2-mutants crypto-v2-js-mutants noble-bundle-check
 
 # The READMEs' documented sweeps all run with GOFLAGS=-mod=mod: the tests
 # that build scratch modules (replace => this repo) rely on it to resolve
@@ -59,9 +59,10 @@ EXAMPLES := helloworld blog tickets notes
 # examples/*/gen: run beside the example builds, it could hand one a
 # half-written file. golden-v2-check is among them because it takes
 # seconds once its OpenSSL is built, and when it has to build it, it
-# should not be taking cores from forty shards. Everything else is the
-# suite.
-ci: gofmt chromedp-graph gorm-free generate-check golden-v2-check suite
+# should not be taking cores from the suite's shards.
+# noble-bundle-check is among them for the same reason: seconds, and a
+# download the first time. Everything else is the suite.
+ci: gofmt chromedp-graph gorm-free generate-check golden-v2-check noble-bundle-check suite
 
 # The suite's roles. Under amadan, .amadan/ci.d/50-suite@N runs N
 # shards at once and each runs one role, so the run takes as long as
@@ -78,7 +79,7 @@ ci: gofmt chromedp-graph gorm-free generate-check golden-v2-check suite
 # by hack/gotest.sh. In a role's name a / in the path is a . so
 # internal/designsystem@6 becomes browser.internal.designsystem~1of6
 # to ~6of6.
-BROWSER_PKGS := harness webauthn ui@2 pow internal/designsystem@6 internal/designsystem/sweep internal/designsystem/history auth signin internal/basepathe2e internal/scaffoldcheck
+BROWSER_PKGS := harness webauthn ui@2 pow crypto internal/designsystem@6 internal/designsystem/sweep internal/designsystem/history auth signin internal/basepathe2e internal/scaffoldcheck
 ROOT_SPLIT := internal/designsystem@4 cmd/rastrillo@2 cmd/dsgen internal/scaffoldcheck
 go-roles = $(foreach p,$(2),$(if $(findstring @,$(p)),$(call go-slices,$(1),$(subst /,.,$(word 1,$(subst @, ,$(p)))),$(word 2,$(subst @, ,$(p)))),$(1).$(subst /,.,$(p))))
 go-slices = $(foreach k,$(shell seq 1 $(3)),$(1).$(2)~$(k)of$(3))
@@ -221,6 +222,27 @@ golden-v2-check: | $(BIN)/tmp
 golden-v2-selftest: | $(BIN)/tmp
 	$(GOLDEN_V2) selftest
 
+# noble-bundle-check is the gate on crypto/js/vendor/noble-pq-0.7.1.mjs,
+# the one file of other people's code that an app serves for crypto v2
+# (the same spec, section 5.3; crypto/js/vendor/RECORD.md). It builds
+# the file again from the npm packages it is pinned to, each fetched by
+# URL and refused unless its hashes are the pinned ones, and compares
+# the result with the checked-in file, byte for byte. Then it runs that
+# file against the Wycheproof files golden-v2.json pins. A hash pinned
+# in a test could do neither: it would stay green if the pins and the
+# file had never agreed.
+#
+# It needs Node, and the network for what it has not kept: 5 MB the
+# first time, the three packages, the bundler and the Wycheproof files.
+# They are kept in NOBLE_BUNDLE_CACHE, which goes where GOLDEN_V2_CACHE
+# goes and for the same reasons.
+ifneq ($(filter /%,$(firstword $(GOCACHE))),)
+export NOBLE_BUNDLE_CACHE ?= $(GOCACHE)/noble-bundle
+endif
+export NOBLE_BUNDLE_CACHE ?= $(BIN)/noble-bundle
+noble-bundle-check: | $(BIN)/tmp
+	TMPDIR=$(BIN)/tmp $(MAKE) -C crypto/js/vendor bundle wycheproof
+
 # crypto-v2-mutants shows the crypto package's tests failing on each
 # mutation of crypto v2's Go code that the same spec's section 6 lists,
 # on those of the standard library under it, and on a few more:
@@ -230,6 +252,14 @@ golden-v2-selftest: | $(BIN)/tmp
 # mutants with aad in their names.
 crypto-v2-mutants: | $(BIN)/tmp
 	hack/crypto-v2-mutants.sh $(MUTANT)
+
+# crypto-v2-js-mutants is the same for the JavaScript twin: its own
+# tests failing on each mutation of the twin that section 6 lists, on
+# those of its admission of backends and of failing closed, and on a
+# changed bundle. hack/crypto-v2-js-mutants.sh has the list. Not in ci,
+# for the same reason; MUTANT= works as above.
+crypto-v2-js-mutants: | $(BIN)/tmp
+	TMPDIR=$(BIN)/tmp hack/crypto-v2-js-mutants.sh $(MUTANT)
 
 # RASTRILLO_TEST_REQUIRE_NODE turns every nodetest skip into a failure
 # here: on a laptop without Node a skip is honest, but a gate that lost
@@ -448,7 +478,8 @@ scaffold-smoke: build-cli
 
 # The browser drive: the ui select journey, the harness's own checks,
 # the design system's, webauthn's PRF ceremonies including the
-# prfByAssertion fallback, the sign-in screen's whole journey, and a new
+# prfByAssertion fallback, crypto v2's JS twin on the browser's own
+# primitives, the sign-in screen's whole journey, and a new
 # app's own drive on a plain and a sign-in scaffold, one
 # package or slice per browser.<pkg>[~<k>of<n>] target (a / in the path
 # is a . in the name). `make browser` runs them one after another, as

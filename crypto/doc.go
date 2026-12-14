@@ -124,6 +124,63 @@
 // granttoken, rootcall, roster, and sessions still sign with it. Each
 // moves to v2 in a change of its own.
 //
+// # JS
+//
+// `JS` and `JSV2` return the package's JavaScript twins as ES modules
+// that use WebCrypto. An app serves them. `JS` is one file for v1 and
+// the symmetric functions. `JSV2` has v2's four files, served under one
+// path, with no build step. Each twin must pass the same vectors as
+// this package.
+//
+// The v2 twin uses the browser's own ML-KEM-1024 and ML-DSA-65 where
+// available, and otherwise uses a fallback: `@noble/post-quantum` 0.7.1,
+// bundled into one file. `js/vendor/RECORD.md` says how to build it
+// again. Each backend is used only after it gives known answers from
+// the vectors, some of which it must refuse to give. Sealing and signing
+// are checked separately. If the fallback fails too, or did not load,
+// every call that needs the primitive it was for throws.
+// Nothing is sealed, opened, signed or verified by code that has not
+// passed. A fallback file that did not arrive, was not the file, or
+// failed as it was imported is fetched again at the next call, and the
+// error's reload is true. Every other failure is kept until the page is
+// reloaded.
+//
+// What the fallback costs:
+//
+//   - Pure JavaScript is not constant-time. Its `BigInt` and
+//     typed-array operations can vary in timing under a compiler that
+//     changes the generated code. Another tab, process or virtual
+//     machine on the same hardware that can measure timing or cache
+//     effects may learn bits of a secret. The twin makes no claim to
+//     resist that. The fallback has not been independently audited.
+//     Native primitives are preferred for these reasons.
+//   - Without native ML-KEM and ML-DSA that pass, decapsulating and
+//     signing run in JavaScript at every call. A box key's P-384 scalar
+//     is multiplied in JavaScript once for each key loaded whenever
+//     (await backends()).p384Point is "noble". That is so when neither
+//     of the two native methods the twin tries gives a right public
+//     point, and also when the KEM made from the browser's own parts
+//     fails its known answers: the twin then takes the point, ML-KEM and
+//     SHA-3 from the fallback. The ECDH itself is always the browser's.
+//   - A seed held as a Uint8Array can be zeroed by the caller. One that
+//     was ever a hex string cannot. The twin keeps what it derived from
+//     a key for as long as the key object is reachable.
+//   - The server serves this JavaScript. The twin holds the fallback
+//     file to its hash, as below. Nothing holds the twin or the page:
+//     they have exactly the trust of every other script the app serves.
+//
+// The twin does not import the fallback from its address. It fetches
+// the file, runs it only if its SHA-256 is the one written in pq.mjs,
+// which a test here holds to the embedded file, and runs those bytes
+// from a blob: address. So the fallback that runs in a page is, byte
+// for byte, the one this package was built with, whatever a server, a
+// cache or the page's import map did with the file's own address. A
+// page's Content-Security-Policy has to let a module run from a blob:
+// address, which the default one does not: JSV2CSPAllow adds blob: to
+// script-src-elem, for Options.CSPAllow, and says what else that
+// allows. Without it, or with a file that is not the one, every call
+// that needs the fallback throws and says which.
+//
 // # Symmetric
 //
 // The symmetric functions are shared by both versions and already use
