@@ -5,11 +5,13 @@
 //
 // pq.mjs does not import the fallback file from its address. It
 // fetches the file, holds the bytes to the hash it carries, and runs
-// those bytes from a blob: address. Node shows what the module does
-// with what it is sent. Only a browser shows the rest: that a module
-// runs from such an address, that the page's policy lets it where
-// crypto.JSV2CSPAllow says and refuses it elsewhere, and that nothing
-// a page does to the file's own address puts other code in its place.
+// those bytes from a blob: address, through a script element that
+// carries the same hash. Node shows what the module does with what it
+// is sent. Only a browser shows the rest: that a module runs from such
+// an address, that the page's policy lets it where crypto.JSV2CSPAllow
+// says and refuses it elsewhere, that the policy still refuses every
+// other blob: address, and that nothing a page does to the file's own
+// address puts other code in its place.
 // So each case here is an app served by rastrillo.Handler, with no
 // policy set on a response by hand.
 //
@@ -75,6 +77,9 @@ type fallbackApp struct {
 	// kept has those other bytes sent as an answer a browser may keep
 	// in its HTTP cache for an hour, and give again unasked.
 	kept bool
+	// worker is the policy the worker's script is served with, in the
+	// place of the app's.
+	worker string
 }
 
 // fallbackRig is that app under a browser, with what the browser asked
@@ -131,10 +136,48 @@ export const fallback = resolved("./vendor/noble-pq-0.7.1.mjs");
 `
 )
 
+// watchesBlobs keeps, in globalThis.blobs, each blob: address made and
+// how it was taken back: fallbackSeen's Blobs says what. A script
+// element's load and error events do not bubble, and are seen on their
+// way down.
+const watchesBlobs = `
+	if (globalThis.blobs === undefined) {
+		globalThis.blobs = [];
+		const make = URL.createObjectURL, takeBack = URL.revokeObjectURL;
+		const inPage = typeof document !== "undefined";
+		URL.createObjectURL = (blob) => {
+			const address = make.call(URL, blob);
+			const one = { address, type: blob.type, revoked: false,
+				early: false, turned: false, settled: !inPage };
+			queueMicrotask(() => {
+				one.turned = true;
+			});
+			globalThis.blobs.push(one);
+			return address;
+		};
+		URL.revokeObjectURL = (address) => {
+			for (const one of globalThis.blobs) {
+				if (one.address !== address) continue;
+				one.revoked = true;
+				one.early = !one.turned || !one.settled;
+			}
+			return takeBack.call(URL, address);
+		};
+		for (const event of inPage ? ["load", "error"] : []) {
+			document.addEventListener(event, ({ target }) => {
+				for (const one of globalThis.blobs) {
+					if (one.address === target.src) one.settled = true;
+				}
+			}, true);
+		}
+	}
+`
+
 // workerScript is a module worker that uses the twin as usesFallback
 // does and posts what came of it.
 const workerScript = `import { selectBackends } from "./crypto/pq.mjs";
 import * as twin from "./crypto/crypto-v2.mjs";
+` + watchesBlobs + `
 const forced = twin.withBackends(selectBackends({ native: false }));
 const out = { said: await forced.backends() };
 try {
@@ -153,6 +196,7 @@ try {
 	};
 }
 out.altered = globalThis.` + alteredMark + ` === true;
+out.blobs = globalThis.blobs;
 postMessage(out);
 `
 
@@ -214,7 +258,14 @@ func newFallbackRig(t *testing.T, app fallbackApp) *fallbackRig {
 		// address, and a worker for the page to start.
 		mux.HandleFunc("GET /alt.mjs", script(altered))
 		mux.HandleFunc("GET /alt/", script(altered))
-		mux.HandleFunc("GET /worker.mjs", script([]byte(workerScript)))
+		mux.HandleFunc("GET /worker.mjs", func(
+			response http.ResponseWriter, request *http.Request,
+		) {
+			if app.worker != "" {
+				response.Header().Set("Content-Security-Policy", app.worker)
+			}
+			script([]byte(workerScript))(response, request)
+		})
 		mux.HandleFunc("GET /{$}", func(
 			response http.ResponseWriter, _ *http.Request,
 		) {
@@ -258,17 +309,20 @@ type fallbackSeen struct {
 	// Altered is whether code that is not the fallback's ran.
 	Altered bool `json:"altered"`
 	// Blobs are the blob: addresses the page made, of what type, and
-	// whether each was taken back. Early is one taken back in the run
-	// of script that made it, before a microtask queued at its making
-	// has run: runBytes with no await does that. It is not whether the
-	// import had come to an end, which nothing here can see. Chromium
-	// has the bytes at once and runs them all the same, so only this
-	// shows that much.
+	// whether each was taken back. Early is one taken back too soon: in
+	// a page, before its script element had loaded or failed; anywhere,
+	// in the run of script that made it, before a microtask queued at
+	// its making has run. It is not whether the import had come to an
+	// end, which nothing here can see. Chromium has the bytes at once
+	// and runs them all the same, so only this shows that much.
 	Blobs []struct {
 		Type    string `json:"type"`
 		Revoked bool   `json:"revoked"`
 		Early   bool   `json:"early"`
 	} `json:"blobs"`
+	// Elements is how many script elements the page has that it did not
+	// have before the twin was used.
+	Elements int `json:"elements"`
 	// Control is what the case's own check came to, if it has one.
 	Control string `json:"control"`
 }
@@ -282,29 +336,9 @@ const usesFallback = `(async () => {
 	const out = { agent: navigator.userAgent, control: "" };
 	out.policy = (await fetch(location.href)).headers
 		.get("Content-Security-Policy") ?? "";
-	if (globalThis.blobs === undefined) {
-		globalThis.blobs = [];
-		const make = URL.createObjectURL, takeBack = URL.revokeObjectURL;
-		URL.createObjectURL = (blob) => {
-			const address = make.call(URL, blob);
-			const one = { address, type: blob.type, revoked: false,
-				early: false, turned: false };
-			queueMicrotask(() => {
-				one.turned = true;
-			});
-			globalThis.blobs.push(one);
-			return address;
-		};
-		URL.revokeObjectURL = (address) => {
-			for (const one of globalThis.blobs) {
-				if (one.address !== address) continue;
-				one.revoked = true;
-				one.early = !one.turned;
-			}
-			return takeBack.call(URL, address);
-		};
-	}
+` + watchesBlobs + `
 	%s
+	globalThis.scriptsBefore ??= document.scripts.length;
 	const { selectBackends } = await import(at + "pq.mjs");
 	const twin = await import(at + "crypto-v2.mjs");
 	globalThis.forced ??= twin.withBackends(selectBackends({ native: false }));
@@ -331,6 +365,7 @@ const usesFallback = `(async () => {
 	out.altered = globalThis.` + alteredMark + ` === true;
 	out.blobs = globalThis.blobs
 		.map(({ type, revoked, early }) => ({ type, revoked, early }));
+	out.elements = document.scripts.length - globalThis.scriptsBefore;
 	return out;
 })()`
 
@@ -359,6 +394,10 @@ func (rig *fallbackRig) use(t *testing.T, first string) fallbackSeen {
 	}
 	if seen.Altered {
 		t.Errorf("code that is not the fallback's ran in the page")
+	}
+	if seen.Elements != 0 {
+		t.Errorf("the twin left %d script elements in the page",
+			seen.Elements)
 	}
 	return seen
 }
@@ -407,16 +446,22 @@ const policyLine = "Content Security Policy"
 
 const (
 	whyNotTheFile = "is not the file this rastrillo was built with"
-	whyRefused    = "has to allow blob: in script-src-elem, which " +
-		"crypto.JSV2CSPAllow adds"
+	whyRefused    = "has to allow " + fileSource + " in " +
+		"script-src-elem, which crypto.JSV2CSPAllow adds"
 )
 
+// fileSource is the vendored file's hash as a policy writes it, typed
+// here as js_v2_csp_test.go types it.
+const fileSource = "'sha256-GT6c3u4jKzDdePrWVoLGElPiwQKZSDBpoiJIR6ieL4I='"
+
 // TestJSTwinV2FallbackRunsWhereTheAppAllowsIt is the helper used as
-// its doc says, and the two policies that show which directive a
-// browser holds the import to. The file is asked for once, held to its
+// its doc says, and the policies an app may have written for itself
+// that let the file run too. The file is asked for once, held to its
 // hash, and run from one blob: address, which is then taken back.
 func TestJSTwinV2FallbackRunsWhereTheAppAllowsIt(t *testing.T) {
-	const elem = "script-src-elem 'self' blob:"
+	const elem = "script-src-elem 'self' " + fileSource
+	const allBlobs = "script-src 'self'; script-src-elem 'self' blob:"
+	const strict = "script-src 'strict-dynamic' 'nonce-anything'"
 	cases := map[string]struct {
 		app  fallbackApp
 		want string
@@ -433,11 +478,19 @@ func TestJSTwinV2FallbackRunsWhereTheAppAllowsIt(t *testing.T) {
 				map[string][]string{
 					"script-src": {"https://cdn.example.com"},
 				})},
-		}, "script-src-elem 'self' https://cdn.example.com blob:"},
-		"blob: in script-src-elem, and a script-src without it": {
+		}, "script-src-elem 'self' https://cdn.example.com " + fileSource},
+		"the hash in script-src, and no script-src-elem": {
 			fallbackApp{options: rastrillo.Options{
-				CSP: "default-src 'self'; script-src 'self'; " + elem,
-			}}, "script-src 'self'; " + elem},
+				CSP: "default-src 'self'; script-src 'self' " + fileSource,
+			}}, "script-src 'self' " + fileSource},
+		"strict-dynamic and a nonce, and no hash": {
+			fallbackApp{options: rastrillo.Options{
+				CSP: "default-src 'self'; " + strict,
+			}}, strict},
+		"an app that allows every blob: script": {
+			fallbackApp{options: rastrillo.Options{
+				CSP: "default-src 'self'; " + allBlobs,
+			}}, allBlobs},
 	}
 	for name, served := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -455,8 +508,8 @@ func TestJSTwinV2FallbackRunsWhereTheAppAllowsIt(t *testing.T) {
 				seen.Blobs[0].Early ||
 				seen.Blobs[0].Type != "text/javascript" {
 				t.Errorf("the page made %+v, want one blob: address of "+
-					"JavaScript, taken back, and not in the run of script "+
-					"that made it", seen.Blobs)
+					"JavaScript, taken back, and not before its element "+
+					"had loaded", seen.Blobs)
 			}
 			if lines := rig.said(policyLine); len(lines) > 0 {
 				t.Errorf("the policy refused something: %q", lines)
@@ -624,21 +677,21 @@ func TestJSTwinV2FallbackIsAskedForPastTheCache(t *testing.T) {
 	})
 }
 
-// TestJSTwinV2FallbackIsRefusedByAPolicyWithoutBlob is a page whose
+// TestJSTwinV2FallbackIsRefusedByAPolicyWithoutItsHash is a page whose
 // policy does not let the bytes run. The file is fetched and is the
 // right one, the browser refuses the blob: address and says so in its
 // console, and the twin says that the import failed and what a policy
 // has to allow.
 //
-// The second policy has blob: in script-src and a script-src-elem
+// The second policy has the hash in script-src and a script-src-elem
 // without it. That it too refuses is what shows script-src-elem to be
 // the directive a browser asks, and so where JSV2CSPAllow adds to.
-func TestJSTwinV2FallbackIsRefusedByAPolicyWithoutBlob(t *testing.T) {
+func TestJSTwinV2FallbackIsRefusedByAPolicyWithoutItsHash(t *testing.T) {
 	cases := map[string]rastrillo.Options{
 		"the default policy alone": {},
-		"blob: in script-src, and a script-src-elem without it": {
-			CSP: "default-src 'self'; script-src 'self' blob:; " +
-				"script-src-elem 'self'",
+		"the hash in script-src, and a script-src-elem without it": {
+			CSP: "default-src 'self'; script-src 'self' " + fileSource +
+				"; script-src-elem 'self'",
 		},
 	}
 	for name, options := range cases {
@@ -657,12 +710,133 @@ func TestJSTwinV2FallbackIsRefusedByAPolicyWithoutBlob(t *testing.T) {
 			for _, blob := range seen.Blobs {
 				if !blob.Revoked || blob.Early {
 					t.Errorf("a refused address was not taken back, or was "+
-						"in the run of script that made it: %+v", seen.Blobs)
+						"before its element had failed: %+v", seen.Blobs)
 				}
 			}
 			if lines := rig.said(policyLine, "blob:"); len(lines) == 0 {
 				t.Errorf("the console does not say that the policy " +
 					"refused a blob: address")
+			}
+		})
+	}
+}
+
+// otherBlobs has the page make a blob: address of code that is not the
+// file and try each way there is to load a script from it, and gives
+// the ways that ran, or "none". It looks at the mark after each and
+// takes it away.
+const otherBlobs = `(async () => {
+	const code = 'globalThis.` + alteredMark + ` = true;';
+	const digest = await crypto.subtle.digest("SHA-256",
+		new TextEncoder().encode(code));
+	const own = "sha256-" + btoa(String.fromCharCode(
+		...new Uint8Array(digest)));
+	const at = () => URL.createObjectURL(
+		new Blob([code], { type: "text/javascript" }));
+	const element = (type, integrity) => new Promise((resolve) => {
+		const script = document.createElement("script");
+		script.type = type;
+		script.integrity = integrity;
+		script.onload = script.onerror = resolve;
+		script.src = at();
+		document.head.append(script);
+	});
+	const ways = {
+		"an import": () => import(at()).catch(() => undefined),
+		"a module": () => element("module", ""),
+		"a module with its own hash": () => element("module", own),
+		"a module with the file's hash": () => element("module", %[1]q),
+		"a module with both": () => element("module", own + " " + %[1]q),
+		"a classic script": () => element("", ""),
+		"a classic script with the file's hash": () => element("", %[1]q),
+	};
+	const ran = [];
+	for (const [way, load] of Object.entries(ways)) {
+		await load();
+		if (globalThis.` + alteredMark + `) ran.push(way);
+		delete globalThis.` + alteredMark + `;
+	}
+	return ran.join(", ") || "none";
+})()`
+
+// TestJSTwinV2FallbackAllowsNoOtherBlob is an app that makes blob:
+// addresses from what it was sent, such as an attachment. With
+// JSV2CSPAllow's policy the fallback runs and no other blob: script
+// does, however it is loaded. The second policy allows blob: itself,
+// and there the same code runs, which shows that the first could have
+// failed.
+func TestJSTwinV2FallbackAllowsNoOtherBlob(t *testing.T) {
+	for name, served := range map[string]struct {
+		options rastrillo.Options
+		want    string
+	}{
+		"with JSV2CSPAllow": {
+			rastrillo.Options{CSPAllow: crypto.JSV2CSPAllow(nil)}, "none",
+		},
+		"with blob: in script-src-elem": {
+			rastrillo.Options{CSPAllow: map[string][]string{
+				"script-src-elem": {"blob:"},
+			}},
+			"an import, a module, a module with its own hash, " +
+				"a module with both, a classic script",
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			rig := newFallbackRig(t, fallbackApp{options: served.options})
+			rig.load()
+			seen := rig.use(t, "")
+			seen.ran(t)
+			if served.want == "none" &&
+				strings.Contains(seen.Policy, "blob:") {
+				t.Errorf("the policy %q allows blob:", seen.Policy)
+			}
+			ran := harness.Evaluate[string](rig.Rig, fmt.Sprintf(otherBlobs,
+				strings.Trim(fileSource, "'")), chromedp.EvalAwaitPromise)
+			if ran != served.want {
+				t.Errorf("code from another blob: address ran by %s, "+
+					"want %s", ran, served.want)
+			}
+		})
+	}
+}
+
+// TestJSTwinV2FallbackUnderTrustedTypes is a page whose policy requires
+// Trusted Types for scripts. The address of a script element is one of
+// the things that holds, and the twin makes no Trusted Types policy, so
+// the browser refuses it as it is set. That is a fallback that did not
+// load, like the others. An app whose default Trusted Types policy
+// passes the address has the fallback.
+func TestJSTwinV2FallbackUnderTrustedTypes(t *testing.T) {
+	const passes = `globalThis.passes ??= trustedTypes.createPolicy(
+		"default", { createScriptURL: (url) =>
+			url.startsWith("blob:" + location.origin + "/") ? url : null });`
+	for name, first := range map[string]string{
+		"with no policy of the app's": "",
+		"with a default policy":       passes,
+	} {
+		t.Run(name, func(t *testing.T) {
+			rig := newFallbackRig(t, fallbackApp{options: rastrillo.Options{
+				CSP: rastrillo.DefaultCSP +
+					"; require-trusted-types-for 'script'",
+				CSPAllow: crypto.JSV2CSPAllow(nil),
+			}})
+			rig.load()
+			seen := rig.use(t, first)
+			if first != "" {
+				seen.ran(t)
+				return
+			}
+			seen.noFallback(t, "One that requires Trusted Types has to "+
+				"pass the file's blob: address as well")
+			if !strings.Contains(seen.Used.Cause, "TrustedScriptURL") {
+				t.Errorf("the cause is %q, which does not name "+
+					"Trusted Types", seen.Used.Cause)
+			}
+			for _, blob := range seen.Blobs {
+				if !blob.Revoked {
+					t.Errorf("a refused address was not taken back: %+v",
+						seen.Blobs)
+				}
 			}
 		})
 	}
@@ -846,28 +1020,44 @@ const inWorker = `(async () => {
 })()`
 
 // TestJSTwinV2FallbackInAWorker is the twin in a module worker, which
-// has no document and is held to the policy its own script was served
-// with. That is the app's too, so the fallback runs there with
-// JSV2CSPAllow and is refused without it, as in a page.
+// is held to the policy its own script was served with. A worker has no
+// document, so no script element to carry the file's hash, and an
+// import() carries none. So the fallback runs there only where the
+// worker's own policy allows blob:, and JSV2CSPAllow is not enough.
+// The page's policy does not change, and has no blob: in it.
 func TestJSTwinV2FallbackInAWorker(t *testing.T) {
-	for name, allow := range map[string]map[string][]string{
-		"with JSV2CSPAllow": crypto.JSV2CSPAllow(nil),
-		"without it":        nil,
+	const blobs = rastrillo.DefaultCSP + "; script-src-elem 'self' blob:"
+	for name, served := range map[string]struct {
+		allow  map[string][]string
+		worker string
+	}{
+		"with blob: in the worker's own policy": {nil, blobs},
+		"with JSV2CSPAllow":                     {crypto.JSV2CSPAllow(nil), ""},
+		"with neither":                          {nil, ""},
 	} {
 		t.Run(name, func(t *testing.T) {
 			rig := newFallbackRig(t, fallbackApp{
-				options: rastrillo.Options{CSPAllow: allow},
+				options: rastrillo.Options{CSPAllow: served.allow},
+				worker:  served.worker,
 			})
 			rig.load()
 			seen := harness.Evaluate[fallbackSeen](rig.Rig, inWorker,
 				chromedp.EvalAwaitPromise)
 			t.Logf("backends(), asked first: %v", seen.Said)
 			t.Logf("the twin on its fallback: %+v", seen.Used)
+			t.Logf("blob: addresses made: %+v", seen.Blobs)
 			if seen.Altered {
 				t.Errorf("code that is not the fallback's ran")
 			}
-			if allow == nil {
+			for _, blob := range seen.Blobs {
+				if !blob.Revoked || blob.Early {
+					t.Errorf("an address was not taken back, or was in "+
+						"the run of script that made it: %+v", seen.Blobs)
+				}
+			}
+			if served.worker == "" {
 				seen.noFallback(t, whyRefused)
+				seen.noFallback(t, "in a worker, blob: in its place")
 				return
 			}
 			seen.ran(t)

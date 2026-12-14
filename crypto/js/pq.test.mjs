@@ -560,8 +560,13 @@ test("with an import that fails, every call throws and says what a " +
   for (const choose of [pq.kem, pq.dsa]) {
     await assert.rejects(choose, (error) => {
       assert.ok(error instanceof BackendUnavailable);
-      assert.match(error.message,
-        /has to allow blob: in script-src-elem, which crypto\.JSV2CSPAllow/);
+      const source = "'sha256-" + createHash("sha256").update(genuine)
+        .digest("base64") + "'";
+      assert.ok(error.message.includes("has to allow " + source +
+        " in script-src-elem, which crypto.JSV2CSPAllow adds"),
+        error.message);
+      assert.match(error.message, /in a worker, blob: in its place/);
+      assert.match(error.message, /requires Trusted Types/);
       assert.equal(error.reload, true);
       assert.equal(error.cause.message, "refused");
       return true;

@@ -175,11 +175,11 @@
 // from a blob: address. So the fallback that runs in a page is, byte
 // for byte, the one this package was built with, whatever a server, a
 // cache or the page's import map did with the file's own address. A
-// page's Content-Security-Policy has to let a module run from a blob:
-// address, which the default one does not: JSV2CSPAllow adds blob: to
-// script-src-elem, for Options.CSPAllow, and says what else that
-// allows. Without it, or with a file that is not the one, every call
-// that needs the fallback throws and says which.
+// page's Content-Security-Policy has to allow that file, which the
+// default one does not: JSV2CSPAllow adds its hash to script-src-elem,
+// for Options.CSPAllow, and allows no other script. A module worker
+// needs a policy of its own. Without it, or with a file that is not the
+// one, every call that needs the fallback throws and says which.
 //
 // # Symmetric
 //

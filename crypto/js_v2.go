@@ -1,7 +1,9 @@
 package crypto
 
 import (
+	"crypto/sha256"
 	"embed"
+	"encoding/base64"
 	"io/fs"
 	"maps"
 	"slices"
@@ -52,14 +54,21 @@ func JSV2() fs.FS {
 	return twin
 }
 
-// jsDirectiveV2 is the directive a browser holds import() to, and
-// jsSourceV2 the source that lets the twin run its fallback there: a
-// module at a blob: address, which the twin makes from bytes it has
-// held to their hash.
-const (
-	jsDirectiveV2 = "script-src-elem"
-	jsSourceV2    = "blob:"
-)
+// jsDirectiveV2 is the directive a browser holds a script element to.
+const jsDirectiveV2 = "script-src-elem"
+
+// jsSourceV2 is the source that lets the twin run its fallback there:
+// the hash of the embedded file. pq.mjs holds the same hash, and puts
+// it on the script element it loads the file with.
+func jsSourceV2() string {
+	bundle, err := jsTwinV2.ReadFile("js/" + jsBundleV2)
+	if err != nil {
+		// The file is embedded, so reading it does not fail.
+		panic(err)
+	}
+	sum := sha256.Sum256(bundle)
+	return "'sha256-" + base64.StdEncoding.EncodeToString(sum[:]) + "'"
+}
 
 // JSV2CSPAllow returns allow with what the v2 twin's fallback needs of
 // a page's Content-Security-Policy added, for rastrillo.Options.CSPAllow:
@@ -69,39 +78,37 @@ const (
 //		CSPAllow: crypto.JSV2CSPAllow(nil),
 //	})
 //
-// It adds blob: to script-src-elem and nothing else, changes nothing in
-// allow itself, and takes nil for an app that allows nothing more.
-// DefaultCSP then reads
+// It adds the SHA-256 of the vendored file to script-src-elem and
+// nothing else, changes nothing in allow itself, and takes nil for an
+// app that allows nothing more. DefaultCSP then reads
 //
-//	default-src 'self'; …; script-src-elem 'self' blob:
+//	default-src 'self'; …; script-src-elem 'self' 'sha256-…'
 //
 // Without it the twin's fallback is refused, and every call that needs
-// it throws BackendUnavailable, which says so. script-src-elem is the
-// narrowest place for the source: a browser holds a script element and
-// an import() to it, and falls back to script-src and then default-src
-// only where a policy has none. blob: in script-src would allow the
-// same, and a worker made from a blob: address besides, since
-// worker-src falls back to script-src. An app that writes a
-// script-src-elem of its own in Options.CSP gets blob: added to that
-// one.
+// it throws BackendUnavailable, which says so. What it allows is that
+// one file, wherever it is loaded from. It does not allow blob:, so a
+// page still runs no other script from a blob: address, such as one
+// made from an attachment or from text. script-src-elem is the
+// narrowest place for the source: a browser holds a script element to
+// it, and falls back to script-src and then default-src only where a
+// policy has none. An app that writes a script-src-elem of its own in
+// Options.CSP gets the hash added to that one.
 //
-// What it allows is wider than the twin. With blob: there, the policy
-// lets a page run every script at a blob: address, in a script element
-// or an import(), and not only the one the twin makes. The twin holds
-// the bytes of its own blob to a hash, and nothing holds any other. So
-// the app's own scripts can run code they have built from text, which
-// the policy otherwise refuses as it refuses eval. And an app that
-// makes blob: addresses from what it was sent, an attachment or a
-// download, has to keep them from anything that loads a script: the
-// policy would have refused such an address before, and now runs it.
+// Two kinds of app need more than this. A browser ignores
+// 'unsafe-inline' in a directive that has a hash, so an app that relies
+// on it for inline scripts has to allow those by their hashes. And a
+// module worker has no script element to carry the hash, so a worker
+// that uses the twin has to be served with a policy of its own that
+// allows blob: in script-src-elem. The page's policy stays as it is.
 func JSV2CSPAllow(allow map[string][]string) map[string][]string {
 	added := maps.Clone(allow)
 	if added == nil {
 		added = map[string][]string{}
 	}
-	if !slices.Contains(added[jsDirectiveV2], jsSourceV2) {
+	source := jsSourceV2()
+	if !slices.Contains(added[jsDirectiveV2], source) {
 		added[jsDirectiveV2] = append(
-			slices.Clone(added[jsDirectiveV2]), jsSourceV2)
+			slices.Clone(added[jsDirectiveV2]), source)
 	}
 	return added
 }

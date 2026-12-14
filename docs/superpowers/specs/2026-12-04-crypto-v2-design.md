@@ -897,6 +897,44 @@ which found no way to run bytes that were not held to the hash:
     from a `file:` address takes that path, finds no
     `node:fs/promises`, and has no fallback.
 
+Changed on 2026-12-14, after S4 and before S5 (discussion 666, for an
+app that makes `blob:` addresses of the attachments it is sent):
+
+28. **The policy allows the file and not `blob:`.** 25 and 27 had
+    `JSV2CSPAllow` add `blob:`, which lets a page run every script at
+    such an address. It adds the file's own hash now, worked out from
+    the embedded file. A browser holds a script to a hash in the policy
+    only where its element carries the hash in `integrity`, and
+    `import()` carries none. So in a page `pq.mjs` first loads its
+    `blob:` address through a module script element with that
+    `integrity`, waits for its load event, and then imports the same
+    address, which gives it the module the browser already has. The
+    check of 25 comes first as before, and the browser now makes the
+    same check again. The element and the address are taken away whether
+    it loads or fails, and an element that fails is 25's third failure.
+    If other code moves the element to another document first, neither
+    event comes and the call waits. Everything else in 25 and 26 holds
+    as it was.
+29. **What 28 does not reach.** A module worker has no elements, so a
+    worker that uses the twin still needs `blob:` in
+    `script-src-elem`, in the policy its own script is served with and
+    not in the page's. A directive with a hash makes browsers ignore
+    `'unsafe-inline'` in it. Under `require-trusted-types-for 'script'`
+    the element's `src` is refused unless the app's default policy
+    passes it, where `import()` was not; the twin makes no policy of
+    its own. Hashes for external scripts came in Chrome 59, Firefox 116
+    and Safari 15.6, by MDN's compatibility data, so an older Firefox or
+    Safari refuses the fallback. Those dates are the feature's alone,
+    and not what the twin as a whole runs in.
+30. **Tried on 2026-12-14** with Playwright's builds on Linux x86-64:
+    Chromium 151.0.7922.34, Firefox 155.0 and WebKit 26.6. In each, in a
+    page with 28's policy, the fallback loaded and no other `blob:`
+    script ran, by `import()` or by an element with no hash, its own,
+    the file's, or both. The CSP specification leaves `blob:` addresses
+    out of `'self'`, and all three browsers do. In each a worker ran it
+    with `blob:` and was refused without. Sealing and signing with it
+    were checked in Chromium and Firefox. Safari was not run.
+
 What ran where, with `backends()`' answer:
 
 | Runtime | ML-KEM-1024 | ML-DSA-65 | SHAKE256, SHA3-256 | P-384 point |

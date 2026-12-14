@@ -476,26 +476,35 @@ gomutant the-served-file-is-not-the-one-the-twin-holds \
 gomutant the-twin-holds-two-hashes js/pq.mjs $held \
     's#(\nexport const NOBLE_SHA256 =\n  "[0-9a-f]{64}";\n)#$1$1# or die'
 
-gomutant blob-is-allowed-in-script-src js_v2.go $allowed \
+gomutant the-hash-is-allowed-in-script-src js_v2.go $allowed \
     's#\QjsDirectiveV2 = "script-src-elem"\E#jsDirectiveV2 = "script-src"# or die'
 
-gomutant another-scheme-is-allowed js_v2.go $allowed \
-    's#\QjsSourceV2    = "blob:"\E#jsSourceV2    = "data:"# or die'
+gomutant every-blob-is-allowed-and-not-the-file js_v2.go $allowed \
+    's#\Qsource := jsSourceV2()\E#source := "blob:"; _ = jsSourceV2# or die'
 
-gomutant the-app-allows-blob-and-nothing-of-its-own js_v2.go $allowed \
+gomutant every-blob-is-allowed-beside-the-file js_v2.go $allowed \
+    's#\Qslices.Clone(added[jsDirectiveV2]), source)\E#slices.Clone(added[jsDirectiveV2]), source, "blob:")# or die'
+
+gomutant the-hash-allowed-is-of-another-file js_v2.go $allowed \
+    's#\Qsha256.Sum256(bundle)\E#sha256.Sum256(bundle[1:])# or die'
+
+gomutant the-app-allows-the-file-and-nothing-of-its-own js_v2.go $allowed \
     's#\Qadded := maps.Clone(allow)\E#added := maps.Clone(map[string][]string(nil))# or die'
 
 gomutant the-apps-own-map-is-written-to js_v2.go $allowed \
     's#\Qadded := maps.Clone(allow)\E#added := allow; _ = maps.Clone(allow)# or die'
 
+gomutant the-apps-own-list-is-written-to js_v2.go $allowed \
+    's#\Qslices.Clone(added[jsDirectiveV2]), source)\E#added[jsDirectiveV2], source)# or die'
+
 gomutant the-source-is-added-at-every-asking js_v2.go $allowed \
-    's#\Qif !slices.Contains(added[jsDirectiveV2], jsSourceV2) {\E#if len(added) >= 0 {# or die'
+    's#\Qif !slices.Contains(added[jsDirectiveV2], source) {\E#if len(added) >= 0 {# or die'
 
 echo "== the fallback in a browser"
 
 # What only a browser shows: that the bytes run from a blob: address
-# under the framework's own policy, and that nothing a page does to
-# the file's address reaches what runs. These run the browser tests of
+# under the framework's own policy, that no other blob: script does,
+# and that nothing a page does to the file's address reaches what runs. These run the browser tests of
 # crypto/fallback_browser_test.go, so they need a Chromium, found as
 # the harness finds one.
 browsermutant() {
@@ -529,13 +538,47 @@ browsermutant the-fallback-in-a-browser-leaves-its-address-behind \
     js/pq.mjs TestJSTwinV2FallbackRunsWhereTheAppAllowsIt \
     's#\QURL.revokeObjectURL(address);\E#void address;# or die'
 
-# Chromium has a blob's bytes as soon as import() is called, so it runs
-# an address that is taken back at once: what fails then is the test's
-# own watch that the address was not taken back in the run of script
-# that made it. It does not watch that the import had come to an end.
-browsermutant the-fallback-in-a-browser-loses-its-address-too-soon \
+# Chromium has a blob's bytes as soon as a load of it begins, so it
+# runs an address that is taken back at once: what fails then is the
+# test's own watch. In a page it is that the address was not taken back
+# before its element had loaded. In a worker, which has no element, it
+# is that the address was not taken back in the run of script that made
+# it. Neither watches that the import had come to an end.
+browsermutant the-fallback-in-a-browser-does-not-wait-for-its-element \
     js/pq.mjs TestJSTwinV2FallbackRunsWhereTheAppAllowsIt \
+    's#\Qawait loadElement(address);\E#loadElement(address).catch(() => {});# or die'
+
+browsermutant the-fallback-in-a-worker-loses-its-address-too-soon \
+    js/pq.mjs TestJSTwinV2FallbackInAWorker \
     's#\Qreturn await import(address);\E#return import(address);# or die'
+
+browsermutant the-fallback-in-a-browser-has-no-element \
+    js/pq.mjs TestJSTwinV2FallbackRunsWhereTheAppAllowsIt \
+    's#\Qif (globalThis.document !== undefined) await loadElement(address);\E## or die'
+
+browsermutant the-fallback-in-a-worker-asks-for-an-element \
+    js/pq.mjs TestJSTwinV2FallbackInAWorker \
+    's#\Qif (globalThis.document !== undefined) await\E#await# or die'
+
+browsermutant the-fallback-in-a-browser-carries-no-hash \
+    js/pq.mjs TestJSTwinV2FallbackRunsWhereTheAppAllowsIt \
+    's#\Qscript.integrity = NOBLE_INTEGRITY;\E## or die'
+
+browsermutant the-fallback-in-a-browser-leaves-its-element-behind \
+    js/pq.mjs TestJSTwinV2FallbackRunsWhereTheAppAllowsIt \
+    's#\Qscript.remove();\E## or die'
+
+browsermutant the-fallback-in-a-browser-empties-its-element-only \
+    js/pq.mjs TestJSTwinV2FallbackRunsWhereTheAppAllowsIt \
+    's#\Qscript.remove();\E#script.removeAttribute("src");# or die'
+
+browsermutant the-fallback-in-a-browser-leaves-a-refused-element \
+    js/pq.mjs TestJSTwinV2FallbackIsRefusedByAPolicyWithoutItsHash \
+    's#(?s)\} finally \{\n    (script\.remove\(\);)\n  \}#$1\n  } finally {\n  }# or die'
+
+browsermutant the-fallback-in-a-browser-has-every-blob-allowed \
+    js_v2.go TestJSTwinV2FallbackAllowsNoOtherBlob \
+    's#\Qsource := jsSourceV2()\E#source := "blob:"; _ = jsSourceV2# or die'
 
 browsermutant the-fallback-in-a-browser-is-asked-of-the-cache-again \
     js/pq.mjs TestJSTwinV2FallbackIsAskedForPastTheCache \

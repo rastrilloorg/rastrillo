@@ -426,8 +426,8 @@ reads the file from the disk beside `pq.mjs`, holds it to the same
 hash, and runs it from a `data:` URL. Your own tests of code that uses
 the twin need nothing extra.
 
-The browser has to be allowed to run a module from a `blob:` URL. The
-default CSP refuses that, so allow it:
+The page's policy has to allow that file. The default CSP does not, so
+add it:
 
 ```go
 return rastrillo.Serve(rastrillo.Options{
@@ -436,30 +436,56 @@ return rastrillo.Serve(rastrillo.Options{
 })
 ```
 
-- `JSV2CSPAllow` adds `blob:` to `script-src-elem` and nothing else. To
-  allow other sources too, pass your own `CSPAllow` map in place of
-  `nil`.
-- `script-src-elem` is the directive a browser checks for `import()`.
-  It is narrower than `script-src`, which would also let a page start a
-  worker from a `blob:` URL.
-- If you write your own policy in `Options.CSP`, the helper adds
-  `blob:` to its `script-src-elem`, or starts one from your
-  `script-src`.
+- `JSV2CSPAllow` adds the file's SHA-256, as `'sha256-…'`, to
+  `script-src-elem` and nothing else. To allow other sources too, pass
+  your own `CSPAllow` map in place of `nil`.
+- It allows that one file and no other script. `blob:` is not in the
+  policy, so a `blob:` URL that your own code makes, from an attachment
+  or a download, still cannot run as a script. `'self'` does not cover
+  `blob:` URLs: the CSP specification excludes them, and rastrillo's
+  browser tests check it in Chromium.
+- If you write your own policy in `Options.CSP`, the helper adds the
+  hash to its `script-src-elem`, or starts one from your `script-src`.
 - The twin fetches the file from beside `pq.mjs`, so `connect-src` has
   to allow your own origin. The default CSP does.
 
-Allowing `blob:` has a cost, and it is wider than the twin:
+A policy's hash applies to a script element that carries the same hash
+in its `integrity` attribute. So in a page the twin adds a `<script>`
+element for the `blob:` URL, waits for it to load, and removes it. It
+then imports the same URL to reach the module, which the browser has
+already loaded.
 
-- The policy now allows every script at a `blob:` URL, in a `<script>`
-  element or an `import()`. It does not allow only the twin's.
-- The twin checks the bytes of the one blob it makes. Nothing checks
-  any other.
-- A script on your origin can build code from text and run it, which
-  the policy otherwise refuses.
-- If your own code makes `blob:` URLs from data it was sent, such as an
-  attachment or a download, keep those URLs away from anything that
-  loads a script. Before this change the policy would have refused
-  one. Now it runs.
+Some applications need more:
+
+- **You use the twin in a module worker.** A worker has no script
+  elements, so the hash does nothing there. Serve the worker's script
+  with a policy of its own that allows `blob:`:
+
+  ```go
+  response.Header().Set("Content-Security-Policy",
+      rastrillo.DefaultCSP+"; script-src-elem 'self' blob:")
+  ```
+
+  That worker can then import any `blob:` URL it is given. The page's
+  policy does not change. This replaces the worker's whole policy, so add
+  any other source the worker uses, such as a `connect-src` for the
+  origin that serves the twin.
+- **Your policy has `'unsafe-inline'` for scripts.** Browsers ignore
+  `'unsafe-inline'` in a directive that also has a hash, so your inline
+  scripts stop running. Allow each by its own hash.
+- **Your policy has `'strict-dynamic'`.** The twin already runs if your
+  page's own script loaded it, so you do not need `JSV2CSPAllow`. A
+  nonce without `'strict-dynamic'` does not cover the fallback: add the
+  hash.
+- **Your policy has `require-trusted-types-for 'script'`.** The twin
+  creates no Trusted Types policy, so the browser refuses the script
+  element's URL. The fallback loads only if you have a default policy
+  whose `createScriptURL` returns the twin's `blob:` URL.
+
+Firefox before 116 and Safari before 15.6 do not apply a policy's hash to
+a script loaded from a URL, so they refuse the fallback. Every Chrome
+that can load `pq.mjs` applies it. That comes from MDN's compatibility
+data. No browser that old was tried.
 
 #### When the fallback does not load
 
@@ -470,7 +496,7 @@ message says which of three things happened:
 |---|---|
 | The file did not arrive. The request failed, or the server answered with an error. | `the fallback file did not arrive` |
 | Something arrived, and its hash is not the file's. | `what arrived as the fallback file is not the file this rastrillo was built with, and was not run` |
-| The file was right, and the import of it failed. | `the import of it failed`, and that a policy which refused it has to allow `blob:` in `script-src-elem` |
+| The file was right, and the import of it failed. | `the import of it failed`, and that a policy which refused it has to allow the file's hash in `script-src-elem`, or `blob:` in a worker, and pass the URL if it requires Trusted Types |
 
 In the first two, nothing that arrived was run. In the third, the bytes
 were the right ones and the twin has no fallback to use. A policy
@@ -480,7 +506,7 @@ an import that began to run and then failed, so it does not say which.
 In all three the error's `reload` is `true`, and the next call fetches
 the file again and checks it the same way.
 
-A policy without `blob:` is the usual reason for the third, and the
+A policy without the hash is the usual reason for the third, and the
 browser's console says so: in Chromium, `Loading the script 'blob:…'
 violates the following Content Security Policy directive`.
 
@@ -502,6 +528,10 @@ differently:
 
 A service worker or a proxy between the browser and your server can
 still send the wrong bytes. The twin refuses them each time.
+
+A call can also wait without end, in one case. If your code moves the
+twin's script element into another document while it loads, the browser
+sends no event and the twin keeps waiting.
 
 One failure is not in the table. If the browser cannot compute the
 SHA-256 at all, the twin throws `BackendUnavailable` with `reload`
@@ -529,7 +559,8 @@ Someone who can change `pq.mjs` can change the hash in it. The page and
 the twin's other three files are trusted exactly as much as every other
 script you serve.
 
-Tried on 2026-12-06 in Chromium 151 and 159 and in WebKit 27.2
-(Playwright's build), in a page and in a module worker. rastrillo's
-browser tests run the Chromium cases on every push. Firefox was not
-tried.
+Tried on 2026-12-14 in Playwright's builds of Chromium 151, Firefox 155
+and WebKit 26.6 on Linux, in a page and in a module worker. The fallback
+loaded in all three. Sealing and signing with it were checked in
+Chromium and Firefox. rastrillo's browser tests run the Chromium cases
+on every push. Safari itself was not tried.

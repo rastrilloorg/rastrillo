@@ -21,8 +21,8 @@
 // relative path. The fallback, in vendor, is fetched only if it is
 // needed, and run only if it is the file this rastrillo was built
 // with: pq.mjs says how. For that the page's Content-Security-Policy
-// has to allow blob: in script-src-elem, which crypto.JSV2CSPAllow
-// adds.
+// has to allow that file's hash in script-src-elem, which
+// crypto.JSV2CSPAllow adds.
 //
 // All bytes are `Uint8Array`. Every function returns a promise except
 // `marshalKeypairV2`, and each reads its arguments before returning.

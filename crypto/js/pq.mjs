@@ -49,6 +49,11 @@ const NOBLE = "./vendor/noble-pq-0.7.1.mjs";
 export const NOBLE_SHA256 =
   "193e9cdeee232b30dd78fad65682c61253e2c10299483069a2224847a89e2f82";
 
+// NOBLE_INTEGRITY is the same hash as a script element and a policy
+// write it.
+const NOBLE_INTEGRITY =
+  "sha256-" + btoa(String.fromCharCode(...unhex(NOBLE_SHA256)));
+
 const HYBRID = "MLKEM1024-P384";
 const MLKEM = "ML-KEM-1024";
 const MLDSA = "ML-DSA-65";
@@ -111,9 +116,16 @@ async function fetchFile(url, init) {
 // vendored file imports nothing and does not ask where it was loaded
 // from, so it runs from such an address as it does from its own.
 //
-// The page's Content-Security-Policy has to allow it: blob: in
-// script-src-elem, which is the directive a browser holds import() to.
-// crypto.JSV2CSPAllow, in Go, adds that.
+// The page's Content-Security-Policy has to allow it, and it can do so
+// by the file's hash, which crypto.JSV2CSPAllow, in Go, adds to
+// script-src-elem. A browser holds a script to a hash in the policy
+// only where the script's element carries that hash, and an import()
+// carries none. So in a page loadElement has the address loaded first.
+// The import() after it is given the module the browser then has, and
+// is how this gets the module's exports.
+//
+// A worker has no document, so there the import() is alone, and the
+// policy the worker's script was served with has to allow blob:.
 async function runBytes(content) {
   if (ON_DISK) {
     let text = "";
@@ -125,9 +137,35 @@ async function runBytes(content) {
   const address = URL.createObjectURL(
     new Blob([content], { type: "text/javascript" }));
   try {
+    if (globalThis.document !== undefined) await loadElement(address);
     return await import(address);
   } finally {
     URL.revokeObjectURL(address);
+  }
+}
+
+// loadElement loads a module by a script element that carries the
+// vendored file's hash, and takes the element away again. The browser
+// holds what is at the address to that hash as well. It then sends the
+// element a load or an error event. Neither comes if other code moves
+// the element to another document, and the calls that need the fallback
+// then wait for good. An element that fails does not say why: the
+// browser's console does. Where the page requires Trusted Types,
+// setting src throws unless the app's default policy passes the address.
+async function loadElement(address) {
+  const script = document.createElement("script");
+  script.type = "module";
+  script.integrity = NOBLE_INTEGRITY;
+  try {
+    script.src = address;
+    await new Promise((resolve, reject) => {
+      script.addEventListener("load", resolve);
+      script.addEventListener("error", () => reject(
+        new Error("the browser did not load the script element")));
+      document.documentElement.append(script);
+    });
+  } finally {
+    script.remove();
   }
 }
 
@@ -704,8 +742,10 @@ export function selectBackends(options = {}) {
     } catch (error) {
       throw notLoaded("the fallback file arrived whole, and the import " +
         "of it failed. If the page's Content-Security-Policy refused " +
-        "it, the policy has to allow blob: in script-src-elem, which " +
-        "crypto.JSV2CSPAllow adds", error);
+        "it, the policy has to allow '" + NOBLE_INTEGRITY + "' in " +
+        "script-src-elem, which crypto.JSV2CSPAllow adds, or, in a " +
+        "worker, blob: in its place. One that requires Trusted Types " +
+        "has to pass the file's blob: address as well", error);
     }
   }
 

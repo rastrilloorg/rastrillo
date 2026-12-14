@@ -29,18 +29,20 @@ that SHA-256, and to this record.
 
 The same hash is written in `pq.mjs`, as `NOBLE_SHA256`. In a page,
 `pq.mjs` fetches this file, runs it only if what arrived has that hash,
-and runs those bytes from a `blob:` URL. So the file that runs in a
-browser is this one, byte for byte. The hash in `pq.mjs` is typed by
-whoever raises the version, as below, and checked three times:
+and runs those bytes from a `blob:` URL, through a script element that
+carries the hash. So the file that runs in a browser is this one, byte
+for byte. The hash in `pq.mjs` is typed by whoever raises the version,
+as below, and checked three times:
 `TestJSV2TwinHoldsTheFallbackToTheFileServed` holds it to the embedded
-file, `pq.test.mjs` to the file beside it, and `build.mjs` to the
-bundle it rebuilds. The reference page says
-what a page's Content-Security-Policy has to allow for that, and what
-the check does not show.
+file, `pq.test.mjs` to the file beside it, and `build.mjs` to the bundle
+it rebuilds. The reference page says what a page's
+Content-Security-Policy has to allow for that, and what the check does
+not show.
 
 The file imports nothing and does not ask where it was loaded from, so
 it runs from a `blob:` URL as it does from its own (tried on 2026-12-06
-in Chromium 151 and 159 and in WebKit 27.2).
+in Chromium 151 and 159 and in WebKit 27.2, and on 2026-12-14 in
+Firefox 155).
 
 ## Build it again
 
