@@ -309,7 +309,7 @@ func TestTheLiveLimitHoldsTheHeaviestLivePage(t *testing.T) {
 		}
 	}
 	total := core + theme + scripts
-	need := roomFor(total)
+	need, _ := recordFor(total, 0)
 	t.Logf("core URL %d, theme %d, base scripts %d: %d, with room %d",
 		core, theme, scripts, total, need)
 	for _, shell := range ui.LayoutNames() {
@@ -933,7 +933,7 @@ func TestAWeightRecordForAScreenNotWeighedIsStale(t *testing.T) {
 	problems := staleWeights(file,
 		[]target{{screen: "GET /orders", path: "/orders"}})
 	want := ".rastrillo/budgets.txt line 2: weight record for GET /gone, " +
-		"which is not a weighed screen: delete it"
+		"which is not a page the perf lane weighs: delete it"
 	if !slices.Equal(problems, []string{want}) {
 		t.Errorf("got %q, want %q", problems, want)
 	}

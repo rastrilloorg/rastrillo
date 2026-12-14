@@ -98,15 +98,15 @@ each test package to 10s, each GET screen to 150ms to first byte and a
 cold boot to 500ms; exceptions go in `.rastrillo/budgets.txt`, each with
 a reason. Timing fails only on CI (`AMADAN_CI`/`CI` set). `make perf`
 also weighs each page's framework CSS and JS against 16 kB gzipped,
-plus each component script it loads (a live page has its shell's own
+plus each component script it loads and, in the topbar, sidebar and
+console shells, its part of `data.css` (a live page has its shell's own
 limit; one whose layout links the whole `core.css`, 40 kB), and
 reports a page over it with its largest files; it fails only once
 `budgets.txt` has `weight * <bytes> <reason>` or a weight record for
 the page. It always fails a page when its slice lacks a rule for a hook
 that the full stylesheets would apply to the page, such as a hook in
 HTML built in Go. Add `{{needs "rst-card"}}` to the page's template.
-Every test
-package's `TestMain` calls `os.Exit(budget.Main(m))`: it prints the time
+Every test package's `TestMain` calls `os.Exit(budget.Main(m))`: it prints the time
 `rastrillo budget test` judges, cached runs included. Tests start with
 `t.Parallel()` (perf tests never) and open a copy of a `dbtest` template
 instead of migrating. While editing, run `go test -short ./...`;

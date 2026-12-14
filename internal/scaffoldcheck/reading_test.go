@@ -155,6 +155,11 @@ const (
 	securityPrompt = 640
 )
 
+// weightGrammar is the rest of the thirteenth: .rastrillo/budgets.txt's
+// header lists the records it takes, and left out weight, the one a
+// developer opens the file to add. Both apps were at their limits.
+const weightGrammar = 118
+
 // iconGrowth is the code, not prose, that Fiesta 1.4.0's icons added to
 // every app's icons/icons.go (605e2239): sun, moon and monitor for the
 // scheme control, chevron-left for the up link. Every set covers every
@@ -171,7 +176,7 @@ func TestNewAppsReadInFewerBytes(t *testing.T) {
 		was := before[variant.name]
 		total := bytesToRead(t, directory)
 		limit := was.total*(100-was.cutPercent)/100 + iconGrowth +
-			securityLog + securityPrompt +
+			securityLog + securityPrompt + weightGrammar +
 			was.migrationCheck + was.defaultSignin + was.lintGate +
 			was.auditCheck + was.headEarly + was.connectors +
 			was.dataSheets + was.releaseCheck + was.proxyHops +

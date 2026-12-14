@@ -8,18 +8,18 @@ This file starts at v0.23.0. Earlier releases are in the git history and their
 tags; nothing has been reconstructed for them, because a changelog written
 backwards from commits is a guess wearing a date.
 
-## Unreleased
+## v0.58.0
 
-**Page weight no longer fails an app's build on its own.** `make perf`
-still weighs every page's framework CSS and JS, and now reports a page
-over its limit, with one summary line naming the heaviest, instead of
-failing. To have it fail, add `weight * <bytes> <reason>` to
-`.rastrillo/budgets.txt`: every page without a record of its own is
-then held to that many bytes. A weight record for one page still makes
-that page fail when it exceeds its limit, so existing records keep
-working. You can delete records you added only to get past the 16 kB
-default. A page whose slice lacks a hook's rule still fails, and
-`perftest.FirstLoad` still fails any page over its limit.
+**Changed: page weight no longer fails your build unless you ask it to.** `make perf` still weighs the framework CSS and JS each page loads. A page over its limit is now reported, with the files that make it heavy. If any page was reported without failing, one line at the end counts the pages over and names the heaviest. Nothing needs to change when you upgrade.
+
+- To have it fail, add `weight * <bytes> <reason>` to `.rastrillo/budgets.txt`. Every page without a record of its own is then held to that many bytes.
+- A weight record for one page still fails that page when it is over. If you added records only to get past the 16 kB default, you can delete them.
+- When a page gets much lighter than its record, `make perf` suggests lowering or deleting the record. That no longer fails the build. Before, a record far above its page's weight, or for a page back under the default, failed the build.
+- These still fail: a page that uses a style its own slice of the stylesheet left out, a weight record for a page that no longer exists, and `perftest.FirstLoad`, if you call it yourself.
+
+**Fixed: a failed `make perf` no longer prints its list of measurements twice.** The list came once above the failure and once below it. Now it comes only below.
+
+**Fixed: the steps for linking a page's own slice of the stylesheet load `fiesta.js` once.** They now say to remove its tag, which would otherwise load it a second time.
 
 ## v0.57.0
 
