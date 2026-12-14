@@ -158,7 +158,7 @@ const (
 // weightGrammar is the rest of the thirteenth: .rastrillo/budgets.txt's
 // header lists the records it takes, and left out weight, the one a
 // developer opens the file to add. Both apps were at their limits.
-const weightGrammar = 59
+const weightGrammar = 118
 
 // iconGrowth is the code, not prose, that Fiesta 1.4.0's icons added to
 // every app's icons/icons.go (605e2239): sun, moon and monitor for the

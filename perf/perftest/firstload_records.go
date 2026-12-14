@@ -13,19 +13,18 @@ const (
 		"`weight * <bytes> <reason>` to %s for every page, or " +
 		"`weight GET /path <bytes> <reason>` for one"
 	allReportedMsg  = "this is advice and fails nothing"
-	someReportedMsg = "%d failed by a weight record, " +
+	someReportedMsg = "%d failed because of a weight record, " +
 		"%d only reported"
 	staleWeightUnderDefaultMsg = "%s line %d: %s weighs %d bytes, " +
 		"within its %d-byte limit without a record: delete the record"
 	staleWeightLowerMsg = "%s line %d: %s weighs %d bytes, under 60%% " +
-		"of the %d its record allows: lower it to %d, " +
-		plusTenPercentMsg
+		"of its record's %d-byte limit: lower it to %d: %s"
 	orDeleteMsg         = ", or delete it"
 	staleWeightLightMsg = "%s line %d: %s weighs %d bytes, too light " +
 		"to need a limit: delete the record"
 	staleAdviceMsg       = "advice: %s"
-	staleWeightScreenMsg = "%s line %d: weight record for %s, which is " +
-		"not a weighed screen: delete it"
+	staleWeightScreenMsg = "%s line %d: weight record for %s, which " +
+		"is not a page the perf lane weighs: delete it"
 )
 
 // weightVerdict is how a page stands against its limit.
@@ -89,34 +88,42 @@ func reportStale(t testing.TB, stale string, advised bool) {
 // page back within the limit it would have without one needs none. A
 // record stricter than that limit asks more of its page, and when
 // advisory the limit fails nothing: either way the record stays.
-// Deleting is offered only where the page would still pass, and advised
-// outright for a page so light that the lowered record, rounded up,
-// would itself be stale.
+// Deleting is offered only where the page would still pass.
 func staleRecord(
 	screen string, total, limit int, record budgetfile.Weight,
 	advisory bool,
 ) string {
-	room := roomFor(total)
+	room, basis := recordFor(total, limit)
 	switch {
 	case total <= limit && record.Limit > limit && !advisory:
 		return fmt.Sprintf(staleWeightUnderDefaultMsg,
 			budgetfile.FileName, record.Line, screen, total, limit)
 	case total*10 >= record.Limit*6:
 		return ""
-	case room == 0 || total*10 < room*6:
+	case room == 0:
 		return fmt.Sprintf(staleWeightLightMsg, budgetfile.FileName,
 			record.Line, screen, total)
 	}
 	lower := fmt.Sprintf(staleWeightLowerMsg, budgetfile.FileName,
-		record.Line, screen, total, record.Limit, room)
+		record.Line, screen, total, record.Limit, room, basis)
 	if advisory || total <= limit {
 		lower += orDeleteMsg
 	}
 	return lower
 }
 
-// roomFor is the weight record a page of total bytes should have, as
-// every hint gives it: room for a little growth, in round numbers.
-func roomFor(total int) int {
-	return (total*11/10 + 99) / 100 * 100
+// recordFor is the weight record a page of total bytes should have, as
+// every hint gives it, and what that is: room for a little growth, in round
+// numbers unless those would leave so light a page's record stale, and
+// never past the limit the page meets without one, as that record
+// would be redundant.
+func recordFor(total, limit int) (int, string) {
+	room, basis := (total*11/10+99)/100*100, roundedMsg
+	if total*10 < room*6 {
+		room, basis = total*11/10, plusTenPercentMsg
+	}
+	if total <= limit && room > limit {
+		return limit, withoutOneMsg
+	}
+	return room, basis
 }

@@ -291,7 +291,8 @@ Put that line after the theme's link. A page with no table or chart
 does not load `data.css`. Other pages link only the part they need. In
 the topbar, sidebar and console shells, that part is allowed on top of
 the [first-load budget](/docs/testing#the-perf-lane); in the column and
-stage shells, it counts towards it. A layout
+stage shells, it counts towards it. A live or polling page is allowed
+2,000 bytes for it in every shell. A layout
 from an earlier release doesn't have the line. Add it, then run
 `rastrillo doctor -fix` to copy `data.css` into `static/` if your app
 predates that file.

@@ -43,13 +43,14 @@ const (
 	recordLimitMsg    = "its record, %s line %d"
 	everyPageLimitMsg = "the shared weight * limit in %s, line %d"
 	recordHintMsg     = "; if it cannot be lighter, record " +
-		"`weight %s %d <reason>` in %s: " + plusTenPercentMsg
+		"`weight %s %d <reason>` in %s: %s"
 	raiseRecordMsg = "; if it cannot be lighter, raise its record " +
-		"to %d: " + plusTenPercentMsg
-	plusTenPercentMsg = "its weight plus 10%%, rounded up to the " +
-		"next 100"
-	linkFailedMsg  = "links %s, which %w"
-	wholeFailedMsg = "links %s, but the whole file to compare it " +
+		"to %d: %s"
+	plusTenPercentMsg = "its weight plus 10%"
+	roundedMsg        = plusTenPercentMsg + ", rounded up to the next 100"
+	withoutOneMsg     = "its limit without one"
+	linkFailedMsg     = "links %s, which %w"
+	wholeFailedMsg    = "links %s, but the whole file to compare it " +
 		"with, %s, %w"
 	notLoadedMsg  = "did not load: %v"
 	statusMsg     = "returns HTTP %d"
@@ -75,8 +76,9 @@ func reportWeight(
 	t.Helper()
 	total := totalSize(weights)
 	limit, reason := appLimit(shell, weights, sheet, budget)
-	hint := fmt.Sprintf(recordHintMsg, screen, roomFor(total),
-		budgetfile.FileName)
+	room, basis := recordFor(total, limit)
+	hint := fmt.Sprintf(recordHintMsg, screen, room,
+		budgetfile.FileName, basis)
 	record, recorded := budget.records[screen]
 	if recorded {
 		stale := staleRecord(screen, total, limit, record, budget.advisory)
@@ -86,7 +88,7 @@ func reportWeight(
 		}
 		limit = record.Limit
 		reason = fmt.Sprintf(recordLimitMsg, budgetfile.FileName, record.Line)
-		hint = fmt.Sprintf(raiseRecordMsg, roomFor(total))
+		hint = fmt.Sprintf(raiseRecordMsg, room, basis)
 	}
 	note := unslicedNote(sheet)
 	if total <= limit {

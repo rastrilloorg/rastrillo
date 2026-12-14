@@ -192,11 +192,13 @@ func Read(r io.Reader, raw io.Writer) (*Report, error) {
 	return rep, nil
 }
 
+// perfLines is what perftest printed. It prints at column zero, and go
+// test indents what a test says, so a failure quoting one is not one.
 func perfLines(s string) []string {
 	var out []string
 	for _, l := range strings.Split(s, "\n") {
-		if strings.HasPrefix(strings.TrimSpace(l), PerfPrefix) {
-			out = append(out, strings.TrimPrefix(strings.TrimSpace(l), PerfPrefix))
+		if said, ok := strings.CutPrefix(l, PerfPrefix); ok {
+			out = append(out, strings.TrimSpace(said))
 		}
 	}
 	return out
@@ -207,7 +209,7 @@ func perfLines(s string) []string {
 func withoutPerfLines(output string) string {
 	var kept []string
 	for _, line := range strings.Split(output, "\n") {
-		if !strings.HasPrefix(strings.TrimSpace(line), PerfPrefix) {
+		if !strings.HasPrefix(line, PerfPrefix) {
 			kept = append(kept, line)
 		}
 	}

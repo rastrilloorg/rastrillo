@@ -111,9 +111,11 @@ Each component script it loads (`copy.js`, `select.js`, `calendar.js`,
 console shells, so does the part of `data.css` that a page with a table
 or a chart links. A live or polling page links the slice for every page
 and loads every script, so it has its shell's own limit, never under
-16,000, with `live.js`, the component scripts and `data.css` on top. A
-page that links the whole set of stylesheets may load 40,000 bytes, and its report names the two edits that would
-link its slice instead, or says why the file can't be sliced.
+16,000, with `live.js` and the component scripts on top, and a fixed
+2,000 bytes if it links `data.css`, whichever shell it uses. A page that
+links the whole set of stylesheets may load 40,000 bytes, and its report
+names the two edits that would link its slice instead, or says why the
+file can't be sliced.
 
 `Screens` runs the same check after it times the screens, so the
 scaffold's perf test already does this, but it only reports a page
@@ -161,8 +163,9 @@ record, a line starting `advice:` suggests a lower number, or deleting
 the record. When there is a `weight *` record, a page record that allows
 more is suggested for deletion once the page is back within the
 `weight *` limit; one that allows less stays, holding its page to the
-tighter limit. `FirstLoad` fails on both. A record for a page that no
-longer exists fails either way.
+tighter limit. `FirstLoad` still fails on a record that should be
+lowered or deleted. A record for a page that no longer exists fails
+either way.
 
 `FirstLoad` also checks each sliced page's hooks. When the slice lacks
 a rule for a hook that the full stylesheets would apply to the page,

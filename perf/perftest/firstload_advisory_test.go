@@ -300,7 +300,7 @@ func TestTheSummaryTellsFailedPagesFromReportedOnes(t *testing.T) {
 	}
 	summary := summaryOf(*lines)
 	for _, want := range []string{"2 of 2 pages", "heaviest GET /orders at ",
-		"1 failed by a weight record, 1 only reported"} {
+		"1 failed because of a weight record, 1 only reported"} {
 		if !strings.Contains(summary, want) {
 			t.Errorf("got summary %q, want %q", summary, want)
 		}
@@ -352,26 +352,52 @@ func TestDeletingIsNotOfferedWhenWeightStarWouldFail(t *testing.T) {
 	}
 }
 
-// Every number a stale record is told to take must be one the file
-// accepts and the next run leaves alone; a page too light for that is
-// told to drop its record.
-func TestStaleAdviceCanAlwaysBeFollowed(t *testing.T) {
-	lowered := regexp.MustCompile(`lower it to (\d+)`)
-	for total := 0; total <= 2000; total++ {
-		record := budgetfile.Weight{Limit: 22000, Line: 4}
-		said := staleRecord("GET /orders", total, 16000, record, true)
-		found := lowered.FindStringSubmatch(said)
-		if found == nil {
-			if !strings.Contains(said, "delete the record") {
-				t.Fatalf("%d bytes: got %q, want advice", total, said)
+// Whatever a page is told to do with its record, doing it must leave a
+// page that passes with nothing more to say: weight * or the shell's
+// limit takes over when the record goes.
+func TestWeightAdviceCanAlwaysBeFollowed(t *testing.T) {
+	totals := []int{0, 1, 19, 30, 59, 61, 140, 900, 9000, 11000, 15500, 17000}
+	for _, limit := range []int{20, 150, 10000, 16000} {
+		for _, total := range totals {
+			for _, allowed := range []int{10, 40, 100, 15000, 18000, 60000} {
+				followWeightAdvice(t, total, limit, allowed, true)
+				followWeightAdvice(t, total, limit, allowed, false)
 			}
-			continue
 		}
-		record.Limit, _ = strconv.Atoi(found[1])
-		again := staleRecord("GET /orders", total, 16000, record, true)
-		if record.Limit <= 0 || again != "" {
-			t.Fatalf("%d bytes: told %q, then %q", total, said, again)
-		}
+	}
+}
+
+var adviceToFollow = regexp.MustCompile(
+	`(?:lower it|raise its record) to (\d+)`)
+
+// followWeightAdvice does what a page with a record is told to. A new
+// limit must suit FirstLoad too, which is never advisory.
+func followWeightAdvice(
+	t *testing.T, total, limit, allowed int, advisory bool,
+) {
+	t.Helper()
+	record := budgetfile.Weight{Limit: allowed, Line: 4}
+	said := staleRecord("GET /", total, limit, record, advisory)
+	if said == "" && total > allowed {
+		room, basis := recordFor(total, limit)
+		said = fmt.Sprintf(raiseRecordMsg, room, basis)
+	}
+	if said == "" {
+		return
+	}
+	where := fmt.Sprintf("%d bytes, limit %d, record %d, advisory %v: "+
+		"told %q", total, limit, allowed, advisory, said)
+	if strings.Contains(said, "delete") && !advisory && total > limit {
+		t.Errorf("%s, which then fails", where)
+	}
+	found := adviceToFollow.FindStringSubmatch(said)
+	if found == nil {
+		return
+	}
+	record.Limit, _ = strconv.Atoi(found[1])
+	again := staleRecord("GET /", total, limit, record, false)
+	if record.Limit < max(total, 1) || again != "" {
+		t.Errorf("%s, then %q", where, again)
 	}
 }
 

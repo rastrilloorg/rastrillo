@@ -10,16 +10,16 @@ backwards from commits is a guess wearing a date.
 
 ## v0.58.0
 
-**Changed: page weight no longer fails your build unless you ask it to.** `make perf` still weighs the framework CSS and JS each page loads. A page over its limit is now reported, with its largest files, and one line at the end counts the pages over and names the heaviest. Nothing needs to change when you upgrade.
+**Changed: page weight no longer fails your build unless you ask it to.** `make perf` still weighs the framework CSS and JS each page loads. A page over its limit is now reported, with the files that make it heavy. If any page was reported without failing, one line at the end counts the pages over and names the heaviest. Nothing needs to change when you upgrade.
 
 - To have it fail, add `weight * <bytes> <reason>` to `.rastrillo/budgets.txt`. Every page without a record of its own is then held to that many bytes.
 - A weight record for one page still fails that page when it is over. If you added records only to get past the 16 kB default, you can delete them.
-- A page that gets lighter no longer fails. `make perf` suggests lowering or deleting its record instead. Before, a record far above its page's weight, or for a page back under the default, failed the build.
-- These still fail: a page that shows something its stylesheet has no rule for, a weight record for a page that no longer exists, and `perftest.FirstLoad`, if you call it yourself.
+- When a page gets much lighter than its record, `make perf` suggests lowering or deleting the record. That no longer fails the build. Before, a record far above its page's weight, or for a page back under the default, failed the build.
+- These still fail: a page that uses a style its own slice of the stylesheet left out, a weight record for a page that no longer exists, and `perftest.FirstLoad`, if you call it yourself.
 
-**Fixed: a failed `make perf` prints each measurement once.** It printed them all twice, the first time above the failure.
+**Fixed: a failed `make perf` no longer prints its list of measurements twice.** The list came once above the failure and once below it. Now it comes only below.
 
-**Fixed: advice on weight that could not be followed.** A page that loads almost no framework files could be told to lower its record to 0, which `budgets.txt` refuses. It is now told to delete the record. The steps for linking a page's own slice of the stylesheet now say to remove a `fiesta.js` tag, which would otherwise load twice.
+**Fixed: advice on weight that did not work when followed.** The record `make perf` suggests for a page is now always one it accepts. Before, a page just under the 16 kB default could be told a number that then failed as unnecessary. The steps for linking a page's own slice of the stylesheet now say to remove a `fiesta.js` tag, which would otherwise load twice.
 
 ## v0.57.0
 

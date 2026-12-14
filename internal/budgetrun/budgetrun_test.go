@@ -257,6 +257,24 @@ func TestAFailedPerfTestPrintsItsMeasurementsOnce(t *testing.T) {
 	}
 }
 
+// go test indents what a test says, so an assertion that quotes a
+// measurement is told from one by its column, and kept.
+func TestAFailureQuotingAMeasurementIsKept(t *testing.T) {
+	pkg := "example.com/app/x"
+	quoted := "        " + PerfPrefix + "GET /quoted: median 9ms\n"
+	stream := ev("run", pkg, "TestA", "", 0) +
+		ev("output", pkg, "TestA", "    x_test.go:9: want:\n", 0) +
+		ev("output", pkg, "TestA", quoted, 0) +
+		ev("fail", pkg, "TestA", "", 0.1) + ev("fail", pkg, "", "", 0.2)
+	out := printed(t, stream)
+	if !strings.Contains(out, quoted) {
+		t.Errorf("the failure lost what it quotes:\n%s", out)
+	}
+	if strings.Contains(out, "\nperf: GET /quoted") {
+		t.Errorf("a quoted line was listed as a measurement:\n%s", out)
+	}
+}
+
 func TestFailedSubtestOutputIsKept(t *testing.T) {
 	pkg := "example.com/app/x"
 	s := ev("run", pkg, "TestA", "", 0) + ev("run", pkg, "TestA/sub", "", 0) +
