@@ -285,13 +285,13 @@ func JSV2() fs.FS
 
 These embedded ES modules are WebCrypto twins. A browser can open what a
 server sealed, and a server can verify what a browser signed. Each
-passes the same golden vectors as the Go code. That is what makes it a
-twin instead of a second implementation.
+passes the same golden vectors as the Go code, so the two give the same
+results.
 
 `JS` is one file. It supports v1 and the symmetric half.
 
-`JSV2` is v2's twin. It has four files that find each other by relative
-path, so serve them under one path:
+`JSV2` is v2's twin. Its four files load each other by relative path, so
+serve them under one path:
 
 ```go
 mux.Handle("GET /crypto/", http.StripPrefix("/crypto/",
@@ -340,8 +340,8 @@ none.
 
 `sealV2` and `openV2` check their inputs in the same order as `SealV2`
 and `OpenV2`. For the AAD, plaintext, envelope and message to sign,
-`null` and `undefined` count as no bytes, and anything else that is not
-a `Uint8Array` throws a `TypeError`. A call with no working backend
+`null` and `undefined` mean no bytes. Any other value that is not a
+`Uint8Array` throws a `TypeError`. A call with no working backend
 throws `BackendUnavailable`, described below. Every other refusal throws
 `CryptoV2Error`. Its `code` says which check failed: `context`, `aad`,
 `too_large`, `unsupported`, `refused`, `public_key`, `key`, `seed` or
@@ -361,8 +361,9 @@ Before the twin uses any backend, it tests it against known answers from
 the golden vectors. Some of those are answers the backend must refuse to
 give. If a browser's own primitive fails, the twin does not use it. It
 tries the next backend, with the fallback last, and writes a warning to
-the console. There is no warning when the browser cannot derive a P-384
-public point, because some browsers are known not to. If the fallback
+the console. There is no warning when the browser does not have the
+primitive, or cannot derive a P-384 public point, which some browsers
+cannot do. If the fallback
 fails too, or did not load, every call that needs that primitive throws
 `BackendUnavailable`. Sealing and signing are checked separately, so one
 can work without the other. Nothing is sealed, opened, signed or
@@ -439,7 +440,7 @@ return rastrillo.Serve(rastrillo.Options{
 - `JSV2CSPAllow` adds the file's SHA-256, as `'sha256-…'`, to
   `script-src-elem` and nothing else. To allow other sources too, pass
   your own `CSPAllow` map in place of `nil`.
-- It allows that one file and no other script. `blob:` is not in the
+- The hash allows that one file and no other script. `blob:` is not in the
   policy, so a `blob:` URL that your own code makes, from an attachment
   or a download, still cannot run as a script. `'self'` does not cover
   `blob:` URLs: the CSP specification excludes them, and rastrillo's
@@ -449,8 +450,8 @@ return rastrillo.Serve(rastrillo.Options{
 - The twin fetches the file from beside `pq.mjs`, so `connect-src` has
   to allow your own origin. The default CSP does.
 
-A policy's hash applies to a script element that carries the same hash
-in its `integrity` attribute. So in a page the twin adds a `<script>`
+A hash in a policy allows a script element whose `integrity` attribute
+has the same hash. So in a page the twin adds a `<script>`
 element for the `blob:` URL, waits for it to load, and removes it. It
 then imports the same URL to reach the module, which the browser has
 already loaded.
@@ -496,11 +497,11 @@ message says which of three things happened:
 |---|---|
 | The file did not arrive. The request failed, or the server answered with an error. | `the fallback file did not arrive` |
 | Something arrived, and its hash is not the file's. | `what arrived as the fallback file is not the file this rastrillo was built with, and was not run` |
-| The file was right, and the import of it failed. | `the import of it failed`, and that a policy which refused it has to allow the file's hash in `script-src-elem`, or `blob:` in a worker, and pass the URL if it requires Trusted Types |
+| The file's hash was right, but the import of it failed. | `the import of it failed`, and that a policy which refused it has to allow the file's hash in `script-src-elem`, or `blob:` in a worker, and pass the URL if it requires Trusted Types |
 
-In the first two, nothing that arrived was run. In the third, the bytes
-were the right ones and the twin has no fallback to use. A policy
-refuses an import before any of it runs. The twin cannot tell that from
+In the first two, the twin ran nothing. In the third, the file was the
+right one, but the twin has no fallback to use. A policy refuses an
+import before any of the file runs. The twin cannot tell that from
 an import that began to run and then failed, so it does not say which.
 
 In all three the error's `reload` is `true`, and the next call fetches
@@ -516,10 +517,11 @@ differently:
 - **The twin** keeps a fallback that loaded, for the life of the page.
   It does not keep one of the three failures above.
 - **The browser's module map** keeps a module by its URL. The twin
-  never imports the file's URL, so what is there does not matter.
+  never imports the file's URL, so a module kept under that URL does
+  not affect it.
 - **The browser's HTTP cache** keeps what your server sent, for as long
-  as the server's headers allow. The twin's first request may be
-  answered from it. After a request that brought no file or the wrong
+  as the server's headers allow. The browser may answer the twin's
+  first request from it. After a request that brought no file or the wrong
   one, every later request by the same twin goes past the cache. The
   response can replace the cached copy when caching rules permit: a
   `no-store` response is not stored. The first call can still fail on
@@ -547,7 +549,7 @@ const using = await backends();
 // { kem: "unavailable: …", mldsa: "unavailable: …", … }     it did not
 ```
 
-It chooses every backend as the first seal and the first signature
+It chooses each backend the way the first seal and the first signature
 would. So it fetches, checks and runs the fallback if this browser
 needs it, and fetches nothing if it does not.
 
