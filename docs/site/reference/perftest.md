@@ -107,12 +107,12 @@ stylesheets and scripts are not counted, and neither is the HTML.
 A page that links its stylesheet slice may load 16,000 bytes. The
 slice contains the page's `core.css`, `extras.css` and shell rules.
 Each component script it loads (`copy.js`, `select.js`, `calendar.js`,
-`datetime.js`) adds its own size to that. A live or
-polling page links the slice for every page and loads every script, so
-it has its shell's own limit, never under 16,000, with `live.js` and
-the component scripts on top. A page that links the whole set of
-stylesheets
-may load 40,000 bytes, and its report names the two edits that would
+`datetime.js`) adds its own size to that. In the topbar, sidebar and
+console shells, so does the part of `data.css` that a page with a table
+or a chart links. A live or polling page links the slice for every page
+and loads every script, so it has its shell's own limit, never under
+16,000, with `live.js`, the component scripts and `data.css` on top. A
+page that links the whole set of stylesheets may load 40,000 bytes, and its report names the two edits that would
 link its slice instead, or says why the file can't be sliced.
 
 `Screens` runs the same check after it times the screens, so the
@@ -127,8 +127,12 @@ called more than once.
 When a page is over, the report names its largest files:
 
 ```
-GET /orders: 25690 bytes of framework CSS and JS, gzipped, over its 23600-byte budget (16000 bytes for a column page, plus select.js); its largest files are core.css's slice (10840 bytes), select.js (7210 bytes), fiesta.js (1960 bytes); if it cannot be lighter, record `weight GET /orders 28300 <reason>` in .rastrillo/budgets.txt: its weight plus 10%, rounded up to the next 100
+GET /orders: 25690 bytes of framework CSS and JS, gzipped, over its 23600-byte budget (16000 bytes for a column page, plus select.js); its largest files are core.css's slice (10840 bytes), select.js (7210 bytes), fiesta.js (1960 bytes)
 ```
+
+When the page fails, the same line goes on to say what record would let
+it through, as `weight GET /orders 28300 <reason>`: its weight plus 10%,
+rounded up to the next 100.
 
 For a page that links the whole set of stylesheets, it names the files that
 grew instead. A file grows when you edit your copy in `static/`. Run
@@ -136,8 +140,9 @@ grew instead. A file grows when you edit your copy in `static/`. Run
 put the shipped file back. If no file grew, the failure lists every
 framework file the page loads, so you can see which it should not.
 
-`Screens` then prints one line for the whole walk, counting the pages
-over budget and naming the heaviest. To make `Screens` fail on weight,
+When `Screens` reported any page without failing it, it ends with one
+line for the whole walk, counting the pages over budget, naming the
+heaviest, and saying how many failed, if any did. To make `Screens` fail on weight,
 record a limit in `budgets.txt`, in gzipped bytes, with a reason:
 `weight *` for every page, or a weight record for one page, which takes
 the place of `weight *` for that page:
@@ -148,13 +153,16 @@ weight GET /reports  28000  draws every chart on one page
 ```
 
 A `weight *` limit is the same for every page, live or not, with no
-allowance added for the scripts it loads.
+allowance added for the scripts or `data.css` it loads.
 
-A page over its record is told to raise it the same way. A record
-asks to be lowered once the page weighs under 60% of it. When there is
-a `weight *` record, a page record that allows more than it asks to be
-deleted once the page is back within the `weight *` limit; one that
-allows less stays, holding its page to the tighter limit.
+A page over its record is told to raise it the same way. A page that
+gets lighter never fails `Screens`: once it weighs under 60% of its
+record, a line starting `advice:` suggests a lower number, or deleting
+the record. When there is a `weight *` record, a page record that allows
+more is suggested for deletion once the page is back within the
+`weight *` limit; one that allows less stays, holding its page to the
+tighter limit. `FirstLoad` fails on both. A record for a page that no
+longer exists fails either way.
 
 `FirstLoad` also checks each sliced page's hooks. When the slice lacks
 a rule for a hook that the full stylesheets would apply to the page,

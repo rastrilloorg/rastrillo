@@ -9,6 +9,7 @@ const budgetsTxtTemplate = `# Exceptions to this app's budgets, each
 #   size  <dir>             <source>|-  <test>|-  <reason>
 #   time  <dir>             <duration>            <reason>
 #   perf  <METHOD> <path>   <duration>|skip       <reason>
+#   weight <METHOD> <path>|*  <bytes>             <reason>
 #   boot                    <duration>            <reason>
 perf  GET /static/*      skip  the static files, not a page
 perf  GET /api/v1/*      skip  the JSON API, not a page

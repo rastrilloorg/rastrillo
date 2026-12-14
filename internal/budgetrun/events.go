@@ -202,6 +202,18 @@ func perfLines(s string) []string {
 	return out
 }
 
+// withoutPerfLines is a failed test's output less the lines perfLines
+// collects: Print lists those once, after every failure.
+func withoutPerfLines(output string) string {
+	var kept []string
+	for _, line := range strings.Split(output, "\n") {
+		if !strings.HasPrefix(strings.TrimSpace(line), PerfPrefix) {
+			kept = append(kept, line)
+		}
+	}
+	return strings.Join(kept, "\n")
+}
+
 func seconds(f float64) time.Duration { return time.Duration(f * float64(time.Second)) }
 
 func contains(list []string, s string) bool {

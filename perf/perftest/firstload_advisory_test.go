@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -278,26 +280,105 @@ func TestAPageOverAStricterRecordFails(t *testing.T) {
 	}
 }
 
-// A page its record fails is not advice, so the summary leaves it out.
-func TestTheSummaryCountsOnlyPagesItDidNotFail(t *testing.T) {
+// The summary is the whole walk's: every page over its limit counts,
+// and one that failed is told apart from one only reported.
+func TestTheSummaryTellsFailedPagesFromReportedOnes(t *testing.T) {
 	lines := reported(t)
 	server := site(map[string]string{
-		"/orders": page(coreHref), "/a": page(selectHref),
+		"/orders": page(selectHref), "/a": page(coreHref),
 	}, map[string][]byte{
 		coreHref:   commentSheet(16500),
 		selectHref: incompressible(26000),
 		bareCore:   commentSheet(20000),
 	})
 	defer server.Close()
-	budget := recorded(t, advised(), fmt.Sprintf(pageLine, 16100))
+	budget := recorded(t, advised(), fmt.Sprintf(pageLine, 25000))
 	recorder := checkPages(server, budget, "/orders", "/a")
 	if len(recorder.errs) != 1 {
 		t.Errorf("got %q, want GET /orders failed by its record",
 			recorder.errs)
 	}
 	summary := summaryOf(*lines)
-	if !strings.Contains(summary, "1 of 2 pages") ||
-		!strings.Contains(summary, "heaviest GET /a at ") {
-		t.Errorf("got summary %q, want GET /a alone counted", summary)
+	for _, want := range []string{"2 of 2 pages", "heaviest GET /orders at ",
+		"1 failed by a weight record, 1 only reported"} {
+		if !strings.Contains(summary, want) {
+			t.Errorf("got summary %q, want %q", summary, want)
+		}
+	}
+	if strings.Contains(summary, "fails nothing") {
+		t.Errorf("the summary of a failed walk says it passed: %q", summary)
+	}
+}
+
+// staleSays checks a page of size bytes against records as an app's
+// Screens does, and returns what it says of them. It fails nothing.
+func staleSays(t *testing.T, size int, records string) string {
+	t.Helper()
+	lines := reported(t)
+	file, err := budgetfile.Parse(strings.NewReader(records))
+	if err != nil {
+		t.Fatal(err)
+	}
+	server := slicedOrders(size)
+	defer server.Close()
+	if recorder := checkOne(server, appBudget(file)); recorder.failed {
+		t.Errorf("a lighter page failed the app: %q", recorder.errs)
+	}
+	return strings.Join(*lines, "\n")
+}
+
+// A page that got lighter is good news, and must not break a build.
+func TestAnAppsStaleRecordIsAdvice(t *testing.T) {
+	said := staleSays(t, 9800, "weight GET /orders 20000 why\n")
+	for _, want := range []string{"advice: ", "lower it to 1", "or delete it"} {
+		if !strings.Contains(said, want) {
+			t.Errorf("got %q, want %q", said, want)
+		}
+	}
+	said = staleSays(t, 15000, fmt.Sprintf(bothLines, 20000, 21000))
+	if !strings.Contains(said, "advice: ") ||
+		!strings.Contains(said, "delete the record") {
+		t.Errorf("got %q, want the looser record's deletion advised", said)
+	}
+}
+
+// Deleting a record leaves the page to weight *, so it is offered only
+// when the page fits there.
+func TestDeletingIsNotOfferedWhenWeightStarWouldFail(t *testing.T) {
+	said := staleSays(t, 12000, fmt.Sprintf(bothLines, 10000, 30000))
+	if !strings.Contains(said, "lower it to 1") ||
+		strings.Contains(said, "delete") {
+		t.Errorf("got %q, want lowering alone", said)
+	}
+}
+
+// Every number a stale record is told to take must be one the file
+// accepts and the next run leaves alone; a page too light for that is
+// told to drop its record.
+func TestStaleAdviceCanAlwaysBeFollowed(t *testing.T) {
+	lowered := regexp.MustCompile(`lower it to (\d+)`)
+	for total := 0; total <= 2000; total++ {
+		record := budgetfile.Weight{Limit: 22000, Line: 4}
+		said := staleRecord("GET /orders", total, 16000, record, true)
+		found := lowered.FindStringSubmatch(said)
+		if found == nil {
+			if !strings.Contains(said, "delete the record") {
+				t.Fatalf("%d bytes: got %q, want advice", total, said)
+			}
+			continue
+		}
+		record.Limit, _ = strconv.Atoi(found[1])
+		again := staleRecord("GET /orders", total, 16000, record, true)
+		if record.Limit <= 0 || again != "" {
+			t.Fatalf("%d bytes: told %q, then %q", total, said, again)
+		}
+	}
+}
+
+// Fiesta 1.x layouts link fiesta.js by hand, and pageScripts loads it
+// too, so the migration must drop the tag.
+func TestTheSlicingAdviceDropsTheFiestaTag(t *testing.T) {
+	if !strings.Contains(unslicedMsg, "fiesta.js") {
+		t.Errorf("%q leaves fiesta.js loaded twice", unslicedMsg)
 	}
 }

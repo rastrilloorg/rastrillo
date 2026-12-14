@@ -34,29 +34,20 @@ const (
 		"Assets: assets to ui.PagesConfig (PagesConfig.Assets) in " +
 		"render.go, and in the layout use {{path $ pageStylesheet}} in " +
 		"place of static/core.css and replace the busy.js, live.js, " +
-		"light.js and anchor.js tags and the neededScripts line (or " +
+		"light.js and anchor.js tags, the fiesta.js tag if it has one, " +
+		"and the neededScripts line (or " +
 		"the select.js, calendar.js and datetime.js tags) with " +
 		"{{range pageScripts}}, keeping rastrillo.js and shell.js"
 	unreadableMsg = "; it links the whole core.css because " +
 		"static/core.css cannot be sliced: %v"
 	recordLimitMsg    = "its record, %s line %d"
 	everyPageLimitMsg = "the shared weight * limit in %s, line %d"
-	overSummaryMsg    = "first-load weight: %d of %d pages over budget, " +
-		"heaviest %s at %d bytes; this is advice: to fail on weight, " +
-		"add `weight * <bytes> <reason>` or a page weight record to %s"
-	recordHintMsg = "; if it cannot be lighter, record " +
+	recordHintMsg     = "; if it cannot be lighter, record " +
 		"`weight %s %d <reason>` in %s: " + plusTenPercentMsg
 	raiseRecordMsg = "; if it cannot be lighter, raise its record " +
 		"to %d: " + plusTenPercentMsg
 	plusTenPercentMsg = "its weight plus 10%%, rounded up to the " +
 		"next 100"
-	staleWeightUnderDefaultMsg = "%s line %d: %s weighs %d bytes, " +
-		"within its %d-byte limit without a record: delete the record"
-	staleWeightLowerMsg = "%s line %d: %s weighs %d bytes, under 60%% " +
-		"of the %d its record allows: lower it to %d, " +
-		plusTenPercentMsg
-	staleWeightScreenMsg = "%s line %d: weight record for %s, which is " +
-		"not a weighed screen: delete it"
 	linkFailedMsg  = "links %s, which %w"
 	wholeFailedMsg = "links %s, but the whole file to compare it " +
 		"with, %s, %w"
@@ -72,20 +63,17 @@ var report = say
 // limit, unless the budget is advisory and the page has no record of
 // its own: then an over-weight page is said, not failed. A page
 // linking the whole core.css is told how to slice it, or why it
-// cannot be. It returns the page's weight and whether it was over and
-// only said.
+// cannot be. It returns the page's weight and how that stands against
+// its limit.
 func reportWeight(
 	t testing.TB,
 	screen, shell string,
 	weights []fileWeight,
 	sheet pageStylesheet,
 	budget firstLoadBudget,
-) (int, bool) {
+) (int, weightVerdict) {
 	t.Helper()
-	total := 0
-	for _, weight := range weights {
-		total += weight.size
-	}
+	total := totalSize(weights)
 	limit, reason := appLimit(shell, weights, sheet, budget)
 	hint := fmt.Sprintf(recordHintMsg, screen, roomFor(total),
 		budgetfile.FileName)
@@ -93,8 +81,8 @@ func reportWeight(
 	if recorded {
 		stale := staleRecord(screen, total, limit, record, budget.advisory)
 		if stale != "" {
-			t.Errorf("%s", stale)
-			return total, false
+			reportStale(t, stale, budget.staleAdvised)
+			return total, withinLimit
 		}
 		limit = record.Limit
 		reason = fmt.Sprintf(recordLimitMsg, budgetfile.FileName, record.Line)
@@ -103,7 +91,7 @@ func reportWeight(
 	note := unslicedNote(sheet)
 	if total <= limit {
 		report(weightMsg+"%s", screen, total, limit, note)
-		return total, false
+		return total, withinLimit
 	}
 	// A slice has no reference size to have grown from: where its
 	// page's bytes went is in its heaviest files.
@@ -113,36 +101,18 @@ func reportWeight(
 	}
 	if budget.advisory && !recorded {
 		report(overMsg+"%s", screen, total, limit, reason, why, note)
-		return total, true
+		return total, overReported
 	}
 	t.Errorf(overMsg+"%s%s", screen, total, limit, reason, why, note, hint)
-	return total, false
+	return total, overFailed
 }
 
-// staleRecord says why a page's weight record should change, or is "":
-// one well under its record lowers it, as a size record must, and a
-// page back within the limit it would have without one needs none. A
-// record stricter than that limit asks more of its page, and when
-// advisory the limit fails nothing: either way the record stays.
-func staleRecord(
-	screen string, total, limit int, record budgetfile.Weight,
-	advisory bool,
-) string {
-	switch {
-	case total <= limit && record.Limit > limit && !advisory:
-		return fmt.Sprintf(staleWeightUnderDefaultMsg,
-			budgetfile.FileName, record.Line, screen, total, limit)
-	case total*10 < record.Limit*6:
-		return fmt.Sprintf(staleWeightLowerMsg, budgetfile.FileName,
-			record.Line, screen, total, record.Limit, roomFor(total))
+func totalSize(weights []fileWeight) int {
+	total := 0
+	for _, weight := range weights {
+		total += weight.size
 	}
-	return ""
-}
-
-// roomFor is the weight record a page of total bytes should have, as
-// every hint gives it: room for a little growth, in round numbers.
-func roomFor(total int) int {
-	return (total*11/10 + 99) / 100 * 100
+	return total
 }
 
 // appLimit is a page's limit without a record of its own, and the

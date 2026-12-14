@@ -29,13 +29,14 @@ import (
 // the app's weight * record, the limit of every page without one. An
 // advisory budget reports a page over its limit rather than failing it,
 // unless the page has a record of its own: an app hears about weight
-// until it asks to be held to it.
+// until it asks to be held to it. With staleAdvised, a record its page
+// has outgrown downwards is reported too: a lighter page breaks nothing.
 type firstLoadBudget struct {
 	shells, live, references map[string]int
 	unsliced                 int
 	records                  map[string]budgetfile.Weight
 	everyPage                *budgetfile.Weight
-	advisory                 bool
+	advisory, staleAdvised   bool
 	sliceShells              map[string]bool
 }
 
@@ -60,7 +61,7 @@ type firstLoadBudget struct {
 // does in an app with a table or a chart anywhere, gains its reference,
 // as for a component script, and a chart-free one keeps 34,700. Any
 // other page showing a table or a chart is charged its slice within
-// the shell's 16 kB, with no allowance.
+// the shell's 16 kB, but for the shells in sliceShells.
 var frameworkBudget = firstLoadBudget{
 	shells: map[string]int{
 		"column": 16000, "topbar": 16000,
@@ -126,8 +127,7 @@ func checkFirstLoad(
 	budget firstLoadBudget,
 ) {
 	t.Helper()
-	weighed, over := 0, 0
-	heaviest, heaviestTotal := "", 0
+	var walk weightWalk
 	for _, target := range targets {
 		pageURL := base + target.path
 		response, page, err := get(client, pageURL, isPage)
@@ -142,43 +142,34 @@ func checkFirstLoad(
 		case !isPage(response):
 			continue
 		}
-		weighed++
-		total, advised := weighPage(t, following(client), target.screen,
+		total, verdict := weighPage(t, following(client), target.screen,
 			pageURL, page, budget)
-		if advised {
-			over++
-			if total > heaviestTotal {
-				heaviest, heaviestTotal = target.screen, total
-			}
-		}
+		walk.add(target.screen, total, verdict)
 	}
-	if over > 0 {
-		report(overSummaryMsg, over, weighed, heaviest, heaviestTotal,
-			budgetfile.FileName)
-	}
+	walk.summarise()
 }
 
 // weighPage holds page to its limit, and its hooks to its slice. It
-// returns the page's weight and whether it was over and only said.
+// returns the page's weight and how that stands against its limit.
 func weighPage(
 	t testing.TB,
 	client *http.Client,
 	screen, pageURL string,
 	page []byte,
 	budget firstLoadBudget,
-) (int, bool) {
+) (int, weightVerdict) {
 	t.Helper()
 	weights, err := frameworkWeights(client, pageURL, page)
 	if err != nil {
 		t.Errorf("%s %v", screen, err)
-		return 0, false
+		return 0, withinLimit
 	}
 	sheet, err := stylesheetOf(client, weights, stylesheetName, page)
 	if err != nil {
 		t.Errorf("%s %v", screen, err)
-		return 0, false
+		return 0, withinLimit
 	}
-	total, over := reportWeight(t, screen, shellOf(page), weights, sheet,
+	total, verdict := reportWeight(t, screen, shellOf(page), weights, sheet,
 		budget)
 	reportUnstyled(t, screen, stylesheetName, page, sheet)
 	for _, name := range vendored.ComponentStylesheets() {
@@ -190,7 +181,7 @@ func weighPage(
 		reportUnlinked(t, screen, name, page, sheet)
 		reportUnstyled(t, screen, name, page, sheet)
 	}
-	return total, over
+	return total, verdict
 }
 
 // requestBound caps each request FirstLoad makes, body included, so a
@@ -358,6 +349,7 @@ func withRecords(
 func appBudget(file *budgetfile.File) firstLoadBudget {
 	budget := withRecords(frameworkBudget, file)
 	budget.advisory = file.EveryPage == nil
+	budget.staleAdvised = true
 	return budget
 }
 

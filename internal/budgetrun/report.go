@@ -17,26 +17,9 @@ func Print(w io.Writer, r *Report, v Verdict, wall time.Duration) {
 		fmt.Fprintf(w, "--- BUILD FAILED %s\n%s\n", ip, r.Builds[ip])
 	}
 	for _, name := range r.Order {
-		p := r.Packages[name]
-		if p.Result != "fail" && len(p.Failed) == 0 {
-			continue
-		}
-		// Every test that failed, and every test that never finished: a
-		// timeout or panic is reported inside whichever test was running,
-		// and a package can lose one test to an assertion and another to
-		// the timeout in the same run.
-		for _, test := range p.Tests {
-			switch p.Results[test] {
-			case "fail":
-				fmt.Fprintf(w, "--- FAIL %s %s\n%s\n", name, test, r.TestOut[name+" "+test])
-			case "":
-				fmt.Fprintf(w, "--- FAIL %s %s (never finished)\n%s\n", name, test, r.TestOut[name+" "+test])
-			}
-		}
-		// Then the package's own output: a setup failure in TestMain, or
-		// the timeout panic, can sit outside every test.
-		if strings.TrimSpace(p.Output) != "" {
-			fmt.Fprintf(w, "--- FAIL %s (package output)\n%s\n", name, p.Output)
+		pack := r.Packages[name]
+		if pack.Result == "fail" || len(pack.Failed) > 0 {
+			printFailure(w, r, name, pack)
 		}
 	}
 	for _, msg := range v.Problems {
@@ -82,5 +65,32 @@ func Print(w io.Writer, r *Report, v Verdict, wall time.Duration) {
 	}
 	for i := 0; i < len(tests) && i < 5; i++ {
 		fmt.Fprintf(w, "receipt: slow test %s %s\n", tests[i].Elapsed.Round(time.Millisecond), strings.TrimSpace(tests[i].Name))
+	}
+}
+
+// printFailure writes what a failed package's tests said, without the
+// measurements Print lists below.
+func printFailure(
+	out io.Writer, run *Report, name string, pack *Package,
+) {
+	// Every test that failed, and every test that never finished: a
+	// timeout or panic is reported inside whichever test was running,
+	// and a package can lose one test to an assertion and another to
+	// the timeout in the same run.
+	for _, test := range pack.Tests {
+		said := withoutPerfLines(run.TestOut[name+" "+test])
+		switch pack.Results[test] {
+		case "fail":
+			fmt.Fprintf(out, "--- FAIL %s %s\n%s\n", name, test, said)
+		case "":
+			fmt.Fprintf(out, "--- FAIL %s %s (never finished)\n%s\n",
+				name, test, said)
+		}
+	}
+	// Then the package's own output: a setup failure in TestMain, or
+	// the timeout panic, can sit outside every test.
+	said := withoutPerfLines(pack.Output)
+	if strings.TrimSpace(said) != "" {
+		fmt.Fprintf(out, "--- FAIL %s (package output)\n%s\n", name, said)
 	}
 }

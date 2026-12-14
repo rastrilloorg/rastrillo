@@ -111,7 +111,7 @@ binary. The budgets stop that early, while fixing it is still cheap.
 | Test package time | 10 seconds | `make test` |
 | Screen | 150ms to first byte, for every GET route | `make perf` |
 | Cold start | 500ms from starting the process to the first byte | `make perf` |
-| First load | 16 kB gzipped per sliced page, plus each component script it loads; live pages 34.7 kB, including the other framework files, plus `live.js` and component scripts; pages linking the whole file use 40 kB. Reported, not failed, until you add a weight record for that page or a `weight *` record | `make perf` |
+| First load | 16 kB gzipped per sliced page, plus each component script it loads and, in the topbar, sidebar and console shells, the part of `data.css` it links; live pages 34.7 kB, plus `live.js`, component scripts and `data.css`; pages linking the whole file 40 kB. Reported, not failed, until you add a weight record for that page or a `weight *` record | `make perf` |
 
 The size budgets always fail the gate. The timing budgets fail it only on
 CI, where `AMADAN_CI` or `CI` is set. On your laptop they print the same
@@ -153,11 +153,13 @@ Records cannot go stale quietly. One naming a directory, package or screen
 that no longer exists fails the gate. A size record also has to shrink as
 its directory does: once the code is under 60% of the recorded ceiling,
 the gate asks you to lower the number, and once it is back under the
-default, to remove the record. A weight record works the same way: under
-60% of the record, the gate asks you to lower it to the page's weight
-plus 10%, rounded up to the next 100. With a `weight *` record, a page
-back within that limit is asked to drop a record that allows more. A
-record that allows less stays: it holds that page to a tighter limit.
+default, to remove the record.
+
+A page that gets lighter never fails. When it weighs under 60% of its
+weight record, `make perf` suggests a lower number, or deleting the
+record. With a `weight *` record, it also suggests deleting a page's
+record that allows more than the page now needs. A record that allows
+less than `weight *` stays: it holds that page to a tighter limit.
 
 ## Test time and Go's cache
 
@@ -198,9 +200,11 @@ the [`perf`](/docs/reference/perf) middleware logs in production.
 
 The same walk weighs each page: the framework CSS and JS it makes a
 browser download, gzipped. A page may load 16 kB, plus the size of each
-component script it loads. A live or polling page, which links the CSS
-for every page, has its shell's own limit, never under 16 kB, with
-`live.js` on top. A page whose layout still links the whole `core.css`
+component script it loads. In the topbar, sidebar and console shells, a
+page with a table or a chart may also load the part of `data.css` it
+links. A live or polling page, which links the CSS for every page, has
+its shell's own limit, never under 16 kB, with `live.js` and `data.css`
+on top. A page whose layout still links the whole `core.css`
 may load 40 kB, and its report says how to link the page's slice
 instead; see
 [Templates](/docs/templates#the-page-s-stylesheet-and-scripts).
@@ -210,13 +214,19 @@ largest files. For a page linking the whole `core.css`, it lists the
 files that grew instead, or every framework file the page loads if none
 grew. A file that grew is usually your copy in `static/`; `rastrillo
 doctor` shows what changed. At the end, one line counts the pages over
-budget and names the heaviest.
+budget and names the heaviest:
+
+```
+perf: first-load weight: 8 of 22 pages over budget, heaviest GET /identities/{id}/edit at 28800 bytes; this is advice and fails nothing; to set a limit that fails, add `weight * <bytes> <reason>` to .rastrillo/budgets.txt for every page, or `weight GET /path <bytes> <reason>` for one
+```
 
 None of this fails the lane on its own. Your design may rightly load
 more than the framework's own screens do, and the 16 kB is set by those.
 To have the lane fail on weight, add a `weight *` record to
 `.rastrillo/budgets.txt` with the limit you want for every page, or a
-weight record for one page, as below.
+weight record for one page; see [Exceptions](#exceptions). The limit you
+write covers everything the page loads, with nothing added for scripts
+or `data.css`.
 
 The walk also checks each page's hooks against its slice. A hook in
 HTML your Go code builds, or in markup your script adds, may be missing

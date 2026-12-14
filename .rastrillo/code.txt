@@ -6334,14 +6334,12 @@ names internal/budgetrun/judge.go Judge/v 1
 columns internal/budgetrun/report.go 26cc027e0c6d 1
 columns internal/budgetrun/report.go 6a364440c51b 1
 columns internal/budgetrun/report.go 8b6e0855f36f 1
-columns internal/budgetrun/report.go 99b52fc31d0f 1
-columns internal/budgetrun/report.go 9fe476da053e 1
 columns internal/budgetrun/report.go ab1936fa041f 1
-func internal/budgetrun/report.go Print 70
+func internal/budgetrun/report.go Print 53
 names internal/budgetrun/report.go Print/i 4
 names internal/budgetrun/report.go Print/j 2
 names internal/budgetrun/report.go Print/l 1
-names internal/budgetrun/report.go Print/p 2
+names internal/budgetrun/report.go Print/p 1
 names internal/budgetrun/report.go Print/r 1
 names internal/budgetrun/report.go Print/v 1
 names internal/budgetrun/report.go Print/w 1
