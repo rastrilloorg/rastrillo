@@ -107,7 +107,10 @@ The rest, and what each gate message means:
 - Budgets: 5,000 source and 8,000 test lines per directory, 10s per
   test package, 150ms to first byte per GET screen, 500ms cold boot
   (timing fails only on CI). An exception goes in
-  `.rastrillo/budgets.txt` or `code.txt`, with its reason.
+  `.rastrillo/budgets.txt` or `code.txt`, with its reason. Page weight
+  (16 kB of framework CSS and JS) is reported by default; it fails only
+  when `budgets.txt` has a `weight *` record or a weight record for that
+  page.
 - `TestMain` calls `budget.Main`; each test starts with `t.Parallel()`
   (perf excepted) and copies the `dbtest` template.
 - The two `TestIndex` tests check the placeholder index: behind sign-in

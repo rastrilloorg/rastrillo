@@ -39,8 +39,12 @@ const (
 		"{{range pageScripts}}, keeping rastrillo.js and shell.js"
 	unreadableMsg = "; it links the whole core.css because " +
 		"static/core.css cannot be sliced: %v"
-	recordLimitMsg = "its record, %s line %d"
-	recordHintMsg  = "; if it cannot be lighter, record " +
+	recordLimitMsg    = "its record, %s line %d"
+	everyPageLimitMsg = "the shared weight * limit in %s, line %d"
+	overSummaryMsg    = "first-load weight: %d of %d pages over budget, " +
+		"heaviest %s at %d bytes; this is advice: to fail on weight, " +
+		"add `weight * <bytes> <reason>` or a page weight record to %s"
+	recordHintMsg = "; if it cannot be lighter, record " +
 		"`weight %s %d <reason>` in %s: " + plusTenPercentMsg
 	raiseRecordMsg = "; if it cannot be lighter, raise its record " +
 		"to %d: " + plusTenPercentMsg
@@ -65,27 +69,32 @@ const (
 var report = say
 
 // reportWeight says a page's weight, or fails it when it is over its
-// limit. A page linking the whole core.css is told how to slice it,
-// or why it cannot be.
+// limit, unless the budget is advisory and the page has no record of
+// its own: then an over-weight page is said, not failed. A page
+// linking the whole core.css is told how to slice it, or why it
+// cannot be. It returns the page's weight and whether it was over and
+// only said.
 func reportWeight(
 	t testing.TB,
 	screen, shell string,
 	weights []fileWeight,
 	sheet pageStylesheet,
 	budget firstLoadBudget,
-) {
+) (int, bool) {
 	t.Helper()
 	total := 0
 	for _, weight := range weights {
 		total += weight.size
 	}
-	limit, reason := pageLimit(shell, weights, sheet, budget)
+	limit, reason := appLimit(shell, weights, sheet, budget)
 	hint := fmt.Sprintf(recordHintMsg, screen, roomFor(total),
 		budgetfile.FileName)
-	if record, ok := budget.records[screen]; ok {
-		if stale := staleRecord(screen, total, limit, record); stale != "" {
+	record, recorded := budget.records[screen]
+	if recorded {
+		stale := staleRecord(screen, total, limit, record, budget.advisory)
+		if stale != "" {
 			t.Errorf("%s", stale)
-			return
+			return total, false
 		}
 		limit = record.Limit
 		reason = fmt.Sprintf(recordLimitMsg, budgetfile.FileName, record.Line)
@@ -94,7 +103,7 @@ func reportWeight(
 	note := unslicedNote(sheet)
 	if total <= limit {
 		report(weightMsg+"%s", screen, total, limit, note)
-		return
+		return total, false
 	}
 	// A slice has no reference size to have grown from: where its
 	// page's bytes went is in its heaviest files.
@@ -102,17 +111,25 @@ func reportWeight(
 	if sheet.sliced() {
 		why = largestFiles(weights)
 	}
+	if budget.advisory && !recorded {
+		report(overMsg+"%s", screen, total, limit, reason, why, note)
+		return total, true
+	}
 	t.Errorf(overMsg+"%s%s", screen, total, limit, reason, why, note, hint)
+	return total, false
 }
 
 // staleRecord says why a page's weight record should change, or is "":
-// a page back within its limit needs none, and one well under its
-// record lowers it, as a size record must.
+// one well under its record lowers it, as a size record must, and a
+// page back within the limit it would have without one needs none. A
+// record stricter than that limit asks more of its page, and when
+// advisory the limit fails nothing: either way the record stays.
 func staleRecord(
 	screen string, total, limit int, record budgetfile.Weight,
+	advisory bool,
 ) string {
 	switch {
-	case total <= limit:
+	case total <= limit && record.Limit > limit && !advisory:
 		return fmt.Sprintf(staleWeightUnderDefaultMsg,
 			budgetfile.FileName, record.Line, screen, total, limit)
 	case total*10 < record.Limit*6:
@@ -126,6 +143,22 @@ func staleRecord(
 // every hint gives it: room for a little growth, in round numbers.
 func roomFor(total int) int {
 	return (total*11/10 + 99) / 100 * 100
+}
+
+// appLimit is a page's limit without a record of its own, and the
+// reason it is that: the app's weight * record if it has one, which
+// is the same for every page, or else the framework's.
+func appLimit(
+	shell string,
+	weights []fileWeight,
+	sheet pageStylesheet,
+	budget firstLoadBudget,
+) (int, string) {
+	if every := budget.everyPage; every != nil {
+		return every.Limit, fmt.Sprintf(everyPageLimitMsg,
+			budgetfile.FileName, every.Line)
+	}
+	return pageLimit(shell, weights, sheet, budget)
 }
 
 // pageLimit is a page's limit, and the reason it is that: the unsliced

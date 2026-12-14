@@ -8,6 +8,19 @@ This file starts at v0.23.0. Earlier releases are in the git history and their
 tags; nothing has been reconstructed for them, because a changelog written
 backwards from commits is a guess wearing a date.
 
+## Unreleased
+
+**Page weight no longer fails an app's build on its own.** `make perf`
+still weighs every page's framework CSS and JS, and now reports a page
+over its limit, with one summary line naming the heaviest, instead of
+failing. To have it fail, add `weight * <bytes> <reason>` to
+`.rastrillo/budgets.txt`: every page without a record of its own is
+then held to that many bytes. A weight record for one page still makes
+that page fail when it exceeds its limit, so existing records keep
+working. You can delete records you added only to get past the 16 kB
+default. A page whose slice lacks a hook's rule still fails, and
+`perftest.FirstLoad` still fails any page over its limit.
+
 ## v0.57.0
 
 **Upgrade: raise your Go toolchain to 1.27.5.** In order:

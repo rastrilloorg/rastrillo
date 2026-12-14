@@ -25,11 +25,17 @@ import (
 // vendored file's size, which is how a failure names the file that
 // grew, and a component script's reference is also what it adds to a
 // page's limit. records are the app's budgets.txt weight records, by
-// screen, each a page's whole limit in place of these.
+// screen, each a page's whole limit in place of these, and everyPage
+// the app's weight * record, the limit of every page without one. An
+// advisory budget reports a page over its limit rather than failing it,
+// unless the page has a record of its own: an app hears about weight
+// until it asks to be held to it.
 type firstLoadBudget struct {
 	shells, live, references map[string]int
 	unsliced                 int
 	records                  map[string]budgetfile.Weight
+	everyPage                *budgetfile.Weight
+	advisory                 bool
 	sliceShells              map[string]bool
 }
 
@@ -88,9 +94,10 @@ var frameworkBudget = firstLoadBudget{
 // FirstLoad holds every page the app's GET routes serve to its shell's
 // first-load budget: the framework CSS and JS it links, as served,
 // gzipped. It takes the inventory Screens does and honours the same
-// budgets.txt skips. Unlike Screens it runs under -short and may be
+// budgets.txt skips. Unlike Screens it runs under -short, may be
 // called more than once, since a weight does not depend on the
-// machine.
+// machine, and fails an over-weight page with or without a weight *
+// record: it is how the framework holds its own pages to its limits.
 func FirstLoad(t testing.TB, cfg ScreenConfig) {
 	t.Helper()
 	file := load(t)
@@ -119,6 +126,8 @@ func checkFirstLoad(
 	budget firstLoadBudget,
 ) {
 	t.Helper()
+	weighed, over := 0, 0
+	heaviest, heaviestTotal := "", 0
 	for _, target := range targets {
 		pageURL := base + target.path
 		response, page, err := get(client, pageURL, isPage)
@@ -133,30 +142,44 @@ func checkFirstLoad(
 		case !isPage(response):
 			continue
 		}
-		weighPage(t, following(client), target.screen, pageURL, page, budget)
+		weighed++
+		total, advised := weighPage(t, following(client), target.screen,
+			pageURL, page, budget)
+		if advised {
+			over++
+			if total > heaviestTotal {
+				heaviest, heaviestTotal = target.screen, total
+			}
+		}
+	}
+	if over > 0 {
+		report(overSummaryMsg, over, weighed, heaviest, heaviestTotal,
+			budgetfile.FileName)
 	}
 }
 
-// weighPage holds page to its limit, and its hooks to its slice.
+// weighPage holds page to its limit, and its hooks to its slice. It
+// returns the page's weight and whether it was over and only said.
 func weighPage(
 	t testing.TB,
 	client *http.Client,
 	screen, pageURL string,
 	page []byte,
 	budget firstLoadBudget,
-) {
+) (int, bool) {
 	t.Helper()
 	weights, err := frameworkWeights(client, pageURL, page)
 	if err != nil {
 		t.Errorf("%s %v", screen, err)
-		return
+		return 0, false
 	}
 	sheet, err := stylesheetOf(client, weights, stylesheetName, page)
 	if err != nil {
 		t.Errorf("%s %v", screen, err)
-		return
+		return 0, false
 	}
-	reportWeight(t, screen, shellOf(page), weights, sheet, budget)
+	total, over := reportWeight(t, screen, shellOf(page), weights, sheet,
+		budget)
 	reportUnstyled(t, screen, stylesheetName, page, sheet)
 	for _, name := range vendored.ComponentStylesheets() {
 		sheet, err := stylesheetOf(client, weights, name, page)
@@ -167,6 +190,7 @@ func weighPage(
 		reportUnlinked(t, screen, name, page, sheet)
 		reportUnstyled(t, screen, name, page, sheet)
 	}
+	return total, over
 }
 
 // requestBound caps each request FirstLoad makes, body included, so a
@@ -324,6 +348,16 @@ func withRecords(
 	budget firstLoadBudget, file *budgetfile.File,
 ) firstLoadBudget {
 	budget.records = file.Weights
+	budget.everyPage = file.EveryPage
+	return budget
+}
+
+// appBudget is the budget Screens holds an app's pages to: advisory
+// until the app writes a weight * record. The framework's limits are
+// set for its own screens, and an app's design may rightly load more.
+func appBudget(file *budgetfile.File) firstLoadBudget {
+	budget := withRecords(frameworkBudget, file)
+	budget.advisory = file.EveryPage == nil
 	return budget
 }
 

@@ -117,18 +117,26 @@ import (
 // and 396. The A7 fixes then spent 311 bytes of magicapp's room on
 // their own branch (the live hub's viewer and the hop count's trim),
 // so merged with them 707 went over.
+//
+// advisoryWeight is the thirteenth: page weight became advice unless an
+// app opts in, and AGENTS.md says so in one sentence, since an agent
+// that sees the perf lane's summary needs to know what makes it fail.
+// Paul chose to raise the limit rather than leave the sentence out
+// (2026-11-24). plainapp was 4 bytes under its limit and magicapp 12,
+// so 159 and 151 went over. AGENTS.md's own limit gets the same.
 var before = map[string]struct {
 	total, agents, cutPercent, migrationCheck, defaultSignin,
 	lintGate, auditCheck, headEarly, connectors, dataSheets,
-	releaseCheck, proxyHops, freshMint, adminCheck int
+	releaseCheck, proxyHops, freshMint, adminCheck,
+	advisoryWeight int
 }{
 	// plainapp was 41 bytes under its limit, so 508 of the 549 went over.
 	"plainapp": {73438, 6536, 25, 508, 0, 1244, 409, 94, 234, 85, 425, 0,
-		28, 1118},
+		28, 1118, 159},
 	// magicapp was already 495 bytes under its limit, so only 54 of the
 	// 549 went over.
 	"magicapp": {91400, 7360, 19, 54, 5151, 1284, 485, 202, 147, 170,
-		425, 1762, 28, 707},
+		425, 1762, 28, 707, 151},
 }
 
 // securityLog and securityPrompt are the eighth allowance, for the
@@ -167,23 +175,24 @@ func TestNewAppsReadInFewerBytes(t *testing.T) {
 			was.migrationCheck + was.defaultSignin + was.lintGate +
 			was.auditCheck + was.headEarly + was.connectors +
 			was.dataSheets + was.releaseCheck + was.proxyHops +
-			was.freshMint + was.adminCheck
+			was.freshMint + was.adminCheck + was.advisoryWeight
 		if total > limit {
 			t.Errorf("%s: %d bytes outside gen/ and static/, over %d, "+
 				"%d%% less than %d, %d for the migration check, %d "+
 				"for the default sign-in, %d for the lint gate, %d "+
 				"for the audit check, %d for head-early, %d for "+
 				"connectors, %d for data.css, %d for the release "+
-				"check, %d for proxy hops, %d for the fresh mint and "+
-				"%d for the admin check",
+				"check, %d for proxy hops, %d for the fresh mint, "+
+				"%d for the admin check and %d for advisory weight",
 				variant.name, total, limit, was.cutPercent, was.total,
 				was.migrationCheck, was.defaultSignin, was.lintGate,
 				was.auditCheck, was.headEarly, was.connectors,
 				was.dataSheets, was.releaseCheck, was.proxyHops,
-				was.freshMint, was.adminCheck)
+				was.freshMint, was.adminCheck, was.advisoryWeight)
 		}
 		agents := len(readFile(t, filepath.Join(directory, "AGENTS.md")))
-		if limit := was.agents + 1000 + securityPrompt; agents > limit {
+		limit = was.agents + 1000 + securityPrompt + was.advisoryWeight
+		if agents > limit {
 			t.Errorf("%s: AGENTS.md is %d bytes, over %d", variant.name,
 				agents, limit)
 		}

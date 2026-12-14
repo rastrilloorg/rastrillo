@@ -18,6 +18,7 @@ perf GET /notes/export     1200ms     streams every row
 perf GET /jobs/{id}/events skip       server-sent events, never finishes
 weight GET /jobs           26000      the board shows every widget
 boot                       800ms      parses 12 locales at start
+weight *                   24000      the design loads light.js everywhere
 `
 	f, err := Parse(strings.NewReader(src))
 	if err != nil {
@@ -45,6 +46,14 @@ boot                       800ms      parses 12 locales at start
 	}
 	if f.Boot == nil || f.Boot.Limit != 800*time.Millisecond {
 		t.Errorf("boot = %+v", f.Boot)
+	}
+	want := Weight{Screen: "*", Limit: 24000, Line: 10,
+		Reason: "the design loads light.js everywhere"}
+	if f.EveryPage == nil || *f.EveryPage != want {
+		t.Errorf("every page weight = %+v, want %+v", f.EveryPage, want)
+	}
+	if _, ok := f.Weights["*"]; ok {
+		t.Errorf("the every-page record is also a page's record")
 	}
 }
 
@@ -78,6 +87,11 @@ func TestParseRefusals(t *testing.T) {
 		"weight missing pattern":   "weight GET 26000 why",
 		"weight duplicate": "weight GET /jobs 26000 why\n" +
 			"weight GET /jobs 27000 why",
+		"weight every page zero":      "weight * 0 why",
+		"weight every page unit":      "weight * 24kB why",
+		"weight every page no reason": "weight * 24000",
+		"weight every page twice": "weight * 24000 why\n" +
+			"weight * 25000 why",
 	}
 	for name, src := range cases {
 		t.Run(name, func(t *testing.T) {

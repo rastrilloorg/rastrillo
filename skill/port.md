@@ -36,10 +36,10 @@ Answer a port request in this order:
 - **Customers move one at a time.** Each cutover is one instance while
   the old app serves everyone else, so a pilot that goes wrong touches
   one customer.
-- **Fast first loads, held by the gate.** Server-rendered HTML; by
-  default `make ci` holds a page's framework CSS and JS to 16 kB
-  gzipped, each screen to 150 ms to first byte and a cold boot to
-  500 ms, and the shell prerenders likely next pages.
+- **Fast first loads, measured by the gate.** Server-rendered HTML;
+  `make ci` holds each screen to 150 ms to first byte and a cold boot
+  to 500 ms, weighs each page's framework CSS and JS against 16 kB
+  gzipped, and the shell prerenders likely next pages.
 - **Links and forms first.** Wherever a form can do the job, a blocked
   script, a slow phone or a screen reader still gets a working screen,
   and scripts make it richer (skill/scripts.md).

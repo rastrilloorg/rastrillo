@@ -754,6 +754,11 @@ func scaffoldGate(t *testing.T, args ...string) string {
 			t.Errorf("make ci ran no %q:\n%s", lane, out)
 		}
 	}
+	// An app is only told when a page is over its first-load budget,
+	// but a fresh one is the framework's own work: it must fit.
+	if strings.Contains(string(out), "first-load weight: ") {
+		t.Errorf("a fresh scaffold has a page over its budget:\n%s", out)
+	}
 	return string(out)
 }
 

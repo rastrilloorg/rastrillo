@@ -73,7 +73,10 @@ type File struct {
 	Times   map[string]Time
 	Perfs   map[string]Perf
 	Weights map[string]Weight
-	Boot    *Boot
+	// EveryPage is the weight * record, which turns weight failures on
+	// for every page; nil when the app has none.
+	EveryPage *Weight
+	Boot      *Boot
 }
 
 func empty() *File {
@@ -233,19 +236,22 @@ func (file *File) addPerf(
 	return nil
 }
 
+const wantWeight = "want: `weight <METHOD> <pattern> <bytes> <reason>` " +
+	"for one page, or `weight * <bytes> <reason>` for every page"
+
 func (file *File) addWeight(
 	line int, fields []string, reason func(int) (string, error),
 ) error {
-	screen, err := screenName(fields,
-		"want: weight <METHOD> <pattern> <bytes> <reason>")
+	if len(fields) > 1 && fields[1] == "*" {
+		return file.addEveryPage(line, fields, reason)
+	}
+	screen, err := screenName(fields, wantWeight)
 	if err != nil {
 		return err
 	}
 	record := Weight{Screen: screen, Line: line}
-	record.Limit, err = strconv.Atoi(fields[3])
-	if err != nil || record.Limit <= 0 {
-		return fmt.Errorf("weight %q: want a positive number of "+
-			"gzipped bytes, such as 26000", fields[3])
+	if record.Limit, err = weightBytes(fields[3]); err != nil {
+		return err
 	}
 	if record.Reason, err = reason(4); err != nil {
 		return err
@@ -255,6 +261,36 @@ func (file *File) addWeight(
 	}
 	file.Weights[screen] = record
 	return nil
+}
+
+func (file *File) addEveryPage(
+	line int, fields []string, reason func(int) (string, error),
+) error {
+	if len(fields) < 3 {
+		return errors.New(wantWeight)
+	}
+	record := Weight{Screen: "*", Line: line}
+	var err error
+	if record.Limit, err = weightBytes(fields[2]); err != nil {
+		return err
+	}
+	if record.Reason, err = reason(3); err != nil {
+		return err
+	}
+	if file.EveryPage != nil {
+		return errors.New("duplicate weight * record")
+	}
+	file.EveryPage = &record
+	return nil
+}
+
+func weightBytes(field string) (int, error) {
+	limit, err := strconv.Atoi(field)
+	if err != nil || limit <= 0 {
+		return 0, fmt.Errorf("weight %q: want a positive number of "+
+			"gzipped bytes, such as 26000", field)
+	}
+	return limit, nil
 }
 
 // canonical refuses every spelling but one, so a directory can never

@@ -1,7 +1,7 @@
 --- a/internal/chat/perf_test.go
 +++ b/internal/chat/perf_test.go
 @@ -23,6 +23,7 @@
- // weight: a new route fails until measured or in .rastrillo/budgets.txt.
+ // until measured or in .rastrillo/budgets.txt. Its weight is reported.
  // Never t.Parallel() in this file: a perf test measures its neighbours.
  func TestPerfScreens(t *testing.T) {
 +	t.Setenv("CHAT_ADMINS", "perf@example.com")

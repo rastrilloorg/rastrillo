@@ -111,11 +111,14 @@ binary. The budgets stop that early, while fixing it is still cheap.
 | Test package time | 10 seconds | `make test` |
 | Screen | 150ms to first byte, for every GET route | `make perf` |
 | Cold start | 500ms from starting the process to the first byte | `make perf` |
-| First load | 16 kB gzipped per sliced page, plus each component script it loads; live pages 34.7 kB, including the other framework files, plus `live.js` and component scripts; pages linking the whole file use 40 kB | `make perf` |
+| First load | 16 kB gzipped per sliced page, plus each component script it loads; live pages 34.7 kB, including the other framework files, plus `live.js` and component scripts; pages linking the whole file use 40 kB. Reported, not failed, until you add a weight record for that page or a `weight *` record | `make perf` |
 
-The size and first-load budgets always fail the gate. The timing budgets fail it only on
+The size budgets always fail the gate. The timing budgets fail it only on
 CI, where `AMADAN_CI` or `CI` is set. On your laptop they print the same
 numbers and pass, because a busy laptop says nothing reliable about speed.
+The first-load budget is advice: `make perf` tells you which pages are
+over it, and fails only once you ask it to, as described under
+[the perf lane](#the-perf-lane).
 
 `make test` also prints a receipt: how long the test step took against a
 60-second target, which packages ran and which came from Go's cache, and
@@ -133,12 +136,15 @@ time  internal/notes/import   25s        replays a 40MB fixture
 perf  GET /notes/export       1200ms     streams every row
 perf  GET /jobs/{id}/events   skip       server-sent events never finish
 weight GET /reports            18000      draws every chart on one page
+weight *                       24000      the design loads light.js on every page
 boot                          800ms      loads twelve locales at start
 ```
 
 A size record states the source and test ceilings, with `-` for a column
 that keeps its default. A weight record is a page's first-load limit in
-gzipped bytes, in place of its shell's. Every record needs a reason.
+gzipped bytes, and from then on that page fails when it is over.
+`weight *` sets one limit for every page without a record of its own,
+and turns on failing for all of them. Every record needs a reason.
 The file is read strictly: a line it cannot parse, a directory spelled
 two ways, or a second record for the same thing is an error, with its
 line number.
@@ -149,7 +155,9 @@ its directory does: once the code is under 60% of the recorded ceiling,
 the gate asks you to lower the number, and once it is back under the
 default, to remove the record. A weight record works the same way: under
 60% of the record, the gate asks you to lower it to the page's weight
-plus 10%, rounded up to the next 100.
+plus 10%, rounded up to the next 100. With a `weight *` record, a page
+back within that limit is asked to drop a record that allows more. A
+record that allows less stays: it holds that page to a tighter limit.
 
 ## Test time and Go's cache
 
@@ -197,12 +205,18 @@ may load 40 kB, and its report says how to link the page's slice
 instead; see
 [Templates](/docs/templates#the-page-s-stylesheet-and-scripts).
 
-When a page is over budget, the failure names its three largest files.
-For a page linking the whole `core.css`, it lists the files that grew
-instead, or every framework file the page loads if none grew. A file
-that grew is usually your copy in `static/`; `rastrillo doctor` shows
-what changed. If the page can't be lighter, record a weight for it in
-`.rastrillo/budgets.txt`, as below.
+When a page is over budget, `make perf` says so and names its three
+largest files. For a page linking the whole `core.css`, it lists the
+files that grew instead, or every framework file the page loads if none
+grew. A file that grew is usually your copy in `static/`; `rastrillo
+doctor` shows what changed. At the end, one line counts the pages over
+budget and names the heaviest.
+
+None of this fails the lane on its own. Your design may rightly load
+more than the framework's own screens do, and the 16 kB is set by those.
+To have the lane fail on weight, add a `weight *` record to
+`.rastrillo/budgets.txt` with the limit you want for every page, or a
+weight record for one page, as below.
 
 The walk also checks each page's hooks against its slice. A hook in
 HTML your Go code builds, or in markup your script adds, may be missing
