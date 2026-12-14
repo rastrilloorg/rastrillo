@@ -345,24 +345,10 @@ const scalarLoaders = {
   },
 };
 
-// importSeed imports a private key as its seed, which is the first thing
-// that a native candidate is asked for. Firefox 155 answers a key format
-// or a usage it has never heard of with a SyntaxError, so here, and only
-// here, that says what a NotSupportedError does: see absent. Later it
-// would be a fault, in a browser that took the key.
-async function importSeed(subtle, seed, algorithm, usages) {
-  try {
-    return await subtle.importKey("raw-seed", seed, algorithm, false,
-      usages);
-  } catch (error) {
-    if (error?.name !== "SyntaxError") throw error;
-    throw new DOMException(error.message, "NotSupportedError");
-  }
-}
-
 const nativeMLKEM = (subtle) => ({
   async keygen(seed) {
-    const key = await importSeed(subtle, seed, MLKEM, ["decapsulateBits"]);
+    const key = await subtle.importKey("raw-seed", seed, MLKEM, false,
+      ["decapsulateBits"]);
     const publicKey = await subtle.getPublicKey(key, ["encapsulateBits"]);
     return {
       key,
@@ -466,7 +452,8 @@ function composedKEM(parts) {
 // The whole KEM from the browser, where it has one.
 const nativeKEM = (subtle) => ({
   async keygen(seed) {
-    const key = await importSeed(subtle, seed, HYBRID, ["decapsulateBits"]);
+    const key = await subtle.importKey("raw-seed", seed, HYBRID, false,
+      ["decapsulateBits"]);
     const publicKey = await subtle.getPublicKey(key, ["encapsulateBits"]);
     return {
       key,
@@ -512,7 +499,8 @@ const nobleDSA = (noble) => ({
 
 const nativeDSA = (subtle) => ({
   async keygen(seed) {
-    const key = await importSeed(subtle, seed, MLDSA, ["sign"]);
+    const key = await subtle.importKey("raw-seed", seed, MLDSA, false,
+      ["sign"]);
     const publicKey = await subtle.getPublicKey(key, ["verify"]);
     return {
       key,
@@ -607,9 +595,10 @@ export async function admitKEM(kem, sha256) {
   return "";
 }
 
-// admitDSA is admitKEM for a signer. The third and fourth rows are
-// what refuse a verifier that says yes to everything, and the last a
-// signer that signs under another context than the caller's.
+// admitDSA is admitKEM for a signer. The rows that must be refused are
+// for a verifier that says yes to everything, and for one that goes on
+// using a key it was given before. The last is for a signer that signs
+// under another context than the caller's.
 export async function admitDSA(dsa, sha256) {
   const known = kat.dsa;
   const key = await dsa.keygen(known.seed);
@@ -630,6 +619,11 @@ export async function admitDSA(dsa, sha256) {
     await verify(context, flipped(message, 0), signature) !== false) {
     return "refusing a changed signature and a changed message";
   }
+  // Any bytes of the right length are some public key.
+  if (await dsa.verify(flipped(key.publicKey, 100), context, message,
+    signature) !== false) {
+    return "refusing the known signature under another key";
+  }
   const fresh = await dsa.sign(key, context, message);
   if (fresh.length !== DSA_SIGNATURE ||
     await verify(context, message, fresh) !== true) {
@@ -638,12 +632,14 @@ export async function admitDSA(dsa, sha256) {
   return "";
 }
 
-// A native candidate that the browser does not have at all says so in
-// one of these two ways: a NotSupportedError, or a TypeError from a
-// method or a key format it has never heard of. That is no fault, and
-// gets no warning. Anything else that goes wrong is one.
+// A browser that does not have a candidate at all says so the first
+// time it is asked for anything: with a NotSupportedError, or with a
+// TypeError, or Firefox's SyntaxError, from a method, a key format or a
+// usage it has never heard of. That is no fault, and gets no warning.
+// The same error from a candidate that has begun to answer is one.
 function absent(error) {
-  return error instanceof TypeError || error?.name === "NotSupportedError";
+  return error instanceof TypeError ||
+    error?.name === "NotSupportedError" || error?.name === "SyntaxError";
 }
 
 // tried turns a check's thrown error into the reason it failed, so
@@ -773,23 +769,21 @@ export function selectBackends(options = {}) {
   }
 
   // passes runs a native candidate's known answers: check gives "" or
-  // the reason it failed. A candidate the browser has and gets wrong
-  // is warned about, and since what is chosen is kept, once. quiet is
-  // for a candidate whose failure is expected of some browsers.
-  async function passes(what, check, quiet) {
-    let failed;
+  // the reason it failed. first asks for the least that shows whether
+  // the browser has the candidate, and only there is an error taken to
+  // say that it has not: see absent. A candidate the browser has and
+  // gets wrong is warned about, and since what is chosen is kept, once.
+  async function passes(what, first, check) {
     try {
-      failed = await check();
+      await first();
     } catch (error) {
       if (absent(error)) return false;
-      failed = "an error: " + (error?.message ?? error);
     }
+    const failed = await tried(check);
     if (failed === "") return true;
-    if (quiet !== true) {
-      warn("rastrillo/crypto: this browser's " + what + " failed its " +
-        "known answers (" + failed + ") and is not used. The next " +
-        "backend is tried.");
-    }
+    warn("rastrillo/crypto: this browser's " + what + " failed its " +
+      "known answers (" + failed + ") and is not used. The next " +
+      "backend is tried.");
     return false;
   }
 
@@ -843,28 +837,34 @@ export function selectBackends(options = {}) {
       names[name] = "noble";
       return made;
     };
-    const choose = async (name, what, supported, check, made, make) => {
-      if (native && supported && await passes(what, () => check(made))) {
+    const choose = async (name, what, supported, first, check, made,
+      make) => {
+      if (native && supported &&
+        await passes(what, first, () => check(made))) {
         names[name] = "native";
         return made;
       }
       return fallback(name, what, check, make);
     };
     parts.shake256 = await choose("shake256", "SHAKE256",
-      has("digest", shakeParams(32)), shakeAnswers, nativeShake,
+      has("digest", shakeParams(32)), () => nativeShake(known.seed, 32),
+      shakeAnswers, nativeShake,
       (lib) => async (data, length) => lib.shake256(data, { dkLen: length }));
     parts.sha3_256 = await choose("sha3_256", "SHA3-256",
-      has("digest", "SHA3-256"), sha3Answers, nativeSHA3,
+      has("digest", "SHA3-256"), () => nativeSHA3(known.seed),
+      sha3Answers, nativeSHA3,
       (lib) => async (data) => lib.sha3_256(data));
+    const mlkem = nativeMLKEM(subtle);
     parts.mlkem = await choose("mlkem", MLKEM, has("decapsulateBits", MLKEM),
-      mlkemAnswers, nativeMLKEM(subtle), nobleMLKEM);
+      () => mlkem.keygen(known.expanded.subarray(0, 64)), mlkemAnswers,
+      mlkem, nobleMLKEM);
     // Neither native way is warned about: a browser may have no
     // getPublicKey, or refuse a PKCS#8 key with no public half, as
     // Safari has, and both only mean that the next way is taken.
     for (const way of native ? ["getPublicKey", "pkcs8"] : []) {
       const loadScalar = scalarLoaders[way](subtle);
-      if (has("importKey", ECDH) && await passes("P-384 key by " + way,
-        () => scalarAnswers(loadScalar), true)) {
+      if (has("importKey", ECDH) &&
+        await tried(() => scalarAnswers(loadScalar)) === "") {
         parts.loadScalar = loadScalar;
         names.p384Point = way;
         break;
@@ -878,7 +878,8 @@ export function selectBackends(options = {}) {
   async function chooseKEM() {
     if (has("decapsulateBits", HYBRID)) {
       const kem = nativeKEM(subtle);
-      if (await passes(HYBRID, () => admitKEM(kem, sha256))) {
+      if (await passes(HYBRID, () => kem.keygen(kat.kem.seed),
+        () => admitKEM(kem, sha256))) {
         using.kem = "native";
         return kem;
       }
@@ -907,7 +908,8 @@ export function selectBackends(options = {}) {
   async function chooseDSA() {
     if (has("sign", MLDSA)) {
       const dsa = nativeDSA(subtle);
-      if (await passes(MLDSA, () => admitDSA(dsa, sha256))) {
+      if (await passes(MLDSA, () => dsa.keygen(kat.dsa.seed),
+        () => admitDSA(dsa, sha256))) {
         using.mldsa = "native";
         return dsa;
       }

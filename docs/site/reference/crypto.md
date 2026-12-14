@@ -3,8 +3,8 @@
 `amadan.net/rastrillo/rastrillo/crypto`
 
 This package seals data to a public key, signs data, and provides
-symmetric encryption. Every operation takes a context string that says
-what it is for.
+symmetric encryption. Sealing, signing and deriving a key each take a
+context string that says what it is for.
 
 There are two versions. Use v2 for anything new. Its sealing and signing
 functions end in `V2`. v1 stays so that data it sealed and signed can

@@ -188,7 +188,8 @@ mutant kem-admission-without-the-malformed-points $pq $backends \
 mutant signer-admission-reduced-to-its-positive-rows $pq $backends \
     'a native signer whose verifier always accepts is refused' \
     's#\Qif (await verify(flipped(context, 0), message, signature) !== false) {\E#if (false) {# or die;
-     s#\Qif (await verify(context, message, flipped(signature, 100)) !== false ||\E\n\s*\Qawait verify(context, flipped(message, 0), signature) !== false) {\E#if (false) {# or die'
+     s#\Qif (await verify(context, message, flipped(signature, 100)) !== false ||\E\n\s*\Qawait verify(context, flipped(message, 0), signature) !== false) {\E#if (false) {# or die;
+     s#\Qif (await dsa.verify(flipped(key.publicKey, 100), context, message,\E\n\s*\Qsignature) !== false) {\E#if (false) {# or die'
 
 mutant signer-admission-without-signing $pq $backends \
     'a native signer that signs under an empty context is refused' \
@@ -196,7 +197,7 @@ mutant signer-admission-without-signing $pq $backends \
 
 mutant a-native-that-fails-is-used-all-the-same $pq $backends \
     'a native signer whose verifier always accepts is refused' \
-    's#(        "backend is tried."\);\n    \}\n)    return false;#$1    return true;# or die'
+    's#(      "backend is tried."\);\n)    return false;#$1    return true;# or die'
 
 mutant signer-fails-open-when-the-fallback-fails-too $pq $backends \
     'with a fallback signer that fails (verifierAlwaysAccepts)' \
@@ -253,12 +254,17 @@ mutant keypair-read-as-json $v2 $vectors keypairJSON \
 # Firefox calls a key format it has never heard of a syntax error.
 mutant a-browser-without-it-warned-about $pq $backends \
     'a browser that calls an unknown key format a syntax error is not' \
-    's#\Qif (error?.name !== "SyntaxError") throw error;\E#throw error;# or die'
+    's#\Q || error?.name === "SyntaxError";\E#;# or die'
 
-# One that has the algorithm and then fails with that error is at fault.
+# One that has the algorithm and then fails with such an error is at
+# fault.
 mutant a-fault-taken-for-absence $pq $backends \
     'a native signer that takes its key and then fails to sign is' \
-    's#\Qerror?.name === "NotSupportedError";\E#error?.name === "NotSupportedError" || error?.name === "SyntaxError";# or die'
+    's#\Qif (absent(error)) return false;\E\n    \}\n    \Qconst failed = await tried(check);\E#if (absent(error)) return false;\n    }\n    let failed;\n    try {\n      failed = await check();\n    } catch (error) {\n      if (absent(error)) return false;\n      failed = "an error";\n    }# or die'
+
+mutant signer-admission-with-one-key $pq $backends \
+    "a native signer that verifies every key's signatures under its first" \
+    's#\Qsignature) !== false) {\E\n    \Qreturn "refusing the known signature under another key";\E#signature) === null) {\n    return "";# or die'
 
 mutant key-hands-out-its-own-seed $v2 $api \
     'a key holds copies of what it was given and gives' \

@@ -116,9 +116,14 @@ const wrongSigners = [
   ["whose verifier always accepts", { verifierAlwaysAccepts: true }],
   ["that signs under an empty context", { signsUnderEmptyContext: true }],
   ["built to an older draft", { olderDraft: true }],
+  ["that verifies every key's signatures under its first",
+    { verifierKeepsItsFirstKey: true }],
   // It took the key, so it has the algorithm: this is a fault, though
-  // the error is the one that a browser without it may give a key.
-  ["that takes its key and then fails to sign", { signsWithAnError: true }],
+  // the errors are those that a browser without it may give a key.
+  ["that takes its key and then fails to sign",
+    { signsWithAnError: "SyntaxError" }],
+  ["that takes its key and then does not support signing",
+    { signsWithAnError: "NotSupportedError" }],
 ];
 const wrongKEMs = [
   ["whose decapsulation ignores its input",

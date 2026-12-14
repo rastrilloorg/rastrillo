@@ -20,11 +20,23 @@ server still serves the page's JavaScript.
 ## Go
 
 ```go
-keypair, err := crypto.GenerateV2() // check every err before going on
+keypair, err := crypto.GenerateV2()
+if err != nil {
+	return err
+}
 boxPublic, signPublic := keypair.Box.Public(), keypair.Sign.Public()
 sealed, err := crypto.SealV2(boxPublic, "app/note/v2", aad, plaintext)
+if err != nil {
+	return err
+}
 opened, err := crypto.OpenV2(keypair.Box, "app/note/v2", aad, sealed)
+if err != nil {
+	return err
+}
 signature, err := crypto.SignV2(keypair.Sign, "app/post/v2", message)
+if err != nil {
+	return err
+}
 valid := crypto.VerifyV2(signPublic, "app/post/v2", message, signature)
 ```
 
