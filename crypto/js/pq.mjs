@@ -627,11 +627,13 @@ export async function admitDSA(dsa, sha256) {
 }
 
 // A native candidate that the browser does not have at all says so in
-// one of these two ways: a NotSupportedError, or a TypeError from a
-// method or a key format it has never heard of. That is no fault, and
-// gets no warning. Anything else that goes wrong is one.
+// one of these ways: a NotSupportedError, or a TypeError or Firefox's
+// SyntaxError from a method, a key format or a usage it has never heard
+// of. That is no fault, and gets no warning. Anything else that goes
+// wrong is one. Either way the candidate is not used.
 function absent(error) {
-  return error instanceof TypeError || error?.name === "NotSupportedError";
+  return error instanceof TypeError ||
+    error?.name === "NotSupportedError" || error?.name === "SyntaxError";
 }
 
 // tried turns a check's thrown error into the reason it failed, so

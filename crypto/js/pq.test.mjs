@@ -205,6 +205,40 @@ test("without getPublicKey the P-384 point comes from a PKCS#8 key",
     }
   });
 
+// Firefox 155 has no SubtleCrypto.supports, and answers a key format or
+// a usage it has never heard of with a SyntaxError. That says it lacks
+// the algorithm, not that it gets the algorithm wrong.
+test("a browser that calls an unknown key format a syntax error is not " +
+  "warned about", async () => {
+  const real = globalThis.crypto.subtle;
+  let refused = 0;
+  const subtle = new Proxy(real, {
+    get(target, method) {
+      if (method !== "importKey") {
+        const value = target[method];
+        return typeof value === "function" ? value.bind(target) : value;
+      }
+      return async (format, data, algorithm, ...rest) => {
+        if (/^ML/.test(algorithm.name ?? algorithm)) {
+          refused++;
+          throw new DOMException(
+            "An invalid or illegal string was specified", "SyntaxError");
+        }
+        return target.importKey(format, data, algorithm, ...rest);
+      };
+    },
+  });
+  const warnings = [];
+  const pq = selectBackends({
+    subtle, supports: null, ...onDisk,
+    warn: (warning) => warnings.push(warning),
+  });
+  const { mlkem, mldsa } = await pq.report();
+  assert.deepEqual({ mlkem, mldsa }, { mlkem: "noble", mldsa: "noble" });
+  assert.ok(refused > 0, "the browser's own were asked for first");
+  assert.deepEqual(warnings, []);
+});
+
 test("a browser with nothing native is not warned about", async () => {
   const { pq, said } = browser([]);
   assert.deepEqual(await pq.report(), {

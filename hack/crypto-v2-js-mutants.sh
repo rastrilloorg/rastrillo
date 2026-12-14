@@ -250,6 +250,11 @@ mutant keypair-in-upper-case-hex $v2 $vectors keypairJSON \
 mutant keypair-read-as-json $v2 $vectors keypairJSON \
     's#\Qconst signAt = KEYPAIR_HEAD.length;\E#try {\n    const read = JSON.parse(text);\n    if (read.v === 2 \&\& SEED_HEX.test(read.sign_seed) \&\& SEED_HEX.test(read.box_seed)) {\n      return { signSeed: unhex(read.sign_seed), boxSeed: unhex(read.box_seed) };\n    }\n  } catch {\n    throw refuse.keypair();\n  }\n  const signAt = KEYPAIR_HEAD.length;# or die'
 
+# Firefox calls a key format it has never heard of a syntax error.
+mutant a-browser-without-it-warned-about $pq $backends \
+    'a browser that calls an unknown key format a syntax error is not' \
+    's#\Q || error?.name === "SyntaxError"\E## or die'
+
 mutant key-hands-out-its-own-seed $v2 $api \
     'a key holds copies of what it was given and gives' \
     's#\Qconst key = { seed: taken(checkedSeed(seed)), pub: undefined };\E\n    const state = loadBox#const key = { seed: checkedSeed(seed), pub: undefined };\n    const state = loadBox# or die'
