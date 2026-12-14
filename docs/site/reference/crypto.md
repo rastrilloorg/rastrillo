@@ -136,7 +136,9 @@ after steps 1 to 4, so anybody can change them and get this error. Use it to say
 envelope may need a newer version. Do not take it as proof that a newer
 version made the envelope. An envelope that opens has had its first two
 bytes checked too, because they are part of the AAD. A v1 envelope gets
-`ErrUnsupportedV2` too.
+`ErrUnsupportedV2` too, but do not pass whatever gets this error to
+`Open`: v1 has no `aad`, so it would open a v1 envelope moved there from
+another row. Record which version each value is, and go by that.
 
 An envelope does not say who sealed it. Anybody can seal to a public
 key. If the recipient must know the sender, sign the message with
@@ -197,15 +199,18 @@ fine, because the signature covers those exact bytes. v2 fixes this:
 ### v1 keys
 
 ```go
-func Generate() (Keypair, error)
-func MarshalKeypair(k Keypair) ([]byte, error)
-func UnmarshalKeypair(b []byte) (Keypair, error)
+func Generate() (*Keypair, error)
+func (kp *Keypair) BoxPub() []byte
+func (kp *Keypair) SignPub() []byte
+func MarshalKeypair(kp *Keypair) ([]byte, error)
+func UnmarshalKeypair(b []byte) (*Keypair, error)
 ```
 
-A `Keypair` carries both halves. `Keypair.BoxPub` is the public key for
-`Seal`, `Keypair.SignPub` the one for `Verify`. They are separate keys
-with separate jobs, and using one where the other belongs fails loudly
-instead of quietly weakening something.
+A `Keypair` holds two keys. `BoxPub` is the public key for `Seal`, and
+`SignPub` is the one for `Verify`. Do not mix them up: both are plain
+P-256 points, so `Seal` accepts a `SignPub`, and `Open` then cannot open
+what it made. A v2 public key says what it is for, and `SealV2` and
+`VerifyV2` refuse the wrong one.
 
 `UnmarshalKeypair` refuses a v2 document and tells you to call
 `UnmarshalKeypairV2`.
@@ -213,8 +218,8 @@ instead of quietly weakening something.
 ### v1 sealing
 
 ```go
-func Seal(recipientBoxPub []byte, context string, msg []byte) ([]byte, error)
-func Open(k Keypair, context string, sealed []byte) ([]byte, error)
+func Seal(recipientBoxPub []byte, context string, plaintext []byte) ([]byte, error)
+func Open(kp *Keypair, context string, sealed []byte) ([]byte, error)
 ```
 
 ECDH P-256 with an ephemeral key, HKDF-SHA256 to a content key, then
@@ -228,7 +233,7 @@ format break for everything already sealed.
 ### v1 signing
 
 ```go
-func Sign(k Keypair, context string, msg []byte) ([]byte, error)
+func Sign(kp *Keypair, context string, msg []byte) ([]byte, error)
 func Verify(signPub []byte, context string, msg, sig []byte) bool
 ```
 
@@ -247,9 +252,9 @@ Derive           HKDF-SHA256, salt=nil, info=context, 32 bytes
 
 ```go
 func NewKey() ([]byte, error)
-func Derive(secret []byte, context string) ([]byte, error)
-func SealSym(key []byte, msg []byte) ([]byte, error)
-func OpenSym(key []byte, sealed []byte) ([]byte, error)
+func Derive(key []byte, context string) []byte
+func SealSym(key, plaintext []byte) ([]byte, error)
+func OpenSym(key, sealed []byte) ([]byte, error)
 ```
 
 `NewKey` mints raw symmetric key bytes for `SealSym`.
@@ -261,16 +266,17 @@ be used interchangeably.
 ## Invites
 
 ```go
-func NewInviteSecret() ([]byte, error)
-func DeriveInvite(secret []byte, context string) (Invite, error)
-func WrapKey(key, secret []byte, context string) (string, error)
-func UnwrapKey(wrapped string, secret []byte, context string) ([]byte, error)
+func NewInviteSecret() (string, error)
+func DeriveInvite(context, secret string) (Invite, error)
+func WrapKey(kek, key []byte) (string, error)
+func UnwrapKey(kek []byte, wrapped string) ([]byte, error)
 ```
 
 `DeriveInvite` derives an invite's `id`, `wrapKey` and `claimSecret`
 from one root secret by context suffix — `-id`, `-wrap`, `-claim` — with
 `claimHash` the hex SHA-256 of the claim secret. `WrapKey` and
-`UnwrapKey` are `SealSym` in base64url.
+`UnwrapKey` are `SealSym` and `OpenSym` in base64url. Their `kek`, the
+key that the other is wrapped under, is usually the invite's `WrapKey`.
 
 These waited until a consumer pinned their contract. Eleven's messenger
 did, and `testdata/invites.json` carries its vectors verbatim — context
@@ -285,8 +291,8 @@ func JSV2() fs.FS
 
 These embedded ES modules are WebCrypto twins. A browser can open what a
 server sealed, and a server can verify what a browser signed. Each
-passes the same golden vectors as the Go code, so the two give the same
-results.
+passes the same golden vectors as the Go code, so each opens what the
+other sealed and verifies what the other signed.
 
 `JS` is one file. It supports v1 and the symmetric half.
 
@@ -540,13 +546,13 @@ SHA-256 at all, the twin throws `BackendUnavailable` with `reload`
 `false`, runs nothing, and keeps that answer until the page is
 reloaded.
 
-To learn when the page loads whether the fallback will run, and not at
+To learn when the page loads whether it can seal and sign, and not at
 the first seal, call `backends()`:
 
 ```js
 const using = await backends();
-// { kem: "composed", mldsa: "noble", … }                    it ran
-// { kem: "unavailable: …", mldsa: "unavailable: …", … }     it did not
+// { kem: "composed", mldsa: "noble", … }                    it can
+// { kem: "unavailable: …", mldsa: "unavailable: …", … }     it cannot
 ```
 
 It chooses each backend the way the first seal and the first signature

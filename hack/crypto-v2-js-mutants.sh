@@ -253,7 +253,12 @@ mutant keypair-read-as-json $v2 $vectors keypairJSON \
 # Firefox calls a key format it has never heard of a syntax error.
 mutant a-browser-without-it-warned-about $pq $backends \
     'a browser that calls an unknown key format a syntax error is not' \
-    's#\Q || error?.name === "SyntaxError"\E## or die'
+    's#\Qif (error?.name !== "SyntaxError") throw error;\E#throw error;# or die'
+
+# One that has the algorithm and then fails with that error is at fault.
+mutant a-fault-taken-for-absence $pq $backends \
+    'a native signer that takes its key and then fails to sign is' \
+    's#\Qerror?.name === "NotSupportedError";\E#error?.name === "NotSupportedError" || error?.name === "SyntaxError";# or die'
 
 mutant key-hands-out-its-own-seed $v2 $api \
     'a key holds copies of what it was given and gives' \

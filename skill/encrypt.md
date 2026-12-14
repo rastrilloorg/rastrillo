@@ -20,9 +20,10 @@ server still serves the page's JavaScript.
 ## Go
 
 ```go
-keypair, err := crypto.GenerateV2()
-sealed, err := crypto.SealV2(recipientPublic, "app/note/v2", aad, plaintext)
-plaintext, err := crypto.OpenV2(keypair.Box, "app/note/v2", aad, sealed)
+keypair, err := crypto.GenerateV2() // check every err before going on
+boxPublic, signPublic := keypair.Box.Public(), keypair.Sign.Public()
+sealed, err := crypto.SealV2(boxPublic, "app/note/v2", aad, plaintext)
+opened, err := crypto.OpenV2(keypair.Box, "app/note/v2", aad, sealed)
 signature, err := crypto.SignV2(keypair.Sign, "app/post/v2", message)
 valid := crypto.VerifyV2(signPublic, "app/post/v2", message, signature)
 ```
@@ -32,8 +33,9 @@ valid := crypto.VerifyV2(signPublic, "app/post/v2", message, signature)
 - **AAD:** bind what must not be swapped, such as the row's id and owner.
   Opening needs the same bytes.
 - **Sizes:** an envelope is 1,683 bytes over its plaintext, which can be
-  16 MiB at most. A signature is 3,311 bytes, a box key 1,667, a sign key
-  1,954. Size columns, headers and body limits for that.
+  16 MiB at most. A signature is 3,311 bytes, a public box key 1,667, a
+  public sign key 1,954, a seed 32. Size columns, headers and body limits
+  for that.
 - **Not a sender:** anyone can seal to a public key. To prove the sender,
   sign the message with the recipient's `KeyID` in it, then seal both.
 - **Not an id:** signing twice gives two signatures. Never compare them or
@@ -68,7 +70,11 @@ all four files: no build step, no CDN.
 
 ## Moving from v1
 
-`OpenV2` gives `ErrUnsupportedV2` for a v1 envelope: use that to choose
-`Open`. Make new keys rather than deriving them from v1's, make a new
-content key and encrypt the data again: a v1 grant somebody copied
-earlier still gives away the old content key.
+Record the version beside each value, and call `Open` only for a row
+your own records say is v1. Never fall back to it because `OpenV2` gave
+`ErrUnsupportedV2`: anybody can change the bytes that decide that, and v1
+has no AAD, so a v1 envelope moved from another row would open.
+
+Make new keys rather than deriving them from v1's, make a new content key
+and encrypt the data again: a v1 grant somebody copied earlier still
+gives away the old content key.

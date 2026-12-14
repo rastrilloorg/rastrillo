@@ -345,10 +345,24 @@ const scalarLoaders = {
   },
 };
 
+// importSeed imports a private key as its seed, which is the first thing
+// that a native candidate is asked for. Firefox 155 answers a key format
+// or a usage it has never heard of with a SyntaxError, so here, and only
+// here, that says what a NotSupportedError does: see absent. Later it
+// would be a fault, in a browser that took the key.
+async function importSeed(subtle, seed, algorithm, usages) {
+  try {
+    return await subtle.importKey("raw-seed", seed, algorithm, false,
+      usages);
+  } catch (error) {
+    if (error?.name !== "SyntaxError") throw error;
+    throw new DOMException(error.message, "NotSupportedError");
+  }
+}
+
 const nativeMLKEM = (subtle) => ({
   async keygen(seed) {
-    const key = await subtle.importKey("raw-seed", seed, MLKEM, false,
-      ["decapsulateBits"]);
+    const key = await importSeed(subtle, seed, MLKEM, ["decapsulateBits"]);
     const publicKey = await subtle.getPublicKey(key, ["encapsulateBits"]);
     return {
       key,
@@ -452,8 +466,7 @@ function composedKEM(parts) {
 // The whole KEM from the browser, where it has one.
 const nativeKEM = (subtle) => ({
   async keygen(seed) {
-    const key = await subtle.importKey("raw-seed", seed, HYBRID, false,
-      ["decapsulateBits"]);
+    const key = await importSeed(subtle, seed, HYBRID, ["decapsulateBits"]);
     const publicKey = await subtle.getPublicKey(key, ["encapsulateBits"]);
     return {
       key,
@@ -499,8 +512,7 @@ const nobleDSA = (noble) => ({
 
 const nativeDSA = (subtle) => ({
   async keygen(seed) {
-    const key = await subtle.importKey("raw-seed", seed, MLDSA, false,
-      ["sign"]);
+    const key = await importSeed(subtle, seed, MLDSA, ["sign"]);
     const publicKey = await subtle.getPublicKey(key, ["verify"]);
     return {
       key,
@@ -627,13 +639,11 @@ export async function admitDSA(dsa, sha256) {
 }
 
 // A native candidate that the browser does not have at all says so in
-// one of these ways: a NotSupportedError, or a TypeError or Firefox's
-// SyntaxError from a method, a key format or a usage it has never heard
-// of. That is no fault, and gets no warning. Anything else that goes
-// wrong is one. Either way the candidate is not used.
+// one of these two ways: a NotSupportedError, or a TypeError from a
+// method or a key format it has never heard of. That is no fault, and
+// gets no warning. Anything else that goes wrong is one.
 function absent(error) {
-  return error instanceof TypeError ||
-    error?.name === "NotSupportedError" || error?.name === "SyntaxError";
+  return error instanceof TypeError || error?.name === "NotSupportedError";
 }
 
 // tried turns a check's thrown error into the reason it failed, so

@@ -113,6 +113,9 @@ export function fakeSubtle(noble, { algorithms = [], faults = {} } = {}) {
     async sign(algorithm, key, data) {
       const fake = fakes.get(key);
       if (fake === undefined) return real.sign(algorithm, key, data);
+      if (faults.signsWithAnError === true) {
+        throw new DOMException("not a context", "SyntaxError");
+      }
       const context = faults.signsUnderEmptyContext === true
         ? new Uint8Array(0) : new Uint8Array(algorithm.context);
       return copy(noble.ml_dsa65.sign(new Uint8Array(data), fake.secretKey,
