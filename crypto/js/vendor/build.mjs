@@ -116,8 +116,8 @@ function mismatch(pin, bytes) {
   return "";
 }
 
-// `fetched` returns the pinned tarball's path in the cache, fetching it
-// first if it is not there. A cached file is hashed again each time
+// `fetched` returns the pinned tarball's bytes, from the cache or, if
+// it is not there, from the network. A cached file is hashed again each time
 // because the cache is only a cache. A download is written beside its
 // place and renamed onto it, so a run that is stopped cannot leave a
 // partial tarball at the path the cache is read from.
@@ -125,8 +125,9 @@ async function fetched(cache, pin) {
   const file = pin.name.replace("@", "").replace("/", "-") +
     "-" + pin.version + ".tgz";
   const path = join(cache, file);
-  if (existsSync(path) && mismatch(pin, readFileSync(path)) === "") {
-    return path;
+  if (existsSync(path)) {
+    const kept = readFileSync(path);
+    if (mismatch(pin, kept) === "") return kept;
   }
   console.log("build.mjs: fetching " + pin.url);
   let response;
@@ -148,13 +149,16 @@ async function fetched(cache, pin) {
   const partial = path + "." + process.pid + ".partial";
   writeFileSync(partial, bytes);
   renameSync(partial, path);
-  return path;
+  return bytes;
 }
 
-// unpack puts an npm tarball's package directory at to.
+// unpack puts an npm tarball's package directory at to. It is given the
+// bytes that were hashed, never a path to read them from again: another
+// process may write to the cache in between.
 function unpack(tarball, to) {
   mkdirSync(to, { recursive: true });
-  execFileSync("tar", ["-xzf", tarball, "-C", to, "--strip-components=1"]);
+  execFileSync("tar", ["-xzf", "-", "-C", to, "--strip-components=1"],
+    { input: tarball });
 }
 
 // `licensed` stops the build unless the banner contains every line of

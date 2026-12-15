@@ -233,13 +233,15 @@ the meantime. This list is their union. **Built:**
   resource, zero hand actions, zero ejected templates — see
   [`examples/tickets/README.md`](examples/tickets/README.md).
 
-- **`rastrillo/crypto`** — the family envelope: ECDH P-256 ephemeral →
-  HKDF-SHA256 → AES-256-GCM sealing (`ephPub(65) ‖ iv(12) ‖ ct`), ECDSA
-  raw r‖s signing over `SHA-256(context ‖ 0x00 ‖ msg)`, the symmetric
-  half (`Derive`/`SealSym`/`OpenSym`), keypair marshalling, and a
-  WebCrypto JS twin (`crypto.JS()`), all proven against amadan's pinned
-  golden vectors — the compatibility contract that lets amadan,
-  seapointish and keymail delete their local copies.
+- **`rastrillo/crypto`** — encrypts data to somebody's public key and
+  signs it, in Go and in the browser. `SealV2` and `SignV2` are
+  post-quantum, designed to hold against a quantum computer: sealing
+  uses ML-KEM-1024 with P-384, and signing uses ML-DSA-65. The older
+  `Seal` and `Sign`, on P-256, stay for data that already uses them. To
+  encrypt with a shared key, use `SealSym` with a key from `Derive`.
+  Serve `crypto.JSV2()` for the browser, or `crypto.JS()` for the older
+  functions. Go and JavaScript are tested against the same values. See
+  [the crypto reference](docs/site/reference/crypto.md).
 - **`rastrillo/keyring`** — the E2EE seed lifecycle over `crypto`'s
   primitives: one 32-byte seed per person, `Ring`-namespaced purpose
   derivation (`ns/prf/v1`, `ns/content/v1`, `ns/wrap/v1`, `ns/grant/v1`

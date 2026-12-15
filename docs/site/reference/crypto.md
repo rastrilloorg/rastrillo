@@ -3,8 +3,8 @@
 `amadan.net/rastrillo/rastrillo/crypto`
 
 This package seals data to a public key, signs data, and provides
-symmetric encryption. Every operation takes a context string that says
-what it is for.
+symmetric encryption. Sealing, signing and deriving a key each take a
+context string that says what it is for.
 
 There are two versions. Use v2 for anything new. Its sealing and signing
 functions end in `V2`. v1 stays so that data it sealed and signed can
@@ -136,7 +136,9 @@ after steps 1 to 4, so anybody can change them and get this error. Use it to say
 envelope may need a newer version. Do not take it as proof that a newer
 version made the envelope. An envelope that opens has had its first two
 bytes checked too, because they are part of the AAD. A v1 envelope gets
-`ErrUnsupportedV2` too.
+`ErrUnsupportedV2` too, but do not pass whatever gets this error to
+`Open`: v1 has no `aad`, so it would open a v1 envelope moved there from
+another row. Record which version each value is, and go by that.
 
 An envelope does not say who sealed it. Anybody can seal to a public
 key. If the recipient must know the sender, sign the message with
@@ -197,15 +199,18 @@ fine, because the signature covers those exact bytes. v2 fixes this:
 ### v1 keys
 
 ```go
-func Generate() (Keypair, error)
-func MarshalKeypair(k Keypair) ([]byte, error)
-func UnmarshalKeypair(b []byte) (Keypair, error)
+func Generate() (*Keypair, error)
+func (kp *Keypair) BoxPub() []byte
+func (kp *Keypair) SignPub() []byte
+func MarshalKeypair(kp *Keypair) ([]byte, error)
+func UnmarshalKeypair(b []byte) (*Keypair, error)
 ```
 
-A `Keypair` carries both halves. `Keypair.BoxPub` is the public key for
-`Seal`, `Keypair.SignPub` the one for `Verify`. They are separate keys
-with separate jobs, and using one where the other belongs fails loudly
-instead of quietly weakening something.
+A `Keypair` holds two keys. `BoxPub` is the public key for `Seal`, and
+`SignPub` is the one for `Verify`. Do not mix them up: both are plain
+P-256 points, so `Seal` accepts a `SignPub`, and `Open` then cannot open
+what it made. A v2 public key says what it is for, and `SealV2` and
+`VerifyV2` refuse the wrong one.
 
 `UnmarshalKeypair` refuses a v2 document and tells you to call
 `UnmarshalKeypairV2`.
@@ -213,8 +218,8 @@ instead of quietly weakening something.
 ### v1 sealing
 
 ```go
-func Seal(recipientBoxPub []byte, context string, msg []byte) ([]byte, error)
-func Open(k Keypair, context string, sealed []byte) ([]byte, error)
+func Seal(recipientBoxPub []byte, context string, plaintext []byte) ([]byte, error)
+func Open(kp *Keypair, context string, sealed []byte) ([]byte, error)
 ```
 
 ECDH P-256 with an ephemeral key, HKDF-SHA256 to a content key, then
@@ -228,7 +233,7 @@ format break for everything already sealed.
 ### v1 signing
 
 ```go
-func Sign(k Keypair, context string, msg []byte) ([]byte, error)
+func Sign(kp *Keypair, context string, msg []byte) ([]byte, error)
 func Verify(signPub []byte, context string, msg, sig []byte) bool
 ```
 
@@ -247,9 +252,9 @@ Derive           HKDF-SHA256, salt=nil, info=context, 32 bytes
 
 ```go
 func NewKey() ([]byte, error)
-func Derive(secret []byte, context string) ([]byte, error)
-func SealSym(key []byte, msg []byte) ([]byte, error)
-func OpenSym(key []byte, sealed []byte) ([]byte, error)
+func Derive(key []byte, context string) []byte
+func SealSym(key, plaintext []byte) ([]byte, error)
+func OpenSym(key, sealed []byte) ([]byte, error)
 ```
 
 `NewKey` mints raw symmetric key bytes for `SealSym`.
@@ -261,16 +266,17 @@ be used interchangeably.
 ## Invites
 
 ```go
-func NewInviteSecret() ([]byte, error)
-func DeriveInvite(secret []byte, context string) (Invite, error)
-func WrapKey(key, secret []byte, context string) (string, error)
-func UnwrapKey(wrapped string, secret []byte, context string) ([]byte, error)
+func NewInviteSecret() (string, error)
+func DeriveInvite(context, secret string) (Invite, error)
+func WrapKey(kek, key []byte) (string, error)
+func UnwrapKey(kek []byte, wrapped string) ([]byte, error)
 ```
 
 `DeriveInvite` derives an invite's `id`, `wrapKey` and `claimSecret`
 from one root secret by context suffix — `-id`, `-wrap`, `-claim` — with
 `claimHash` the hex SHA-256 of the claim secret. `WrapKey` and
-`UnwrapKey` are `SealSym` in base64url.
+`UnwrapKey` are `SealSym` and `OpenSym` in base64url. Their `kek`, the
+key that the other is wrapped under, is usually the invite's `WrapKey`.
 
 These waited until a consumer pinned their contract. Eleven's messenger
 did, and `testdata/invites.json` carries its vectors verbatim — context
@@ -285,13 +291,13 @@ func JSV2() fs.FS
 
 These embedded ES modules are WebCrypto twins. A browser can open what a
 server sealed, and a server can verify what a browser signed. Each
-passes the same golden vectors as the Go code. That is what makes it a
-twin instead of a second implementation.
+passes the same golden vectors as the Go code, so each opens what the
+other sealed and verifies what the other signed.
 
 `JS` is one file. It supports v1 and the symmetric half.
 
-`JSV2` is v2's twin. It has four files that find each other by relative
-path, so serve them under one path:
+`JSV2` is v2's twin. Its four files load each other by relative path, so
+serve them under one path:
 
 ```go
 mux.Handle("GET /crypto/", http.StripPrefix("/crypto/",
@@ -340,8 +346,8 @@ none.
 
 `sealV2` and `openV2` check their inputs in the same order as `SealV2`
 and `OpenV2`. For the AAD, plaintext, envelope and message to sign,
-`null` and `undefined` count as no bytes, and anything else that is not
-a `Uint8Array` throws a `TypeError`. A call with no working backend
+`null` and `undefined` mean no bytes. Any other value that is not a
+`Uint8Array` throws a `TypeError`. A call with no working backend
 throws `BackendUnavailable`, described below. Every other refusal throws
 `CryptoV2Error`. Its `code` says which check failed: `context`, `aad`,
 `too_large`, `unsupported`, `refused`, `public_key`, `key`, `seed` or
@@ -361,8 +367,9 @@ Before the twin uses any backend, it tests it against known answers from
 the golden vectors. Some of those are answers the backend must refuse to
 give. If a browser's own primitive fails, the twin does not use it. It
 tries the next backend, with the fallback last, and writes a warning to
-the console. There is no warning when the browser cannot derive a P-384
-public point, because some browsers are known not to. If the fallback
+the console. There is no warning when the browser does not have the
+primitive, or cannot derive a P-384 public point, which some browsers
+cannot do. If the fallback
 fails too, or did not load, every call that needs that primitive throws
 `BackendUnavailable`. Sealing and signing are checked separately, so one
 can work without the other. Nothing is sealed, opened, signed or
@@ -439,7 +446,7 @@ return rastrillo.Serve(rastrillo.Options{
 - `JSV2CSPAllow` adds the file's SHA-256, as `'sha256-…'`, to
   `script-src-elem` and nothing else. To allow other sources too, pass
   your own `CSPAllow` map in place of `nil`.
-- It allows that one file and no other script. `blob:` is not in the
+- The hash allows that one file and no other script. `blob:` is not in the
   policy, so a `blob:` URL that your own code makes, from an attachment
   or a download, still cannot run as a script. `'self'` does not cover
   `blob:` URLs: the CSP specification excludes them, and rastrillo's
@@ -449,8 +456,8 @@ return rastrillo.Serve(rastrillo.Options{
 - The twin fetches the file from beside `pq.mjs`, so `connect-src` has
   to allow your own origin. The default CSP does.
 
-A policy's hash applies to a script element that carries the same hash
-in its `integrity` attribute. So in a page the twin adds a `<script>`
+A hash in a policy allows a script element whose `integrity` attribute
+has the same hash. So in a page the twin adds a `<script>`
 element for the `blob:` URL, waits for it to load, and removes it. It
 then imports the same URL to reach the module, which the browser has
 already loaded.
@@ -496,11 +503,11 @@ message says which of three things happened:
 |---|---|
 | The file did not arrive. The request failed, or the server answered with an error. | `the fallback file did not arrive` |
 | Something arrived, and its hash is not the file's. | `what arrived as the fallback file is not the file this rastrillo was built with, and was not run` |
-| The file was right, and the import of it failed. | `the import of it failed`, and that a policy which refused it has to allow the file's hash in `script-src-elem`, or `blob:` in a worker, and pass the URL if it requires Trusted Types |
+| The file's hash was right, but the import of it failed. | `the import of it failed`, and that a policy which refused it has to allow the file's hash in `script-src-elem`, or `blob:` in a worker, and pass the URL if it requires Trusted Types |
 
-In the first two, nothing that arrived was run. In the third, the bytes
-were the right ones and the twin has no fallback to use. A policy
-refuses an import before any of it runs. The twin cannot tell that from
+In the first two, the twin ran nothing. In the third, the file was the
+right one, but the twin has no fallback to use. A policy refuses an
+import before any of the file runs. The twin cannot tell that from
 an import that began to run and then failed, so it does not say which.
 
 In all three the error's `reload` is `true`, and the next call fetches
@@ -516,10 +523,11 @@ differently:
 - **The twin** keeps a fallback that loaded, for the life of the page.
   It does not keep one of the three failures above.
 - **The browser's module map** keeps a module by its URL. The twin
-  never imports the file's URL, so what is there does not matter.
+  never imports the file's URL, so a module kept under that URL does
+  not affect it.
 - **The browser's HTTP cache** keeps what your server sent, for as long
-  as the server's headers allow. The twin's first request may be
-  answered from it. After a request that brought no file or the wrong
+  as the server's headers allow. The browser may answer the twin's
+  first request from it. After a request that brought no file or the wrong
   one, every later request by the same twin goes past the cache. The
   response can replace the cached copy when caching rules permit: a
   `no-store` response is not stored. The first call can still fail on
@@ -538,16 +546,16 @@ SHA-256 at all, the twin throws `BackendUnavailable` with `reload`
 `false`, runs nothing, and keeps that answer until the page is
 reloaded.
 
-To learn when the page loads whether the fallback will run, and not at
+To learn when the page loads whether it can seal and sign, and not at
 the first seal, call `backends()`:
 
 ```js
 const using = await backends();
-// { kem: "composed", mldsa: "noble", … }                    it ran
-// { kem: "unavailable: …", mldsa: "unavailable: …", … }     it did not
+// { kem: "composed", mldsa: "noble", … }                    it can
+// { kem: "unavailable: …", mldsa: "unavailable: …", … }     it cannot
 ```
 
-It chooses every backend as the first seal and the first signature
+It chooses each backend the way the first seal and the first signature
 would. So it fetches, checks and runs the fallback if this browser
 needs it, and fetches nothing if it does not.
 
@@ -563,4 +571,6 @@ Tried on 2026-12-14 in Playwright's builds of Chromium 151, Firefox 155
 and WebKit 26.6 on Linux, in a page and in a module worker. The fallback
 loaded in all three. Sealing and signing with it were checked in
 Chromium and Firefox. rastrillo's browser tests run the Chromium cases
-on every push. Safari itself was not tried.
+on every push. Safari 27.0 on a Mac was tried the same day, in a page:
+it ran the fallback, and sealed, opened, signed and verified with it. No
+phone was tried.

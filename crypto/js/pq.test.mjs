@@ -116,6 +116,16 @@ const wrongSigners = [
   ["whose verifier always accepts", { verifierAlwaysAccepts: true }],
   ["that signs under an empty context", { signsUnderEmptyContext: true }],
   ["built to an older draft", { olderDraft: true }],
+  ["that verifies every key's signatures under its first",
+    { verifierKeepsItsFirstKey: true }],
+  ["that fails the first time only", { failsItsFirstSeed: true }],
+  ["that takes its key and gives no public key", { givesNoPublicKey: true }],
+  // It took the key, so it has the algorithm: this is a fault, though
+  // the errors are those that a browser without it may give a key.
+  ["that takes its key and then fails to sign",
+    { signsWithAnError: "SyntaxError" }],
+  ["that takes its key and then does not support signing",
+    { signsWithAnError: "NotSupportedError" }],
 ];
 const wrongKEMs = [
   ["whose decapsulation ignores its input",
@@ -204,6 +214,40 @@ test("without getPublicKey the P-384 point comes from a PKCS#8 key",
       });
     }
   });
+
+// Firefox 155 has no SubtleCrypto.supports, and answers a key format or
+// a usage it has never heard of with a SyntaxError. That says it lacks
+// the algorithm, not that it gets the algorithm wrong.
+test("a browser that calls an unknown key format a syntax error is not " +
+  "warned about", async () => {
+  const real = globalThis.crypto.subtle;
+  let refused = 0;
+  const subtle = new Proxy(real, {
+    get(target, method) {
+      if (method !== "importKey") {
+        const value = target[method];
+        return typeof value === "function" ? value.bind(target) : value;
+      }
+      return async (format, data, algorithm, ...rest) => {
+        if (/^ML/.test(algorithm.name ?? algorithm)) {
+          refused++;
+          throw new DOMException(
+            "An invalid or illegal string was specified", "SyntaxError");
+        }
+        return target.importKey(format, data, algorithm, ...rest);
+      };
+    },
+  });
+  const warnings = [];
+  const pq = selectBackends({
+    subtle, supports: null, ...onDisk,
+    warn: (warning) => warnings.push(warning),
+  });
+  const { mlkem, mldsa } = await pq.report();
+  assert.deepEqual({ mlkem, mldsa }, { mlkem: "noble", mldsa: "noble" });
+  assert.ok(refused > 0, "the browser's own were asked for first");
+  assert.deepEqual(warnings, []);
+});
 
 test("a browser with nothing native is not warned about", async () => {
   const { pq, said } = browser([]);

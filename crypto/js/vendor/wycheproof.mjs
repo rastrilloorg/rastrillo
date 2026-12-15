@@ -40,8 +40,9 @@ async function pinned(pins, name) {
   const path = join(cache, name);
   const right = (bytes) =>
     createHash("sha256").update(bytes).digest("hex") === pin.sha256;
-  if (existsSync(path) && right(readFileSync(path))) {
-    return JSON.parse(readFileSync(path, "utf8"));
+  if (existsSync(path)) {
+    const kept = readFileSync(path);
+    if (right(kept)) return JSON.parse(kept.toString("utf8"));
   }
   console.log("wycheproof.mjs: fetching " + pin.url);
   let response;

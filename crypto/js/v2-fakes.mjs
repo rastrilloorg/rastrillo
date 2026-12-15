@@ -64,7 +64,9 @@ export function fakeSubtle(noble, { algorithms = [], faults = {} } = {}) {
   };
   const kemOf = (algorithm) => (algorithm === "MLKEM1024-P384"
     ? noble.ml_kem1024_p384 : noble.ml_kem1024);
+  let seeds = 0;
   let firstSecret;
+  let firstVerifier;
   let firstCiphertext;
   let firstSent;
   // What this browser encapsulated itself: with the first ciphertext
@@ -86,6 +88,9 @@ export function fakeSubtle(noble, { algorithms = [], faults = {} } = {}) {
       }
       const bytes = new Uint8Array(data);
       if (format === "raw-seed") {
+        if (faults.failsItsFirstSeed === true && seeds++ === 0) {
+          throw new DOMException("try again", "OperationError");
+        }
         return make(name(algorithm), "private",
           keygen(name(algorithm), bytes));
       }
@@ -100,6 +105,7 @@ export function fakeSubtle(noble, { algorithms = [], faults = {} } = {}) {
       }
       const fake = fakes.get(key);
       if (fake === undefined) return real.getPublicKey(key, usages);
+      if (faults.givesNoPublicKey === true) return undefined;
       return make(fake.algorithm, "public", { publicKey: fake.publicKey });
     },
     async exportKey(format, key) {
@@ -113,6 +119,9 @@ export function fakeSubtle(noble, { algorithms = [], faults = {} } = {}) {
     async sign(algorithm, key, data) {
       const fake = fakes.get(key);
       if (fake === undefined) return real.sign(algorithm, key, data);
+      if (faults.signsWithAnError !== undefined) {
+        throw new DOMException("not a context", faults.signsWithAnError);
+      }
       const context = faults.signsUnderEmptyContext === true
         ? new Uint8Array(0) : new Uint8Array(algorithm.context);
       return copy(noble.ml_dsa65.sign(new Uint8Array(data), fake.secretKey,
@@ -124,8 +133,11 @@ export function fakeSubtle(noble, { algorithms = [], faults = {} } = {}) {
         return real.verify(algorithm, key, signature, data);
       }
       if (faults.verifierAlwaysAccepts === true) return true;
+      firstVerifier ??= fake.publicKey;
+      const publicKey = faults.verifierKeepsItsFirstKey === true
+        ? firstVerifier : fake.publicKey;
       return noble.ml_dsa65.verify(new Uint8Array(signature),
-        new Uint8Array(data), fake.publicKey,
+        new Uint8Array(data), publicKey,
         { context: new Uint8Array(algorithm.context) });
     },
     async encapsulateBits(algorithm, key) {
