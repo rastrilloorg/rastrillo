@@ -86,17 +86,22 @@ func TestEmailHelpShowsWhereTheCardAsksWhoYouAre(t *testing.T) {
 	}
 }
 
-// Force carries on after the Keymail failure itself is gone from the
-// page, and the form still always sends a link.
+// After a Keymail failure the form always sends a link, and Force
+// carries that on once the failure itself is gone from the page. Either
+// one alone leaves the line out.
 func TestEmailHelpIsDroppedWhenTheFormForcesALink(t *testing.T) {
-	for _, oneWay := range []bool{false, true} {
-		data := signinData(auth.SigninState{
-			Step: auth.StepAsk, OneWay: oneWay, Force: true})
+	for _, st := range []auth.SigninState{
+		{Step: auth.StepAsk, Force: true},
+		{Step: auth.StepAsk, OneWay: true, Force: true},
+		{Step: auth.StepAsk, Problem: auth.ProblemKeymail},
+		{Step: auth.StepAsk, OneWay: true, Problem: auth.ProblemKeymail},
+	} {
+		data := signinData(st)
 		data["EmailHelp"] = emailHelp
 		out := render(t, "signin", data)
 		if helpShown(t, "forced", out) || emailField(out) == "" {
-			t.Errorf("one-way %v: help beside a form that always sends "+
-				"a link:\n%s", oneWay, out)
+			t.Errorf("one-way %v, problem %q: help beside a form that "+
+				"always sends a link:\n%s", st.OneWay, st.Problem, out)
 		}
 	}
 }
