@@ -28,7 +28,12 @@ func postedBy(t *testing.T, markup string) url.Values {
 		for _, attribute := range node.Attr {
 			attributes[attribute.Key] = attribute.Val
 		}
-		values.Add(attributes["name"], attributes["value"])
+		value := attributes["value"]
+		if attributes["type"] != "hidden" {
+			// What a text box does to a line break.
+			value = strings.NewReplacer("\r", "", "\n", "").Replace(value)
+		}
+		values.Add(attributes["name"], value)
 	}
 	return values
 }
@@ -53,6 +58,9 @@ func TestANameFieldPostedUntouchedChangesNothing(t *testing.T) {
 		"no words":      {"Value": ","},
 		"a correction": {"Value": "Antonia Alzamora Silmon",
 			"Parts": corrected},
+		"a correction on two lines": {"Value": "Mary Jane Watson",
+			"Parts": names.Parts{Given: "Mary\nJane", Family: "Watson",
+				Edited: true}},
 		"a stored correction": {"Value": "Antonia Alzamora Silmon",
 			"Parts": corrected.JSON()},
 	}
@@ -155,25 +163,26 @@ func TestANameFieldKeepsWordsOnTwoLinesApart(t *testing.T) {
 			t.Errorf("%s is drawn as %q, want one line", field, got)
 		}
 	}
+
+	data["Plain"] = true
+	posted = postedBy(t, render(t, "field-name", data))
+	if name, _ := names.FromValues(posted, "holder"); name !=
+		"Mary\nJane Watson" {
+		t.Errorf("the plain form turned the name into %q", name)
+	}
 }
 
-// Somebody with only a last name has a name, and a required field that
-// insisted on a first one would refuse to save the record they are in.
-func TestAPlainNameFieldAsksForTheNameAndNotTheFirstName(t *testing.T) {
-	for _, test := range []struct {
-		parts names.Parts
-		want  bool
-	}{
-		{names.Parts{}, true},
-		{names.Parts{Given: "Sting", Edited: true}, true},
-		{names.Parts{Family: "Sting", Edited: true}, false},
-	} {
-		markup := render(t, "field-name", map[string]any{
-			"Name": "holder", "Parts": test.parts, "Plain": true,
-			"Required": true})
-		if got := strings.Contains(markup, " required"); got != test.want {
-			t.Errorf("%+v: the first name is required: %v, want %v",
-				test.parts, got, test.want)
-		}
+// Somebody with only a last name has a name, and a browser can't ask for
+// one box or the other. So neither is required, and the app checks the
+// name it gets back.
+func TestAPlainNameFieldLetsALastNameStandAlone(t *testing.T) {
+	markup := render(t, "field-name", map[string]any{
+		"Name": "holder", "Plain": true, "Required": true})
+	if strings.Contains(markup, " required>") ||
+		strings.Contains(markup, " required ") {
+		t.Error("the browser refuses the form while one box is empty")
+	}
+	if !strings.Contains(markup, "rst-field-required") {
+		t.Error("nothing says that the name is required")
 	}
 }

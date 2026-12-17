@@ -72,23 +72,22 @@ func orderOf(words []string, old, next Parts, policy Policy) layout {
 
 // familyOrder picks between the two family first orders by where the
 // new first name is, and then the old one: straight after a last name
-// of familyLength words, or at the end with middle names before it. A
-// first name that is both ("Nguyễn An") says nothing, so the policy
+// of familyLength words, or at the end further on. One that is in both
+// places ("Nguyễn An", "Nguyễn An An") says nothing, so the policy
 // decides.
 func familyOrder(
 	words []string, old, next Parts, familyLength int, policy Policy,
 ) layout {
 	for _, parts := range []Parts{next, old} {
 		given := find(words, parts.Given)
-		for _, start := range given.starts {
-			straightAfter := start == familyLength
-			atEnd := start+given.length == len(words)
-			switch {
-			case straightAfter && !atEnd:
-				return familyGivenMiddle
-			case atEnd && start > familyLength:
-				return familyMiddleGiven
-			}
+		end := len(words) - given.length
+		straightAfter := slices.Contains(given.starts, familyLength)
+		atEnd := end >= familyLength && slices.Contains(given.starts, end)
+		switch {
+		case straightAfter && !atEnd:
+			return familyGivenMiddle
+		case atEnd && !straightAfter:
+			return familyMiddleGiven
 		}
 	}
 	if policy.Given == GivenLast {

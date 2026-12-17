@@ -28,8 +28,8 @@ const nameBadPartsMsg = "ui: field-name: Parts is a %T; pass a " +
 // language they were read in, and which disclosures start open.
 type nameField struct {
 	names.Parts
-	// Name is the whole name on one line. A browser drops a line break
-	// from a text box, which would run two words of it together.
+	// Name is the whole name: on one line for the name box, and as it
+	// is stored for the plain form, which only carries it.
 	Name   string
 	Policy string
 	// Extra is true when a part the plain form folds away holds a value,
@@ -37,12 +37,16 @@ type nameField struct {
 	Extra bool
 }
 
+// oneLine puts text on one line. A browser drops a line break from a
+// text box, which would run two words of it together.
 var oneLine = strings.NewReplacer("\r\n", " ", "\n", " ", "\r", " ")
 
-// OnlyLast reports a name that is all last name. The plain form can't
-// then require the first one: the name is there.
-func (field nameField) OnlyLast() bool {
-	return field.Given == "" && field.Family != ""
+func oneLineParts(parts names.Parts) names.Parts {
+	for _, part := range []*string{&parts.Prefix, &parts.Given,
+		&parts.Middle, &parts.Family, &parts.Suffix, &parts.Preferred} {
+		*part = oneLine.Replace(*part)
+	}
+	return parts
 }
 
 // readNameField reads field-name's data. The server's reading fills the
@@ -55,8 +59,11 @@ func readNameField(data any, localizer *Localizer) (nameField, error) {
 	} else if localizer != nil {
 		field.Policy = localizer.Identity()
 	}
-	name, _ := opt(data, "Value").(string)
-	field.Name = oneLine.Replace(name)
+	plain, _ := opt(data, "Plain").(bool)
+	field.Name, _ = opt(data, "Value").(string)
+	if !plain {
+		field.Name = oneLine.Replace(field.Name)
+	}
 	stored := ""
 	switch parts := opt(data, "Parts").(type) {
 	case nil:
@@ -68,8 +75,7 @@ func readNameField(data any, localizer *Localizer) (nameField, error) {
 		return nameField{}, fmt.Errorf(nameBadPartsMsg, parts)
 	}
 	policy := names.PolicyFor(field.Policy)
-	field.Parts = names.FromJSON(field.Name, stored, policy)
-	plain, _ := opt(data, "Plain").(bool)
+	field.Parts = oneLineParts(names.FromJSON(field.Name, stored, policy))
 	if !plain && !field.Edited {
 		// name.js reads an uncorrected name afresh, so this does too: a
 		// reading stored under another language would otherwise post back
