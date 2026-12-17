@@ -54,7 +54,7 @@ Call one as `{{template "name" dict "L" $L "Key" value ...}}`; `L` is the locali
 - **seg-tabs**: A segmented control of server-rendered links: edit-form Basics/Advanced (each tab its own form, so one tab's save can never clobber the other's fields) and list scope-switching. Keys: `Items[]` (Current, Href, Label), `Label`.
 - **share-path**: The path the preview links, the page's own by default.
 - **share-title**: The preview's title, the page's title block by default.
-- **signin**: The shipped sign-in screen: one card, brand at the start and the way in at the end. Keys: `Brand`, `HideBrand`, `Preview`, `State`.
+- **signin**: The shipped sign-in screen: one card, brand at the start and the way in at the end. Keys: `Brand`, `EmailHelp`, `HideBrand`, `Preview`, `State`.
 - **signin-add**: Part of signin-view. Keys: `Add`, `Brand`, `HideBrand`, `Preview`.
 - **signin-app-problem**: Part of signin. Keys: `Focus`, `State`.
 - **signin-brand**: Part of signin-view. Keys: `Brand`.
@@ -62,12 +62,12 @@ Call one as `{{template "name" dict "L" $L "Key" value ...}}`; `L` is the locali
 - **signin-glyph**: Part of signin. Keys: `Glyph`.
 - **signin-head**: The passkey probe, for the head-early block. Keys: `State`.
 - **signin-offer**: Part of signin-view. Keys: `Brand`, `HideBrand`, `Offer`.
-- **signin-one-way**: Part of signin. Keys: `Door`, `Focus`, `Gated`, `Name`, `Preview`, `Proof`, `State`.
+- **signin-one-way**: Part of signin. Keys: `Door`, `EmailHelp`, `Focus`, `Gated`, `Name`, `Preview`, `Proof`, `State`.
 - **signin-options**: Part of signin-view. Keys: `Brand`, `HideBrand`, `Options`.
 - **signin-passkey-note**: Part of signin.
 - **signin-secret-door**: Part of signin. Keys: `Autocomplete`, `Door`, `Focus`, `Gated`, `ID`, `Inputmode`, `Label`, `Name`, `Proof`, `State`, `Type`.
 - **signin-title**: The document title for the same state, for the page's title block: every state has one heading and a title that says the same thing, so a screen-reader user who lands on the page hears where they are. Keys: `Brand`, `State`.
-- **signin-view**: Every page of the signin package, from its View. Keys: `Brand`, `HideBrand`, `Preview`, `View`.
+- **signin-view**: Every page of the signin package, from its View. Keys: `Brand`, `EmailHelp`, `HideBrand`, `Preview`, `View`.
 - **signin-view-head**: Signin-head for signin-view. Keys: `View`.
 - **signin-view-title**: The title for the same page. Keys: `Brand`, `View`.
 - **site-head**: The icon, colour and link-preview tags every shell writes. Keys: `Scheme`.
