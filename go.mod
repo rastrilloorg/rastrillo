@@ -3,7 +3,7 @@ module amadan.net/rastrillo/rastrillo
 go 1.27.0
 
 require (
-	amadan.net/rastrillo/fiesta/v2 v2.2.1-0.20261217093227-aa24b367e7c0
+	amadan.net/rastrillo/fiesta/v2 v2.2.1-0.20261217093331-81b87d14993d
 	amadan.net/rastrillo/rastrillo/money v0.1.0
 	github.com/BurntSushi/toml v1.6.0
 	github.com/chromedp/cdproto v0.158.6

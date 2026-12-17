@@ -8,7 +8,7 @@ require (
 )
 
 require (
-	amadan.net/rastrillo/fiesta/v2 v2.2.1-0.20261217093227-aa24b367e7c0 // indirect
+	amadan.net/rastrillo/fiesta/v2 v2.2.1-0.20261217093331-81b87d14993d // indirect
 	amadan.net/rastrillo/rastrillo/money v0.1.0 // indirect
 	cel.dev/expr v0.25.1 // indirect
 	filippo.io/edwards25519 v1.1.1 // indirect
