@@ -23,10 +23,13 @@
                 Name, Pitch), for a page that draws the app's mark and
                 name around the card itself. Brand.Name still names the
                 heading and signin-title.
-       EmailHelp  string, optional — the email field's help line, for an
-                app that treats some addresses differently. Left out
-                after a Keymail failure, when the button already says
-                it sends a link
+       EmailHelp  string, optional — the help line under the email
+                field of the Begin form, for an app that treats some
+                addresses differently. An address error replaces it.
+                It is left out after a Keymail failure and wherever
+                State.Force is set, since any address is sent a link
+                then, and from the secret doors, whose address goes
+                with a code or a passphrase
 
      With State.OneWay (auth's Config.SigninOneWay) the door offers one
      way in, then "Other ways to sign in", the chooser page (State.Step

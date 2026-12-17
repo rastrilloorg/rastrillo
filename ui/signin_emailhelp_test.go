@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"regexp"
 	"strings"
 	"testing"
 
@@ -18,34 +19,69 @@ const (
 	helpWired = `aria-describedby="rst-signin-email-help"`
 )
 
-// An app that treats some addresses differently says so on the email
-// field, and nowhere else: without the field there is no address to
-// choose, and after a Keymail failure the button already says it will
-// send a link.
-func TestEmailHelpShowsOnlyWhereTheCardAsksForAnAddress(t *testing.T) {
-	for _, oneWay := range []bool{false, true} {
-		for _, c := range signinStates() {
-			c.st.OneWay = oneWay
-			data := signinData(c.st)
-			before := render(t, "signin", data)
-			data["EmailHelp"] = emailHelp
-			out := render(t, "signin", data)
+// helpShown says whether the card draws the help under the email field,
+// as a sighted reader and a screen reader each get it, and fails if the
+// two disagree.
+func helpShown(t *testing.T, name, out string) bool {
+	t.Helper()
+	line := strings.Contains(out, helpLine)
+	if wired := strings.Contains(emailField(out), helpWired); wired != line {
+		t.Errorf("%s: help drawn %v but wired to the field %v",
+			name, line, wired)
+	}
+	return line
+}
 
-			asks := strings.Contains(out, `id="rst-signin-email"`)
-			want := asks && c.st.Problem != auth.ProblemKeymail &&
-				c.st.Problem != auth.ProblemAddress
-			if got := strings.Contains(out, helpLine); got != want {
-				t.Errorf("one-way %v, %s: help drawn %v, want %v",
-					oneWay, c.name, got, want)
-			}
-			if got := strings.Contains(out, helpWired); got != want {
-				t.Errorf("one-way %v, %s: help wired to the field %v, "+
-					"want %v", oneWay, c.name, got, want)
-			}
-			if !want && out != before {
-				t.Errorf("one-way %v, %s: help changed a card that "+
-					"does not draw it", oneWay, c.name)
-			}
+// emailField is the email input's own tag, or "".
+func emailField(out string) string {
+	return regexp.MustCompile(`<input [^>]*id="rst-signin-email"[^>]*>`).
+		FindString(out)
+}
+
+// helpCase is one card and whether EmailHelp shows on it.
+type helpCase struct {
+	name string
+	st   auth.SigninState
+	want bool
+}
+
+// helpCases is every state of both screens. The states that show the
+// line are named, so a card that lost its email field can't pass.
+func helpCases() []helpCase {
+	shown := map[string]bool{
+		"ask": true, "ask with a passkey door": true,
+		"returning passkey": true, "returning passkey, no door": true,
+		"rate": true, "expired": true, "generic": true,
+		"reauth, ask": true,
+	}
+	var cases []helpCase
+	for _, c := range signinStates() {
+		cases = append(cases, helpCase{c.name, c.st, shown[c.name]})
+	}
+	for _, c := range oneWayStates() {
+		cases = append(cases,
+			helpCase{"one-way " + c.name, c.st, oneWayShown[c.name]})
+	}
+	return cases
+}
+
+// An app that treats some addresses differently says so where the card
+// asks for one to begin with. Anywhere else the card is unchanged.
+func TestEmailHelpShowsWhereTheCardAsksWhoYouAre(t *testing.T) {
+	for _, c := range helpCases() {
+		data := signinData(c.st)
+		before := render(t, "signin", data)
+		if strings.Contains(before, "rst-field-help") {
+			t.Errorf("%s: a help line with no EmailHelp", c.name)
+		}
+		data["EmailHelp"] = emailHelp
+		out := render(t, "signin", data)
+		if got := helpShown(t, c.name, out); got != c.want {
+			t.Errorf("%s: help drawn %v, want %v", c.name, got, c.want)
+		}
+		if !c.want && out != before {
+			t.Errorf("%s: help changed a card that does not draw it",
+				c.name)
 		}
 	}
 }
@@ -57,7 +93,8 @@ func TestEmailHelpIsDroppedWhenTheFormForcesALink(t *testing.T) {
 		data := signinData(auth.SigninState{
 			Step: auth.StepAsk, OneWay: oneWay, Force: true})
 		data["EmailHelp"] = emailHelp
-		if out := render(t, "signin", data); strings.Contains(out, helpWired) {
+		out := render(t, "signin", data)
+		if helpShown(t, "forced", out) || emailField(out) == "" {
 			t.Errorf("one-way %v: help beside a form that always sends "+
 				"a link:\n%s", oneWay, out)
 		}
@@ -72,4 +109,11 @@ func TestSigninViewPassesEmailHelpOn(t *testing.T) {
 	if out := render(t, "signin-view", data); !strings.Contains(out, helpLine) {
 		t.Errorf("signin-view drops EmailHelp:\n%s", out)
 	}
+}
+
+// oneWayShown names the one-way states that start from an address. The
+// secret doors ask for one too, but to go with a code or a passphrase.
+var oneWayShown = map[string]bool{
+	"app, email chosen": true, "app, refused": true,
+	"app, rate": true, "id, nothing": true,
 }
