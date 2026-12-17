@@ -942,13 +942,6 @@ func TestPreviewWidgetDrivesTheWholeJourney(t *testing.T) {
 // logged and not gated.
 func TestPreviewFrameHeightsFitTheirContent(t *testing.T) {
 	rig := harness.New(t, func(string) http.Handler { return treeHandler(t) })
-	// About four times its measured time on a quiet runner (11.79s on
-	// 2026-10-05, with frames waited on rather than slept for). Twice
-	// was not enough: one run on a shared box took 18.7s, and CI
-	// runners here sit at load 40 to 80. A real hang still dies.
-	ctx, cancel := context.WithTimeout(rig.Context(), 48*time.Second)
-	defer cancel()
-
 	// Every page that frames anything, because previewHeights is one
 	// table over the whole tree: the partial samples are spread over
 	// the component pages and the shells are on shells.html, and a
@@ -988,52 +981,76 @@ func TestPreviewFrameHeightsFitTheirContent(t *testing.T) {
 	}
 
 	for _, row := range heightRows() {
-		kind := row.Kind
-		where := kind + " at 1500px"
-		if err := chromedp.Do(ctx,
-			chromedp.EmulateViewport(1500, 1000),
-			chromedp.Navigate(rig.Origin+pageHref(mountPath, RootTheme(), "en", fileOf(kind))),
-			chromedp.WaitVisible(chromedp.CSS(`.ds-view__frame`)),
-		); err != nil {
-			t.Fatalf("%s: loading: %v", where, err)
-		}
-		eagerly(t, ctx, where)
-		desktop, err := chromedp.Run(ctx,
-			chromedp.Evaluate[string](galleryrig.MeasureFrames))
-		if err != nil {
-			t.Fatalf("%s: measuring Desktop: %v", where, err)
-		}
-		// And the same page on the other tab. The mobile height is one
-		// factor off the desktop one rather than a second table, so this
-		// is where that factor is checked.
-		clicked, err := chromedp.Run(ctx,
-			chromedp.Evaluate[string](clickedMobile))
-		if err != nil {
-			t.Fatalf("%s: choosing Mobile: %v", where, err)
-		}
-		var movedMobile struct{ Clicked, Moved int }
-		if err := json.Unmarshal([]byte(clicked), &movedMobile); err != nil {
-			t.Fatalf("%s: reading the Mobile click (%q): %v", where, clicked, err)
-		}
-		if movedMobile.Moved == 0 {
-			// Nothing moved means the clicks never landed, so a reading
-			// taken after them is a reading of the Desktop state
-			// mislabelled as Mobile.
-			t.Fatalf("%s: clicked %d Mobile radios and 0 moved — the Mobile reading below would be the Desktop state again", where, movedMobile.Clicked)
-		}
-		mobileSettle(t, ctx, where)
-		mobile, err := chromedp.Run(ctx,
-			chromedp.Evaluate[string](galleryrig.MeasureFrames))
-		if err != nil {
-			t.Fatalf("%s: measuring Mobile: %v", where, err)
-		}
-		for _, tab := range []struct{ name, raw string }{{"Desktop", desktop}, {"Mobile", mobile}} {
-			if n := len(galleryrig.Measured(t, kind+" "+tab.name, tab.raw, false)); n < row.Least {
-				t.Errorf("%s %s: %d sections have a rendered example, want at least %d — %s. "+
-					"Either something ui ships is documented with nothing to look at (a partial with no sample "+
-					"state, a shell with no demo), or the frames on this "+
-					"page did not all load", kind, tab.name, n, row.Least, row.Owed)
-			}
+		measureHeights(t, rig, row)
+	}
+}
+
+// heightBudget is for one page, not the whole drive. A shared limit ran
+// out on slow CI runners with every page still making progress, and
+// blamed whichever page came last. It is longer than the 30s waits in
+// eagerly and mobileSettle, so a frame that hangs is still named.
+const heightBudget = 90 * time.Second
+
+// measureHeights holds one page's frames to their content, on both tabs.
+func measureHeights(
+	t *testing.T, rig *harness.Rig, row galleryrig.HeightRow,
+) {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(rig.Context(), heightBudget)
+	defer cancel()
+	kind := row.Kind
+	where := kind + " at 1500px"
+	href := pageHref(mountPath, RootTheme(), "en", fileOf(kind))
+	if err := chromedp.Do(ctx,
+		chromedp.EmulateViewport(1500, 1000),
+		chromedp.Navigate(rig.Origin+href),
+		chromedp.WaitVisible(chromedp.CSS(`.ds-view__frame`)),
+	); err != nil {
+		t.Fatalf("%s: loading: %v", where, err)
+	}
+	eagerly(t, ctx, where)
+	desktop, err := chromedp.Run(ctx,
+		chromedp.Evaluate[string](galleryrig.MeasureFrames))
+	if err != nil {
+		t.Fatalf("%s: measuring Desktop: %v", where, err)
+	}
+	// And the same page on the other tab. The mobile height is one
+	// factor off the desktop one rather than a second table, so this
+	// is where that factor is checked.
+	clicked, err := chromedp.Run(ctx,
+		chromedp.Evaluate[string](clickedMobile))
+	if err != nil {
+		t.Fatalf("%s: choosing Mobile: %v", where, err)
+	}
+	var movedMobile struct{ Clicked, Moved int }
+	if err := json.Unmarshal([]byte(clicked), &movedMobile); err != nil {
+		t.Fatalf("%s: reading the Mobile click (%q): %v", where, clicked, err)
+	}
+	if movedMobile.Moved == 0 {
+		// Nothing moved means the clicks never landed, so a reading
+		// taken after them is a reading of the Desktop state
+		// mislabelled as Mobile.
+		t.Fatalf("%s: clicked %d Mobile radios and 0 moved — the Mobile "+
+			"reading below would be the Desktop state again",
+			where, movedMobile.Clicked)
+	}
+	mobileSettle(t, ctx, where)
+	mobile, err := chromedp.Run(ctx,
+		chromedp.Evaluate[string](galleryrig.MeasureFrames))
+	if err != nil {
+		t.Fatalf("%s: measuring Mobile: %v", where, err)
+	}
+	for _, tab := range []struct{ name, raw string }{
+		{"Desktop", desktop}, {"Mobile", mobile},
+	} {
+		shown := len(galleryrig.Measured(
+			t, kind+" "+tab.name, tab.raw, false))
+		if shown < row.Least {
+			t.Errorf("%s %s: %d sections have a rendered example, want at "+
+				"least %d — %s. Either something ui ships is documented "+
+				"with nothing to look at (a partial with no sample state, "+
+				"a shell with no demo), or the frames on this page did not "+
+				"all load", kind, tab.name, shown, row.Least, row.Owed)
 		}
 	}
 }

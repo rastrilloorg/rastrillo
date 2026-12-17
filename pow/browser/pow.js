@@ -159,8 +159,12 @@ function drawBusy(button, on) {
     return;
   }
   button.setAttribute("aria-busy", "true");
-  if (spin || button.tagName !== "BUTTON" || forcedColors()) return;
-  const ring = document.createElement("span");
+  if (!spin && (button.tagName !== "BUTTON" || forcedColors())) return;
+  const ring = spin || document.createElement("span");
+  // A press that began on the spinner would be lost when the proof ends
+  // and the spinner goes: the browser has no element left to click.
+  ring.style.pointerEvents = "none";
+  if (spin) return;
   ring.className = "rst-spin";
   ring.setAttribute("rst-spin", "");
   ring.setAttribute("aria-hidden", "true");

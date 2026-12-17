@@ -6928,7 +6928,6 @@ columns internal/designsystem/browser_test.go 38a4eb20397f 1
 columns internal/designsystem/browser_test.go 3968032f9283 1
 columns internal/designsystem/browser_test.go 3a1fce36c207 1
 columns internal/designsystem/browser_test.go 3f69a7255433 1
-columns internal/designsystem/browser_test.go 41d7ac99da99 1
 columns internal/designsystem/browser_test.go 45e3a9423e38 1
 columns internal/designsystem/browser_test.go 4728e58357b7 1
 columns internal/designsystem/browser_test.go 4794824a4867 1
@@ -6942,8 +6941,6 @@ columns internal/designsystem/browser_test.go 5408e995a6f0 1
 columns internal/designsystem/browser_test.go 55938ddaf7e5 1
 columns internal/designsystem/browser_test.go 5ca10c645c93 1
 columns internal/designsystem/browser_test.go 5d2bcd01f97c 1
-columns internal/designsystem/browser_test.go 5d5d0c048402 1
-columns internal/designsystem/browser_test.go 5f9a1a81d7ef 1
 columns internal/designsystem/browser_test.go 60675ce3e3e0 1
 columns internal/designsystem/browser_test.go 609699ebc838 1
 columns internal/designsystem/browser_test.go 619edac95154 1
@@ -6973,7 +6970,6 @@ columns internal/designsystem/browser_test.go 84b2fa07138e 1
 columns internal/designsystem/browser_test.go 8544b39b3734 1
 columns internal/designsystem/browser_test.go 86f005c9bc39 1
 columns internal/designsystem/browser_test.go 88ce52d81da4 1 rewritten by the chromedp v0.21 port, no wider than the recorded line it replaced
-columns internal/designsystem/browser_test.go 88ffd55a8e07 1
 columns internal/designsystem/browser_test.go 89e719ac0df7 1
 columns internal/designsystem/browser_test.go 89f8d42299b6 1
 columns internal/designsystem/browser_test.go 8d7d15a5413b 1
@@ -6981,7 +6977,6 @@ columns internal/designsystem/browser_test.go 8e42048e53a9 1
 columns internal/designsystem/browser_test.go 8ee4c06806e0 1
 columns internal/designsystem/browser_test.go 8ff70b65d313 1
 columns internal/designsystem/browser_test.go 93adda0cc0ba 1
-columns internal/designsystem/browser_test.go 95e87fece7c0 1
 columns internal/designsystem/browser_test.go 9821d9b7d7d8 1
 columns internal/designsystem/browser_test.go 99124053f747 1
 columns internal/designsystem/browser_test.go 9b9696522660 1
@@ -7014,7 +7009,6 @@ columns internal/designsystem/browser_test.go c0fb1e7c83b2 1
 columns internal/designsystem/browser_test.go c12b4bf9ac51 1
 columns internal/designsystem/browser_test.go c1b0534ce4a3 1
 columns internal/designsystem/browser_test.go c1f14f55f084 1 rewritten by the chromedp v0.21 port, no wider than the recorded line it replaced
-columns internal/designsystem/browser_test.go c39ec598cf5d 1
 columns internal/designsystem/browser_test.go c3cde37295c1 1
 columns internal/designsystem/browser_test.go c3eeaefede4d 1
 columns internal/designsystem/browser_test.go c52142970109 1
@@ -7029,7 +7023,6 @@ columns internal/designsystem/browser_test.go c8ea554f5c36 1
 columns internal/designsystem/browser_test.go c8fd6824bef0 1
 columns internal/designsystem/browser_test.go cc59438d9e56 1
 columns internal/designsystem/browser_test.go cc7b7e676b99 1
-columns internal/designsystem/browser_test.go cd875fb28241 1
 columns internal/designsystem/browser_test.go cf5f0d58d378 1
 columns internal/designsystem/browser_test.go d0ab3b9fe954 1
 columns internal/designsystem/browser_test.go d0ffa50be18e 1
@@ -7041,7 +7034,6 @@ columns internal/designsystem/browser_test.go de7970d06cf6 1
 columns internal/designsystem/browser_test.go e198095524e2 1
 columns internal/designsystem/browser_test.go e1a9adeb531c 1
 columns internal/designsystem/browser_test.go e3c3a4ead70a 1
-columns internal/designsystem/browser_test.go e3de50403a48 1
 columns internal/designsystem/browser_test.go e41ddff0c99f 1
 columns internal/designsystem/browser_test.go e43bc5006e88 1
 columns internal/designsystem/browser_test.go e48d4308127c 1
@@ -7065,7 +7057,6 @@ columns internal/designsystem/browser_test.go f8baccee834f 1
 columns internal/designsystem/browser_test.go f973f4097003 1
 columns internal/designsystem/browser_test.go fb30567b061f 1
 columns internal/designsystem/browser_test.go fd41d5329933 1
-names internal/designsystem/browser_test.go TestPreviewFrameHeightsFitTheirContent/n 1
 names internal/designsystem/browser_test.go TestPreviewWidgetDrivesTheWholeJourney/d 1
 names internal/designsystem/browser_test.go TestPreviewWidgetDrivesTheWholeJourney/h 1
 names internal/designsystem/browser_test.go TestPreviewWidgetDrivesTheWholeJourney/m 1
@@ -7802,7 +7793,6 @@ columns internal/designsystem/format_browser_test.go a4632d66d96e 1
 columns internal/designsystem/format_browser_test.go a6220070ea44 1
 columns internal/designsystem/format_browser_test.go ac226d004f8f 1
 columns internal/designsystem/format_browser_test.go aebd28a2db2b 1
-columns internal/designsystem/format_browser_test.go af38faf985d9 1
 columns internal/designsystem/format_browser_test.go b26dadcbd217 1 rewritten by the chromedp v0.21 port, no wider than the recorded line it replaced
 columns internal/designsystem/format_browser_test.go c6d68afd3fd0 1
 columns internal/designsystem/format_browser_test.go cb5a01c77757 1

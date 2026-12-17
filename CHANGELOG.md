@@ -10,6 +10,8 @@ backwards from commits is a guess wearing a date.
 
 ## Unreleased
 
+**Fixed: a press on a busy proof-of-work button could do nothing.** This affects forms that solve their proof before they are sent, such as the email sign-in form in apps made by `rastrillo new`. If somebody pressed the spinner on the button and it disappeared before they let go, the form was not sent and they had to press again. Upgrade and deploy; nothing else changes.
+
 **Added: your own line of help under the sign-in card's email field.** Pass `EmailHelp` to `signin` or `signin-view`, for example when some addresses sign in a different way. It shows only while the card asks for an email address. Nothing changes if you don't pass it. See [The sign-in screen](/docs/reference/ui#the-sign-in-screen).
 
 ## v0.59.0
