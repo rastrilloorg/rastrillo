@@ -8,7 +8,7 @@ This file starts at v0.23.0. Earlier releases are in the git history and their
 tags; nothing has been reconstructed for them, because a changelog written
 backwards from commits is a guess wearing a date.
 
-## Unreleased
+## v0.60.0
 
 **Fixed: a press on a busy proof-of-work button could do nothing.** This affects forms that solve their proof before they are sent, such as the email sign-in form in apps made by `rastrillo new`. If somebody pressed the spinner on the button and it disappeared before they let go, the form was not sent and they had to press again. Upgrade and deploy; nothing else changes.
 
