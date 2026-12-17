@@ -29,7 +29,9 @@ const name = (algorithm) =>
 
 const copy = (value) => value.slice().buffer;
 
-// fakeSubtle returns {subtle, supports} for selectBackends.
+// fakeSubtle returns {subtle, supports} for selectBackends, and points,
+// which gathers the P-384 point of every public key and enc that this
+// browser is handed, good or bad.
 //
 //   algorithms   which of "MLKEM1024-P384", "ML-KEM-1024" and
 //                "ML-DSA-65" this browser has
@@ -47,6 +49,9 @@ const copy = (value) => value.slice().buffer;
 //     changedIsRefused            the same ciphertexts are an error
 //     takesAnyPoint               a malformed P-384 point gets a
 //                                 secret, not an error
+//     importsAnyPoint             importKey checks nothing of a P-384
+//                                 point, so only the twin's check is
+//                                 under test
 //     encapsulatesTheSame         every encapsulation is the first
 //     olderDraft                  keys come out of another derivation
 //     noGetPublicKey              it has no getPublicKey at all, as a
@@ -69,6 +74,8 @@ export function fakeSubtle(noble, { algorithms = [], faults = {} } = {}) {
   let firstVerifier;
   let firstCiphertext;
   let firstSent;
+  const points = [];
+  const handed = (value) => points.push(new Uint8Array(value).slice(-97));
   // What this browser encapsulated itself: with the first ciphertext
   // it is shown, the ones it can take for genuine.
   const made = new Set();
@@ -84,7 +91,16 @@ export function fakeSubtle(noble, { algorithms = [], faults = {} } = {}) {
   const subtle = {
     async importKey(format, data, algorithm, extractable, usages) {
       if (!has(algorithm)) {
-        return real.importKey(format, data, algorithm, extractable, usages);
+        if (format === "raw" && algorithm.namedCurve === "P-384") handed(data);
+        try {
+          return await real.importKey(format, data, algorithm, extractable,
+            usages);
+        } catch (error) {
+          if (faults.importsAnyPoint !== true || format !== "raw" ||
+            data.length !== 97) throw error;
+          const pair = await real.generateKey(algorithm, true, ["deriveBits"]);
+          return pair.publicKey;
+        }
       }
       const bytes = new Uint8Array(data);
       if (format === "raw-seed") {
@@ -95,6 +111,7 @@ export function fakeSubtle(noble, { algorithms = [], faults = {} } = {}) {
           keygen(name(algorithm), bytes));
       }
       if (format === "raw-public") {
+        if (name(algorithm) === "MLKEM1024-P384") handed(bytes);
         return make(name(algorithm), "public", { publicKey: bytes.slice() });
       }
       throw new DOMException("no such format", "NotSupportedError");
@@ -159,6 +176,7 @@ export function fakeSubtle(noble, { algorithms = [], faults = {} } = {}) {
         return real.decapsulateBits(algorithm, key, ciphertext);
       }
       const sent = new Uint8Array(ciphertext);
+      if (fake.algorithm === "MLKEM1024-P384") handed(sent);
       if (faults.decapsulationIgnoresInput === true &&
         firstSecret !== undefined) {
         return copy(firstSecret);
@@ -190,6 +208,7 @@ export function fakeSubtle(noble, { algorithms = [], faults = {} } = {}) {
   }
   return {
     subtle,
+    points,
     // It answers for the three algorithms it may add, and for nothing
     // else, so that a test of a fake is not also a test of whatever
     // this Node happens to have.

@@ -36,7 +36,7 @@
 // JavaScript is not constant-time.
 import {
   BackendUnavailable, DSA_PUBLIC, DSA_SIGNATURE, KEM_ENC, KEM_PUBLIC,
-  concat, selectBackends, unhex,
+  concat, isPoint, selectBackends, unhex,
 } from "./pq.mjs";
 
 export { BackendUnavailable };
@@ -208,20 +208,6 @@ function mlkemKeyInRange(key) {
   return true;
 }
 
-// The length and the 0x04 are checked here because WebCrypto may also
-// read the compressed and hybrid forms of a point; the import refuses
-// one that is not on the curve.
-async function pointOnCurve(point) {
-  if (point.length !== 97 || point[0] !== 0x04) return false;
-  try {
-    await subtle.importKey("raw", point,
-      { name: "ECDH", namedCurve: "P-384" }, false, []);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 // `boxPublic` checks a tagged box public key and returns the checked
 // key. It returns its own copy, so changes to the caller's array while
 // the point is checked do not affect it.
@@ -231,7 +217,7 @@ async function boxPublic(pub) {
   }
   const own = taken(pub);
   const body = own.subarray(2);
-  if (!mlkemKeyInRange(body) || !await pointOnCurve(body.subarray(1568))) {
+  if (!mlkemKeyInRange(body) || !isPoint(body.subarray(1568))) {
     throw refuse.boxPublicBody();
   }
   return own;

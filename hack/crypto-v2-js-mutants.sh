@@ -185,6 +185,30 @@ mutant kem-admission-without-the-malformed-points $pq $backends \
     'a native KEM that takes a malformed P-384 point is refused' \
     's#\Qif (!await refuses(() => kem.decapsulate(key, enc))) {\E#if (false) {# or die'
 
+mutant a-point-is-not-held-to-the-curve $pq $backends \
+    'isPoint takes the points of P-384 and nothing else' \
+    's#\Q && (y * y - (x * x - 3n) * x - B) % P === 0n\E## or die'
+
+mutant x-may-be-p-or-more $pq $backends \
+    'isPoint takes the points of P-384 and nothing else' \
+    's#\Qreturn x < P && y < P && (\E#return y < P && (# or die'
+
+mutant y-may-be-p-or-more $pq $backends \
+    'isPoint takes the points of P-384 and nothing else' \
+    's#\Qreturn x < P && y < P && (\E#return x < P && (# or die'
+
+mutant the-check-before-importKey-is-gone $pq $backends \
+    'a browser that leaves points to the twin seals' \
+    's#\Qif (!isPoint(point)) throw\E#if (false) throw# or die'
+
+mutant the-check-before-a-native-KEM-is-gone $pq $backends \
+    'a browser with the whole KEM seals' \
+    's#\Qreturn checked(kem);\E#return kem;# or die'
+
+mutant a-keys-point-is-not-checked $v2 $backends \
+    'a browser that leaves points to the twin seals' \
+    's#\Q || !isPoint(body.subarray(1568))\E## or die'
+
 mutant signer-admission-reduced-to-its-positive-rows $pq $backends \
     'a native signer whose verifier always accepts is refused' \
     's#\Qif (await verify(flipped(context, 0), message, signature) !== false) {\E#if (false) {# or die;
@@ -287,10 +311,10 @@ mutant a-sign-key-opens $v2 $api \
     's#\Qthrow refuse.otherKey(kind);\E## or die'
 
 mutant point-prefix-left-to-webcrypto $pq $vectors "$closed" \
-    's#\Qif (point.length !== POINT || point[0] !== 0x04) {\E\n\s*\Qthrow new Error("not an uncompressed P-384 point");\E\n\s*\}## or die'
+    's#\Qif (point.length !== POINT || point[0] !== 0x04) return false;\E## or die'
 
 mutant public-key-point-left-to-webcrypto $v2 $vectors publicKeys \
-    's#\Qif (point.length !== 97 || point[0] !== 0x04) return false;\E## or die'
+    's#\Q || !isPoint(body.subarray(1568))\E## or die'
 
 mutant scalar-range-takes-the-order $pq $vectors scalarRejection \
     's#\Qreturn borrow === 1 && any !== 0;\E#return any !== 0;# or die'
