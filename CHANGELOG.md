@@ -8,6 +8,10 @@ This file starts at v0.23.0. Earlier releases are in the git history and their
 tags; nothing has been reconstructed for them, because a changelog written
 backwards from commits is a guess wearing a date.
 
+## Unreleased
+
+**Added: your own line of help under the sign-in card's email field.** Pass `EmailHelp` to `signin` or `signin-view`, for example when some addresses sign in a different way. It shows only while the card asks for an email address. Nothing changes if you don't pass it. See [The sign-in screen](/docs/reference/ui#the-sign-in-screen).
+
 ## v0.59.0
 
 **Fixed (security): the JavaScript crypto files check every public key.** Severity: medium. `seal`, `open` and `verify` from `crypto.JS()` now check that a public key is a valid point on its curve before using it, as Go already did. `keyring.JS()` and `vault.JS()` use the same file, so upgrade if you serve any of the three:

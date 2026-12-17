@@ -797,18 +797,22 @@ to tell a layout with the old phone menu from a new one.
 optionally a one-line `Pitch` and a `Mark` (an `<img>` or inline SVG as
 `template.HTML`). Pass `HideBrand: true` to leave that brand column
 out when your page draws the app's mark and name itself; the heading
-and tab title still use `Brand.Name`. Every string comes from the base
-catalogs under `rastrillo.ui.signin_*`, in all twelve languages. The
-passkey button loads `passkey.JS()` from the `ScriptURL` you set, and
-only on a page that shows it. The button ships hidden. Put `signin-head`
-in the page's `head-early` block. Its script, from `ProbeURL`, shows the
-button before the page is first drawn, where the browser supports
-passkeys.
+and tab title still use `Brand.Name`. Pass `EmailHelp` to add a help
+line below the email field. Use it when some addresses use a different
+sign-in method. The line appears only while the card asks for an email
+address. If Keymail fails, it is not shown because the button already
+says it will send a link. Every string comes from the base catalogs
+under `rastrillo.ui.signin_*`, in all twelve languages. The passkey
+button loads `passkey.JS()` from the `ScriptURL` you set, and only on a
+page that shows it. The button ships hidden. Put `signin-head` in the
+page's `head-early` block. Its script, from `ProbeURL`, shows the button
+before the page is first drawn, where the browser supports passkeys.
 Without it, the button appears late, once its module loads, and moves
 the form below it. If a passkey sign-in fails, the message appears in a
 note beside the button. The note takes no space, so the card does not
 move. Escape or the note's close button hides it. It also clears when
-someone tries again or sends the form. See [Magic links](/docs/magic-links#use-the-shipped-screen-or-your-own).
+someone tries again or sends the form. See [Magic
+links](/docs/magic-links#use-the-shipped-screen-or-your-own).
 
 With `auth.Config.SigninOneWay`, the card offers one way in, with
 **Other ways to sign in** below it. There the passkey button is the
