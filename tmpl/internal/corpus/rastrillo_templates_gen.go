@@ -44,6 +44,7 @@ func init() {
 	tmplrt.Register("115ea4ec13aaf17a7e592dd3389dec0b1b4a604fc17f7e8259e4d62276745988", bind_115ea4ec13aaf17a)
 	tmplrt.Register("119b494770e410ba4f01897965e0c6a4056c1851f9544f7e7c1f8edb8e8cc70f", bind_119b494770e410ba)
 	tmplrt.Register("1256a806e3758a1a1e792df8042ad98509b6182147eefaed2c07f7d1b6160c61", bind_1256a806e3758a1a)
+	tmplrt.Register("12573e905e40f93af9bfcf375b81c26585226122a9928441c0a62687a07dde05", bind_12573e905e40f93a)
 	tmplrt.Register("13379b9127c523903ce02032626f9e5842502cab8e85b19c338e79de3dc855ef", bind_13379b9127c52390)
 	tmplrt.Register("14a3f4cca6655b6f29042b7f4b7a4f21b3a436f1d7d0337a16444ed430e2c660", bind_14a3f4cca6655b6f)
 	tmplrt.Register("14b3d9a90446d25711b365270382c3081eda5d96dff195f3ae86e2979b0dda7f", bind_14b3d9a90446d257)
@@ -212,6 +213,7 @@ func init() {
 	tmplrt.Register("92584fa6292a6de94c29326451329a779bb0cd8732cf131828721e3af64f367a", bind_92584fa6292a6de9)
 	tmplrt.Register("9326db87c72ee185d2b0e3055254c1bbe702169f606c5761cf02e80a7e87862e", bind_9326db87c72ee185)
 	tmplrt.Register("933996e61b065bb6fe331b2ebd17a1be715a7fa363ae8569b0c6ebfa901edce1", bind_933996e61b065bb6)
+	tmplrt.Register("97aef4bdb0cf9352f9e945aeccd026ce8f7a4fbfd2d93a65d800b3606abc2809", bind_97aef4bdb0cf9352)
 	tmplrt.Register("97b972e247f673742aa48e8eb9fd26d31a10ff43a980e0134b97f71c10c515be", bind_97b972e247f67374)
 	tmplrt.Register("98f89168804983f33847041d11c520abb16ef0b8edfc9f379511f8f817c84d30", bind_98f89168804983f3)
 	tmplrt.Register("992b14e8719bea38f93513cb5ba5094843b3339e8843b86c6e43dc746052eea6", bind_992b14e8719bea38)
@@ -296,6 +298,7 @@ func init() {
 	tmplrt.Register("d88134f9e769aaee6a4120ea24674938d64446b36c47db9c92d2af907247cd89", bind_d88134f9e769aaee)
 	tmplrt.Register("d9abb7fbbca892346028acefdc4481620fe3a36a946084ce7da2562d1068b2a1", bind_d9abb7fbbca89234)
 	tmplrt.Register("d9c80545e4270fb21e0a5b04d6c9692b8b3668e4afb08c3d24f48a8148bffbf4", bind_d9c80545e4270fb2)
+	tmplrt.Register("d9fe34756fbabd8127d2ecc6062290393ba88a472f00fb681ec6107146bb9cd5", bind_d9fe34756fbabd81)
 	tmplrt.Register("db5755b444f11ffab8de7122515f44a48ad28de0fd58acb5aeca2df8ac5f1c61", bind_db5755b444f11ffa)
 	tmplrt.Register("dbcfbf9e732c79cbb74821e11a36fb016be38bbabad3fdcafbe5896628d1abee", bind_dbcfbf9e732c79cb)
 	tmplrt.Register("dc2ed03159684d07c565557b09752dbc32733b54114ef5db07c540a9785367dc", bind_dc2ed03159684d07)
@@ -326,6 +329,7 @@ func init() {
 	tmplrt.Register("f351f2707f04e1d6051ef95d5c0fa8ac302eff6dd5389e9c576b68b592ce4f75", bind_f351f2707f04e1d6)
 	tmplrt.Register("f3f41149d9817fdd733aee2c43be0c21bcf3c0d7ebed5d8284dd8e97c3c1222e", bind_f3f41149d9817fdd)
 	tmplrt.Register("f50ac69d602db480c31099f113dd6491fa98f1f59ee078fb91f08b8fd2333bd7", bind_f50ac69d602db480)
+	tmplrt.Register("f524e06be3797da71e38097b38d9d87ceddeb75b0ea73bab851d258a6c799f63", bind_f524e06be3797da7)
 	tmplrt.Register("f592d72a1a859834182c37967005873fb74ba7ea64773900b7e9041cf57aedc2", bind_f592d72a1a859834)
 	tmplrt.Register("f97057d738f3030c74cef5520cbdaca689fa1146bae11ef5ca481139b47ad2ba", bind_f97057d738f3030c)
 	tmplrt.Register("f9e4f39f146069b1eee184d565255ec1f0ba3cfe66ecd5fbd2443c5cb27be91f", bind_f9e4f39f146069b1)
@@ -376,6 +380,7 @@ type templateFuncs struct {
 	localizer_634df8c4                func(any) *ui.Localizer
 	menuGroup_fbb579ee                func(any) string
 	money_a3eca208                    func(...any) (any, error)
+	nameField_r                       reflect.Value
 	needs_e5e4fd6b                    func(string) (string, error)
 	nothing_fc836335                  func() any
 	nothing_r                         reflect.Value
@@ -996,6 +1001,14 @@ func bind_1256a806e3758a1a(funcs map[string]any) (tmplrt.Exec, error) {
 			}
 		}
 		return exec_d4bb90fc7ac76d9c(b, tmplrt.Data(data), fn, 0)
+	}, nil
+}
+
+// bind_12573e905e40f93a binds "field-name-part".
+func bind_12573e905e40f93a(map[string]any) (tmplrt.Exec, error) {
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "field-name-part")
+		return exec_4f8bfa18d73dca53(b, tmplrt.Data(data), nil, 0)
 	}, nil
 }
 
@@ -4662,6 +4675,14 @@ func bind_933996e61b065bb6(funcs map[string]any) (tmplrt.Exec, error) {
 	}, nil
 }
 
+// bind_97aef4bdb0cf9352 binds "field-name.html".
+func bind_97aef4bdb0cf9352(map[string]any) (tmplrt.Exec, error) {
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "field-name.html")
+		return exec_e579e78276b3a5b6(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
 // bind_97b972e247f67374 binds "media-grid.html".
 func bind_97b972e247f67374(map[string]any) (tmplrt.Exec, error) {
 	return func(b *bytes.Buffer, data any) (err error) {
@@ -6381,6 +6402,40 @@ func bind_d9c80545e4270fb2(map[string]any) (tmplrt.Exec, error) {
 	}, nil
 }
 
+// bind_d9fe34756fbabd81 binds "field-name".
+func bind_d9fe34756fbabd81(funcs map[string]any) (tmplrt.Exec, error) {
+	fn := new(templateFuncs)
+	var ok bool
+	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("T", funcs["T"])
+	}
+	if fn.dict_72aa8d8f, ok = funcs["dict"].(func(...any) (map[string]any, error)); !ok {
+		return nil, tmplrt.BindError("dict", funcs["dict"])
+	}
+	if fn.icon_bd1e407c, ok = funcs["icon"].(func(string) template.HTML); !ok {
+		return nil, tmplrt.BindError("icon", funcs["icon"])
+	}
+	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
+		return nil, tmplrt.BindError("localizer", funcs["localizer"])
+	}
+	if fn.nameField_r = reflect.ValueOf(funcs["nameField"]); fn.nameField_r.Kind() != reflect.Func {
+		return nil, tmplrt.BindError("nameField", funcs["nameField"])
+	}
+	if fn.needs_e5e4fd6b, ok = funcs["needs"].(func(string) (string, error)); !ok {
+		return nil, tmplrt.BindError("needs", funcs["needs"])
+	}
+	if fn.opt_08785a53, ok = funcs["opt"].(func(any, string) any); !ok {
+		return nil, tmplrt.BindError("opt", funcs["opt"])
+	}
+	if err := tmplrt.Holds(&facts_58fba9a0523073c7, &facts_ddf425aa4c0cd168); err != nil {
+		return nil, err
+	}
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "field-name")
+		return exec_ddf425aa4c0cd168(b, tmplrt.Data(data), fn, 0)
+	}, nil
+}
+
 // bind_db5755b444f11ffa binds "field-number".
 func bind_db5755b444f11ffa(map[string]any) (tmplrt.Exec, error) {
 	return func(b *bytes.Buffer, data any) (err error) {
@@ -7107,6 +7162,31 @@ func bind_f50ac69d602db480(map[string]any) (tmplrt.Exec, error) {
 	return func(b *bytes.Buffer, data any) (err error) {
 		defer tmplrt.Recover(&err, "field-url.html")
 		return exec_b3bc235c58d91e45(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
+// bind_f524e06be3797da7 binds "field-name-more".
+func bind_f524e06be3797da7(funcs map[string]any) (tmplrt.Exec, error) {
+	fn := new(templateFuncs)
+	var ok bool
+	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("T", funcs["T"])
+	}
+	if fn.dict_72aa8d8f, ok = funcs["dict"].(func(...any) (map[string]any, error)); !ok {
+		return nil, tmplrt.BindError("dict", funcs["dict"])
+	}
+	if fn.icon_bd1e407c, ok = funcs["icon"].(func(string) template.HTML); !ok {
+		return nil, tmplrt.BindError("icon", funcs["icon"])
+	}
+	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
+		return nil, tmplrt.BindError("localizer", funcs["localizer"])
+	}
+	if err := tmplrt.Holds(&facts_58fba9a0523073c7); err != nil {
+		return nil, err
+	}
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "field-name-more")
+		return exec_58fba9a0523073c7(b, tmplrt.Data(data), fn, 0)
 	}, nil
 }
 
@@ -16430,6 +16510,82 @@ func exec_4f06e107ff5efd20(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs
 	return nil
 }
 
+// exec_4f8bfa18d73dca53 renders "field-name-part".
+func exec_4f8bfa18d73dca53(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
+	b.WriteString("<div rst-field class=\"rst-grow\"><label rst-field-label for=\"")
+	v1, err := tmplrt.Field(dot, "Name")
+	if err != nil {
+		return tmplrt.ExecError("field-name-part", ".Name", err)
+	}
+	v2 := tmplrt.Unwrap(v1)
+	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v2)))
+	b.WriteString("-")
+	v3, err := tmplrt.Field(dot, "Ending")
+	if err != nil {
+		return tmplrt.ExecError("field-name-part", ".Ending", err)
+	}
+	v4 := tmplrt.Unwrap(v3)
+	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v4)))
+	b.WriteString("\">")
+	v5, err := tmplrt.Field(dot, "Label")
+	if err != nil {
+		return tmplrt.ExecError("field-name-part", ".Label", err)
+	}
+	v6 := tmplrt.Unwrap(v5)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v6)))
+	b.WriteString("</label><input rst-input id=\"")
+	v7, err := tmplrt.Field(dot, "Name")
+	if err != nil {
+		return tmplrt.ExecError("field-name-part", ".Name", err)
+	}
+	v8 := tmplrt.Unwrap(v7)
+	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v8)))
+	b.WriteString("-")
+	v9, err := tmplrt.Field(dot, "Ending")
+	if err != nil {
+		return tmplrt.ExecError("field-name-part", ".Ending", err)
+	}
+	v10 := tmplrt.Unwrap(v9)
+	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v10)))
+	b.WriteString("\" name=\"")
+	v11, err := tmplrt.Field(dot, "Name")
+	if err != nil {
+		return tmplrt.ExecError("field-name-part", ".Name", err)
+	}
+	v12 := tmplrt.Unwrap(v11)
+	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v12)))
+	b.WriteString("_")
+	v13, err := tmplrt.Field(dot, "Ending")
+	if err != nil {
+		return tmplrt.ExecError("field-name-part", ".Ending", err)
+	}
+	v14 := tmplrt.Unwrap(v13)
+	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v14)))
+	b.WriteString("\" type=\"text\" value=\"")
+	v15, err := tmplrt.Field(dot, "Value")
+	if err != nil {
+		return tmplrt.ExecError("field-name-part", ".Value", err)
+	}
+	v16 := tmplrt.Unwrap(v15)
+	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v16)))
+	b.WriteString("\" autocomplete=\"")
+	v17, err := tmplrt.Field(dot, "Complete")
+	if err != nil {
+		return tmplrt.ExecError("field-name-part", ".Complete", err)
+	}
+	v18 := tmplrt.Unwrap(v17)
+	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v18)))
+	b.WriteString("\" data-rst-name-part=\"")
+	v19, err := tmplrt.Field(dot, "Part")
+	if err != nil {
+		return tmplrt.ExecError("field-name-part", ".Part", err)
+	}
+	v20 := tmplrt.Unwrap(v19)
+	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v20)))
+	b.WriteString("\"></div>")
+	return nil
+}
+
 // exec_517a756b773cf4ee renders "chart-bar.html".
 func exec_517a756b773cf4ee(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
 	b.WriteString("\n\n")
@@ -17336,6 +17492,159 @@ var facts_5818abf75ba05d06_19dba148 = tmplrt.Facts{
 func exec_581c142266a96d5e(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
 	b.WriteString("\n\n")
 	return nil
+}
+
+// exec_58fba9a0523073c7 renders "field-name-more".
+func exec_58fba9a0523073c7(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
+	root := dot
+	v1 := fn.localizer_634df8c4(tmplrt.Arg(root))
+	x1 := v1
+	_ = x1
+	b.WriteString("<details rst-name-more")
+	v2, err := tmplrt.Field(dot, "Open")
+	if err != nil {
+		return tmplrt.ExecError("field-name-more", ".Open", err)
+	}
+	v3 := tmplrt.Unwrap(v2)
+	if tmplrt.Truth(v3) {
+		b.WriteString(" open")
+	}
+	b.WriteString(">\n      <summary>")
+	v4, err := fn.T_a3eca208(x1, "rastrillo.ui.name_all")
+	if err != nil {
+		return tmplrt.ExecError("field-name-more", "T $L \"rastrillo.ui.name_all\"", tmplrt.CallError("T", err))
+	}
+	v5 := reflect.ValueOf(v4)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v5)))
+	b.WriteString("<span rst-caret aria-hidden=\"true\">")
+	v6 := fn.icon_bd1e407c("chevron-down")
+	b.WriteString(tmplrt.HTMLEscaper(v6))
+	b.WriteString("</span></summary>\n      <div rst-field-row>\n        ")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("field-name-more", "{{template \"field-name-part\" dict \"L\" $L \"Name\" .Name \"Ending\" \"title\" \"Label\" (T $L \"rastrillo.ui.name_title\") \"Value\" .Field.Prefix \"Complete\" \"honorific-prefix\" \"Part\" \"prefix\"}}", tmplrt.DepthError())
+	}
+	v7, err := tmplrt.Field(dot, "Name")
+	if err != nil {
+		return tmplrt.ExecError("field-name-more", ".Name", err)
+	}
+	v8, err := fn.T_a3eca208(x1, "rastrillo.ui.name_title")
+	if err != nil {
+		return tmplrt.ExecError("field-name-more", "T $L \"rastrillo.ui.name_title\"", tmplrt.CallError("T", err))
+	}
+	v9 := reflect.ValueOf(v8)
+	v10, err := tmplrt.Field(dot, "Field")
+	if err != nil {
+		return tmplrt.ExecError("field-name-more", ".Field.Prefix", err)
+	}
+	v11, err := tmplrt.Field(v10, "Prefix")
+	if err != nil {
+		return tmplrt.ExecError("field-name-more", ".Field.Prefix", err)
+	}
+	v12, err := fn.dict_72aa8d8f("L", x1, "Name", tmplrt.Arg(v7), "Ending", "title", "Label", tmplrt.Arg(v9), "Value", tmplrt.Arg(v11), "Complete", "honorific-prefix", "Part", "prefix")
+	if err != nil {
+		return tmplrt.ExecError("field-name-more", "dict \"L\" $L \"Name\" .Name \"Ending\" \"title\" \"Label\" (T $L \"rastrillo.ui.name_title\") \"Value\" .Field.Prefix \"Complete\" \"honorific-prefix\" \"Part\" \"prefix\"", tmplrt.CallError("dict", err))
+	}
+	if err := exec_4f8bfa18d73dca53(b, reflect.ValueOf(v12), fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n        ")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("field-name-more", "{{template \"field-name-part\" dict \"L\" $L \"Name\" .Name \"Ending\" \"middle\" \"Label\" (T $L \"rastrillo.ui.name_middle_name\") \"Value\" .Field.Middle \"Complete\" \"additional-name\" \"Part\" \"middle\"}}", tmplrt.DepthError())
+	}
+	v13, err := tmplrt.Field(dot, "Name")
+	if err != nil {
+		return tmplrt.ExecError("field-name-more", ".Name", err)
+	}
+	v14, err := fn.T_a3eca208(x1, "rastrillo.ui.name_middle_name")
+	if err != nil {
+		return tmplrt.ExecError("field-name-more", "T $L \"rastrillo.ui.name_middle_name\"", tmplrt.CallError("T", err))
+	}
+	v15 := reflect.ValueOf(v14)
+	v16, err := tmplrt.Field(dot, "Field")
+	if err != nil {
+		return tmplrt.ExecError("field-name-more", ".Field.Middle", err)
+	}
+	v17, err := tmplrt.Field(v16, "Middle")
+	if err != nil {
+		return tmplrt.ExecError("field-name-more", ".Field.Middle", err)
+	}
+	v18, err := fn.dict_72aa8d8f("L", x1, "Name", tmplrt.Arg(v13), "Ending", "middle", "Label", tmplrt.Arg(v15), "Value", tmplrt.Arg(v17), "Complete", "additional-name", "Part", "middle")
+	if err != nil {
+		return tmplrt.ExecError("field-name-more", "dict \"L\" $L \"Name\" .Name \"Ending\" \"middle\" \"Label\" (T $L \"rastrillo.ui.name_middle_name\") \"Value\" .Field.Middle \"Complete\" \"additional-name\" \"Part\" \"middle\"", tmplrt.CallError("dict", err))
+	}
+	if err := exec_4f8bfa18d73dca53(b, reflect.ValueOf(v18), fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n      </div>\n      <div rst-field-row>\n        ")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("field-name-more", "{{template \"field-name-part\" dict \"L\" $L \"Name\" .Name \"Ending\" \"suffix\" \"Label\" (T $L \"rastrillo.ui.name_suffix\") \"Value\" .Field.Suffix \"Complete\" \"honorific-suffix\" \"Part\" \"suffix\"}}", tmplrt.DepthError())
+	}
+	v19, err := tmplrt.Field(dot, "Name")
+	if err != nil {
+		return tmplrt.ExecError("field-name-more", ".Name", err)
+	}
+	v20, err := fn.T_a3eca208(x1, "rastrillo.ui.name_suffix")
+	if err != nil {
+		return tmplrt.ExecError("field-name-more", "T $L \"rastrillo.ui.name_suffix\"", tmplrt.CallError("T", err))
+	}
+	v21 := reflect.ValueOf(v20)
+	v22, err := tmplrt.Field(dot, "Field")
+	if err != nil {
+		return tmplrt.ExecError("field-name-more", ".Field.Suffix", err)
+	}
+	v23, err := tmplrt.Field(v22, "Suffix")
+	if err != nil {
+		return tmplrt.ExecError("field-name-more", ".Field.Suffix", err)
+	}
+	v24, err := fn.dict_72aa8d8f("L", x1, "Name", tmplrt.Arg(v19), "Ending", "suffix", "Label", tmplrt.Arg(v21), "Value", tmplrt.Arg(v23), "Complete", "honorific-suffix", "Part", "suffix")
+	if err != nil {
+		return tmplrt.ExecError("field-name-more", "dict \"L\" $L \"Name\" .Name \"Ending\" \"suffix\" \"Label\" (T $L \"rastrillo.ui.name_suffix\") \"Value\" .Field.Suffix \"Complete\" \"honorific-suffix\" \"Part\" \"suffix\"", tmplrt.CallError("dict", err))
+	}
+	if err := exec_4f8bfa18d73dca53(b, reflect.ValueOf(v24), fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n        ")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("field-name-more", "{{template \"field-name-part\" dict \"L\" $L \"Name\" .Name \"Ending\" \"goes_by\" \"Label\" (T $L \"rastrillo.ui.name_goes_by\") \"Value\" .Field.Preferred \"Complete\" \"nickname\" \"Part\" \"preferred\"}}", tmplrt.DepthError())
+	}
+	v25, err := tmplrt.Field(dot, "Name")
+	if err != nil {
+		return tmplrt.ExecError("field-name-more", ".Name", err)
+	}
+	v26, err := fn.T_a3eca208(x1, "rastrillo.ui.name_goes_by")
+	if err != nil {
+		return tmplrt.ExecError("field-name-more", "T $L \"rastrillo.ui.name_goes_by\"", tmplrt.CallError("T", err))
+	}
+	v27 := reflect.ValueOf(v26)
+	v28, err := tmplrt.Field(dot, "Field")
+	if err != nil {
+		return tmplrt.ExecError("field-name-more", ".Field.Preferred", err)
+	}
+	v29, err := tmplrt.Field(v28, "Preferred")
+	if err != nil {
+		return tmplrt.ExecError("field-name-more", ".Field.Preferred", err)
+	}
+	v30, err := fn.dict_72aa8d8f("L", x1, "Name", tmplrt.Arg(v25), "Ending", "goes_by", "Label", tmplrt.Arg(v27), "Value", tmplrt.Arg(v29), "Complete", "nickname", "Part", "preferred")
+	if err != nil {
+		return tmplrt.ExecError("field-name-more", "dict \"L\" $L \"Name\" .Name \"Ending\" \"goes_by\" \"Label\" (T $L \"rastrillo.ui.name_goes_by\") \"Value\" .Field.Preferred \"Complete\" \"nickname\" \"Part\" \"preferred\"", tmplrt.CallError("dict", err))
+	}
+	if err := exec_4f8bfa18d73dca53(b, reflect.ValueOf(v30), fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n      </div>\n    </details>")
+	return nil
+}
+
+// facts_58fba9a0523073c7 is what exec_58fba9a0523073c7 assumes of the types it reads.
+var facts_58fba9a0523073c7 = tmplrt.Facts{
+	Funcs: map[string]reflect.Type{
+		"icon_bd1e407c":      reflect.TypeFor[func(string) template.HTML](),
+		"localizer_634df8c4": reflect.TypeFor[func(any) *ui.Localizer](),
+	},
+	Facts: []tmplrt.Fact{
+		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
+		{Func: "icon_bd1e407c", Type: "html/template.HTML string"},
+	},
 }
 
 // exec_59f0e526da40d41e renders "func-error-direct".
@@ -45555,6 +45864,699 @@ var facts_dd9a8f29d7f092e6_b6cf1f3e = tmplrt.Facts{
 	},
 }
 
+// exec_ddf425aa4c0cd168 renders "field-name".
+func exec_ddf425aa4c0cd168(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
+	root := dot
+	v1 := fn.localizer_634df8c4(tmplrt.Arg(root))
+	x1 := v1
+	_ = x1
+	c3, err := tmplrt.CallArgs("nameField", fn.nameField_r, 2)
+	if err != nil {
+		return tmplrt.ExecError("field-name", "nameField $ $L", err)
+	}
+	if err := c3.Add(tmplrt.Val(root)); err != nil {
+		return tmplrt.ExecError("field-name", "nameField $ $L", err)
+	}
+	if err := c3.Add(tmplrt.Val(reflect.ValueOf(x1))); err != nil {
+		return tmplrt.ExecError("field-name", "nameField $ $L", err)
+	}
+	v2, err := c3.Call()
+	if err != nil {
+		return tmplrt.ExecError("field-name", "nameField $ $L", err)
+	}
+	v4 := tmplrt.Unwrap(v2)
+	x2 := v4
+	_ = x2
+	v5 := fn.opt_08785a53(tmplrt.Arg(dot), "Plain")
+	v6 := reflect.ValueOf(v5)
+	if tmplrt.Truth(v6) {
+		b.WriteString("<div rst-field>\n  <input type=\"hidden\" name=\"")
+		v7, err := tmplrt.Field(dot, "Name")
+		if err != nil {
+			return tmplrt.ExecError("field-name", ".Name", err)
+		}
+		v8 := tmplrt.Unwrap(v7)
+		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v8)))
+		b.WriteString("_policy\" value=\"")
+		v9, err := tmplrt.Field(x2, "Policy")
+		if err != nil {
+			return tmplrt.ExecError("field-name", "$field.Policy", err)
+		}
+		v10 := tmplrt.Unwrap(v9)
+		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v10)))
+		b.WriteString("\">\n  <input type=\"hidden\" name=\"")
+		v11, err := tmplrt.Field(dot, "Name")
+		if err != nil {
+			return tmplrt.ExecError("field-name", ".Name", err)
+		}
+		v12 := tmplrt.Unwrap(v11)
+		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v12)))
+		b.WriteString("_prev\" value=\"")
+		v13, err := tmplrt.Field(x2, "Name")
+		if err != nil {
+			return tmplrt.ExecError("field-name", "$field.Name", err)
+		}
+		v14 := tmplrt.Unwrap(v13)
+		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v14)))
+		b.WriteString("\">\n  <input type=\"hidden\" name=\"")
+		v15, err := tmplrt.Field(dot, "Name")
+		if err != nil {
+			return tmplrt.ExecError("field-name", ".Name", err)
+		}
+		v16 := tmplrt.Unwrap(v15)
+		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v16)))
+		b.WriteString("_parts_prev\" value=\"")
+		v17, err := tmplrt.Field(x2, "JSON")
+		if err != nil {
+			return tmplrt.ExecError("field-name", "$field.JSON", err)
+		}
+		v18 := tmplrt.Unwrap(v17)
+		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v18)))
+		b.WriteString("\">\n  <div rst-field-row>\n    <div rst-field class=\"rst-grow\"><label rst-field-label for=\"")
+		v19, err := tmplrt.Field(dot, "Name")
+		if err != nil {
+			return tmplrt.ExecError("field-name", ".Name", err)
+		}
+		v20 := tmplrt.Unwrap(v19)
+		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v20)))
+		b.WriteString("-first\">")
+		v21, err := fn.T_a3eca208(x1, "rastrillo.ui.name_given")
+		if err != nil {
+			return tmplrt.ExecError("field-name", "T $L \"rastrillo.ui.name_given\"", tmplrt.CallError("T", err))
+		}
+		v22 := reflect.ValueOf(v21)
+		b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v22)))
+		v23, err := tmplrt.Field(dot, "Required")
+		if err != nil {
+			return tmplrt.ExecError("field-name", ".Required", err)
+		}
+		v24 := tmplrt.Unwrap(v23)
+		if tmplrt.Truth(v24) {
+			b.WriteString(" <span rst-field-required aria-hidden=\"true\">*</span>")
+		}
+		b.WriteString("</label><input rst-input id=\"")
+		v25, err := tmplrt.Field(dot, "Name")
+		if err != nil {
+			return tmplrt.ExecError("field-name", ".Name", err)
+		}
+		v26 := tmplrt.Unwrap(v25)
+		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v26)))
+		b.WriteString("-first\" name=\"")
+		v27, err := tmplrt.Field(dot, "Name")
+		if err != nil {
+			return tmplrt.ExecError("field-name", ".Name", err)
+		}
+		v28 := tmplrt.Unwrap(v27)
+		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v28)))
+		b.WriteString("_first\" type=\"text\" value=\"")
+		v29, err := tmplrt.Field(x2, "Given")
+		if err != nil {
+			return tmplrt.ExecError("field-name", "$field.Given", err)
+		}
+		v30 := tmplrt.Unwrap(v29)
+		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v30)))
+		b.WriteString("\" autocomplete=\"given-name\"")
+		v31, err := tmplrt.Field(dot, "Autofocus")
+		if err != nil {
+			return tmplrt.ExecError("field-name", ".Autofocus", err)
+		}
+		v32 := tmplrt.Unwrap(v31)
+		if tmplrt.Truth(v32) {
+			b.WriteString(" autofocus")
+		}
+		v34, err := tmplrt.Field(dot, "Required")
+		if err != nil {
+			return tmplrt.ExecError("field-name", ".Required", err)
+		}
+		v33 := tmplrt.ValueArg(v34)
+		if tmplrt.Truth(v33) {
+			v35, err := tmplrt.Field(x2, "OnlyLast")
+			if err != nil {
+				return tmplrt.ExecError("field-name", "$field.OnlyLast", err)
+			}
+			v36 := tmplrt.Not(v35)
+			v33 = tmplrt.ValueArg(reflect.ValueOf(v36))
+		}
+		v37 := tmplrt.Unwrap(v33)
+		if tmplrt.Truth(v37) {
+			b.WriteString(" required")
+		}
+		v38, err := tmplrt.Field(dot, "Error")
+		if err != nil {
+			return tmplrt.ExecError("field-name", ".Error", err)
+		}
+		v39 := tmplrt.Unwrap(v38)
+		if tmplrt.Truth(v39) {
+			b.WriteString(" aria-invalid=\"true\"")
+		}
+		v41, err := tmplrt.Field(dot, "Hint")
+		if err != nil {
+			return tmplrt.ExecError("field-name", ".Hint", err)
+		}
+		v40 := tmplrt.ValueArg(v41)
+		if !tmplrt.Truth(v40) {
+			v42, err := tmplrt.Field(dot, "Error")
+			if err != nil {
+				return tmplrt.ExecError("field-name", ".Error", err)
+			}
+			v40 = tmplrt.ValueArg(v42)
+		}
+		v43 := tmplrt.Unwrap(v40)
+		if tmplrt.Truth(v43) {
+			b.WriteString(" aria-describedby=\"")
+			v44, err := tmplrt.Field(dot, "Hint")
+			if err != nil {
+				return tmplrt.ExecError("field-name", ".Hint", err)
+			}
+			v45 := tmplrt.Unwrap(v44)
+			if tmplrt.Truth(v45) {
+				v46, err := tmplrt.Field(dot, "Name")
+				if err != nil {
+					return tmplrt.ExecError("field-name", ".Name", err)
+				}
+				v47 := tmplrt.Unwrap(v46)
+				b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v47)))
+				b.WriteString("-hint")
+			}
+			v49, err := tmplrt.Field(dot, "Hint")
+			if err != nil {
+				return tmplrt.ExecError("field-name", ".Hint", err)
+			}
+			v48 := tmplrt.ValueArg(v49)
+			if tmplrt.Truth(v48) {
+				v50, err := tmplrt.Field(dot, "Error")
+				if err != nil {
+					return tmplrt.ExecError("field-name", ".Error", err)
+				}
+				v48 = tmplrt.ValueArg(v50)
+			}
+			v51 := tmplrt.Unwrap(v48)
+			if tmplrt.Truth(v51) {
+				b.WriteString(" ")
+			}
+			v52, err := tmplrt.Field(dot, "Error")
+			if err != nil {
+				return tmplrt.ExecError("field-name", ".Error", err)
+			}
+			v53 := tmplrt.Unwrap(v52)
+			if tmplrt.Truth(v53) {
+				v54, err := tmplrt.Field(dot, "Name")
+				if err != nil {
+					return tmplrt.ExecError("field-name", ".Name", err)
+				}
+				v55 := tmplrt.Unwrap(v54)
+				b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v55)))
+				b.WriteString("-error")
+			}
+			b.WriteString("\"")
+		}
+		b.WriteString(" data-rst-name-part=\"given\"></div>\n    ")
+		if depth == tmplrt.MaxExecDepth {
+			return tmplrt.ExecError("field-name", "{{template \"field-name-part\" dict \"L\" $L \"Name\" .Name \"Ending\" \"last\" \"Label\" (T $L \"rastrillo.ui.name_family\") \"Value\" $field.Family \"Complete\" \"family-name\" \"Part\" \"family\"}}", tmplrt.DepthError())
+		}
+		v56, err := tmplrt.Field(dot, "Name")
+		if err != nil {
+			return tmplrt.ExecError("field-name", ".Name", err)
+		}
+		v57, err := fn.T_a3eca208(x1, "rastrillo.ui.name_family")
+		if err != nil {
+			return tmplrt.ExecError("field-name", "T $L \"rastrillo.ui.name_family\"", tmplrt.CallError("T", err))
+		}
+		v58 := reflect.ValueOf(v57)
+		v59, err := tmplrt.Field(x2, "Family")
+		if err != nil {
+			return tmplrt.ExecError("field-name", "$field.Family", err)
+		}
+		v60, err := fn.dict_72aa8d8f("L", x1, "Name", tmplrt.Arg(v56), "Ending", "last", "Label", tmplrt.Arg(v58), "Value", tmplrt.Arg(v59), "Complete", "family-name", "Part", "family")
+		if err != nil {
+			return tmplrt.ExecError("field-name", "dict \"L\" $L \"Name\" .Name \"Ending\" \"last\" \"Label\" (T $L \"rastrillo.ui.name_family\") \"Value\" $field.Family \"Complete\" \"family-name\" \"Part\" \"family\"", tmplrt.CallError("dict", err))
+		}
+		if err := exec_4f8bfa18d73dca53(b, reflect.ValueOf(v60), fn, depth+1); err != nil {
+			return err
+		}
+		b.WriteString("\n  </div>")
+		v61, err := tmplrt.Field(dot, "Hint")
+		if err != nil {
+			return tmplrt.ExecError("field-name", ".Hint", err)
+		}
+		v62 := tmplrt.Unwrap(v61)
+		if tmplrt.Truth(v62) {
+			b.WriteString("\n  <small rst-field-hint id=\"")
+			v63, err := tmplrt.Field(dot, "Name")
+			if err != nil {
+				return tmplrt.ExecError("field-name", ".Name", err)
+			}
+			v64 := tmplrt.Unwrap(v63)
+			b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v64)))
+			b.WriteString("-hint\">")
+			v65, err := tmplrt.Field(dot, "Hint")
+			if err != nil {
+				return tmplrt.ExecError("field-name", ".Hint", err)
+			}
+			v66 := tmplrt.Unwrap(v65)
+			b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v66)))
+			b.WriteString("</small>")
+		}
+		v67, err := tmplrt.Field(dot, "Error")
+		if err != nil {
+			return tmplrt.ExecError("field-name", ".Error", err)
+		}
+		v68 := tmplrt.Unwrap(v67)
+		if tmplrt.Truth(v68) {
+			b.WriteString("\n  <small rst-field-error id=\"")
+			v69, err := tmplrt.Field(dot, "Name")
+			if err != nil {
+				return tmplrt.ExecError("field-name", ".Name", err)
+			}
+			v70 := tmplrt.Unwrap(v69)
+			b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v70)))
+			b.WriteString("-error\">")
+			v71, err := tmplrt.Field(dot, "Error")
+			if err != nil {
+				return tmplrt.ExecError("field-name", ".Error", err)
+			}
+			v72 := tmplrt.Unwrap(v71)
+			b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v72)))
+			b.WriteString("</small>")
+		}
+		b.WriteString("\n  ")
+		if depth == tmplrt.MaxExecDepth {
+			return tmplrt.ExecError("field-name", "{{template \"field-name-more\" dict \"L\" $L \"Name\" .Name \"Field\" $field \"Open\" $field.Extra}}", tmplrt.DepthError())
+		}
+		v73, err := tmplrt.Field(dot, "Name")
+		if err != nil {
+			return tmplrt.ExecError("field-name", ".Name", err)
+		}
+		v74, err := tmplrt.Field(x2, "Extra")
+		if err != nil {
+			return tmplrt.ExecError("field-name", "$field.Extra", err)
+		}
+		v75, err := fn.dict_72aa8d8f("L", x1, "Name", tmplrt.Arg(v73), "Field", tmplrt.Arg(x2), "Open", tmplrt.Arg(v74))
+		if err != nil {
+			return tmplrt.ExecError("field-name", "dict \"L\" $L \"Name\" .Name \"Field\" $field \"Open\" $field.Extra", tmplrt.CallError("dict", err))
+		}
+		if err := exec_58fba9a0523073c7(b, reflect.ValueOf(v75), fn, depth+1); err != nil {
+			return err
+		}
+		b.WriteString("\n</div>")
+	} else {
+		v76, err := fn.needs_e5e4fd6b("name.js")
+		if err != nil {
+			return tmplrt.ExecError("field-name", "needs \"name.js\"", tmplrt.CallError("needs", err))
+		}
+		tmplrt.WriteHTMLEscaped(b, v76)
+		b.WriteString("<div rst-field data-rst-name data-rst-name-edit=\"")
+		v77, err := fn.T_a3eca208(x1, "rastrillo.ui.name_edit")
+		if err != nil {
+			return tmplrt.ExecError("field-name", "T $L \"rastrillo.ui.name_edit\"", tmplrt.CallError("T", err))
+		}
+		v78 := reflect.ValueOf(v77)
+		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v78)))
+		b.WriteString("\" data-rst-name-edit-hint=\"")
+		v79, err := fn.T_a3eca208(x1, "rastrillo.ui.name_edit_hint")
+		if err != nil {
+			return tmplrt.ExecError("field-name", "T $L \"rastrillo.ui.name_edit_hint\"", tmplrt.CallError("T", err))
+		}
+		v80 := reflect.ValueOf(v79)
+		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v80)))
+		b.WriteString("\" data-rst-name-tap=\"")
+		v81, err := fn.T_a3eca208(x1, "rastrillo.ui.name_tap")
+		if err != nil {
+			return tmplrt.ExecError("field-name", "T $L \"rastrillo.ui.name_tap\"", tmplrt.CallError("T", err))
+		}
+		v82 := reflect.ValueOf(v81)
+		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v82)))
+		b.WriteString("\" data-rst-name-tap-group=\"")
+		v83, err := fn.T_a3eca208(x1, "rastrillo.ui.name_tap_group")
+		if err != nil {
+			return tmplrt.ExecError("field-name", "T $L \"rastrillo.ui.name_tap_group\"", tmplrt.CallError("T", err))
+		}
+		v84 := reflect.ValueOf(v83)
+		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v84)))
+		b.WriteString("\" data-rst-name-or=\"")
+		v85, err := fn.T_a3eca208(x1, "rastrillo.ui.name_or")
+		if err != nil {
+			return tmplrt.ExecError("field-name", "T $L \"rastrillo.ui.name_or\"", tmplrt.CallError("T", err))
+		}
+		v86 := reflect.ValueOf(v85)
+		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v86)))
+		b.WriteString("\" data-rst-name-or-last=\"")
+		v87, err := fn.T_a3eca208(x1, "rastrillo.ui.name_or_last")
+		if err != nil {
+			return tmplrt.ExecError("field-name", "T $L \"rastrillo.ui.name_or_last\"", tmplrt.CallError("T", err))
+		}
+		v88 := reflect.ValueOf(v87)
+		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v88)))
+		b.WriteString("\" data-rst-name-or-first=\"")
+		v89, err := fn.T_a3eca208(x1, "rastrillo.ui.name_or_first")
+		if err != nil {
+			return tmplrt.ExecError("field-name", "T $L \"rastrillo.ui.name_or_first\"", tmplrt.CallError("T", err))
+		}
+		v90 := reflect.ValueOf(v89)
+		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v90)))
+		b.WriteString("\" data-rst-name-summary=\"")
+		v91, err := fn.T_a3eca208(x1, "rastrillo.ui.name_summary")
+		if err != nil {
+			return tmplrt.ExecError("field-name", "T $L \"rastrillo.ui.name_summary\"", tmplrt.CallError("T", err))
+		}
+		v92 := reflect.ValueOf(v91)
+		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v92)))
+		b.WriteString("\" data-rst-name-none=\"")
+		v93, err := fn.T_a3eca208(x1, "rastrillo.ui.name_none")
+		if err != nil {
+			return tmplrt.ExecError("field-name", "T $L \"rastrillo.ui.name_none\"", tmplrt.CallError("T", err))
+		}
+		v94 := reflect.ValueOf(v93)
+		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v94)))
+		b.WriteString("\" data-rst-name-updated=\"")
+		v95, err := fn.T_a3eca208(x1, "rastrillo.ui.name_updated")
+		if err != nil {
+			return tmplrt.ExecError("field-name", "T $L \"rastrillo.ui.name_updated\"", tmplrt.CallError("T", err))
+		}
+		v96 := reflect.ValueOf(v95)
+		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v96)))
+		b.WriteString("\" data-rst-name-first=\"")
+		v97, err := fn.T_a3eca208(x1, "rastrillo.ui.name_first")
+		if err != nil {
+			return tmplrt.ExecError("field-name", "T $L \"rastrillo.ui.name_first\"", tmplrt.CallError("T", err))
+		}
+		v98 := reflect.ValueOf(v97)
+		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v98)))
+		b.WriteString("\" data-rst-name-middle=\"")
+		v99, err := fn.T_a3eca208(x1, "rastrillo.ui.name_middle")
+		if err != nil {
+			return tmplrt.ExecError("field-name", "T $L \"rastrillo.ui.name_middle\"", tmplrt.CallError("T", err))
+		}
+		v100 := reflect.ValueOf(v99)
+		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v100)))
+		b.WriteString("\" data-rst-name-last=\"")
+		v101, err := fn.T_a3eca208(x1, "rastrillo.ui.name_last")
+		if err != nil {
+			return tmplrt.ExecError("field-name", "T $L \"rastrillo.ui.name_last\"", tmplrt.CallError("T", err))
+		}
+		v102 := reflect.ValueOf(v101)
+		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v102)))
+		b.WriteString("\">\n  <label rst-field-label for=\"")
+		v103, err := tmplrt.Field(dot, "Name")
+		if err != nil {
+			return tmplrt.ExecError("field-name", ".Name", err)
+		}
+		v104 := tmplrt.Unwrap(v103)
+		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v104)))
+		b.WriteString("\">")
+		v105, err := tmplrt.Field(dot, "Label")
+		if err != nil {
+			return tmplrt.ExecError("field-name", ".Label", err)
+		}
+		v106 := tmplrt.Unwrap(v105)
+		b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v106)))
+		v107, err := tmplrt.Field(dot, "Required")
+		if err != nil {
+			return tmplrt.ExecError("field-name", ".Required", err)
+		}
+		v108 := tmplrt.Unwrap(v107)
+		if tmplrt.Truth(v108) {
+			b.WriteString(" <span rst-field-required aria-hidden=\"true\">*</span>")
+		}
+		b.WriteString("</label>\n  <input rst-input id=\"")
+		v109, err := tmplrt.Field(dot, "Name")
+		if err != nil {
+			return tmplrt.ExecError("field-name", ".Name", err)
+		}
+		v110 := tmplrt.Unwrap(v109)
+		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v110)))
+		b.WriteString("\" name=\"")
+		v111, err := tmplrt.Field(dot, "Name")
+		if err != nil {
+			return tmplrt.ExecError("field-name", ".Name", err)
+		}
+		v112 := tmplrt.Unwrap(v111)
+		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v112)))
+		b.WriteString("\" type=\"text\" value=\"")
+		v113, err := tmplrt.Field(x2, "Name")
+		if err != nil {
+			return tmplrt.ExecError("field-name", "$field.Name", err)
+		}
+		v114 := tmplrt.Unwrap(v113)
+		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v114)))
+		b.WriteString("\" autocomplete=\"name\"")
+		v115, err := tmplrt.Field(dot, "Autofocus")
+		if err != nil {
+			return tmplrt.ExecError("field-name", ".Autofocus", err)
+		}
+		v116 := tmplrt.Unwrap(v115)
+		if tmplrt.Truth(v116) {
+			b.WriteString(" autofocus")
+		}
+		v117, err := tmplrt.Field(dot, "Required")
+		if err != nil {
+			return tmplrt.ExecError("field-name", ".Required", err)
+		}
+		v118 := tmplrt.Unwrap(v117)
+		if tmplrt.Truth(v118) {
+			b.WriteString(" required")
+		}
+		v119, err := tmplrt.Field(dot, "Error")
+		if err != nil {
+			return tmplrt.ExecError("field-name", ".Error", err)
+		}
+		v120 := tmplrt.Unwrap(v119)
+		if tmplrt.Truth(v120) {
+			b.WriteString(" aria-invalid=\"true\"")
+		}
+		v122, err := tmplrt.Field(dot, "Hint")
+		if err != nil {
+			return tmplrt.ExecError("field-name", ".Hint", err)
+		}
+		v121 := tmplrt.ValueArg(v122)
+		if !tmplrt.Truth(v121) {
+			v123, err := tmplrt.Field(dot, "Error")
+			if err != nil {
+				return tmplrt.ExecError("field-name", ".Error", err)
+			}
+			v121 = tmplrt.ValueArg(v123)
+		}
+		v124 := tmplrt.Unwrap(v121)
+		if tmplrt.Truth(v124) {
+			b.WriteString(" aria-describedby=\"")
+			v125, err := tmplrt.Field(dot, "Hint")
+			if err != nil {
+				return tmplrt.ExecError("field-name", ".Hint", err)
+			}
+			v126 := tmplrt.Unwrap(v125)
+			if tmplrt.Truth(v126) {
+				v127, err := tmplrt.Field(dot, "Name")
+				if err != nil {
+					return tmplrt.ExecError("field-name", ".Name", err)
+				}
+				v128 := tmplrt.Unwrap(v127)
+				b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v128)))
+				b.WriteString("-hint")
+			}
+			v130, err := tmplrt.Field(dot, "Hint")
+			if err != nil {
+				return tmplrt.ExecError("field-name", ".Hint", err)
+			}
+			v129 := tmplrt.ValueArg(v130)
+			if tmplrt.Truth(v129) {
+				v131, err := tmplrt.Field(dot, "Error")
+				if err != nil {
+					return tmplrt.ExecError("field-name", ".Error", err)
+				}
+				v129 = tmplrt.ValueArg(v131)
+			}
+			v132 := tmplrt.Unwrap(v129)
+			if tmplrt.Truth(v132) {
+				b.WriteString(" ")
+			}
+			v133, err := tmplrt.Field(dot, "Error")
+			if err != nil {
+				return tmplrt.ExecError("field-name", ".Error", err)
+			}
+			v134 := tmplrt.Unwrap(v133)
+			if tmplrt.Truth(v134) {
+				v135, err := tmplrt.Field(dot, "Name")
+				if err != nil {
+					return tmplrt.ExecError("field-name", ".Name", err)
+				}
+				v136 := tmplrt.Unwrap(v135)
+				b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v136)))
+				b.WriteString("-error")
+			}
+			b.WriteString("\"")
+		}
+		b.WriteString(">")
+		v137, err := tmplrt.Field(dot, "Hint")
+		if err != nil {
+			return tmplrt.ExecError("field-name", ".Hint", err)
+		}
+		v138 := tmplrt.Unwrap(v137)
+		if tmplrt.Truth(v138) {
+			b.WriteString("\n  <small rst-field-hint id=\"")
+			v139, err := tmplrt.Field(dot, "Name")
+			if err != nil {
+				return tmplrt.ExecError("field-name", ".Name", err)
+			}
+			v140 := tmplrt.Unwrap(v139)
+			b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v140)))
+			b.WriteString("-hint\">")
+			v141, err := tmplrt.Field(dot, "Hint")
+			if err != nil {
+				return tmplrt.ExecError("field-name", ".Hint", err)
+			}
+			v142 := tmplrt.Unwrap(v141)
+			b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v142)))
+			b.WriteString("</small>")
+		}
+		v143, err := tmplrt.Field(dot, "Error")
+		if err != nil {
+			return tmplrt.ExecError("field-name", ".Error", err)
+		}
+		v144 := tmplrt.Unwrap(v143)
+		if tmplrt.Truth(v144) {
+			b.WriteString("\n  <small rst-field-error id=\"")
+			v145, err := tmplrt.Field(dot, "Name")
+			if err != nil {
+				return tmplrt.ExecError("field-name", ".Name", err)
+			}
+			v146 := tmplrt.Unwrap(v145)
+			b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v146)))
+			b.WriteString("-error\">")
+			v147, err := tmplrt.Field(dot, "Error")
+			if err != nil {
+				return tmplrt.ExecError("field-name", ".Error", err)
+			}
+			v148 := tmplrt.Unwrap(v147)
+			b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v148)))
+			b.WriteString("</small>")
+		}
+		b.WriteString("\n  <input type=\"hidden\" name=\"")
+		v149, err := tmplrt.Field(dot, "Name")
+		if err != nil {
+			return tmplrt.ExecError("field-name", ".Name", err)
+		}
+		v150 := tmplrt.Unwrap(v149)
+		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v150)))
+		b.WriteString("_policy\" value=\"")
+		v151, err := tmplrt.Field(x2, "Policy")
+		if err != nil {
+			return tmplrt.ExecError("field-name", "$field.Policy", err)
+		}
+		v152 := tmplrt.Unwrap(v151)
+		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v152)))
+		b.WriteString("\">\n  <input type=\"hidden\" name=\"")
+		v153, err := tmplrt.Field(dot, "Name")
+		if err != nil {
+			return tmplrt.ExecError("field-name", ".Name", err)
+		}
+		v154 := tmplrt.Unwrap(v153)
+		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v154)))
+		b.WriteString("_prev\" value=\"")
+		v155, err := tmplrt.Field(x2, "Name")
+		if err != nil {
+			return tmplrt.ExecError("field-name", "$field.Name", err)
+		}
+		v156 := tmplrt.Unwrap(v155)
+		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v156)))
+		b.WriteString("\">\n  <details rst-name-parts")
+		v157, err := tmplrt.Field(x2, "Edited")
+		if err != nil {
+			return tmplrt.ExecError("field-name", "$field.Edited", err)
+		}
+		v158 := tmplrt.Unwrap(v157)
+		if tmplrt.Truth(v158) {
+			b.WriteString(" open")
+		}
+		b.WriteString(">\n    <summary>")
+		v159, err := fn.T_a3eca208(x1, "rastrillo.ui.name_question")
+		if err != nil {
+			return tmplrt.ExecError("field-name", "T $L \"rastrillo.ui.name_question\"", tmplrt.CallError("T", err))
+		}
+		v160 := reflect.ValueOf(v159)
+		b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v160)))
+		b.WriteString("<span rst-caret aria-hidden=\"true\">")
+		v161 := fn.icon_bd1e407c("chevron-down")
+		b.WriteString(tmplrt.HTMLEscaper(v161))
+		b.WriteString("</span></summary>\n    <div rst-field-row>\n      ")
+		if depth == tmplrt.MaxExecDepth {
+			return tmplrt.ExecError("field-name", "{{template \"field-name-part\" dict \"L\" $L \"Name\" .Name \"Ending\" \"first\" \"Label\" (T $L \"rastrillo.ui.name_given\") \"Value\" $field.Given \"Complete\" \"given-name\" \"Part\" \"given\"}}", tmplrt.DepthError())
+		}
+		v162, err := tmplrt.Field(dot, "Name")
+		if err != nil {
+			return tmplrt.ExecError("field-name", ".Name", err)
+		}
+		v163, err := fn.T_a3eca208(x1, "rastrillo.ui.name_given")
+		if err != nil {
+			return tmplrt.ExecError("field-name", "T $L \"rastrillo.ui.name_given\"", tmplrt.CallError("T", err))
+		}
+		v164 := reflect.ValueOf(v163)
+		v165, err := tmplrt.Field(x2, "Given")
+		if err != nil {
+			return tmplrt.ExecError("field-name", "$field.Given", err)
+		}
+		v166, err := fn.dict_72aa8d8f("L", x1, "Name", tmplrt.Arg(v162), "Ending", "first", "Label", tmplrt.Arg(v164), "Value", tmplrt.Arg(v165), "Complete", "given-name", "Part", "given")
+		if err != nil {
+			return tmplrt.ExecError("field-name", "dict \"L\" $L \"Name\" .Name \"Ending\" \"first\" \"Label\" (T $L \"rastrillo.ui.name_given\") \"Value\" $field.Given \"Complete\" \"given-name\" \"Part\" \"given\"", tmplrt.CallError("dict", err))
+		}
+		if err := exec_4f8bfa18d73dca53(b, reflect.ValueOf(v166), fn, depth+1); err != nil {
+			return err
+		}
+		b.WriteString("\n      ")
+		if depth == tmplrt.MaxExecDepth {
+			return tmplrt.ExecError("field-name", "{{template \"field-name-part\" dict \"L\" $L \"Name\" .Name \"Ending\" \"last\" \"Label\" (T $L \"rastrillo.ui.name_family\") \"Value\" $field.Family \"Complete\" \"family-name\" \"Part\" \"family\"}}", tmplrt.DepthError())
+		}
+		v167, err := tmplrt.Field(dot, "Name")
+		if err != nil {
+			return tmplrt.ExecError("field-name", ".Name", err)
+		}
+		v168, err := fn.T_a3eca208(x1, "rastrillo.ui.name_family")
+		if err != nil {
+			return tmplrt.ExecError("field-name", "T $L \"rastrillo.ui.name_family\"", tmplrt.CallError("T", err))
+		}
+		v169 := reflect.ValueOf(v168)
+		v170, err := tmplrt.Field(x2, "Family")
+		if err != nil {
+			return tmplrt.ExecError("field-name", "$field.Family", err)
+		}
+		v171, err := fn.dict_72aa8d8f("L", x1, "Name", tmplrt.Arg(v167), "Ending", "last", "Label", tmplrt.Arg(v169), "Value", tmplrt.Arg(v170), "Complete", "family-name", "Part", "family")
+		if err != nil {
+			return tmplrt.ExecError("field-name", "dict \"L\" $L \"Name\" .Name \"Ending\" \"last\" \"Label\" (T $L \"rastrillo.ui.name_family\") \"Value\" $field.Family \"Complete\" \"family-name\" \"Part\" \"family\"", tmplrt.CallError("dict", err))
+		}
+		if err := exec_4f8bfa18d73dca53(b, reflect.ValueOf(v171), fn, depth+1); err != nil {
+			return err
+		}
+		b.WriteString("\n    </div>\n    ")
+		if depth == tmplrt.MaxExecDepth {
+			return tmplrt.ExecError("field-name", "{{template \"field-name-more\" dict \"L\" $L \"Name\" .Name \"Field\" $field \"Open\" false}}", tmplrt.DepthError())
+		}
+		v172, err := tmplrt.Field(dot, "Name")
+		if err != nil {
+			return tmplrt.ExecError("field-name", ".Name", err)
+		}
+		v173, err := fn.dict_72aa8d8f("L", x1, "Name", tmplrt.Arg(v172), "Field", tmplrt.Arg(x2), "Open", false)
+		if err != nil {
+			return tmplrt.ExecError("field-name", "dict \"L\" $L \"Name\" .Name \"Field\" $field \"Open\" false", tmplrt.CallError("dict", err))
+		}
+		if err := exec_58fba9a0523073c7(b, reflect.ValueOf(v173), fn, depth+1); err != nil {
+			return err
+		}
+		b.WriteString("\n  </details>\n</div>")
+	}
+	return nil
+}
+
+// facts_ddf425aa4c0cd168 is what exec_ddf425aa4c0cd168 assumes of the types it reads.
+var facts_ddf425aa4c0cd168 = tmplrt.Facts{
+	Funcs: map[string]reflect.Type{
+		"icon_bd1e407c":      reflect.TypeFor[func(string) template.HTML](),
+		"localizer_634df8c4": reflect.TypeFor[func(any) *ui.Localizer](),
+	},
+	Facts: []tmplrt.Fact{
+		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
+		{Func: "icon_bd1e407c", Type: "html/template.HTML string"},
+	},
+}
+
 // exec_dfef0b617c416bce renders "field-check".
 func exec_dfef0b617c416bce(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
 	b.WriteString("<label rst-switch><input type=\"checkbox\" name=\"")
@@ -46134,6 +47136,12 @@ var facts_e39f9d67e89f9c4a_19dba148 = tmplrt.Facts{
 // exec_e3fc996e803eb9f0 renders "corpus.html".
 func exec_e3fc996e803eb9f0(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
 	b.WriteString("\n")
+	return nil
+}
+
+// exec_e579e78276b3a5b6 renders "field-name.html".
+func exec_e579e78276b3a5b6(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
+	b.WriteString("\n\n\n\n\n\n\n\n")
 	return nil
 }
 

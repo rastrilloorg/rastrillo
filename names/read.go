@@ -1,6 +1,9 @@
 package names
 
-import "strings"
+import (
+	"slices"
+	"strings"
+)
 
 // Reading is how a name was read, and how sure the reading is.
 type Reading struct {
@@ -92,8 +95,9 @@ func surnameUnits(words []string) []int {
 		for index > 1 && in(particles, words[index-1]) {
 			index--
 		}
-		starts = append([]int{index}, starts...)
+		starts = append(starts, index)
 	}
+	slices.Reverse(starts)
 	return starts
 }
 

@@ -2,6 +2,7 @@ package ui
 
 import (
 	"fmt"
+	"strings"
 
 	"amadan.net/rastrillo/fiesta/v2"
 	"amadan.net/rastrillo/rastrillo/names"
@@ -27,10 +28,21 @@ const nameBadPartsMsg = "ui: field-name: Parts is a %T; pass a " +
 // language they were read in, and which disclosures start open.
 type nameField struct {
 	names.Parts
+	// Name is the whole name on one line. A browser drops a line break
+	// from a text box, which would run two words of it together.
+	Name   string
 	Policy string
 	// Extra is true when a part the plain form folds away holds a value,
 	// so what is there is never hidden from the person editing it.
 	Extra bool
+}
+
+var oneLine = strings.NewReplacer("\r\n", " ", "\n", " ", "\r", " ")
+
+// OnlyLast reports a name that is all last name. The plain form can't
+// then require the first one: the name is there.
+func (field nameField) OnlyLast() bool {
+	return field.Given == "" && field.Family != ""
 }
 
 // readNameField reads field-name's data. The server's reading fills the
@@ -44,6 +56,7 @@ func readNameField(data any, localizer *Localizer) (nameField, error) {
 		field.Policy = localizer.Identity()
 	}
 	name, _ := opt(data, "Value").(string)
+	field.Name = oneLine.Replace(name)
 	stored := ""
 	switch parts := opt(data, "Parts").(type) {
 	case nil:
@@ -55,13 +68,13 @@ func readNameField(data any, localizer *Localizer) (nameField, error) {
 		return nameField{}, fmt.Errorf(nameBadPartsMsg, parts)
 	}
 	policy := names.PolicyFor(field.Policy)
-	field.Parts = names.FromJSON(name, stored, policy)
+	field.Parts = names.FromJSON(field.Name, stored, policy)
 	plain, _ := opt(data, "Plain").(bool)
 	if !plain && !field.Edited {
 		// name.js reads an uncorrected name afresh, so this does too: a
 		// reading stored under another language would otherwise post back
 		// as a person's correction.
-		field.Parts = names.Read(name, policy).Parts
+		field.Parts = names.Read(field.Name, policy).Parts
 	}
 	field.Extra = field.Prefix != "" || field.Middle != "" ||
 		field.Suffix != "" || field.Preferred != ""

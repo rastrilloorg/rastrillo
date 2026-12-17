@@ -330,8 +330,10 @@ const (
 	// relative <time>, which took it to 11,106. Raised on 2026-12-16 for
 	// site-head and the five blocks a page fills its tags with (the
 	// description, image, image-alt, share-title and share-path), which
-	// took it to 11,622.
-	skillPartialsBudget = 11_700
+	// took it to 11,622. Raised on 2026-12-17 for field-name, its two
+	// parts, and the three keys a Go helper reads for it, which took it
+	// to 11,994.
+	skillPartialsBudget = 12_000
 	// skillSecurityBudget is skill/security.md's own. Most of the topic
 	// is the brief, one fenced block handed to a reviewer verbatim, so
 	// it cannot split as other topics do: half a brief is a review that

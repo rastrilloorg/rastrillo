@@ -60,7 +60,8 @@ func Rebuild(oldName string, old, next Parts, policy Policy) string {
 	case written == "":
 		return write(next, policy.layout())
 	case spells(next, written) &&
-		(name.preferred == "" || next.Preferred == name.preferred):
+		(name.preferred == "" ||
+			strings.TrimSpace(next.Preferred) == name.preferred):
 		// A nickname in quotes is part of what was written, so the name
 		// is only as it was when that is unchanged too.
 		return strings.TrimSpace(oldName)
@@ -78,10 +79,11 @@ func rebuildComma(
 	afterComma := joinFilled(name.prefix,
 		strings.Join(name.words, " "), name.suffix)
 	rest := joinFilled(next.Prefix, next.Given, next.Middle, next.Suffix)
-	if next.Family == name.family && rest == afterComma {
+	family := strings.TrimSpace(next.Family)
+	if family == name.family && rest == afterComma {
 		return strings.TrimSpace(oldName)
 	}
-	if next.Family == "" ||
+	if family == "" ||
 		isSomebodyElse(name.family+" "+afterComma, next) {
 		return write(next, policy.layout())
 	}

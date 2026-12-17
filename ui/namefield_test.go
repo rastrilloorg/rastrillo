@@ -50,6 +50,7 @@ func TestANameFieldPostedUntouchedChangesNothing(t *testing.T) {
 		"a comma":       {"Value": "Watson, Mary Jane"},
 		"a nickname":    {"Value": `Dr David "Doc" Parsons, PhD`},
 		"markup":        {"Value": `<b> "&amp;" Smith`},
+		"no words":      {"Value": ","},
 		"a correction": {"Value": "Antonia Alzamora Silmon",
 			"Parts": corrected},
 		"a stored correction": {"Value": "Antonia Alzamora Silmon",
@@ -143,5 +144,36 @@ func TestANameFieldRefusesPartsItCannotRead(t *testing.T) {
 		map[string]any{"Name": "holder", "Parts": 7})
 	if err == nil || !strings.Contains(err.Error(), "names.Parts") {
 		t.Errorf("Parts of 7 gave %v, want an error naming names.Parts", err)
+	}
+}
+
+func TestANameFieldKeepsWordsOnTwoLinesApart(t *testing.T) {
+	data := map[string]any{"Name": "holder", "Value": "Mary\r\nJane Watson"}
+	posted := postedBy(t, render(t, "field-name", data))
+	for _, field := range []string{"holder", "holder_prev"} {
+		if got := posted.Get(field); got != "Mary Jane Watson" {
+			t.Errorf("%s is drawn as %q, want one line", field, got)
+		}
+	}
+}
+
+// Somebody with only a last name has a name, and a required field that
+// insisted on a first one would refuse to save the record they are in.
+func TestAPlainNameFieldAsksForTheNameAndNotTheFirstName(t *testing.T) {
+	for _, test := range []struct {
+		parts names.Parts
+		want  bool
+	}{
+		{names.Parts{}, true},
+		{names.Parts{Given: "Sting", Edited: true}, true},
+		{names.Parts{Family: "Sting", Edited: true}, false},
+	} {
+		markup := render(t, "field-name", map[string]any{
+			"Name": "holder", "Parts": test.parts, "Plain": true,
+			"Required": true})
+		if got := strings.Contains(markup, " required"); got != test.want {
+			t.Errorf("%+v: the first name is required: %v, want %v",
+				test.parts, got, test.want)
+		}
 	}
 }

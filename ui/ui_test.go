@@ -1421,7 +1421,7 @@ func TestAllPartialsAreDefined(t *testing.T) {
 		"locale-menu", "scheme-menu", "error-page",
 		"field-date", "field-time", "field-datetime", "field-daterange",
 		"field-url", "signin", "signin-title", "row-menu", "field-money",
-		"field-number",
+		"field-number", "field-name",
 		"media-grid", "stat", "actor", "api-tokens",
 	}
 	for _, name := range want {
@@ -1429,8 +1429,8 @@ func TestAllPartialsAreDefined(t *testing.T) {
 			t.Errorf("partial %q is not defined", name)
 		}
 	}
-	if len(want) != 45 {
-		t.Fatalf("the shipped set is 45 partials, this list has %d", len(want))
+	if len(want) != 46 {
+		t.Fatalf("the shipped set is 46 partials, this list has %d", len(want))
 	}
 }
 

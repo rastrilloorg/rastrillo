@@ -50,31 +50,33 @@ func (form posted) read(name string) Parts {
 	return Read(name, form.policy).Parts
 }
 
-// resolve does the steps of the contract's "Reading a posted form".
+// resolve does the steps of the contract's "Reading a posted form". The
+// plain form has no name box, so whether one was posted tells the two
+// apart: an empty one is a name somebody cleared.
 func (form posted) resolve() (string, Parts) {
-	if form.parts == (Parts{}) {
+	old := form.field("_prev")
+	if !form.values.Has(form.base) {
+		return form.plain(old)
+	}
+	switch {
+	case form.parts == (Parts{}):
 		return form.name, FromJSON(
 			form.name, form.field("_parts"), form.policy)
-	}
-	old := form.field("_prev")
-	if form.name == "" {
-		return form.rebuilt(old)
-	}
-	// Somebody typed a new name with scripts off and left the old
-	// name's parts behind. They are nobody's correction.
-	if old != "" && old != form.name && form.parts == form.read(old) {
+	case form.name == "" && old != "":
+		return "", Parts{}
+	case form.name == "":
+		return form.rebuilt("", Parts{})
+	case old != "" && old != form.name && form.parts == form.read(old):
+		// Somebody typed a new name with scripts off and left the old
+		// name's parts behind. They are nobody's correction.
 		return form.name, form.read(form.name)
 	}
 	return form.name, form.judged(form.name)
 }
 
-// rebuilt is the plain form, which posts parts and no name. old is the
-// name it was drawn with, "" for a new one.
-func (form posted) rebuilt(old string) (string, Parts) {
-	if old == "" {
-		name := Rebuild("", Parts{}, form.parts, form.policy)
-		return name, form.judged(name)
-	}
+// plain reads the form that posts parts and no name. old is the name it
+// was drawn with, "" for a new one.
+func (form posted) plain(old string) (string, Parts) {
 	oldParts, ok := decode(form.field("_parts_prev"))
 	if !ok {
 		oldParts = form.read(old)
@@ -84,6 +86,10 @@ func (form posted) rebuilt(old string) (string, Parts) {
 	if form.parts == oldParts.split() {
 		return old, oldParts
 	}
+	return form.rebuilt(old, oldParts)
+}
+
+func (form posted) rebuilt(old string, oldParts Parts) (string, Parts) {
 	name := Rebuild(old, oldParts, form.parts, form.policy)
 	return name, form.judged(name)
 }

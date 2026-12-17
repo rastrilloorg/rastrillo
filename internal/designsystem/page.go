@@ -1702,9 +1702,8 @@ var previewScripts = []struct {
 	// way it is not on an ordinary page. datetime.js scans the moment it
 	// runs, and loaded before calendar.js it finds no factory: every
 	// field in the frame enhances without a calendar, and the button
-	// falls back to the browser's own picker, the control this overlay
-	// exists to replace. Same hooks, because calendar.js draws
-	// nothing on its own and a frame needs the pair or neither.
+	// falls back to the browser's own picker. Same hooks, because
+	// calendar.js draws nothing on its own: a frame needs both or neither.
 	{"calendar.js", []string{"data-rst-date", "data-rst-time", "data-rst-range"}},
 	{"datetime.js", []string{"data-rst-date", "data-rst-time", "data-rst-range"}},
 }

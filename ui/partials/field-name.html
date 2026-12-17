@@ -1,4 +1,6 @@
-{{/* field-name — one box for a person's whole name, and how it reads.
+{{/* field-name — one box for a person's whole name, and how it reads;
+     a Go helper also reads Value, Parts and Locale.
+
      People write names in more ways than First and Last can hold, so the
      box takes the name as they write it. Fiesta's name.js shows under it
      which words it took for the first and last name, and offers the
@@ -37,55 +39,52 @@
                  else's name, and no name box */}}
 {{define "field-name"}}{{$L := localizer $}}{{$field := nameField $ $L}}{{if opt . "Plain"}}<div rst-field>
   <input type="hidden" name="{{.Name}}_policy" value="{{$field.Policy}}">
-  <input type="hidden" name="{{.Name}}_prev" value="{{.Value}}">
+  <input type="hidden" name="{{.Name}}_prev" value="{{$field.Name}}">
   <input type="hidden" name="{{.Name}}_parts_prev" value="{{$field.JSON}}">
   <div rst-field-row>
-    <div rst-field class="rst-grow"><label rst-field-label for="{{.Name}}-first">{{T $L "rastrillo.ui.name_given"}}{{if .Required}} <span rst-field-required aria-hidden="true">*</span>{{end}}</label><input rst-input id="{{.Name}}-first" name="{{.Name}}_first" type="text" value="{{$field.Given}}" autocomplete="given-name"{{if .Autofocus}} autofocus{{end}}{{if .Required}} required{{end}}{{template "field-name-described" .}} data-rst-name-part="given"></div>
-    {{template "field-name-part" dict "Name" .Name "Ending" "last" "Label" (T $L "rastrillo.ui.name_family") "Value" $field.Family "Complete" "family-name" "Part" "family"}}
+    <div rst-field class="rst-grow"><label rst-field-label for="{{.Name}}-first">{{T $L "rastrillo.ui.name_given"}}{{if .Required}} <span rst-field-required aria-hidden="true">*</span>{{end}}</label><input rst-input id="{{.Name}}-first" name="{{.Name}}_first" type="text" value="{{$field.Given}}" autocomplete="given-name"{{if .Autofocus}} autofocus{{end}}{{if and .Required (not $field.OnlyLast)}} required{{end}}{{if .Error}} aria-invalid="true"{{end}}{{if or .Hint .Error}} aria-describedby="{{if .Hint}}{{.Name}}-hint{{end}}{{if and .Hint .Error}} {{end}}{{if .Error}}{{.Name}}-error{{end}}"{{end}} data-rst-name-part="given"></div>
+    {{template "field-name-part" dict "L" $L "Name" .Name "Ending" "last" "Label" (T $L "rastrillo.ui.name_family") "Value" $field.Family "Complete" "family-name" "Part" "family"}}
   </div>
-  {{- template "field-name-notes" .}}
-  {{template "field-name-more" dict "L" $L "Name" .Name "Field" $field "Open" $field.Extra}}
-</div>{{else}}{{needs "name.js"}}<div rst-field data-rst-name data-rst-name-edit="{{T $L "rastrillo.ui.name_edit"}}" data-rst-name-edit-hint="{{T $L "rastrillo.ui.name_edit_hint"}}" data-rst-name-tap="{{T $L "rastrillo.ui.name_tap"}}" data-rst-name-tap-group="{{T $L "rastrillo.ui.name_tap_group"}}" data-rst-name-or="{{T $L "rastrillo.ui.name_or"}}" data-rst-name-or-last="{{T $L "rastrillo.ui.name_or_last"}}" data-rst-name-or-first="{{T $L "rastrillo.ui.name_or_first"}}" data-rst-name-summary="{{T $L "rastrillo.ui.name_summary"}}" data-rst-name-none="{{T $L "rastrillo.ui.name_none"}}" data-rst-name-updated="{{T $L "rastrillo.ui.name_updated"}}" data-rst-name-first="{{T $L "rastrillo.ui.name_first"}}" data-rst-name-middle="{{T $L "rastrillo.ui.name_middle"}}" data-rst-name-last="{{T $L "rastrillo.ui.name_last"}}">
-  <label rst-field-label for="{{.Name}}">{{.Label}}{{if .Required}} <span rst-field-required aria-hidden="true">*</span>{{end}}</label>
-  <input rst-input id="{{.Name}}" name="{{.Name}}" type="text" value="{{.Value}}" autocomplete="name"{{if .Autofocus}} autofocus{{end}}{{if .Required}} required{{end}}{{template "field-name-described" .}}>
-  {{- template "field-name-notes" .}}
-  <input type="hidden" name="{{.Name}}_policy" value="{{$field.Policy}}">
-  <input type="hidden" name="{{.Name}}_prev" value="{{.Value}}">
-  <details rst-name-parts{{if $field.Edited}} open{{end}}>
-    <summary>{{T $L "rastrillo.ui.name_question"}}<span rst-caret aria-hidden="true">{{icon "chevron-down"}}</span></summary>
-    <div rst-field-row>
-      {{template "field-name-part" dict "Name" .Name "Ending" "first" "Label" (T $L "rastrillo.ui.name_given") "Value" $field.Given "Complete" "given-name" "Part" "given"}}
-      {{template "field-name-part" dict "Name" .Name "Ending" "last" "Label" (T $L "rastrillo.ui.name_family") "Value" $field.Family "Complete" "family-name" "Part" "family"}}
-    </div>
-    {{template "field-name-more" dict "L" $L "Name" .Name "Field" $field "Open" false}}
-  </details>
-</div>{{end}}{{end}}
-
-{{/* field-name-part: one part's labelled box. */}}
-{{define "field-name-part"}}<div rst-field class="rst-grow"><label rst-field-label for="{{.Name}}-{{.Ending}}">{{.Label}}</label><input rst-input id="{{.Name}}-{{.Ending}}" name="{{.Name}}_{{.Ending}}" type="text" value="{{.Value}}" autocomplete="{{.Complete}}" data-rst-name-part="{{.Part}}"></div>{{end}}
-
-{{/* field-name-more: the four parts most names don't need. */}}
-{{define "field-name-more"}}{{$L := localizer $}}<details rst-name-more{{if .Open}} open{{end}}>
-      <summary>{{T $L "rastrillo.ui.name_all"}}<span rst-caret aria-hidden="true">{{icon "chevron-down"}}</span></summary>
-      <div rst-field-row>
-        {{template "field-name-part" dict "Name" .Name "Ending" "title" "Label" (T $L "rastrillo.ui.name_title") "Value" .Field.Prefix "Complete" "honorific-prefix" "Part" "prefix"}}
-        {{template "field-name-part" dict "Name" .Name "Ending" "middle" "Label" (T $L "rastrillo.ui.name_middle_name") "Value" .Field.Middle "Complete" "additional-name" "Part" "middle"}}
-      </div>
-      <div rst-field-row>
-        {{template "field-name-part" dict "Name" .Name "Ending" "suffix" "Label" (T $L "rastrillo.ui.name_suffix") "Value" .Field.Suffix "Complete" "honorific-suffix" "Part" "suffix"}}
-        {{template "field-name-part" dict "Name" .Name "Ending" "goes_by" "Label" (T $L "rastrillo.ui.name_goes_by") "Value" .Field.Preferred "Complete" "nickname" "Part" "preferred"}}
-      </div>
-    </details>{{end}}
-
-{{/* field-name-described: the box's link to its hint and error. */}}
-{{define "field-name-described"}}{{if .Error}} aria-invalid="true"{{end}}{{if or .Hint .Error}} aria-describedby="{{if .Hint}}{{.Name}}-hint{{end}}{{if and .Hint .Error}} {{end}}{{if .Error}}{{.Name}}-error{{end}}"{{end}}{{end}}
-
-{{/* field-name-notes: the hint and error under the box. */}}
-{{define "field-name-notes"}}
   {{- if .Hint}}
   <small rst-field-hint id="{{.Name}}-hint">{{.Hint}}</small>
   {{- end}}
   {{- if .Error}}
   <small rst-field-error id="{{.Name}}-error">{{.Error}}</small>
   {{- end}}
-{{- end}}
+  {{template "field-name-more" dict "L" $L "Name" .Name "Field" $field "Open" $field.Extra}}
+</div>{{else}}{{needs "name.js"}}<div rst-field data-rst-name data-rst-name-edit="{{T $L "rastrillo.ui.name_edit"}}" data-rst-name-edit-hint="{{T $L "rastrillo.ui.name_edit_hint"}}" data-rst-name-tap="{{T $L "rastrillo.ui.name_tap"}}" data-rst-name-tap-group="{{T $L "rastrillo.ui.name_tap_group"}}" data-rst-name-or="{{T $L "rastrillo.ui.name_or"}}" data-rst-name-or-last="{{T $L "rastrillo.ui.name_or_last"}}" data-rst-name-or-first="{{T $L "rastrillo.ui.name_or_first"}}" data-rst-name-summary="{{T $L "rastrillo.ui.name_summary"}}" data-rst-name-none="{{T $L "rastrillo.ui.name_none"}}" data-rst-name-updated="{{T $L "rastrillo.ui.name_updated"}}" data-rst-name-first="{{T $L "rastrillo.ui.name_first"}}" data-rst-name-middle="{{T $L "rastrillo.ui.name_middle"}}" data-rst-name-last="{{T $L "rastrillo.ui.name_last"}}">
+  <label rst-field-label for="{{.Name}}">{{.Label}}{{if .Required}} <span rst-field-required aria-hidden="true">*</span>{{end}}</label>
+  <input rst-input id="{{.Name}}" name="{{.Name}}" type="text" value="{{$field.Name}}" autocomplete="name"{{if .Autofocus}} autofocus{{end}}{{if .Required}} required{{end}}{{if .Error}} aria-invalid="true"{{end}}{{if or .Hint .Error}} aria-describedby="{{if .Hint}}{{.Name}}-hint{{end}}{{if and .Hint .Error}} {{end}}{{if .Error}}{{.Name}}-error{{end}}"{{end}}>
+  {{- if .Hint}}
+  <small rst-field-hint id="{{.Name}}-hint">{{.Hint}}</small>
+  {{- end}}
+  {{- if .Error}}
+  <small rst-field-error id="{{.Name}}-error">{{.Error}}</small>
+  {{- end}}
+  <input type="hidden" name="{{.Name}}_policy" value="{{$field.Policy}}">
+  <input type="hidden" name="{{.Name}}_prev" value="{{$field.Name}}">
+  <details rst-name-parts{{if $field.Edited}} open{{end}}>
+    <summary>{{T $L "rastrillo.ui.name_question"}}<span rst-caret aria-hidden="true">{{icon "chevron-down"}}</span></summary>
+    <div rst-field-row>
+      {{template "field-name-part" dict "L" $L "Name" .Name "Ending" "first" "Label" (T $L "rastrillo.ui.name_given") "Value" $field.Given "Complete" "given-name" "Part" "given"}}
+      {{template "field-name-part" dict "L" $L "Name" .Name "Ending" "last" "Label" (T $L "rastrillo.ui.name_family") "Value" $field.Family "Complete" "family-name" "Part" "family"}}
+    </div>
+    {{template "field-name-more" dict "L" $L "Name" .Name "Field" $field "Open" false}}
+  </details>
+</div>{{end}}{{end}}
+
+{{/* field-name-part: part of field-name. */}}
+{{define "field-name-part"}}<div rst-field class="rst-grow"><label rst-field-label for="{{.Name}}-{{.Ending}}">{{.Label}}</label><input rst-input id="{{.Name}}-{{.Ending}}" name="{{.Name}}_{{.Ending}}" type="text" value="{{.Value}}" autocomplete="{{.Complete}}" data-rst-name-part="{{.Part}}"></div>{{end}}
+
+{{/* field-name-more: part of field-name. */}}
+{{define "field-name-more"}}{{$L := localizer $}}<details rst-name-more{{if .Open}} open{{end}}>
+      <summary>{{T $L "rastrillo.ui.name_all"}}<span rst-caret aria-hidden="true">{{icon "chevron-down"}}</span></summary>
+      <div rst-field-row>
+        {{template "field-name-part" dict "L" $L "Name" .Name "Ending" "title" "Label" (T $L "rastrillo.ui.name_title") "Value" .Field.Prefix "Complete" "honorific-prefix" "Part" "prefix"}}
+        {{template "field-name-part" dict "L" $L "Name" .Name "Ending" "middle" "Label" (T $L "rastrillo.ui.name_middle_name") "Value" .Field.Middle "Complete" "additional-name" "Part" "middle"}}
+      </div>
+      <div rst-field-row>
+        {{template "field-name-part" dict "L" $L "Name" .Name "Ending" "suffix" "Label" (T $L "rastrillo.ui.name_suffix") "Value" .Field.Suffix "Complete" "honorific-suffix" "Part" "suffix"}}
+        {{template "field-name-part" dict "L" $L "Name" .Name "Ending" "goes_by" "Label" (T $L "rastrillo.ui.name_goes_by") "Value" .Field.Preferred "Complete" "nickname" "Part" "preferred"}}
+      </div>
+    </details>{{end}}

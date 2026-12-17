@@ -80,6 +80,8 @@ func TestBareWritesOnlyItsFiles(t *testing.T) {
 		"internal/dash/static/icon-512.png",
 		"internal/dash/static/light.js",
 		"internal/dash/static/live.js",
+		"internal/dash/static/name.css",
+		"internal/dash/static/name.js",
 		"internal/dash/static/og.png",
 		"internal/dash/static/rastrillo.js",
 		"internal/dash/static/select.js",

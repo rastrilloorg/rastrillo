@@ -1,7 +1,5 @@
-amadan.net/rastrillo/fiesta/v2 v2.2.0 h1:I33wrmekcR/BcslhOV6e5MZTczD9mEwdO5275/fyO9c=
-amadan.net/rastrillo/fiesta/v2 v2.2.0/go.mod h1:tjd+1qZWsUNruNzcAEIaKIfmqz0Ujcs6/mSP7+eGjhM=
-amadan.net/rastrillo/fiesta/v2 v2.2.1-0.20261217083938-fdc9798332d2 h1:Xbb+lNigFVGLwCfVzDgL0sZJR7qNd2BNtw2YMbDmWS8=
-amadan.net/rastrillo/fiesta/v2 v2.2.1-0.20261217083938-fdc9798332d2/go.mod h1:tjd+1qZWsUNruNzcAEIaKIfmqz0Ujcs6/mSP7+eGjhM=
+amadan.net/rastrillo/fiesta/v2 v2.2.1-0.20261217090012-15092474211c h1:Y6R1suPhZNhxLidy7riZxDCRpj464SggSrODXWihPhw=
+amadan.net/rastrillo/fiesta/v2 v2.2.1-0.20261217090012-15092474211c/go.mod h1:tjd+1qZWsUNruNzcAEIaKIfmqz0Ujcs6/mSP7+eGjhM=
 amadan.net/rastrillo/rastrillo/money v0.1.0 h1:MxU4oqNrW8abxRTkgZBv24OYNpFnvonajNqeLIzmmaM=
 amadan.net/rastrillo/rastrillo/money v0.1.0/go.mod h1:cmgkjBEIQh1pFSYvQk0UU6oPYS8kSDypdT9+t4Flx0U=
 github.com/BurntSushi/toml v1.6.0 h1:dRaEfpa2VI55EwlIW72hMRHdWouJeRF7TPYhI+AUQjk=
