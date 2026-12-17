@@ -55,12 +55,13 @@ func helpCases() []helpCase {
 		"reauth, ask": true,
 	}
 	var cases []helpCase
-	for _, c := range signinStates() {
-		cases = append(cases, helpCase{c.name, c.st, shown[c.name]})
-	}
-	for _, c := range oneWayStates() {
+	for _, state := range signinStates() {
 		cases = append(cases,
-			helpCase{"one-way " + c.name, c.st, oneWayShown[c.name]})
+			helpCase{state.name, state.st, shown[state.name]})
+	}
+	for _, state := range oneWayStates() {
+		cases = append(cases, helpCase{
+			"one-way " + state.name, state.st, oneWayShown[state.name]})
 	}
 	return cases
 }
@@ -68,20 +69,20 @@ func helpCases() []helpCase {
 // An app that treats some addresses differently says so where the card
 // asks for one to begin with. Anywhere else the card is unchanged.
 func TestEmailHelpShowsWhereTheCardAsksWhoYouAre(t *testing.T) {
-	for _, c := range helpCases() {
-		data := signinData(c.st)
+	for _, card := range helpCases() {
+		data := signinData(card.st)
 		before := render(t, "signin", data)
 		if strings.Contains(before, "rst-field-help") {
-			t.Errorf("%s: a help line with no EmailHelp", c.name)
+			t.Errorf("%s: a help line with no EmailHelp", card.name)
 		}
 		data["EmailHelp"] = emailHelp
 		out := render(t, "signin", data)
-		if got := helpShown(t, c.name, out); got != c.want {
-			t.Errorf("%s: help drawn %v, want %v", c.name, got, c.want)
+		if got := helpShown(t, card.name, out); got != card.want {
+			t.Errorf("%s: help drawn %v, want %v", card.name, got, card.want)
 		}
-		if !c.want && out != before {
+		if !card.want && out != before {
 			t.Errorf("%s: help changed a card that does not draw it",
-				c.name)
+				card.name)
 		}
 	}
 }
