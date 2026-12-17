@@ -26,7 +26,9 @@ var (
 	calendarSrc = "static/calendar.js"
 	datetimeSrc = "static/datetime.js"
 	copySrc     = "static/copy.js"
-	everyOne    = []string{copySrc, selectSrc, calendarSrc, datetimeSrc}
+	nameSrc     = "static/name.js"
+	everyOne    = []string{copySrc, nameSrc, selectSrc, calendarSrc,
+		datetimeSrc}
 )
 
 // scriptPages builds a Pages over scriptsLayout with one page per
@@ -142,7 +144,15 @@ func TestADateFieldBringsTheCalendar(t *testing.T) {
 func TestScriptsAreListedOnceInLayoutOrder(t *testing.T) {
 	requireScripts(t, content(`{{template "field-date" .}}`+
 		`{{template "field-select" .}}{{template "field-select" .}}`),
-		everyOne[1:])
+		everyOne[2:])
+}
+
+func TestTheNameFieldLoadsNameJS(t *testing.T) {
+	requireScripts(t, content(`{{template "field-name" .}}`),
+		[]string{nameSrc})
+	requireScripts(t, content(`<div rst-field data-rst-name></div>`),
+		[]string{nameSrc})
+	requireScripts(t, content(`<input data-rst-name-part="given">`), nil)
 }
 
 func TestAPartialReachedThroughAnotherCounts(t *testing.T) {

@@ -1697,6 +1697,7 @@ var previewScripts = []struct {
 	{"light.js", []string{"rst-btn", "rst-box", "rst-card", "rst-stats", "rst-list", "rst-switch"}},
 	{"anchor.js", []string{"rst-dropdown"}},
 	{"select.js", []string{"data-rst-select"}},
+	{"name.js", []string{"data-rst-name"}},
 	// calendar.js comes FIRST, and the order is load-bearing here in a
 	// way it is not on an ordinary page. datetime.js scans the moment it
 	// runs, and loaded before calendar.js it finds no factory: every

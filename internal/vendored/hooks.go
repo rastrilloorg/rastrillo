@@ -15,6 +15,12 @@ import (
 var createdHooks = map[string][]string{
 	"busy.js": {"rst-spin"},
 	"live.js": {"rst-spin"},
+	"name.js": {
+		"rst-name-alt", "rst-name-done", "rst-name-edit",
+		"rst-name-mark", "rst-name-pair", "rst-name-pairs",
+		"rst-name-picks", "rst-name-reading", "rst-name-tap",
+		"rst-name-word", "rst-name-words", "rst-sr-only",
+	},
 	"select.js": {
 		"rst-combo", "rst-combo-compact", "rst-combo-desc",
 		"rst-combo-empty", "rst-combo-has-lead", "rst-combo-lead",

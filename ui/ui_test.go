@@ -19,6 +19,7 @@ import (
 	"amadan.net/rastrillo/fiesta/v2"
 	"amadan.net/rastrillo/rastrillo"
 	"amadan.net/rastrillo/rastrillo/auth"
+	"amadan.net/rastrillo/rastrillo/names"
 )
 
 // parseAll builds the template tree exactly the way an app is documented
@@ -1301,6 +1302,14 @@ func allPartials() []struct {
 			"Name": "seats", "Label": "Seats", "Value": "1.500", "Locale": "en",
 			"Required": true, "Hint": "For example, 1200.5.",
 			"Error": "This could be 1.5 or 1500. Enter the one you mean.",
+		}},
+		{"field-name", map[string]any{
+			"Name": "holder", "Label": "Your name",
+			"Value": "Antonia Alzamora Silmon", "Locale": "es",
+			"Parts": names.Parts{Given: "Antonia", Middle: "Alzamora",
+				Family: "Silmon", Edited: true},
+			"Required": true, "Hint": "As you write it.",
+			"Error": "Enter your name.",
 		}},
 		{"signin", map[string]any{
 			"State": auth.SigninState{Step: auth.StepAsk, BeginPath: "/signin", ForgetPath: "/signin/forget", Address: "grace@example.com"},

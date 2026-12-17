@@ -113,7 +113,8 @@ func WithT(t func(key string, args ...any) string) Option {
 // rowMenuItems checks the row-menu partial's Items and hands the partial
 // one ready-to-render item each, stopping the render on an item it
 // cannot show. paginationItems reads the pagination partial's Items and
-// marks what a phone shows of them (see its own comment).
+// marks what a phone shows of them (see its own comment). nameField
+// reads the field-name partial's name into its parts.
 //
 // displayURL and safeHref are form.DisplayURL and form.SafeHref, the
 // read side of field-url: a stored address shown without its scheme,
@@ -151,7 +152,7 @@ func WithT(t func(key string, args ...any) string) Option {
 // request (see Localizer). With no Base, path returns its argument.
 //
 // An app is free to add its own entries on top; it must not drop these
-// thirty-seven. The shipped partials and shells stop parsing without
+// thirty-eight. The shipped partials and shells stop parsing without
 // most of them, and the docs promise the rest.
 func Funcs(opts ...Option) template.FuncMap {
 	c := config{
@@ -169,6 +170,7 @@ func Funcs(opts ...Option) template.FuncMap {
 		"opt": opt, "stageArt": stageArt,
 		"displayURL": form.DisplayURL, "safeHref": form.SafeHref,
 		"rowMenuItems": rowMenuItems, "paginationItems": paginationItems,
+		"nameField": readNameField,
 		"localizer": localizer, "withL": withL,
 		"strong": strong, "path": pathFunc, "optTime": optTime,
 	}

@@ -500,8 +500,11 @@ func interactiveCSSRules(css string) []leafRule {
 // table has to be on the page the browser drive measures.
 func TestEveryInteractiveRuleIsInTheTapInventory(t *testing.T) {
 	// data.css's sort links and chart summaries sit outside the
-	// inventory, as they did when it was first drawn up.
-	rules := interactiveCSSRules(string(everyFiestaRuleBut("data.css")))
+	// inventory, as they did when it was first drawn up. So do name.css's
+	// controls: name.js draws them, and Fiesta's own browser test measures
+	// each one on a phone.
+	rules := interactiveCSSRules(string(
+		everyFiestaRuleBut("data.css", "name.css")))
 	if len(rules) < 40 {
 		t.Fatalf("found only %d interactive rules in tokens.css; the reader is broken, not the file", len(rules))
 	}

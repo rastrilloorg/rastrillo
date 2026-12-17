@@ -32,6 +32,8 @@ var creatingForms = []*regexp.Regexp{
 	// el("div", "rst-combo"): select.js's element-building helper.
 	regexp.MustCompile(`\bel\(\s*` + jsQuote + `[a-z0-9]+` + jsQuote +
 		`\s*,\s*` + jsQuote + `(` + jsText + `)`),
+	// button("rst-name-word"): name.js's helper for its buttons.
+	regexp.MustCompile(`\bbutton\(\s*` + jsQuote + `(` + jsText + `)`),
 	// className = "rst-a rst-b".
 	regexp.MustCompile(
 		`\.className\s*\+?=\s*` + jsQuote + `(` + jsText + `)`),
@@ -298,6 +300,12 @@ var readOnlyHooks = map[string][]string{
 		"rst-snippet__copy",   // BUTTON: the class form
 		"rst-snippet-status",  // STATUS: the line it speaks in
 		"rst-snippet__status", // STATUS: the class form
+	},
+	"name.js": {
+		"rst-input",      // the name's box, whose text it reads
+		"rst-name-parts", // the disclosure Edit opens
+		"rst-name-more",  // the one inside it, with every part
+		"rst-field-row",  // the row of First and Last
 	},
 	"anchor.js": {
 		"rst-dropdown",       // DROPDOWN: the menus it positions

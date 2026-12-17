@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"io/fs"
 	"regexp"
+	"slices"
 
 	"amadan.net/rastrillo/fiesta/v2"
 )
@@ -16,7 +17,8 @@ type fiestaStylesheet struct {
 }
 
 // fiestaStylesheets is every stylesheet Fiesta ships but the themes,
-// in link order: core.css, extras.css, each shell's file and data.css.
+// in link order: core.css, extras.css, each shell's file, data.css
+// and name.css.
 func fiestaStylesheets() []fiestaStylesheet {
 	sheets := []fiestaStylesheet{
 		{"core.css", CoreCSS()}, {"extras.css", ExtrasCSS()},
@@ -26,20 +28,21 @@ func fiestaStylesheets() []fiestaStylesheet {
 		sheets = append(sheets,
 			fiestaStylesheet{"shell-" + kind + ".css", shell})
 	}
-	return append(sheets, fiestaStylesheet{"data.css", DataCSS()})
+	return append(sheets, fiestaStylesheet{"data.css", DataCSS()},
+		fiestaStylesheet{"name.css", NameCSS()})
 }
 
 // everyFiestaRule is fiestaStylesheets joined in link order. A test
 // that asks whether Fiesta styles something, rather than which file
 // does, reads it.
-func everyFiestaRule() []byte { return everyFiestaRuleBut("") }
+func everyFiestaRule() []byte { return everyFiestaRuleBut() }
 
-// everyFiestaRuleBut is everyFiestaRule without the stylesheet called
-// left, for a gate that has never covered it.
-func everyFiestaRuleBut(left string) []byte {
+// everyFiestaRuleBut is everyFiestaRule without the stylesheets called
+// left, for a gate that has never covered them.
+func everyFiestaRuleBut(left ...string) []byte {
 	var joined [][]byte
 	for _, sheet := range fiestaStylesheets() {
-		if sheet.name != left {
+		if !slices.Contains(left, sheet.name) {
 			joined = append(joined, sheet.css)
 		}
 	}
