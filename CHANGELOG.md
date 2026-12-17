@@ -8,7 +8,15 @@ This file starts at v0.23.0. Earlier releases are in the git history and their
 tags; nothing has been reconstructed for them, because a changelog written
 backwards from commits is a guess wearing a date.
 
-## Unreleased
+## v0.59.0
+
+**Fixed (security): the JavaScript crypto files check every public key.** Severity: medium. `seal`, `open` and `verify` from `crypto.JS()` now check that a public key is a valid point on its curve before using it, as Go already did. `keyring.JS()` and `vault.JS()` use the same file, so upgrade if you serve any of the three:
+
+1. `go get amadan.net/rastrillo/rastrillo@v0.59.0`, then `go mod tidy`.
+2. If you copied `crypto.mjs` into your own `static/`, copy it again.
+3. Deploy, so that browsers get the new file.
+
+An invalid key now throws `rastrillo/crypto: not a P-256 public key`, and `verify` returns `false`. Data you have already sealed still opens, and you do not need to encrypt it again.
 
 **Upgrade: give an existing app the new icons and link previews.** New apps have them from the start (below). For an app made by v0.58.0 or earlier, in order:
 
@@ -40,6 +48,28 @@ Nothing changes in your pages until you run step 2.
 - An app made with `--design-system=false` gets a title, a description and an inline favicon, and no preview.
 
 **Added: `rastrillo brand` puts your logo on your app.** `rastrillo brand --logo <file>` makes every icon and the preview card from an SVG, or from a PNG or JPEG of at least 512 px on its short side. `rastrillo brand --redraw` draws them again from the app's name, after a rename or a change of theme. See [brand](/docs/reference/brand).
+
+**Added: post-quantum encryption and signatures in Go.** They are designed to hold against a quantum computer. Encrypt to somebody's public key with `crypto.SealV2` and `OpenV2`, and sign with `SignV2` and `VerifyV2`. Use them for anything new; `Seal`, `Open`, `Sign` and `Verify` still work. Sealing combines ML-KEM-1024 with P-384, so an attacker has to break both, and signing uses ML-DSA-65. They arrived in v0.56.0, whose notes left them out. The output is larger, so check your columns, headers and body limits. Sealing adds 1,683 bytes, up from 93, and a signature is 3,311 bytes, up from 64.
+
+**Added: `crypto.JSV2`, the same functions in the browser.** Serve its files, let your Content-Security-Policy run them, and import `/crypto/crypto-v2.mjs`. There is no build step. [The crypto reference](docs/site/reference/crypto.md) has the rest, and `skill/encrypt.md` covers it for coding agents.
+
+```go
+mux.Handle("GET /crypto/", http.StripPrefix("/crypto/",
+	http.FileServerFS(crypto.JSV2())))
+
+return rastrillo.Serve(rastrillo.Options{
+	Mux:      mux,
+	CSPAllow: crypto.JSV2CSPAllow(nil),
+})
+```
+
+The browser's own ML-KEM and ML-DSA are used where they exist and pass a check. Otherwise the page loads `@noble/post-quantum` 0.7.1, a JavaScript library that comes with Rastrillo and has not been independently audited. Chromium always needs it to seal and open. In Chromium 159 slowed four times to stand in for a phone, the first seal took about 60 ms and later ones about 4 ms. With the library doing all the work, as in a browser without ML-KEM, those were about 150 ms and 7 ms. We have not measured a real phone.
+
+`JSV2CSPAllow` lets the page run that one library file, by its SHA-256 hash. Three policies need more:
+
+- If yours relies on `'unsafe-inline'` for scripts, allow your inline scripts by hash too. Browsers ignore `'unsafe-inline'` beside a hash.
+- If a module worker uses these files, add `blob:` to the worker's own policy.
+- If yours has `require-trusted-types-for 'script'`, add a default Trusted Types policy whose `createScriptURL` returns the library's `blob:` URL.
 
 **Changed: `rastrillo doctor` reminds you of a drawn icon or a placeholder description.** If the app is for a real organisation or product, ask for its logo and a description. This is advice: it never changes the exit code.
 
