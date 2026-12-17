@@ -12,7 +12,7 @@ Your agent offers a review:
 
 - before the first public deploy;
 - after a change to sign-in, sessions, tokens, OAuth or MCP, uploads, raw SQL, tenancy or a public form (a partial review of that change will do);
-- on each Rastrillo minor upgrade;
+- when the app upgrades to a Rastrillo release with a security advisory the reviewed version does not cover;
 - and a full review at least every 90 days.
 
 The command only knows dates and versions. The changes in the second item are for your agent to notice, and the scaffolded `AGENTS.md` asks it to. Only a full review restarts the 90 days.
@@ -38,7 +38,7 @@ Security review: last full 2026-11-20 on v0.52.0 (12 days ago), 1 open finding
 When one is due, the reasons follow:
 
 ```text
-Security review: last full 2026-08-01 on v0.48.0 (124 days ago), due: last full review is 124 days old; reviewed on v0.48.0, app requires v0.53.0
+Security review: last full 2026-08-01 on v0.53.0 (124 days ago), due: last full review is 124 days old; reviewed on v0.53.0, before v0.55.0 added security fixes
 ```
 
 The command exits 0 whatever it finds. Add `--strict` and it exits 1 when a review is due, for a pipeline that should stop. `make ci` and `rastrillo doctor` print the same line, and neither fails on it.

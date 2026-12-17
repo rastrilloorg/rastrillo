@@ -318,8 +318,8 @@ due`, or the last full review's date, the Rastrillo version it
 reviewed, how many days ago it was and how many findings it left open.
 When a review is due, the line ends with the reasons. A review is due if
 none is recorded, the last full review was at least 90 days ago, or the
-app requires a different minor version of Rastrillo than the one
-reviewed. A log line it cannot read is printed below the status and
+app requires a Rastrillo release with a security advisory the reviewed
+version does not cover. A log line it cannot read is printed below the status and
 makes a review due. It reads only dates and versions, so a change to
 sign-in, tokens or uploads that needs a review is for you to notice.
 `skill/security.md`, in the Rastrillo module, says how to run a review

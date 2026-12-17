@@ -42,7 +42,7 @@ func TestScaffoldAsksForSecurityReview(t *testing.T) {
 			text := strings.Join(strings.Fields(string(raw)), " ")
 			for _, want := range []string{"rastrillo security",
 				"skill/security.md", "first public deploy",
-				"minor upgrade", "90 days", variant.run} {
+				"security upgrade", "90 days", variant.run} {
 				if !strings.Contains(text, want) {
 					t.Errorf("%s lacks %q", variant.agent, want)
 				}

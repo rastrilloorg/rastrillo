@@ -345,8 +345,11 @@ const (
 	// are deleted only by a sweep, which took it to 9,836; round 2's
 	// reference-first order for those blobs took it to 9,876, and the
 	// final rule (no deletes from handlers; a sweep shares one lock
-	// with uploads) to 9,890.
-	skillSecurityBudget = 9_900
+	// with uploads) to 9,890. Raised on 2026-12-17 when an upgrade
+	// stopped being due a review unless it brings in a security
+	// advisory: naming that rule, and what a backport already covers,
+	// took it to 9,954 after trimming the status line's description.
+	skillSecurityBudget = 9_960
 )
 
 // skillFiles are SKILL.md and every topic, by path.

@@ -8,6 +8,10 @@ This file starts at v0.23.0. Earlier releases are in the git history and their
 tags; nothing has been reconstructed for them, because a changelog written
 backwards from commits is a guess wearing a date.
 
+## Unreleased
+
+**Changed: a Rastrillo upgrade makes a security review due only when the newly required release has a security advisory the reviewed version does not cover.** Before, every minor upgrade did. `rastrillo security` now names that release when it says a review is due. The other times a review is due have not changed. In an app made earlier, change "on each Rastrillo minor upgrade" to "on a Rastrillo security upgrade" in `AGENTS.md`, or in `README.md` for a bare app.
+
 ## v0.60.0
 
 **Fixed: a press on a busy proof-of-work button could do nothing.** This affects forms that solve their proof before they are sent, such as the email sign-in form in apps made by `rastrillo new`. If somebody pressed the spinner on the button and it disappeared before they let go, the form was not sent and they had to press again. Upgrade and deploy; nothing else changes.
