@@ -1,6 +1,7 @@
 package rastrillo
 
 import (
+	"mime"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -113,6 +114,22 @@ func TestHandlerServesHashedNameImmutable(t *testing.T) {
 	}
 	if got := rec.Header().Get("Content-Type"); !strings.Contains(got, "text/css") {
 		t.Errorf("Content-Type = %q, want text/css", got)
+	}
+}
+
+// A web manifest has its type whatever the machine's mime table says: a
+// slim server has no table, and Go would sniff the JSON as text/plain.
+func TestHandlerTypesAWebManifest(t *testing.T) {
+	const manifest = "application/manifest+json"
+	_ = mime.AddExtensionType(".webmanifest", "text/plain")
+	t.Cleanup(func() {
+		_ = mime.AddExtensionType(".webmanifest", manifest)
+	})
+	assets := NewAssets(fstest.MapFS{
+		"static/site.webmanifest": {Data: []byte("{}")}})
+	rec := serveAsset(t, assets, assets.Path("static/site.webmanifest"))
+	if got := rec.Header().Get("Content-Type"); got != manifest {
+		t.Errorf("Content-Type = %q, want %s", got, manifest)
 	}
 }
 

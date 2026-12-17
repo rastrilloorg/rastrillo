@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"fmt"
 	"html/template"
-	"io/fs"
 	"maps"
 	"regexp"
 	"slices"
@@ -118,9 +117,10 @@ func (pages *Pages) addPages(base *tmpl.Template, config PagesConfig) error {
 			unchanged: unchangedScripts(config.Assets),
 		}
 	}
+	pages.site = newSiteHead(config.Site, config.Assets)
 	plans := map[string]pagePlan{}
-	for name, file := range config.Pages {
-		plan, err := pages.addPage(base, name, file, config.App, files)
+	for name := range config.Pages {
+		plan, err := pages.addPage(base, name, config, files)
 		if err != nil {
 			return err
 		}
@@ -134,15 +134,15 @@ func (pages *Pages) addPages(base *tmpl.Template, config PagesConfig) error {
 }
 
 // addPage parses the page's file into its own clone of base, binds
-// pageScripts and neededScripts there to the scripts that page needs,
-// and returns its plan.
+// pageScripts and neededScripts there to the scripts that page needs
+// and siteHead to the page's own blocks, and returns its plan.
 func (pages *Pages) addPage(
-	base *tmpl.Template, name string, file PageFile, app fs.FS,
-	files appFiles,
+	base *tmpl.Template, name string, config PagesConfig, files appFiles,
 ) (pagePlan, error) {
+	file := config.Pages[name]
 	fsys := file.FS
 	if fsys == nil {
-		fsys = app
+		fsys = config.App
 	}
 	page, err := base.Clone() // at boot, per page, not per language or request
 	if err == nil {
@@ -155,7 +155,9 @@ func (pages *Pages) addPage(
 	if err != nil {
 		return pagePlan{}, err
 	}
+	site := pages.site.onPage(page, config.Assets)
 	page.Funcs(tmpl.FuncMap{
+		"siteHead":      func() SiteHead { return site },
 		"pageScripts":   func() []string { return plan.scripts },
 		"neededScripts": func() []string { return plan.components },
 	})
@@ -273,5 +275,5 @@ func reservedFunc(name string) bool {
 	return slices.Contains(LocaleFuncs, name) ||
 		slices.Contains([]string{"localizer", "withL", "needs",
 			"neededScripts", "pageScripts", "pageStylesheet",
-			"pageComponentStylesheets"}, name)
+			"pageComponentStylesheets", "siteHead"}, name)
 }

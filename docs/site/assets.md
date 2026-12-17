@@ -33,6 +33,10 @@ scripts: `fiesta.js`, `busy.js`, `light.js`, `anchor.js`, `shell.js`,
 the [Fiesta](https://fiesta.rastrillo.org) release Rastrillo pins. The
 scaffolded icons package works the same way.
 
+`static/` also has your app's own icons, its link-preview card and
+`site.webmanifest`, drawn from its name.
+[`rastrillo brand`](/docs/reference/brand) replaces them.
+
 Edit them freely. Nothing in the framework will overwrite them, and no
 upgrade will change them under you.
 

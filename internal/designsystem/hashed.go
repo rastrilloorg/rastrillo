@@ -140,15 +140,38 @@ func linkFuncs(mount, theme string) (template.FuncMap, *[]string) {
 	}, shown
 }
 
+// demoApp is the app every demo shows, the sample brand's name.
+const demoApp = "Harbour"
+
 // shellFuncs is galleryFuncs with linkFuncs, for ui's layouts, which
-// the gallery renders outside ui.Pages.
+// the gallery renders outside ui.Pages, and siteHead, whose name the head's
+// tags carry. The demos have no icons of their own, so it links none.
 func shellFuncs(
 	locale, mount, theme string,
 ) (template.FuncMap, *[]string) {
 	funcs := galleryFuncs(locale)
 	links, shown := linkFuncs(mount, theme)
 	maps.Copy(funcs, links)
+	funcs["siteHead"] = func() demoHead {
+		return demoHead{ui.SiteHead{Name: demoApp}}
+	}
 	return funcs, shown
+}
+
+// demoHead is a demo's siteHead. Only ui.Pages can run a page's blocks for
+// the head's tags, so a demo's preview title comes from its data.
+type demoHead struct{ ui.SiteHead }
+
+func (head demoHead) Block(name string, data any) (string, error) {
+	if name == "share-title" {
+		switch page := data.(type) {
+		case demoData:
+			return page.Title, nil
+		case shellData:
+			return page.Title, nil
+		}
+	}
+	return head.SiteHead.Block(name, data)
 }
 
 // executeLinked executes name against data and returns the page, its

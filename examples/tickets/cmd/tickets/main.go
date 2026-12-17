@@ -19,8 +19,8 @@ import (
 
 	"amadan.net/rastrillo/rastrillo"
 	"amadan.net/rastrillo/rastrillo/locales"
+	"amadan.net/rastrillo/rastrillo/ui"
 
-	ticketsassets "tickets"
 	"tickets/gen"
 	genlocales "tickets/gen/locales"
 	"tickets/internal/tickets"
@@ -83,7 +83,7 @@ func main() {
 			// The app serves its own static files — the framework
 			// never does. They are embedded (assets.go), so the
 			// binary is self-contained wherever it starts (F8).
-			mux.Handle("GET /static/", http.FileServerFS(ticketsassets.StaticFS))
+			mux.Handle("GET /static/", tickets.Assets.Handler())
 
 			// app.Middleware puts the request's localizer on the
 			// context (ui.Pages.Middleware); Router must return a
@@ -93,6 +93,8 @@ func main() {
 			outer.Handle("/", app.Middleware(mux))
 			return outer, nil
 		},
+		// Link previews need the app's public address.
+		Wrap: ui.WithOrigin(rastrillo.Origin("TICKETS_ORIGIN", logger)),
 	})
 	if err != nil {
 		logger.Error("serve failed", "err", err)

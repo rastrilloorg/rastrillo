@@ -157,6 +157,9 @@ func mintLine(src string) int {
 
 // upgradeNote is what doctor says about an edit -fix makes.
 func (findings *report) upgradeNote(file vendoredFile) string {
+	if note, ok := findings.headNotes[file.path]; ok {
+		return note.before
+	}
 	switch {
 	case slices.Contains(findings.signedIn, file.path):
 		return doctorSignedInUpgrade

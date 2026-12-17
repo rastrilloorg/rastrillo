@@ -90,6 +90,7 @@ func Routes(routes *action.Routes, app *App) {
 		"pow")
 	routes.Group(func(guarded *action.Routes) {
 		guarded.Guard("csrf", csrf.Protect(app.origin))
+		guarded.Guard("origin", ui.WithOrigin(app.origin))
 		guarded.Guard("pages", pages.Middleware)
 		// The layout reads the session on every page.
 		guarded.Guard("signedIn", app.sessions.Middleware)

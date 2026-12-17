@@ -103,12 +103,13 @@ func (rig *Rig) requestInfoFor(id network.RequestID) requestInfo {
 // MIRROR, which in CDP arrives via log.EventEntryAdded, not
 // runtime.EventConsoleAPICalled; a response has no method of its own,
 // so it is correlated from network.EventRequestWillBeSent by
-// RequestID; and the browser probes /favicon.ico by itself, which New
-// pre-allows. chromedp enables the log and network domains on target
-// attach, so there is nothing to switch on here. Listen hands each
-// event over in the order the browser sent it, before the reply to the
-// next command, so Screen never reads the list with a problem on its
-// way and a response always finds its own request.
+// RequestID; and on a page that links no icon the browser probes
+// /favicon.ico by itself, which New pre-allows. chromedp enables the
+// log and network domains on target attach, so there is nothing to
+// switch on here. Listen hands each event over in the order the browser
+// sent it, before the reply to the next command, so Screen never reads
+// the list with a problem on its way and a response always finds its
+// own request.
 func (rig *Rig) watch() {
 	Listen(rig, rig.ctx, runtime.ConsoleAPICalled, rig.consoleCalled)
 	Listen(rig, rig.ctx, runtime.ExceptionThrown, rig.exceptionThrown)

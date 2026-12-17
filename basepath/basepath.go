@@ -29,6 +29,8 @@ import (
 	"net/url"
 	"regexp"
 	"strings"
+
+	"amadan.net/rastrillo/rastrillo/carlos"
 )
 
 // DirectHost is what an instance does with a request on any host other
@@ -93,7 +95,8 @@ func validOrigin(origin string) error {
 		return errors.New("rastrillo/basepath: a base path needs the product origin; set the app's origin to the https://host the hub is served at")
 	}
 	u, err := url.Parse(origin)
-	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || u.User != nil ||
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") ||
+		u.Hostname() == "" || u.User != nil ||
 		u.Path != "" || u.RawQuery != "" || u.ForceQuery || strings.Contains(origin, "#") {
 		return fmt.Errorf("rastrillo/basepath: origin %q is not a scheme and host, such as https://example.com; set the app's origin to one, with no path", origin)
 	}
@@ -278,6 +281,27 @@ func PathRouted(r *http.Request) bool { return Base(r) != "" || OnDirectHost(r) 
 func PlatformCall(r *http.Request) bool {
 	s, _ := from(r)
 	return s.platform
+}
+
+// PublicOrigin is the origin a page's absolute URLs are built on, such
+// as https://example.com: the product origin for a product-path
+// request, and https:// plus CARLOS_HOST on the direct host. It is ""
+// outside the middleware, and on a direct request whose Host is not the
+// instance's own, since Host is the client's and must not name the
+// origin of a link a crawler will keep.
+func PublicOrigin(req *http.Request) string {
+	st, ok := from(req)
+	switch {
+	case !ok:
+		return ""
+	case !st.direct:
+		return st.origin
+	}
+	own := "https://" + carlos.Host()
+	if carlos.Host() == "" || !SameHost(req.Host, own) {
+		return ""
+	}
+	return own
 }
 
 // ProductURL is the absolute URL of r's page on the product origin, or

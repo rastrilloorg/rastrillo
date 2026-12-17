@@ -26,7 +26,7 @@ scaffolded app.
 ## Your app's address
 
 The CSRF check compares each form post with your app's origin, and
-emailed sign-in links point at it. A new app reads it with
+emailed sign-in links and link previews point at it. A new app reads it with
 [`rastrillo.Origin`](/docs/reference/rastrillo), which checks
 `<APP>_ORIGIN` first. When that is unset on CARLOS, the origin is
 `https://$CARLOS_HOST`, the instance's own hostname as `carlos instances

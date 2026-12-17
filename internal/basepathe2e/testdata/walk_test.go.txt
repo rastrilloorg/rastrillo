@@ -157,11 +157,11 @@ func front(t *testing.T, origin string, mode basepath.DirectHost) *edge {
 		direct: acme, hub: h}
 }
 
-// newRig serves front to a browser and returns the front too, so the
+// frontRig serves front to a browser and returns the front too, so the
 // drive can read the hub's record afterwards. The viewport is a
 // desktop's: below 800px the sidebar shell shows a content page without
 // its rail, and the language menu is in the rail.
-func newRig(t *testing.T, mode basepath.DirectHost) (*harness.Rig, *edge) {
+func frontRig(t *testing.T, mode basepath.DirectHost) (*harness.Rig, *edge) {
 	var e *edge
 	rig := harness.New(t, func(origin string) http.Handler {
 		e = front(t, origin, mode)
@@ -300,7 +300,7 @@ func submit(t *testing.T, target string, form url.Values) answer {
 // The default mode: the product path serves the app, and the instance's
 // own host redirects there.
 func TestBasePathRedirectsTheDirectHost(t *testing.T) {
-	rig, e := newRig(t, basepath.RedirectDirect)
+	rig, e := frontRig(t, basepath.RedirectDirect)
 	direct := strings.Replace(rig.Origin, "localhost", "127.0.0.1", 1)
 
 	// The rig fails on any 4xx or 5xx, so an asset asked for at the root
@@ -394,7 +394,7 @@ func TestBasePathRedirectsTheDirectHost(t *testing.T) {
 // links, loads and posts within the tenant: at /acme the browser would
 // resolve all three against the origin's root, the hub's.
 func TestBasePathKeepsRelativeURLsInTheTenant(t *testing.T) {
-	rig, e := newRig(t, basepath.RedirectDirect)
+	rig, e := frontRig(t, basepath.RedirectDirect)
 
 	// A real asset, so the image loads from the tenant's own static
 	// handler: the home page's stylesheet, made document-relative.
@@ -454,7 +454,7 @@ func TestBasePathKeepsRelativeURLsInTheTenant(t *testing.T) {
 // ServeDirect: the instance's own host serves a read-only public view at
 // the root, and the product path still serves the app under /acme.
 func TestBasePathServesTheDirectHost(t *testing.T) {
-	rig, _ := newRig(t, basepath.ServeDirect)
+	rig, _ := frontRig(t, basepath.ServeDirect)
 	direct := strings.Replace(rig.Origin, "localhost", "127.0.0.1", 1)
 
 	rig.Run(chromedp.Navigate(direct + "/"))

@@ -49,8 +49,9 @@ func (findings *report) fixSummary(
 ) error {
 	fmt.Fprintln(output)
 	findings.adviseFiestaJS(output, force)
-	changed := len(findings.upgradeChanges())
-	if len(wrote) == 0 && changed == 0 {
+	findings.printAfterFix(output)
+	changed, drew := len(findings.upgradeChanges()), len(findings.icons)
+	if len(wrote) == 0 && changed == 0 && drew == 0 {
 		fmt.Fprintf(output, "Nothing re-copied (%s left alone).\n",
 			plural(skipped, "file"))
 		if skipped > 0 {
@@ -60,6 +61,9 @@ func (findings *report) fixSummary(
 	}
 	if len(wrote) > 0 {
 		fmt.Fprintln(output, findings.wroteSummary(wrote))
+	}
+	if drew > 0 {
+		fmt.Fprintf(output, doctorDrew+"\n", plural(drew, "file"))
 	}
 	if changed > 0 {
 		fmt.Fprintf(output, doctorFixedUpgraded+"\n",
@@ -94,6 +98,20 @@ func (findings *report) wroteSummary(wrote []vendoredFile) string {
 		plural(recopied, "file"), findings.cliVersion)
 }
 
+// editedNote is what -fix says about an edit it made.
+func (findings *report) editedNote(file vendoredFile) string {
+	note, ok := findings.headNotes[file.path]
+	switch {
+	case ok:
+		return note.done
+	case slices.Contains(findings.signedIn, file.path):
+		return doctorEditedSignedIn
+	case strings.HasSuffix(file.name, "_test.go"):
+		return doctorEditedTest
+	}
+	return doctorEditedLayout
+}
+
 // printWritten says what --fix wrote over: a person owns these files,
 // so each line says whether one was missing, removed or re-copied, or
 // what Fiesta 2 had --fix remove or edit.
@@ -103,15 +121,9 @@ func (findings *report) printWritten(output io.Writer, file vendoredFile) {
 	case file.remove:
 		fmt.Fprintf(output, "  removed     %s (%s)\n", path,
 			doctorRemovedCopy)
-	case slices.Contains(findings.signedIn, file.path):
-		fmt.Fprintf(output, "  edited      %s (%s)\n", path,
-			doctorEditedSignedIn)
-	case file.state == fileEdited && strings.HasSuffix(path, "_test.go"):
-		fmt.Fprintf(output, "  edited      %s (%s)\n", path,
-			doctorEditedTest)
 	case file.state == fileEdited:
 		fmt.Fprintf(output, "  edited      %s (%s)\n", path,
-			doctorEditedLayout)
+			findings.editedNote(file))
 	case file.state == fileAbsent:
 		fmt.Fprintf(output, "  wrote       %s (%s, was missing)\n",
 			path, size(len(file.lib)))

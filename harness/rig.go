@@ -174,8 +174,8 @@ func New(t *testing.T, build func(origin string) http.Handler, opts ...Option) *
 		tap:      tap,
 	}
 
-	// The browser probes /favicon.ico on its own; pre-allowed so every
-	// app doesn't rediscover it as a mysterious 404.
+	// The browser probes /favicon.ico for a page that links no icon. A
+	// linked one that 404s from static/ still fails Screen.
 	rig.Allow(http.MethodGet, "/favicon.ico", http.StatusNotFound)
 	rig.watch()
 

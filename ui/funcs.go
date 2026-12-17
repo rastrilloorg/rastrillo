@@ -107,8 +107,8 @@ func WithT(t func(key string, args ...any) string) Option {
 // escaped and isolated in <bdi> so an address in a right-to-left script
 // cannot reorder the sentence around it.
 //
-// stageArt draws the stage shell's default backdrop from a seed, and
-// optTime reads an optional date (see their own comments).
+// stageArt draws the stage shell's default backdrop from a seed, optTime
+// reads an optional date, and siteHead is what the head tags need.
 //
 // rowMenuItems checks the row-menu partial's Items and hands the partial
 // one ready-to-render item each, stopping the render on an item it
@@ -148,11 +148,10 @@ func WithT(t func(key string, args ...any) string) Option {
 // {{path $ (asset "static/theme.css")}}, {{path $ "/"}}. The base comes
 // from the data's Base (ui.Localized carries it), not from a func bound
 // per request, because this map is built once and shared by every
-// request (see Localizer). With no Base, path returns its argument, so
-// a page at the root renders as it always did.
+// request (see Localizer). With no Base, path returns its argument.
 //
 // An app is free to add its own entries on top; it must not drop these
-// thirty-six. The shipped partials and shells stop parsing without
+// thirty-seven. The shipped partials and shells stop parsing without
 // most of them, and the docs promise the rest.
 func Funcs(opts ...Option) template.FuncMap {
 	c := config{
@@ -176,6 +175,7 @@ func Funcs(opts ...Option) template.FuncMap {
 	maps.Copy(m, localeFuncs(c))
 	maps.Copy(m, scriptFuncs())
 	maps.Copy(m, dataFuncs())
+	maps.Copy(m, siteFuncs())
 	return m
 }
 

@@ -58,6 +58,9 @@ type Localized struct {
 	// front of every root-absolute URL a shell emits. It rides the data
 	// because the function map is shared by every request.
 	Base string
+	// Origin is the request's public origin, such as https://example.com,
+	// for the absolute URLs link previews need, or "" when it is unknown.
+	Origin string
 }
 
 // Localizer is the localizer the data carries.
@@ -88,6 +91,7 @@ func ForRequest(r *http.Request) Localized {
 		Return:  rastrillo.LocalePrefix(r) + r.URL.RequestURI(),
 		Scheme:  rastrillo.SchemeFrom(r),
 		Base:    basepath.Base(r),
+		Origin:  OriginFrom(r),
 	}
 }
 

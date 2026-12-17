@@ -16,7 +16,7 @@ import (
 )
 
 func init() {
-	tmplrt.RegisterOwner("amadan.net/rastrillo/rastrillo/tmpl/internal/corpus", []string{"5812a07ef31b47e0d969dfa3d8787057df16413a46b8685ac985accf3ae9f281"})
+	tmplrt.RegisterOwner("amadan.net/rastrillo/rastrillo/tmpl/internal/corpus", []string{"29aa7b98ee374bee2d7b940bef05c5baa1ffab4d5ce9f9e1f3871bbb64e16bbd", "5812a07ef31b47e0d969dfa3d8787057df16413a46b8685ac985accf3ae9f281"})
 	tmplrt.Register("0020ba81779630583dd5b2119bf2befb85ad43efdaebcbcae5a3b3b9e60268ed", bind_0020ba8177963058)
 	tmplrt.Register("00e7fb6cbd71c614510e31e99464d319af490d39596d219673d8b510a03c5b26", bind_00e7fb6cbd71c614)
 	tmplrt.Register("019e47beaeb973767fb314cd404f8aa046f2c8e0b828bc2b7b43fb7e05209525", bind_019e47beaeb97376)
@@ -41,6 +41,7 @@ func init() {
 	tmplrt.Register("101692cbccd09bd96162fc50fd56b75ec6d94013cd7d425707ca7332b2b903af", bind_101692cbccd09bd9)
 	tmplrt.Register("101feb44b4aa563e9953ada944815767eafff186b6d1d8a85d788dcb52790e99", bind_101feb44b4aa563e)
 	tmplrt.Register("1140c4a6637d804d37441a372f6b4cd4f0da1b4d37f8b403dde888199a03e4fb", bind_1140c4a6637d804d)
+	tmplrt.Register("115ea4ec13aaf17a7e592dd3389dec0b1b4a604fc17f7e8259e4d62276745988", bind_115ea4ec13aaf17a)
 	tmplrt.Register("119b494770e410ba4f01897965e0c6a4056c1851f9544f7e7c1f8edb8e8cc70f", bind_119b494770e410ba)
 	tmplrt.Register("1256a806e3758a1a1e792df8042ad98509b6182147eefaed2c07f7d1b6160c61", bind_1256a806e3758a1a)
 	tmplrt.Register("13379b9127c523903ce02032626f9e5842502cab8e85b19c338e79de3dc855ef", bind_13379b9127c52390)
@@ -53,6 +54,7 @@ func init() {
 	tmplrt.Register("171128fab6d7e1233c58faeace75eb79c38dfed8390d2dad4f4bda66df6c7e07", bind_171128fab6d7e123)
 	tmplrt.Register("1770deab87cc13d5d77e3b4249f78686202afe5c74ea3cfd70bc127de9f24beb", bind_1770deab87cc13d5)
 	tmplrt.Register("195ddc690581681deadfec979ea4e0ea7b4635d6d1283da872cd33fa84c37400", bind_195ddc690581681d)
+	tmplrt.Register("196b61faab36f600d77dd483f5b6370efdeb3375fb2702bb5076c57060f3edd6", bind_196b61faab36f600)
 	tmplrt.Register("19d69eb21b3b0e611bcf171220bf750934dd5aa56dde8662a5628abd7739de3d", bind_19d69eb21b3b0e61)
 	tmplrt.Register("19eed2c7c827d30f1591dd0a9223c6f08b5f96fc0eae8a74822c63f0d2460a06", bind_19eed2c7c827d30f)
 	tmplrt.Register("1a0527c0c0e105e351198f904a8110f4f6635dec244610cad4328ea3d40b7e9c", bind_1a0527c0c0e105e3)
@@ -62,11 +64,13 @@ func init() {
 	tmplrt.Register("1d6ff409d649ccea22edc251ebaff46fbe69d75df43f5e4b9783aede638b44d6", bind_1d6ff409d649ccea)
 	tmplrt.Register("1f02df6469ec95d662f9cb952e4bbbc333f700459d495607b3270c6027da00a1", bind_1f02df6469ec95d6)
 	tmplrt.Register("1f7701b78f329623262288254b134ebf0361488b388fb6ce00de3a9d921ad0b9", bind_1f7701b78f329623)
+	tmplrt.Register("20823c501d2b7e6778b7eb977e8955512d48352f450360d03b2d2870c6688d2d", bind_20823c501d2b7e67)
 	tmplrt.Register("20f01f72508ff0f59685875f973c20d1647714242e41cbdf02cc60971c9fac0d", bind_20f01f72508ff0f5)
 	tmplrt.Register("2123dcf358feebfcfcc5e3a3b7dfc91216c746df52e32a043e5609234de0c9e0", bind_2123dcf358feebfc)
 	tmplrt.Register("2229fda21cb1a8b6b32525b0bc2faf564b0dc40f2936dc2844994fa001a24eea", bind_2229fda21cb1a8b6)
 	tmplrt.Register("23aa15b8cc34744af2cd267648a47998513fc4b45d2d5079cf848f4ac812a36c", bind_23aa15b8cc34744a)
 	tmplrt.Register("23acbb120adf6d34cf795d22f47d569588846f4e3ccfe45facd2bf8da0e3f4df", bind_23acbb120adf6d34)
+	tmplrt.Register("240886c96c9a076018bbaefee54d71ebcc8941c68d8bb0a81d095acf6cf349d1", bind_240886c96c9a0760)
 	tmplrt.Register("24485bd6f905ab3f6e9e7ca213e7620a43e4c0807dcd8aecfd64b79994fd498e", bind_24485bd6f905ab3f)
 	tmplrt.Register("2483b4dc99fc26409390423bdb30e53b163e9667a5e89db157c444a5c8d711d8", bind_2483b4dc99fc2640)
 	tmplrt.Register("24934d1bcd8c23ae2df33cd9ac45035d6848b54ccbea83a840f733ad6a6018c9", bind_24934d1bcd8c23ae)
@@ -89,6 +93,7 @@ func init() {
 	tmplrt.Register("2c8b6296bf75b63e0bbb15d16d275f5834c251adc4313496257feb0d86216b4a", bind_2c8b6296bf75b63e)
 	tmplrt.Register("2d20f1745a0b2448a2a6f906fcd682fdc5780064d68f030b1df15e2ce5ded1e7", bind_2d20f1745a0b2448)
 	tmplrt.Register("2d79cddfe5e2524912fae375e50dd8deebcb9762f9c06f4a8a127ac139297367", bind_2d79cddfe5e25249)
+	tmplrt.Register("2e43340e24797779ae3de76e46054e06aa893a9bdf9e4e4c90e15083f53375c1", bind_2e43340e24797779)
 	tmplrt.Register("2e597540923fa4f91126d5787300542d5164e93278952884cf0b95371dc3609a", bind_2e597540923fa4f9)
 	tmplrt.Register("2f9980fc6f9be88cc88b4686d60e99a1d35857b0da5c4aef4c66f5207c90e1ac", bind_2f9980fc6f9be88c)
 	tmplrt.Register("319cce711eaab9a76f7ca7a913f0f3a17280681f9e88904659a1cf21f6da98dd", bind_319cce711eaab9a7)
@@ -100,6 +105,7 @@ func init() {
 	tmplrt.Register("359f3f98b47d78db75c2acad8122291d8c85c81e058c8901881befac586a4ec6", bind_359f3f98b47d78db)
 	tmplrt.Register("36ef579b32b70583506ed63d8bcabbd34e2dae7688780661be022ab7b1ba6b4c", bind_36ef579b32b70583)
 	tmplrt.Register("37a105a7ba5905d7d6eee93bb6517239459db6fd2233825db98d8b95eba3f9d8", bind_37a105a7ba5905d7)
+	tmplrt.Register("384cdef79f56987812f4eab9581662cf60ac797394bc81ebeb33b3ae5d237c5b", bind_384cdef79f569878)
 	tmplrt.Register("38ffe8befa1c6dded3965af4615929265e50ba20b9782439b239ea4201611fbd", bind_38ffe8befa1c6dde)
 	tmplrt.Register("392f0ed9729739220a0cdd84dbb509da1fa3e707392d0de52a92d0a56e98649b", bind_392f0ed972973922)
 	tmplrt.Register("39c367887c7193ed769c1e24f7b813e9dc3a8913b1003f42199db65486e7b1e8", bind_39c367887c7193ed)
@@ -129,12 +135,18 @@ func init() {
 	tmplrt.Register("5660363a89e9451f14ccf78f9a405ae3fc06798a91dfaea100bad64ee88277e4", bind_5660363a89e9451f)
 	tmplrt.Register("5709d7242a485243510c2a10a7d736780917c0033f1b7ba43b13b4df6e1d2b73", bind_5709d7242a485243)
 	tmplrt.Register("5745fbf3a520d05d745cbe5d27d1d60d7f1b7922121bfe6fcc08e924785b178b", bind_5745fbf3a520d05d)
+	tmplrt.Register("5762c0050278def55f3062ebe288b3034ea511e9fb899dcbf16686f8ce1ac1b6", bind_5762c0050278def5)
+	tmplrt.Register("580feaeca9b0fc85fb713c26211318acd9d9eb6a97cdddfcc5d2ec30703df31f", bind_580feaeca9b0fc85)
 	tmplrt.Register("58157fea1b5c641410096373c06d11468a35cbc3d23ea0920fe5b2694f29f4a7", bind_58157fea1b5c6414)
 	tmplrt.Register("5879243f9dc5e75d48464383f366c81aaab038714f005bed163e28515b6ab85d", bind_5879243f9dc5e75d)
+	tmplrt.Register("58cc9a38a5121a49ee9de0ddd7009f3e07eb7fdabacc4a1e4074aae378769534", bind_58cc9a38a5121a49)
 	tmplrt.Register("5930694430c835d4b7d373a649f6ee70b9923d768911d695b0e952bc0777f54c", bind_5930694430c835d4)
 	tmplrt.Register("59b0846531e6ae99fe80caa678de67f09c160dc18ca3ee644ad33f7e61821a63", bind_59b0846531e6ae99)
 	tmplrt.Register("5b7e3b2e4dd3390dc3a6ba665ed5a315e2267e11053f98c9e94c148258298749", bind_5b7e3b2e4dd3390d)
+	tmplrt.Register("5baf0186ded37943eb068e90a23a6fbb5a5f7b7338eaba2f105828a878f4618a", bind_5baf0186ded37943)
+	tmplrt.Register("5c3a59fb5f43d71634c04010f08dffd6e7543ccb9532f3487f72d70e8a12da1c", bind_5c3a59fb5f43d716)
 	tmplrt.Register("5c72265f92f37cf6d6ee11c24a7c2becc97c255a569f2ba2c2dd611fa01c0ba3", bind_5c72265f92f37cf6)
+	tmplrt.Register("5d652c78b99183f92a78fdb50cfc96ef2d78d0d2a691b19b7ed8b5978f76c2db", bind_5d652c78b99183f9)
 	tmplrt.Register("5d97ef17849c725557ed7f93c372ff542a183a2bb1b28049e74d9b2b618c0575", bind_5d97ef17849c7255)
 	tmplrt.Register("5e9d7161ba7afd5f83b20ae5040b70a39cc9d4eebb4ab4a63a574accbe4b782d", bind_5e9d7161ba7afd5f)
 	tmplrt.Register("5f02926ba7132ea109ad187c90af7275262e7595ad9f1444ddc6cd2ed23a217d", bind_5f02926ba7132ea1)
@@ -153,11 +165,13 @@ func init() {
 	tmplrt.Register("6625e91129bf19f4173943f6bcbccc3e97d9ecad3d6859f3107bdc07e27a920a", bind_6625e91129bf19f4)
 	tmplrt.Register("66956abe3f6258844392661cf7095dd3f581971d671d0c8fa792529d98df7e1a", bind_66956abe3f625884)
 	tmplrt.Register("669e5dda215024078e4f4495de85987689954af5dc6f795fa6b2478f992e2990", bind_669e5dda21502407)
+	tmplrt.Register("68841e4bda5f4f1373068f1924154b0d33c439b08f61470b47d491283d192f44", bind_68841e4bda5f4f13)
 	tmplrt.Register("69031ec6e4403fec9df020bb0f63311cda7573ad97b769f53bff4da0ed291677", bind_69031ec6e4403fec)
 	tmplrt.Register("699aa46a7e206650767558b66fb566d8bc01b6968d5d4ffe0e074edb3f8ad550", bind_699aa46a7e206650)
 	tmplrt.Register("6a6f90c9c4d6c196b083b505249121f30cd2f1b96312ca1e1eeb8567429e24e4", bind_6a6f90c9c4d6c196)
 	tmplrt.Register("6daa49656a6e72bc91e1b858025fc57e3db56b4875d80122659c60c041fd8713", bind_6daa49656a6e72bc)
 	tmplrt.Register("6e9256b7d9d47f61098aa1d7a42a13af1c2e2e0289bd74d28c3cdd583f187572", bind_6e9256b7d9d47f61)
+	tmplrt.Register("6f3d29d66def719afe1c97a629dd0f5552f12d768e86d40f0f70d606e4936632", bind_6f3d29d66def719a)
 	tmplrt.Register("6f5370ed7e4b16743dac043938b7e8ad35a293b1f0ac80228f4561f1dd1b4b62", bind_6f5370ed7e4b1674)
 	tmplrt.Register("6f8f6148d27c0ec78853bbf452349041a7cf5ac592e8f80e88586ea7e225c981", bind_6f8f6148d27c0ec7)
 	tmplrt.Register("713a6cd339ff7c2b390be5fd0bbef10f1cf393b7f9611138a3a68e43b8508f32", bind_713a6cd339ff7c2b)
@@ -188,6 +202,7 @@ func init() {
 	tmplrt.Register("8b6b2dde0e2e12ab139e3fdf72ca85eddd356279175fe977af5e739020df75c9", bind_8b6b2dde0e2e12ab)
 	tmplrt.Register("8b99afbf594c57c0f7f09196ea6adca2426ebd98956fb677bb4ad1b92402a287", bind_8b99afbf594c57c0)
 	tmplrt.Register("8bba51c6ad62cdb3d36d4c882ca24dc68724054259ed7ac24903c69cc4309ccf", bind_8bba51c6ad62cdb3)
+	tmplrt.Register("8ccac484b47bbf35ca0ce6d26fa944e5488e2648106c612095a80d9d903ea0eb", bind_8ccac484b47bbf35)
 	tmplrt.Register("8e91b4927635ad38fd834a13d753e2c48ebd2df0fbc327e7f09bf36ae06acc2a", bind_8e91b4927635ad38)
 	tmplrt.Register("8ef887b1848928c3502a10f1455029a60e31c59d4fdfa3b769543247927fc433", bind_8ef887b1848928c3)
 	tmplrt.Register("9090385b5851ba52c3f4118f24bf9175dac2f9df61aa3932aaea79fbb1ca68fd", bind_9090385b5851ba52)
@@ -204,9 +219,11 @@ func init() {
 	tmplrt.Register("99a0adbef3d801c0e4ab209fda70bbc364bf05775a41949bc4af60d3e5dbae9b", bind_99a0adbef3d801c0)
 	tmplrt.Register("99af8ef9a1a39af46e1ccf43c357b21b51bcd70c0f97df1414183e6075b28e17", bind_99af8ef9a1a39af4)
 	tmplrt.Register("9b15baa6053bc024e7152ba9cf2c0185adac9d8716b5a8cab72362bb3da3ac66", bind_9b15baa6053bc024)
+	tmplrt.Register("9c938a88a5a75d60201e17dc766b859ad7747c0c21c6bc115fcfd405247b37ca", bind_9c938a88a5a75d60)
 	tmplrt.Register("9cd7b62cba5315628e6539d67a2c78d09f07f43cde1ca672affb93133205010a", bind_9cd7b62cba531562)
 	tmplrt.Register("9de8ddd2e1cf6b6eb24ddb98fb6b14a1c30f4fb81b033e61638d56b9589b9c6e", bind_9de8ddd2e1cf6b6e)
 	tmplrt.Register("a121b0609fdd703873a95de13c43a8960c5473b2d2dc48f286cde05c75986c97", bind_a121b0609fdd7038)
+	tmplrt.Register("a15a6338d96e9b64f59c5600a92ba4767acc6951a177b7ce95e55a7b698e2d29", bind_a15a6338d96e9b64)
 	tmplrt.Register("a43d041cf0c3a0a526d8267f6808800526198f704fee64b2375197766927086e", bind_a43d041cf0c3a0a5)
 	tmplrt.Register("a4a1fd60c2d05b7f1a9897bbab9dcd159ff62c83eb5afc53baad3a33384bd6e6", bind_a4a1fd60c2d05b7f)
 	tmplrt.Register("a4d05c9eb331a648a87163f3e605d69a14ed70e2a167a6ee3df0cd4eb74d4438", bind_a4d05c9eb331a648)
@@ -221,6 +238,7 @@ func init() {
 	tmplrt.Register("ac3fa2b8c85d206686dfd8c19cdb8a7f9dd49796c9781e40035fe4611fba6f42", bind_ac3fa2b8c85d2066)
 	tmplrt.Register("ac7dcb1af23f5295effe775c1463885d3a07977081861d1d2b39b704e51a0eae", bind_ac7dcb1af23f5295)
 	tmplrt.Register("acaf78bb1cd1935021c694d0829ddf9239832fa0037534e87b64c7f316de1026", bind_acaf78bb1cd19350)
+	tmplrt.Register("ad4f33f50f460f533c2eb21ae926f3bb7756367e9a09449d51b98bdae7426360", bind_ad4f33f50f460f53)
 	tmplrt.Register("ad5dde505ec1697436aa50d48bf19ea964e338fd719346cb03493b02b01e63c8", bind_ad5dde505ec16974)
 	tmplrt.Register("b000f7c68bf9ca23d6fb867f8dc2ec414f2cbb7e1c6bfd918667011c5a75fffa", bind_b000f7c68bf9ca23)
 	tmplrt.Register("b01d3d901dd713a997491e553f61d2b8c666d74fc92cee9e93755e64b20e1ba9", bind_b01d3d901dd713a9)
@@ -236,6 +254,7 @@ func init() {
 	tmplrt.Register("bac799e541a28ac12fa2e1e186659f0c7150eacf67ba3b1cc9a68546816db5c5", bind_bac799e541a28ac1)
 	tmplrt.Register("bb15f774184af6f8299790c6a5a151ba3afdbe1bb8f0c9c0a0b58acba93b2150", bind_bb15f774184af6f8)
 	tmplrt.Register("bb81cdb40a564872d768eb96f465fe11a434b5a38b89dcb553aa9e70a9ebfa77", bind_bb81cdb40a564872)
+	tmplrt.Register("bbbf78a29caafd34bd9637bb3e2b4540c657950b6414bc933d31f1c2483e77ed", bind_bbbf78a29caafd34)
 	tmplrt.Register("bc91ae4aae7de86b5323bbdc6d3536025d2b73af176339784038fd5aeb0e49bc", bind_bc91ae4aae7de86b)
 	tmplrt.Register("bec15bbd1e7756d22dd4f0d148af334c5d89f6749d8257a4a73a23303a1f5041", bind_bec15bbd1e7756d2)
 	tmplrt.Register("bec623997ca4d2620abef3bb63818517847fa461b4906b277cd8e12e26630533", bind_bec623997ca4d262)
@@ -264,7 +283,9 @@ func init() {
 	tmplrt.Register("d0f7f8031260c1847c726000215950d053885e06024e19fc64bd7b917233f6e3", bind_d0f7f8031260c184)
 	tmplrt.Register("d1273c9db1c2483ad892fcad2953fbd8e6d52012c85c79e394b94acda268338b", bind_d1273c9db1c2483a)
 	tmplrt.Register("d171d874c6d7473c3c9527060e46ba74f6fa16cf223b55d480faaef85477fdfa", bind_d171d874c6d7473c)
+	tmplrt.Register("d200e06afb3f5cbe2ed009c5dcb86045939fb4f68a470f2a0315ac53916fc608", bind_d200e06afb3f5cbe)
 	tmplrt.Register("d28c9d2e3ad1b911d215156809a8a85dc62542503d901f6e948d1b7611450b76", bind_d28c9d2e3ad1b911)
+	tmplrt.Register("d31bf6f2cc5d0c4fc423e7e4edb2d44df32071ef65cf4b5854e1cfcb13e9861d", bind_d31bf6f2cc5d0c4f)
 	tmplrt.Register("d3aae6c758dfa7b3d97972c91f545edb0839bd14eba74a55205754750d67b092", bind_d3aae6c758dfa7b3)
 	tmplrt.Register("d3b7e30a516de3e10ee9b1c11bb8e5d119960e90d0019d726893d4048141a90a", bind_d3b7e30a516de3e1)
 	tmplrt.Register("d4ea1023d034daa87c4a044c790e248484cb20d153acf61279bdf372a7fd31bc", bind_d4ea1023d034daa8)
@@ -281,6 +302,7 @@ func init() {
 	tmplrt.Register("dcfb0a9bf5f2eb6e7f50c182c3a0b1a8ab09c978abe5a76ac64146ba8866477d", bind_dcfb0a9bf5f2eb6e)
 	tmplrt.Register("dd353d95dbf29d45124ba46513b0b458018e12ad8ac9a5c10bc08cc570c6ed27", bind_dd353d95dbf29d45)
 	tmplrt.Register("dd3d005c0c8f19c2741031e334b24f0b072d78030cc45be79f5a5c23b1476692", bind_dd3d005c0c8f19c2)
+	tmplrt.Register("e0090c7573b637edbe7b815a83f37d8245d3b218f7567132d2871a7f85a11d70", bind_e0090c7573b637ed)
 	tmplrt.Register("e011ba196860bc1c7da64d30b13f7f198bcdf5ae8746ffd7eccf51e703979a47", bind_e011ba196860bc1c)
 	tmplrt.Register("e15d95fc4977e185196107491d69f5e8f54a6f7a3ff045a61828896c6ec48d9b", bind_e15d95fc4977e185)
 	tmplrt.Register("e242a6a42a2c9565165e2a2ef70d92b078121c00e73f8110aec1e999f99c95c3", bind_e242a6a42a2c9565)
@@ -294,6 +316,7 @@ func init() {
 	tmplrt.Register("e976342f65c42378908cc54c547847feccb40cdd2298925a1fb9b6de4a670efd", bind_e976342f65c42378)
 	tmplrt.Register("eaddedcac595aaac8919f26b7ac177691e4f103e69d03762b948f288f3b8233c", bind_eaddedcac595aaac)
 	tmplrt.Register("ebc61c2f979c4711e2c5bc59b5bbbc6a0a4df876425a2d456a03fdb30c7d511f", bind_ebc61c2f979c4711)
+	tmplrt.Register("ec38e623485a1b034911054b5a4f012d6cedd7034e88bdbe1a7fd1df2a2bd8c6", bind_ec38e623485a1b03)
 	tmplrt.Register("ee3584c29978362c5c8eccae40c33aeef0c93bd33f865ce5661418bab3ca54bc", bind_ee3584c29978362c)
 	tmplrt.Register("ef4a4ac197ef2bf7012b45985b0ef3bbbfa9c22ab2cb3511a761a28a2920efc5", bind_ef4a4ac197ef2bf7)
 	tmplrt.Register("effd0ad96bc8ee4ceb22257f711012e4df356d375ae657df45d1fcda85a32213", bind_effd0ad96bc8ee4c)
@@ -316,64 +339,69 @@ func init() {
 // templateFuncs holds the FuncMap functions the code calls, which a Bind
 // takes from its set once.
 type templateFuncs struct {
-	T_a3eca208            func(...any) (any, error)
-	Tbdi_a3eca208         func(...any) (any, error)
-	Tf_a3eca208           func(...any) (any, error)
-	actor_a3eca208        func(...any) (any, error)
-	asset_0e0a6fbe        func(string) string
-	boom_0e0a6fbe         func(string) string
-	boom_r                reflect.Value
-	chartBar_0b9f9587     func(any) (chart.BarsPlot, error)
-	chartLine_e8725114    func(any) (chart.LinePlot, error)
-	chartSpark_18eb7dea   func(any) (chart.SparkPlot, error)
-	check_e5e4fd6b        func(string) (string, error)
-	check_r               reflect.Value
-	count_56cf1d3d        func(int, float64, bool) string
-	count_r               reflect.Value
-	dataTable_8ebe8b73    func(any) (chart.TablePlot, error)
-	dateWords_a3eca208    func(...any) (any, error)
-	date_a3eca208         func(...any) (any, error)
-	dict_72aa8d8f         func(...any) (map[string]any, error)
-	displayValue_a3eca208 func(...any) (any, error)
-	err_9b79f3eb          func() error
-	err_r                 reflect.Value
-	html2_bd1e407c        func(string) template.HTML
-	html2_r               reflect.Value
-	iconAssets_e8f4e4f5   func() template.HTML
-	icon_bd1e407c         func(string) template.HTML
-	join_03270aa0         func(string, ...any) string
-	join_r                reflect.Value
-	kindOf_91130fc4       func(kind) string
-	kindOf_r              reflect.Value
-	labelOf_932de072      func(string) label
-	labelOf_r             reflect.Value
-	len_e98f0919          func(any) int
-	len_r                 reflect.Value
-	list_ae7df14d         func(...any) []any
-	localizer_634df8c4    func(any) *ui.Localizer
-	menuGroup_fbb579ee    func(any) string
-	money_a3eca208        func(...any) (any, error)
-	needs_e5e4fd6b        func(string) (string, error)
-	nothing_fc836335      func() any
-	nothing_r             reflect.Value
-	number_a3eca208       func(...any) (any, error)
-	optTime_08785a53      func(any, string) any
-	opt_08785a53          func(any, string) any
-	paginationItems_r     reflect.Value
-	pair_423624e5         func(int, string) string
-	pair_r                reflect.Value
-	path_c02006f6         func(any, string) string
-	person_d972ffe7       func(string) *person
-	person_r              reflect.Value
-	plural_5bc104f9       func(int) string
-	rowMenuItems_r        reflect.Value
-	searchClear_fbb579ee  func(any) string
-	self_d1aa3776         func(any) any
-	self_r                reflect.Value
-	strong_r              reflect.Value
-	upper_0e0a6fbe        func(string) string
-	upper_r               reflect.Value
-	withL_2f8846c9        func(any, *ui.Localizer) any
+	T_a3eca208                        func(...any) (any, error)
+	Tbdi_a3eca208                     func(...any) (any, error)
+	Tf_a3eca208                       func(...any) (any, error)
+	actor_a3eca208                    func(...any) (any, error)
+	asset_0e0a6fbe                    func(string) string
+	boom_0e0a6fbe                     func(string) string
+	boom_r                            reflect.Value
+	chartBar_0b9f9587                 func(any) (chart.BarsPlot, error)
+	chartLine_e8725114                func(any) (chart.LinePlot, error)
+	chartSpark_18eb7dea               func(any) (chart.SparkPlot, error)
+	check_e5e4fd6b                    func(string) (string, error)
+	check_r                           reflect.Value
+	count_56cf1d3d                    func(int, float64, bool) string
+	count_r                           reflect.Value
+	dataTable_8ebe8b73                func(any) (chart.TablePlot, error)
+	dateWords_a3eca208                func(...any) (any, error)
+	date_a3eca208                     func(...any) (any, error)
+	dict_72aa8d8f                     func(...any) (map[string]any, error)
+	displayValue_a3eca208             func(...any) (any, error)
+	err_9b79f3eb                      func() error
+	err_r                             reflect.Value
+	html2_bd1e407c                    func(string) template.HTML
+	html2_r                           reflect.Value
+	iconAssets_e8f4e4f5               func() template.HTML
+	icon_bd1e407c                     func(string) template.HTML
+	join_03270aa0                     func(string, ...any) string
+	join_r                            reflect.Value
+	kindOf_91130fc4                   func(kind) string
+	kindOf_r                          reflect.Value
+	labelOf_932de072                  func(string) label
+	labelOf_r                         reflect.Value
+	len_e98f0919                      func(any) int
+	len_r                             reflect.Value
+	list_ae7df14d                     func(...any) []any
+	localizer_634df8c4                func(any) *ui.Localizer
+	menuGroup_fbb579ee                func(any) string
+	money_a3eca208                    func(...any) (any, error)
+	needs_e5e4fd6b                    func(string) (string, error)
+	nothing_fc836335                  func() any
+	nothing_r                         reflect.Value
+	number_a3eca208                   func(...any) (any, error)
+	optTime_08785a53                  func(any, string) any
+	opt_08785a53                      func(any, string) any
+	pageComponentStylesheets_93929557 func() []string
+	pageScripts_93929557              func() []string
+	pageStylesheet_fe1f5563           func() string
+	paginationItems_r                 reflect.Value
+	pair_423624e5                     func(int, string) string
+	pair_r                            reflect.Value
+	path_c02006f6                     func(any, string) string
+	person_d972ffe7                   func(string) *person
+	person_r                          reflect.Value
+	plural_5bc104f9                   func(int) string
+	rowMenuItems_r                    reflect.Value
+	searchClear_fbb579ee              func(any) string
+	self_d1aa3776                     func(any) any
+	self_r                            reflect.Value
+	siteHead_ff7d7a0e                 func() ui.SiteHead
+	stageArt_bd1e407c                 func(string) template.HTML
+	strong_r                          reflect.Value
+	upper_0e0a6fbe                    func(string) string
+	upper_r                           reflect.Value
+	withL_2f8846c9                    func(any, *ui.Localizer) any
 }
 
 // bind_0020ba8177963058 binds "sparkline.html".
@@ -878,6 +906,14 @@ func bind_1140c4a6637d804d(map[string]any) (tmplrt.Exec, error) {
 	}, nil
 }
 
+// bind_115ea4ec13aaf17a binds "site-head.html".
+func bind_115ea4ec13aaf17a(map[string]any) (tmplrt.Exec, error) {
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "site-head.html")
+		return exec_3d21b80190bc0ef3(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
 // bind_119b494770e410ba binds "typed-pointer-method-data".
 func bind_119b494770e410ba(map[string]any) (tmplrt.Exec, error) {
 	typed0 := tmplrt.Holds(&facts_3d79a094e66bd502_04b7537a) == nil
@@ -1097,6 +1133,14 @@ func bind_195ddc690581681d(funcs map[string]any) (tmplrt.Exec, error) {
 	}, nil
 }
 
+// bind_196b61faab36f600 binds "head-early".
+func bind_196b61faab36f600(map[string]any) (tmplrt.Exec, error) {
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "head-early")
+		return exec_06c3bc0669e5d022(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
 // bind_19d69eb21b3b0e61 binds "actor.html".
 func bind_19d69eb21b3b0e61(map[string]any) (tmplrt.Exec, error) {
 	return func(b *bytes.Buffer, data any) (err error) {
@@ -1290,6 +1334,28 @@ func bind_1f7701b78f329623(map[string]any) (tmplrt.Exec, error) {
 	}, nil
 }
 
+// bind_20823c501d2b7e67 binds "site-head".
+func bind_20823c501d2b7e67(funcs map[string]any) (tmplrt.Exec, error) {
+	fn := new(templateFuncs)
+	var ok bool
+	if fn.opt_08785a53, ok = funcs["opt"].(func(any, string) any); !ok {
+		return nil, tmplrt.BindError("opt", funcs["opt"])
+	}
+	if fn.path_c02006f6, ok = funcs["path"].(func(any, string) string); !ok {
+		return nil, tmplrt.BindError("path", funcs["path"])
+	}
+	if fn.siteHead_ff7d7a0e, ok = funcs["siteHead"].(func() ui.SiteHead); !ok {
+		return nil, tmplrt.BindError("siteHead", funcs["siteHead"])
+	}
+	if err := tmplrt.Holds(&facts_ba727156977c229a); err != nil {
+		return nil, err
+	}
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "site-head")
+		return exec_ba727156977c229a(b, tmplrt.Data(data), fn, 0)
+	}, nil
+}
+
 // bind_20f01f72508ff0f5 binds "len".
 func bind_20f01f72508ff0f5(map[string]any) (tmplrt.Exec, error) {
 	typed0 := tmplrt.Holds(&facts_fceb0d082a050963_139d544b) == nil
@@ -1374,6 +1440,22 @@ func bind_23acbb120adf6d34(map[string]any) (tmplrt.Exec, error) {
 	return func(b *bytes.Buffer, data any) (err error) {
 		defer tmplrt.Recover(&err, "notice")
 		return exec_efd0de9d17af8e6d(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
+// bind_240886c96c9a0760 binds "share-title".
+func bind_240886c96c9a0760(funcs map[string]any) (tmplrt.Exec, error) {
+	fn := new(templateFuncs)
+	var ok bool
+	if fn.siteHead_ff7d7a0e, ok = funcs["siteHead"].(func() ui.SiteHead); !ok {
+		return nil, tmplrt.BindError("siteHead", funcs["siteHead"])
+	}
+	if err := tmplrt.Holds(&facts_551c3bef077b4ced); err != nil {
+		return nil, err
+	}
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "share-title")
+		return exec_551c3bef077b4ced(b, tmplrt.Data(data), fn, 0)
 	}, nil
 }
 
@@ -1836,6 +1918,56 @@ func bind_2d79cddfe5e25249(funcs map[string]any) (tmplrt.Exec, error) {
 	}, nil
 }
 
+// bind_2e43340e24797779 binds "title".
+func bind_2e43340e24797779(map[string]any) (tmplrt.Exec, error) {
+	typed0 := tmplrt.Holds(&facts_c3bdc790a3e39b5a_15f86e24) == nil
+	typed1 := tmplrt.Holds(&facts_c3bdc790a3e39b5a_0fbb705f) == nil
+	typed2 := tmplrt.Holds(&facts_c3bdc790a3e39b5a_2065f0db) == nil
+	typed3 := tmplrt.Holds(&facts_c3bdc790a3e39b5a_7dbfb933) == nil
+	typed4 := tmplrt.Holds(&facts_c3bdc790a3e39b5a_cae66217) == nil
+	typed5 := tmplrt.Holds(&facts_c3bdc790a3e39b5a_7f8a61c2) == nil
+	typed6 := tmplrt.Holds(&facts_c3bdc790a3e39b5a_26f8567f) == nil
+	typed7 := tmplrt.Holds(&facts_c3bdc790a3e39b5a_04b7537a) == nil
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "title")
+		switch data := data.(type) {
+		case Case:
+			if typed0 {
+				return exec_c3bdc790a3e39b5a_15f86e24(b, data, nil, 0)
+			}
+		case *Case:
+			if typed1 {
+				return exec_c3bdc790a3e39b5a_0fbb705f(b, data, nil, 0)
+			}
+		case PagesCase:
+			if typed2 {
+				return exec_c3bdc790a3e39b5a_2065f0db(b, data, nil, 0)
+			}
+		case *PagesCase:
+			if typed3 {
+				return exec_c3bdc790a3e39b5a_7dbfb933(b, data, nil, 0)
+			}
+		case base:
+			if typed4 {
+				return exec_c3bdc790a3e39b5a_cae66217(b, data, nil, 0)
+			}
+		case *base:
+			if typed5 {
+				return exec_c3bdc790a3e39b5a_7f8a61c2(b, data, nil, 0)
+			}
+		case box:
+			if typed6 {
+				return exec_c3bdc790a3e39b5a_26f8567f(b, data, nil, 0)
+			}
+		case *box:
+			if typed7 {
+				return exec_c3bdc790a3e39b5a_04b7537a(b, data, nil, 0)
+			}
+		}
+		return exec_c3bdc790a3e39b5a(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
 // bind_2e597540923fa4f9 binds "func-returned-error-direct".
 func bind_2e597540923fa4f9(funcs map[string]any) (tmplrt.Exec, error) {
 	fn := new(templateFuncs)
@@ -2063,6 +2195,22 @@ func bind_37a105a7ba5905d7(funcs map[string]any) (tmplrt.Exec, error) {
 	return func(b *bytes.Buffer, data any) (err error) {
 		defer tmplrt.Recover(&err, "content")
 		return exec_8a9ef95630f15137(b, tmplrt.Data(data), fn, 0)
+	}, nil
+}
+
+// bind_384cdef79f569878 binds "dir".
+func bind_384cdef79f569878(funcs map[string]any) (tmplrt.Exec, error) {
+	fn := new(templateFuncs)
+	var ok bool
+	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
+		return nil, tmplrt.BindError("localizer", funcs["localizer"])
+	}
+	if err := tmplrt.Holds(&facts_752960916a002e6d); err != nil {
+		return nil, err
+	}
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "dir")
+		return exec_752960916a002e6d(b, tmplrt.Data(data), fn, 0)
 	}, nil
 }
 
@@ -2797,6 +2945,72 @@ func bind_5745fbf3a520d05d(funcs map[string]any) (tmplrt.Exec, error) {
 	}, nil
 }
 
+// bind_5762c0050278def5 binds "description".
+func bind_5762c0050278def5(funcs map[string]any) (tmplrt.Exec, error) {
+	fn := new(templateFuncs)
+	var ok bool
+	if fn.siteHead_ff7d7a0e, ok = funcs["siteHead"].(func() ui.SiteHead); !ok {
+		return nil, tmplrt.BindError("siteHead", funcs["siteHead"])
+	}
+	if err := tmplrt.Holds(&facts_a57185f6f753072d); err != nil {
+		return nil, err
+	}
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "description")
+		return exec_a57185f6f753072d(b, tmplrt.Data(data), fn, 0)
+	}, nil
+}
+
+// bind_580feaeca9b0fc85 binds "image-alt".
+func bind_580feaeca9b0fc85(map[string]any) (tmplrt.Exec, error) {
+	typed0 := tmplrt.Holds(&facts_8106f3b92c557057_15f86e24) == nil
+	typed1 := tmplrt.Holds(&facts_8106f3b92c557057_0fbb705f) == nil
+	typed2 := tmplrt.Holds(&facts_8106f3b92c557057_2065f0db) == nil
+	typed3 := tmplrt.Holds(&facts_8106f3b92c557057_7dbfb933) == nil
+	typed4 := tmplrt.Holds(&facts_8106f3b92c557057_cae66217) == nil
+	typed5 := tmplrt.Holds(&facts_8106f3b92c557057_7f8a61c2) == nil
+	typed6 := tmplrt.Holds(&facts_8106f3b92c557057_26f8567f) == nil
+	typed7 := tmplrt.Holds(&facts_8106f3b92c557057_04b7537a) == nil
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "image-alt")
+		switch data := data.(type) {
+		case Case:
+			if typed0 {
+				return exec_8106f3b92c557057_15f86e24(b, data, nil, 0)
+			}
+		case *Case:
+			if typed1 {
+				return exec_8106f3b92c557057_0fbb705f(b, data, nil, 0)
+			}
+		case PagesCase:
+			if typed2 {
+				return exec_8106f3b92c557057_2065f0db(b, data, nil, 0)
+			}
+		case *PagesCase:
+			if typed3 {
+				return exec_8106f3b92c557057_7dbfb933(b, data, nil, 0)
+			}
+		case base:
+			if typed4 {
+				return exec_8106f3b92c557057_cae66217(b, data, nil, 0)
+			}
+		case *base:
+			if typed5 {
+				return exec_8106f3b92c557057_7f8a61c2(b, data, nil, 0)
+			}
+		case box:
+			if typed6 {
+				return exec_8106f3b92c557057_26f8567f(b, data, nil, 0)
+			}
+		case *box:
+			if typed7 {
+				return exec_8106f3b92c557057_04b7537a(b, data, nil, 0)
+			}
+		}
+		return exec_8106f3b92c557057(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
 // bind_58157fea1b5c6414 binds "field-datetime".
 func bind_58157fea1b5c6414(funcs map[string]any) (tmplrt.Exec, error) {
 	fn := new(templateFuncs)
@@ -2827,6 +3041,22 @@ func bind_5879243f9dc5e75d(map[string]any) (tmplrt.Exec, error) {
 	return func(b *bytes.Buffer, data any) (err error) {
 		defer tmplrt.Recover(&err, "foot")
 		return exec_c5b1f5c8e919986a(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
+// bind_58cc9a38a5121a49 binds "share-path".
+func bind_58cc9a38a5121a49(funcs map[string]any) (tmplrt.Exec, error) {
+	fn := new(templateFuncs)
+	var ok bool
+	if fn.siteHead_ff7d7a0e, ok = funcs["siteHead"].(func() ui.SiteHead); !ok {
+		return nil, tmplrt.BindError("siteHead", funcs["siteHead"])
+	}
+	if err := tmplrt.Holds(&facts_bc6d3fdd1639011a); err != nil {
+		return nil, err
+	}
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "share-path")
+		return exec_bc6d3fdd1639011a(b, tmplrt.Data(data), fn, 0)
 	}, nil
 }
 
@@ -2943,6 +3173,102 @@ func bind_5b7e3b2e4dd3390d(funcs map[string]any) (tmplrt.Exec, error) {
 	}, nil
 }
 
+// bind_5baf0186ded37943 binds "layout".
+func bind_5baf0186ded37943(funcs map[string]any) (tmplrt.Exec, error) {
+	fn := new(templateFuncs)
+	var ok bool
+	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("T", funcs["T"])
+	}
+	if fn.asset_0e0a6fbe, ok = funcs["asset"].(func(string) string); !ok {
+		return nil, tmplrt.BindError("asset", funcs["asset"])
+	}
+	if fn.iconAssets_e8f4e4f5, ok = funcs["iconAssets"].(func() template.HTML); !ok {
+		return nil, tmplrt.BindError("iconAssets", funcs["iconAssets"])
+	}
+	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
+		return nil, tmplrt.BindError("localizer", funcs["localizer"])
+	}
+	if fn.opt_08785a53, ok = funcs["opt"].(func(any, string) any); !ok {
+		return nil, tmplrt.BindError("opt", funcs["opt"])
+	}
+	if fn.pageComponentStylesheets_93929557, ok = funcs["pageComponentStylesheets"].(func() []string); !ok {
+		return nil, tmplrt.BindError("pageComponentStylesheets", funcs["pageComponentStylesheets"])
+	}
+	if fn.pageScripts_93929557, ok = funcs["pageScripts"].(func() []string); !ok {
+		return nil, tmplrt.BindError("pageScripts", funcs["pageScripts"])
+	}
+	if fn.pageStylesheet_fe1f5563, ok = funcs["pageStylesheet"].(func() string); !ok {
+		return nil, tmplrt.BindError("pageStylesheet", funcs["pageStylesheet"])
+	}
+	if fn.path_c02006f6, ok = funcs["path"].(func(any, string) string); !ok {
+		return nil, tmplrt.BindError("path", funcs["path"])
+	}
+	if fn.siteHead_ff7d7a0e, ok = funcs["siteHead"].(func() ui.SiteHead); !ok {
+		return nil, tmplrt.BindError("siteHead", funcs["siteHead"])
+	}
+	if fn.stageArt_bd1e407c, ok = funcs["stageArt"].(func(string) template.HTML); !ok {
+		return nil, tmplrt.BindError("stageArt", funcs["stageArt"])
+	}
+	if err := tmplrt.Holds(&facts_0c69729dc3552c1f, &facts_3b03968bf57a93e0, &facts_70c7c88be00b6027, &facts_74390469d8710457, &facts_ba727156977c229a, &facts_d935373bc6b1bc24); err != nil {
+		return nil, err
+	}
+	typed0 := tmplrt.Holds(&facts_021ffbf900404293_15f86e24, &facts_06c3bc0669e5d022_15f86e24, &facts_0c69729dc3552c1f_15f86e24, &facts_22b767780127cc3c_15f86e24, &facts_3b03968bf57a93e0_15f86e24, &facts_43ebd9331896345f_15f86e24, &facts_66efbc25fb44ab8f_15f86e24, &facts_70c7c88be00b6027_15f86e24, &facts_74390469d8710457_15f86e24, &facts_86208b1ae5042324_15f86e24, &facts_ba727156977c229a_15f86e24, &facts_d935373bc6b1bc24_15f86e24) == nil
+	typed1 := tmplrt.Holds(&facts_021ffbf900404293_0fbb705f, &facts_06c3bc0669e5d022_0fbb705f, &facts_0c69729dc3552c1f_0fbb705f, &facts_22b767780127cc3c_0fbb705f, &facts_3b03968bf57a93e0_0fbb705f, &facts_43ebd9331896345f_0fbb705f, &facts_66efbc25fb44ab8f_0fbb705f, &facts_70c7c88be00b6027_0fbb705f, &facts_74390469d8710457_0fbb705f, &facts_86208b1ae5042324_0fbb705f, &facts_ba727156977c229a_0fbb705f, &facts_d935373bc6b1bc24_0fbb705f) == nil
+	typed2 := tmplrt.Holds(&facts_021ffbf900404293_2065f0db, &facts_06c3bc0669e5d022_2065f0db, &facts_0c69729dc3552c1f_2065f0db, &facts_22b767780127cc3c_2065f0db, &facts_3b03968bf57a93e0_2065f0db, &facts_43ebd9331896345f_2065f0db, &facts_66efbc25fb44ab8f_2065f0db, &facts_70c7c88be00b6027_2065f0db, &facts_74390469d8710457_2065f0db, &facts_86208b1ae5042324_2065f0db, &facts_ba727156977c229a_2065f0db, &facts_d935373bc6b1bc24_2065f0db) == nil
+	typed3 := tmplrt.Holds(&facts_021ffbf900404293_7dbfb933, &facts_06c3bc0669e5d022_7dbfb933, &facts_0c69729dc3552c1f_7dbfb933, &facts_22b767780127cc3c_7dbfb933, &facts_3b03968bf57a93e0_7dbfb933, &facts_43ebd9331896345f_7dbfb933, &facts_66efbc25fb44ab8f_7dbfb933, &facts_70c7c88be00b6027_7dbfb933, &facts_74390469d8710457_7dbfb933, &facts_86208b1ae5042324_7dbfb933, &facts_ba727156977c229a_7dbfb933, &facts_d935373bc6b1bc24_7dbfb933) == nil
+	typed4 := tmplrt.Holds(&facts_021ffbf900404293_cae66217, &facts_06c3bc0669e5d022_cae66217, &facts_0c69729dc3552c1f_cae66217, &facts_22b767780127cc3c_cae66217, &facts_3b03968bf57a93e0_cae66217, &facts_43ebd9331896345f_cae66217, &facts_66efbc25fb44ab8f_cae66217, &facts_70c7c88be00b6027_cae66217, &facts_74390469d8710457_cae66217, &facts_86208b1ae5042324_cae66217, &facts_ba727156977c229a_cae66217, &facts_d935373bc6b1bc24_cae66217) == nil
+	typed5 := tmplrt.Holds(&facts_021ffbf900404293_7f8a61c2, &facts_06c3bc0669e5d022_7f8a61c2, &facts_0c69729dc3552c1f_7f8a61c2, &facts_22b767780127cc3c_7f8a61c2, &facts_3b03968bf57a93e0_7f8a61c2, &facts_43ebd9331896345f_7f8a61c2, &facts_66efbc25fb44ab8f_7f8a61c2, &facts_70c7c88be00b6027_7f8a61c2, &facts_74390469d8710457_7f8a61c2, &facts_86208b1ae5042324_7f8a61c2, &facts_ba727156977c229a_7f8a61c2, &facts_d935373bc6b1bc24_7f8a61c2) == nil
+	typed6 := tmplrt.Holds(&facts_021ffbf900404293_26f8567f, &facts_06c3bc0669e5d022_26f8567f, &facts_0c69729dc3552c1f_26f8567f, &facts_22b767780127cc3c_26f8567f, &facts_3b03968bf57a93e0_26f8567f, &facts_43ebd9331896345f_26f8567f, &facts_66efbc25fb44ab8f_26f8567f, &facts_70c7c88be00b6027_26f8567f, &facts_74390469d8710457_26f8567f, &facts_86208b1ae5042324_26f8567f, &facts_ba727156977c229a_26f8567f, &facts_d935373bc6b1bc24_26f8567f) == nil
+	typed7 := tmplrt.Holds(&facts_021ffbf900404293_04b7537a, &facts_06c3bc0669e5d022_04b7537a, &facts_0c69729dc3552c1f_04b7537a, &facts_22b767780127cc3c_04b7537a, &facts_3b03968bf57a93e0_04b7537a, &facts_43ebd9331896345f_04b7537a, &facts_66efbc25fb44ab8f_04b7537a, &facts_70c7c88be00b6027_04b7537a, &facts_74390469d8710457_04b7537a, &facts_86208b1ae5042324_04b7537a, &facts_ba727156977c229a_04b7537a, &facts_d935373bc6b1bc24_04b7537a) == nil
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "layout")
+		switch data := data.(type) {
+		case Case:
+			if typed0 {
+				return exec_70c7c88be00b6027_15f86e24(b, data, fn, 0)
+			}
+		case *Case:
+			if typed1 {
+				return exec_70c7c88be00b6027_0fbb705f(b, data, fn, 0)
+			}
+		case PagesCase:
+			if typed2 {
+				return exec_70c7c88be00b6027_2065f0db(b, data, fn, 0)
+			}
+		case *PagesCase:
+			if typed3 {
+				return exec_70c7c88be00b6027_7dbfb933(b, data, fn, 0)
+			}
+		case base:
+			if typed4 {
+				return exec_70c7c88be00b6027_cae66217(b, data, fn, 0)
+			}
+		case *base:
+			if typed5 {
+				return exec_70c7c88be00b6027_7f8a61c2(b, data, fn, 0)
+			}
+		case box:
+			if typed6 {
+				return exec_70c7c88be00b6027_26f8567f(b, data, fn, 0)
+			}
+		case *box:
+			if typed7 {
+				return exec_70c7c88be00b6027_04b7537a(b, data, fn, 0)
+			}
+		}
+		return exec_70c7c88be00b6027(b, tmplrt.Data(data), fn, 0)
+	}, nil
+}
+
+// bind_5c3a59fb5f43d716 binds "own.html".
+func bind_5c3a59fb5f43d716(map[string]any) (tmplrt.Exec, error) {
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "own.html")
+		return exec_4ea82658fe07fc9b(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
 // bind_5c72265f92f37cf6 binds "func-stage-before-failure-4-direct".
 func bind_5c72265f92f37cf6(funcs map[string]any) (tmplrt.Exec, error) {
 	fn := new(templateFuncs)
@@ -2995,6 +3321,22 @@ func bind_5c72265f92f37cf6(funcs map[string]any) (tmplrt.Exec, error) {
 			}
 		}
 		return exec_a69ba9b5f5e79bde(b, tmplrt.Data(data), fn, 0)
+	}, nil
+}
+
+// bind_5d652c78b99183f9 binds "title".
+func bind_5d652c78b99183f9(funcs map[string]any) (tmplrt.Exec, error) {
+	fn := new(templateFuncs)
+	var ok bool
+	if fn.siteHead_ff7d7a0e, ok = funcs["siteHead"].(func() ui.SiteHead); !ok {
+		return nil, tmplrt.BindError("siteHead", funcs["siteHead"])
+	}
+	if err := tmplrt.Holds(&facts_4b0f40907c9f9c0e); err != nil {
+		return nil, err
+	}
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "title")
+		return exec_4b0f40907c9f9c0e(b, tmplrt.Data(data), fn, 0)
 	}, nil
 }
 
@@ -3353,6 +3695,14 @@ func bind_669e5dda21502407(funcs map[string]any) (tmplrt.Exec, error) {
 	}, nil
 }
 
+// bind_68841e4bda5f4f13 binds "image".
+func bind_68841e4bda5f4f13(map[string]any) (tmplrt.Exec, error) {
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "image")
+		return exec_9bb28eaab699fc42(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
 // bind_69031ec6e4403fec binds "nil.html".
 func bind_69031ec6e4403fec(map[string]any) (tmplrt.Exec, error) {
 	return func(b *bytes.Buffer, data any) (err error) {
@@ -3424,6 +3774,14 @@ func bind_6e9256b7d9d47f61(map[string]any) (tmplrt.Exec, error) {
 	return func(b *bytes.Buffer, data any) (err error) {
 		defer tmplrt.Recover(&err, "dir")
 		return exec_5fc909aab7b629af(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
+// bind_6f3d29d66def719a binds "image".
+func bind_6f3d29d66def719a(map[string]any) (tmplrt.Exec, error) {
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "image")
+		return exec_aaf5ec994f734560(b, tmplrt.Data(data), nil, 0)
 	}, nil
 }
 
@@ -4044,6 +4402,14 @@ func bind_8bba51c6ad62cdb3(funcs map[string]any) (tmplrt.Exec, error) {
 	}, nil
 }
 
+// bind_8ccac484b47bbf35 binds "foot".
+func bind_8ccac484b47bbf35(map[string]any) (tmplrt.Exec, error) {
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "foot")
+		return exec_021ffbf900404293(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
 // bind_8e91b4927635ad38 binds "signin-forget-way".
 func bind_8e91b4927635ad38(map[string]any) (tmplrt.Exec, error) {
 	return func(b *bytes.Buffer, data any) (err error) {
@@ -4444,6 +4810,14 @@ func bind_9b15baa6053bc024(map[string]any) (tmplrt.Exec, error) {
 	}, nil
 }
 
+// bind_9c938a88a5a75d60 binds "content".
+func bind_9c938a88a5a75d60(map[string]any) (tmplrt.Exec, error) {
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "content")
+		return exec_86208b1ae5042324(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
 // bind_9cd7b62cba531562 binds "brand".
 func bind_9cd7b62cba531562(map[string]any) (tmplrt.Exec, error) {
 	return func(b *bytes.Buffer, data any) (err error) {
@@ -4477,6 +4851,52 @@ func bind_a121b0609fdd7038(map[string]any) (tmplrt.Exec, error) {
 			}
 		}
 		return exec_e39f9d67e89f9c4a(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
+// bind_a15a6338d96e9b64 binds "layout".
+func bind_a15a6338d96e9b64(funcs map[string]any) (tmplrt.Exec, error) {
+	fn := new(templateFuncs)
+	var ok bool
+	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("T", funcs["T"])
+	}
+	if fn.asset_0e0a6fbe, ok = funcs["asset"].(func(string) string); !ok {
+		return nil, tmplrt.BindError("asset", funcs["asset"])
+	}
+	if fn.iconAssets_e8f4e4f5, ok = funcs["iconAssets"].(func() template.HTML); !ok {
+		return nil, tmplrt.BindError("iconAssets", funcs["iconAssets"])
+	}
+	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
+		return nil, tmplrt.BindError("localizer", funcs["localizer"])
+	}
+	if fn.opt_08785a53, ok = funcs["opt"].(func(any, string) any); !ok {
+		return nil, tmplrt.BindError("opt", funcs["opt"])
+	}
+	if fn.pageComponentStylesheets_93929557, ok = funcs["pageComponentStylesheets"].(func() []string); !ok {
+		return nil, tmplrt.BindError("pageComponentStylesheets", funcs["pageComponentStylesheets"])
+	}
+	if fn.pageScripts_93929557, ok = funcs["pageScripts"].(func() []string); !ok {
+		return nil, tmplrt.BindError("pageScripts", funcs["pageScripts"])
+	}
+	if fn.pageStylesheet_fe1f5563, ok = funcs["pageStylesheet"].(func() string); !ok {
+		return nil, tmplrt.BindError("pageStylesheet", funcs["pageStylesheet"])
+	}
+	if fn.path_c02006f6, ok = funcs["path"].(func(any, string) string); !ok {
+		return nil, tmplrt.BindError("path", funcs["path"])
+	}
+	if fn.siteHead_ff7d7a0e, ok = funcs["siteHead"].(func() ui.SiteHead); !ok {
+		return nil, tmplrt.BindError("siteHead", funcs["siteHead"])
+	}
+	if fn.stageArt_bd1e407c, ok = funcs["stageArt"].(func(string) template.HTML); !ok {
+		return nil, tmplrt.BindError("stageArt", funcs["stageArt"])
+	}
+	if err := tmplrt.Holds(&facts_0c69729dc3552c1f, &facts_3b03968bf57a93e0, &facts_6abc513a5d245a26, &facts_74390469d8710457, &facts_ba727156977c229a, &facts_cb068f619f02509d, &facts_d935373bc6b1bc24); err != nil {
+		return nil, err
+	}
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "layout")
+		return exec_6abc513a5d245a26(b, tmplrt.Data(data), fn, 0)
 	}, nil
 }
 
@@ -4749,6 +5169,14 @@ func bind_acaf78bb1cd19350(map[string]any) (tmplrt.Exec, error) {
 	return func(b *bytes.Buffer, data any) (err error) {
 		defer tmplrt.Recover(&err, "field-money")
 		return exec_b7e1c3be6f157326(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
+// bind_ad4f33f50f460f53 binds "share-path".
+func bind_ad4f33f50f460f53(map[string]any) (tmplrt.Exec, error) {
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "share-path")
+		return exec_970b6b21f4888823(b, tmplrt.Data(data), nil, 0)
 	}, nil
 }
 
@@ -5054,6 +5482,22 @@ func bind_bb81cdb40a564872(map[string]any) (tmplrt.Exec, error) {
 	return func(b *bytes.Buffer, data any) (err error) {
 		defer tmplrt.Recover(&err, "list-bar.html")
 		return exec_b835b92adda3d868(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
+// bind_bbbf78a29caafd34 binds "backdrop".
+func bind_bbbf78a29caafd34(funcs map[string]any) (tmplrt.Exec, error) {
+	fn := new(templateFuncs)
+	var ok bool
+	if fn.stageArt_bd1e407c, ok = funcs["stageArt"].(func(string) template.HTML); !ok {
+		return nil, tmplrt.BindError("stageArt", funcs["stageArt"])
+	}
+	if err := tmplrt.Holds(&facts_74390469d8710457); err != nil {
+		return nil, err
+	}
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "backdrop")
+		return exec_74390469d8710457(b, tmplrt.Data(data), fn, 0)
 	}, nil
 }
 
@@ -5638,11 +6082,35 @@ func bind_d171d874c6d7473c(map[string]any) (tmplrt.Exec, error) {
 	}, nil
 }
 
+// bind_d200e06afb3f5cbe binds "image-alt".
+func bind_d200e06afb3f5cbe(funcs map[string]any) (tmplrt.Exec, error) {
+	fn := new(templateFuncs)
+	var ok bool
+	if fn.siteHead_ff7d7a0e, ok = funcs["siteHead"].(func() ui.SiteHead); !ok {
+		return nil, tmplrt.BindError("siteHead", funcs["siteHead"])
+	}
+	if err := tmplrt.Holds(&facts_cf8ec9b697db6c98); err != nil {
+		return nil, err
+	}
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "image-alt")
+		return exec_cf8ec9b697db6c98(b, tmplrt.Data(data), fn, 0)
+	}, nil
+}
+
 // bind_d28c9d2e3ad1b911 binds "missingkey-method-default".
 func bind_d28c9d2e3ad1b911(map[string]any) (tmplrt.Exec, error) {
 	return func(b *bytes.Buffer, data any) (err error) {
 		defer tmplrt.Recover(&err, "missingkey-method-default")
 		return exec_5ed0e7533dd5ce1c(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
+// bind_d31bf6f2cc5d0c4f binds "plain.html".
+func bind_d31bf6f2cc5d0c4f(map[string]any) (tmplrt.Exec, error) {
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "plain.html")
+		return exec_ed2d9bf6a96ee997(b, tmplrt.Data(data), nil, 0)
 	}, nil
 }
 
@@ -6016,6 +6484,56 @@ func bind_dd3d005c0c8f19c2(map[string]any) (tmplrt.Exec, error) {
 	}, nil
 }
 
+// bind_e0090c7573b637ed binds "description".
+func bind_e0090c7573b637ed(map[string]any) (tmplrt.Exec, error) {
+	typed0 := tmplrt.Holds(&facts_d2bb1bf7eb3d8b35_15f86e24) == nil
+	typed1 := tmplrt.Holds(&facts_d2bb1bf7eb3d8b35_0fbb705f) == nil
+	typed2 := tmplrt.Holds(&facts_d2bb1bf7eb3d8b35_2065f0db) == nil
+	typed3 := tmplrt.Holds(&facts_d2bb1bf7eb3d8b35_7dbfb933) == nil
+	typed4 := tmplrt.Holds(&facts_d2bb1bf7eb3d8b35_cae66217) == nil
+	typed5 := tmplrt.Holds(&facts_d2bb1bf7eb3d8b35_7f8a61c2) == nil
+	typed6 := tmplrt.Holds(&facts_d2bb1bf7eb3d8b35_26f8567f) == nil
+	typed7 := tmplrt.Holds(&facts_d2bb1bf7eb3d8b35_04b7537a) == nil
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "description")
+		switch data := data.(type) {
+		case Case:
+			if typed0 {
+				return exec_d2bb1bf7eb3d8b35_15f86e24(b, data, nil, 0)
+			}
+		case *Case:
+			if typed1 {
+				return exec_d2bb1bf7eb3d8b35_0fbb705f(b, data, nil, 0)
+			}
+		case PagesCase:
+			if typed2 {
+				return exec_d2bb1bf7eb3d8b35_2065f0db(b, data, nil, 0)
+			}
+		case *PagesCase:
+			if typed3 {
+				return exec_d2bb1bf7eb3d8b35_7dbfb933(b, data, nil, 0)
+			}
+		case base:
+			if typed4 {
+				return exec_d2bb1bf7eb3d8b35_cae66217(b, data, nil, 0)
+			}
+		case *base:
+			if typed5 {
+				return exec_d2bb1bf7eb3d8b35_7f8a61c2(b, data, nil, 0)
+			}
+		case box:
+			if typed6 {
+				return exec_d2bb1bf7eb3d8b35_26f8567f(b, data, nil, 0)
+			}
+		case *box:
+			if typed7 {
+				return exec_d2bb1bf7eb3d8b35_04b7537a(b, data, nil, 0)
+			}
+		}
+		return exec_d2bb1bf7eb3d8b35(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
 // bind_e011ba196860bc1c binds "media-grid".
 func bind_e011ba196860bc1c(funcs map[string]any) (tmplrt.Exec, error) {
 	fn := new(templateFuncs)
@@ -6270,6 +6788,22 @@ func bind_ebc61c2f979c4711(funcs map[string]any) (tmplrt.Exec, error) {
 	return func(b *bytes.Buffer, data any) (err error) {
 		defer tmplrt.Recover(&err, "detail-list")
 		return exec_a62e82e00b67ab12(b, tmplrt.Data(data), fn, 0)
+	}, nil
+}
+
+// bind_ec38e623485a1b03 binds "lang".
+func bind_ec38e623485a1b03(funcs map[string]any) (tmplrt.Exec, error) {
+	fn := new(templateFuncs)
+	var ok bool
+	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
+		return nil, tmplrt.BindError("localizer", funcs["localizer"])
+	}
+	if err := tmplrt.Holds(&facts_2971894489f23a01); err != nil {
+		return nil, err
+	}
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "lang")
+		return exec_2971894489f23a01(b, tmplrt.Data(data), fn, 0)
 	}, nil
 }
 
@@ -7012,6 +7546,115 @@ var facts_00e29db9e6416026_e3234329 = tmplrt.Facts{
 	Facts: []tmplrt.Fact{
 		{Type: "amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.ownedBy struct"},
 		{Path: []string{".Items"}, Type: "[]string"},
+	},
+}
+
+// exec_021ffbf900404293 renders "foot".
+func exec_021ffbf900404293(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
+	return nil
+}
+
+// exec_021ffbf900404293_04b7537a renders "foot" for a dot of type *box.
+func exec_021ffbf900404293_04b7537a(b *bytes.Buffer, dot *box, fn *templateFuncs, depth int) error {
+	return nil
+}
+
+// facts_021ffbf900404293_04b7537a is what exec_021ffbf900404293_04b7537a assumes of the types it reads.
+var facts_021ffbf900404293_04b7537a = tmplrt.Facts{
+	Dot: reflect.TypeFor[*box](),
+	Facts: []tmplrt.Fact{
+		{Type: "*amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.box"},
+	},
+}
+
+// exec_021ffbf900404293_0fbb705f renders "foot" for a dot of type *Case.
+func exec_021ffbf900404293_0fbb705f(b *bytes.Buffer, dot *Case, fn *templateFuncs, depth int) error {
+	return nil
+}
+
+// facts_021ffbf900404293_0fbb705f is what exec_021ffbf900404293_0fbb705f assumes of the types it reads.
+var facts_021ffbf900404293_0fbb705f = tmplrt.Facts{
+	Dot: reflect.TypeFor[*Case](),
+	Facts: []tmplrt.Fact{
+		{Type: "*amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.Case"},
+	},
+}
+
+// exec_021ffbf900404293_15f86e24 renders "foot" for a dot of type Case.
+func exec_021ffbf900404293_15f86e24(b *bytes.Buffer, dot Case, fn *templateFuncs, depth int) error {
+	return nil
+}
+
+// facts_021ffbf900404293_15f86e24 is what exec_021ffbf900404293_15f86e24 assumes of the types it reads.
+var facts_021ffbf900404293_15f86e24 = tmplrt.Facts{
+	Dot: reflect.TypeFor[Case](),
+	Facts: []tmplrt.Fact{
+		{Type: "amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.Case struct"},
+	},
+}
+
+// exec_021ffbf900404293_2065f0db renders "foot" for a dot of type PagesCase.
+func exec_021ffbf900404293_2065f0db(b *bytes.Buffer, dot PagesCase, fn *templateFuncs, depth int) error {
+	return nil
+}
+
+// facts_021ffbf900404293_2065f0db is what exec_021ffbf900404293_2065f0db assumes of the types it reads.
+var facts_021ffbf900404293_2065f0db = tmplrt.Facts{
+	Dot: reflect.TypeFor[PagesCase](),
+	Facts: []tmplrt.Fact{
+		{Type: "amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.PagesCase struct"},
+	},
+}
+
+// exec_021ffbf900404293_26f8567f renders "foot" for a dot of type box.
+func exec_021ffbf900404293_26f8567f(b *bytes.Buffer, dot box, fn *templateFuncs, depth int) error {
+	return nil
+}
+
+// facts_021ffbf900404293_26f8567f is what exec_021ffbf900404293_26f8567f assumes of the types it reads.
+var facts_021ffbf900404293_26f8567f = tmplrt.Facts{
+	Dot: reflect.TypeFor[box](),
+	Facts: []tmplrt.Fact{
+		{Type: "amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.box struct"},
+	},
+}
+
+// exec_021ffbf900404293_7dbfb933 renders "foot" for a dot of type *PagesCase.
+func exec_021ffbf900404293_7dbfb933(b *bytes.Buffer, dot *PagesCase, fn *templateFuncs, depth int) error {
+	return nil
+}
+
+// facts_021ffbf900404293_7dbfb933 is what exec_021ffbf900404293_7dbfb933 assumes of the types it reads.
+var facts_021ffbf900404293_7dbfb933 = tmplrt.Facts{
+	Dot: reflect.TypeFor[*PagesCase](),
+	Facts: []tmplrt.Fact{
+		{Type: "*amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.PagesCase"},
+	},
+}
+
+// exec_021ffbf900404293_7f8a61c2 renders "foot" for a dot of type *base.
+func exec_021ffbf900404293_7f8a61c2(b *bytes.Buffer, dot *base, fn *templateFuncs, depth int) error {
+	return nil
+}
+
+// facts_021ffbf900404293_7f8a61c2 is what exec_021ffbf900404293_7f8a61c2 assumes of the types it reads.
+var facts_021ffbf900404293_7f8a61c2 = tmplrt.Facts{
+	Dot: reflect.TypeFor[*base](),
+	Facts: []tmplrt.Fact{
+		{Type: "*amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.base"},
+	},
+}
+
+// exec_021ffbf900404293_cae66217 renders "foot" for a dot of type base.
+func exec_021ffbf900404293_cae66217(b *bytes.Buffer, dot base, fn *templateFuncs, depth int) error {
+	return nil
+}
+
+// facts_021ffbf900404293_cae66217 is what exec_021ffbf900404293_cae66217 assumes of the types it reads.
+var facts_021ffbf900404293_cae66217 = tmplrt.Facts{
+	Dot: reflect.TypeFor[base](),
+	Facts: []tmplrt.Fact{
+		{Type: "amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.base struct"},
 	},
 }
 
@@ -7820,6 +8463,115 @@ func exec_06c132f9b1a951b7(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs
 	return nil
 }
 
+// exec_06c3bc0669e5d022 renders "head-early".
+func exec_06c3bc0669e5d022(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
+	return nil
+}
+
+// exec_06c3bc0669e5d022_04b7537a renders "head-early" for a dot of type *box.
+func exec_06c3bc0669e5d022_04b7537a(b *bytes.Buffer, dot *box, fn *templateFuncs, depth int) error {
+	return nil
+}
+
+// facts_06c3bc0669e5d022_04b7537a is what exec_06c3bc0669e5d022_04b7537a assumes of the types it reads.
+var facts_06c3bc0669e5d022_04b7537a = tmplrt.Facts{
+	Dot: reflect.TypeFor[*box](),
+	Facts: []tmplrt.Fact{
+		{Type: "*amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.box"},
+	},
+}
+
+// exec_06c3bc0669e5d022_0fbb705f renders "head-early" for a dot of type *Case.
+func exec_06c3bc0669e5d022_0fbb705f(b *bytes.Buffer, dot *Case, fn *templateFuncs, depth int) error {
+	return nil
+}
+
+// facts_06c3bc0669e5d022_0fbb705f is what exec_06c3bc0669e5d022_0fbb705f assumes of the types it reads.
+var facts_06c3bc0669e5d022_0fbb705f = tmplrt.Facts{
+	Dot: reflect.TypeFor[*Case](),
+	Facts: []tmplrt.Fact{
+		{Type: "*amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.Case"},
+	},
+}
+
+// exec_06c3bc0669e5d022_15f86e24 renders "head-early" for a dot of type Case.
+func exec_06c3bc0669e5d022_15f86e24(b *bytes.Buffer, dot Case, fn *templateFuncs, depth int) error {
+	return nil
+}
+
+// facts_06c3bc0669e5d022_15f86e24 is what exec_06c3bc0669e5d022_15f86e24 assumes of the types it reads.
+var facts_06c3bc0669e5d022_15f86e24 = tmplrt.Facts{
+	Dot: reflect.TypeFor[Case](),
+	Facts: []tmplrt.Fact{
+		{Type: "amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.Case struct"},
+	},
+}
+
+// exec_06c3bc0669e5d022_2065f0db renders "head-early" for a dot of type PagesCase.
+func exec_06c3bc0669e5d022_2065f0db(b *bytes.Buffer, dot PagesCase, fn *templateFuncs, depth int) error {
+	return nil
+}
+
+// facts_06c3bc0669e5d022_2065f0db is what exec_06c3bc0669e5d022_2065f0db assumes of the types it reads.
+var facts_06c3bc0669e5d022_2065f0db = tmplrt.Facts{
+	Dot: reflect.TypeFor[PagesCase](),
+	Facts: []tmplrt.Fact{
+		{Type: "amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.PagesCase struct"},
+	},
+}
+
+// exec_06c3bc0669e5d022_26f8567f renders "head-early" for a dot of type box.
+func exec_06c3bc0669e5d022_26f8567f(b *bytes.Buffer, dot box, fn *templateFuncs, depth int) error {
+	return nil
+}
+
+// facts_06c3bc0669e5d022_26f8567f is what exec_06c3bc0669e5d022_26f8567f assumes of the types it reads.
+var facts_06c3bc0669e5d022_26f8567f = tmplrt.Facts{
+	Dot: reflect.TypeFor[box](),
+	Facts: []tmplrt.Fact{
+		{Type: "amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.box struct"},
+	},
+}
+
+// exec_06c3bc0669e5d022_7dbfb933 renders "head-early" for a dot of type *PagesCase.
+func exec_06c3bc0669e5d022_7dbfb933(b *bytes.Buffer, dot *PagesCase, fn *templateFuncs, depth int) error {
+	return nil
+}
+
+// facts_06c3bc0669e5d022_7dbfb933 is what exec_06c3bc0669e5d022_7dbfb933 assumes of the types it reads.
+var facts_06c3bc0669e5d022_7dbfb933 = tmplrt.Facts{
+	Dot: reflect.TypeFor[*PagesCase](),
+	Facts: []tmplrt.Fact{
+		{Type: "*amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.PagesCase"},
+	},
+}
+
+// exec_06c3bc0669e5d022_7f8a61c2 renders "head-early" for a dot of type *base.
+func exec_06c3bc0669e5d022_7f8a61c2(b *bytes.Buffer, dot *base, fn *templateFuncs, depth int) error {
+	return nil
+}
+
+// facts_06c3bc0669e5d022_7f8a61c2 is what exec_06c3bc0669e5d022_7f8a61c2 assumes of the types it reads.
+var facts_06c3bc0669e5d022_7f8a61c2 = tmplrt.Facts{
+	Dot: reflect.TypeFor[*base](),
+	Facts: []tmplrt.Fact{
+		{Type: "*amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.base"},
+	},
+}
+
+// exec_06c3bc0669e5d022_cae66217 renders "head-early" for a dot of type base.
+func exec_06c3bc0669e5d022_cae66217(b *bytes.Buffer, dot base, fn *templateFuncs, depth int) error {
+	return nil
+}
+
+// facts_06c3bc0669e5d022_cae66217 is what exec_06c3bc0669e5d022_cae66217 assumes of the types it reads.
+var facts_06c3bc0669e5d022_cae66217 = tmplrt.Facts{
+	Dot: reflect.TypeFor[base](),
+	Facts: []tmplrt.Fact{
+		{Type: "amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.base struct"},
+	},
+}
+
 // exec_08d387ba256f864f renders "empty-state.html".
 func exec_08d387ba256f864f(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
 	b.WriteString("\n\n")
@@ -8030,6 +8782,256 @@ func exec_0bdf902c442bd56c(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs
 		}
 	}
 	return nil
+}
+
+// exec_0c69729dc3552c1f renders "dir".
+func exec_0c69729dc3552c1f(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
+	root := dot
+	v1 := fn.localizer_634df8c4(tmplrt.Arg(root))
+	x1 := v1
+	_ = x1
+	if x1 != nil {
+		v2 := x1.Dir()
+		tmplrt.WriteAttrEscaped(b, v2)
+	} else {
+		b.WriteString("ltr")
+	}
+	return nil
+}
+
+// facts_0c69729dc3552c1f is what exec_0c69729dc3552c1f assumes of the types it reads.
+var facts_0c69729dc3552c1f = tmplrt.Facts{
+	Funcs: map[string]reflect.Type{
+		"localizer_634df8c4": reflect.TypeFor[func(any) *ui.Localizer](),
+	},
+	Facts: []tmplrt.Fact{
+		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
+		{Func: "localizer_634df8c4", Path: []string{".Dir() func() string"}, Type: "string"},
+	},
+}
+
+// exec_0c69729dc3552c1f_04b7537a renders "dir" for a dot of type *box.
+func exec_0c69729dc3552c1f_04b7537a(b *bytes.Buffer, dot *box, fn *templateFuncs, depth int) error {
+	root := dot
+	v1 := fn.localizer_634df8c4(root)
+	x1 := v1
+	_ = x1
+	if x1 != nil {
+		v2 := x1.Dir()
+		tmplrt.WriteAttrEscaped(b, v2)
+	} else {
+		b.WriteString("ltr")
+	}
+	return nil
+}
+
+// facts_0c69729dc3552c1f_04b7537a is what exec_0c69729dc3552c1f_04b7537a assumes of the types it reads.
+var facts_0c69729dc3552c1f_04b7537a = tmplrt.Facts{
+	Dot: reflect.TypeFor[*box](),
+	Funcs: map[string]reflect.Type{
+		"localizer_634df8c4": reflect.TypeFor[func(any) *ui.Localizer](),
+	},
+	Facts: []tmplrt.Fact{
+		{Type: "*amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.box"},
+		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
+		{Func: "localizer_634df8c4", Path: []string{".Dir() func() string"}, Type: "string"},
+	},
+}
+
+// exec_0c69729dc3552c1f_0fbb705f renders "dir" for a dot of type *Case.
+func exec_0c69729dc3552c1f_0fbb705f(b *bytes.Buffer, dot *Case, fn *templateFuncs, depth int) error {
+	root := dot
+	v1 := fn.localizer_634df8c4(root)
+	x1 := v1
+	_ = x1
+	if x1 != nil {
+		v2 := x1.Dir()
+		tmplrt.WriteAttrEscaped(b, v2)
+	} else {
+		b.WriteString("ltr")
+	}
+	return nil
+}
+
+// facts_0c69729dc3552c1f_0fbb705f is what exec_0c69729dc3552c1f_0fbb705f assumes of the types it reads.
+var facts_0c69729dc3552c1f_0fbb705f = tmplrt.Facts{
+	Dot: reflect.TypeFor[*Case](),
+	Funcs: map[string]reflect.Type{
+		"localizer_634df8c4": reflect.TypeFor[func(any) *ui.Localizer](),
+	},
+	Facts: []tmplrt.Fact{
+		{Type: "*amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.Case"},
+		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
+		{Func: "localizer_634df8c4", Path: []string{".Dir() func() string"}, Type: "string"},
+	},
+}
+
+// exec_0c69729dc3552c1f_15f86e24 renders "dir" for a dot of type Case.
+func exec_0c69729dc3552c1f_15f86e24(b *bytes.Buffer, dot Case, fn *templateFuncs, depth int) error {
+	root := dot
+	v1 := fn.localizer_634df8c4(root)
+	x1 := v1
+	_ = x1
+	if x1 != nil {
+		v2 := x1.Dir()
+		tmplrt.WriteAttrEscaped(b, v2)
+	} else {
+		b.WriteString("ltr")
+	}
+	return nil
+}
+
+// facts_0c69729dc3552c1f_15f86e24 is what exec_0c69729dc3552c1f_15f86e24 assumes of the types it reads.
+var facts_0c69729dc3552c1f_15f86e24 = tmplrt.Facts{
+	Dot: reflect.TypeFor[Case](),
+	Funcs: map[string]reflect.Type{
+		"localizer_634df8c4": reflect.TypeFor[func(any) *ui.Localizer](),
+	},
+	Facts: []tmplrt.Fact{
+		{Type: "amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.Case struct"},
+		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
+		{Func: "localizer_634df8c4", Path: []string{".Dir() func() string"}, Type: "string"},
+	},
+}
+
+// exec_0c69729dc3552c1f_2065f0db renders "dir" for a dot of type PagesCase.
+func exec_0c69729dc3552c1f_2065f0db(b *bytes.Buffer, dot PagesCase, fn *templateFuncs, depth int) error {
+	root := dot
+	v1 := fn.localizer_634df8c4(root)
+	x1 := v1
+	_ = x1
+	if x1 != nil {
+		v2 := x1.Dir()
+		tmplrt.WriteAttrEscaped(b, v2)
+	} else {
+		b.WriteString("ltr")
+	}
+	return nil
+}
+
+// facts_0c69729dc3552c1f_2065f0db is what exec_0c69729dc3552c1f_2065f0db assumes of the types it reads.
+var facts_0c69729dc3552c1f_2065f0db = tmplrt.Facts{
+	Dot: reflect.TypeFor[PagesCase](),
+	Funcs: map[string]reflect.Type{
+		"localizer_634df8c4": reflect.TypeFor[func(any) *ui.Localizer](),
+	},
+	Facts: []tmplrt.Fact{
+		{Type: "amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.PagesCase struct"},
+		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
+		{Func: "localizer_634df8c4", Path: []string{".Dir() func() string"}, Type: "string"},
+	},
+}
+
+// exec_0c69729dc3552c1f_26f8567f renders "dir" for a dot of type box.
+func exec_0c69729dc3552c1f_26f8567f(b *bytes.Buffer, dot box, fn *templateFuncs, depth int) error {
+	root := dot
+	v1 := fn.localizer_634df8c4(root)
+	x1 := v1
+	_ = x1
+	if x1 != nil {
+		v2 := x1.Dir()
+		tmplrt.WriteAttrEscaped(b, v2)
+	} else {
+		b.WriteString("ltr")
+	}
+	return nil
+}
+
+// facts_0c69729dc3552c1f_26f8567f is what exec_0c69729dc3552c1f_26f8567f assumes of the types it reads.
+var facts_0c69729dc3552c1f_26f8567f = tmplrt.Facts{
+	Dot: reflect.TypeFor[box](),
+	Funcs: map[string]reflect.Type{
+		"localizer_634df8c4": reflect.TypeFor[func(any) *ui.Localizer](),
+	},
+	Facts: []tmplrt.Fact{
+		{Type: "amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.box struct"},
+		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
+		{Func: "localizer_634df8c4", Path: []string{".Dir() func() string"}, Type: "string"},
+	},
+}
+
+// exec_0c69729dc3552c1f_7dbfb933 renders "dir" for a dot of type *PagesCase.
+func exec_0c69729dc3552c1f_7dbfb933(b *bytes.Buffer, dot *PagesCase, fn *templateFuncs, depth int) error {
+	root := dot
+	v1 := fn.localizer_634df8c4(root)
+	x1 := v1
+	_ = x1
+	if x1 != nil {
+		v2 := x1.Dir()
+		tmplrt.WriteAttrEscaped(b, v2)
+	} else {
+		b.WriteString("ltr")
+	}
+	return nil
+}
+
+// facts_0c69729dc3552c1f_7dbfb933 is what exec_0c69729dc3552c1f_7dbfb933 assumes of the types it reads.
+var facts_0c69729dc3552c1f_7dbfb933 = tmplrt.Facts{
+	Dot: reflect.TypeFor[*PagesCase](),
+	Funcs: map[string]reflect.Type{
+		"localizer_634df8c4": reflect.TypeFor[func(any) *ui.Localizer](),
+	},
+	Facts: []tmplrt.Fact{
+		{Type: "*amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.PagesCase"},
+		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
+		{Func: "localizer_634df8c4", Path: []string{".Dir() func() string"}, Type: "string"},
+	},
+}
+
+// exec_0c69729dc3552c1f_7f8a61c2 renders "dir" for a dot of type *base.
+func exec_0c69729dc3552c1f_7f8a61c2(b *bytes.Buffer, dot *base, fn *templateFuncs, depth int) error {
+	root := dot
+	v1 := fn.localizer_634df8c4(root)
+	x1 := v1
+	_ = x1
+	if x1 != nil {
+		v2 := x1.Dir()
+		tmplrt.WriteAttrEscaped(b, v2)
+	} else {
+		b.WriteString("ltr")
+	}
+	return nil
+}
+
+// facts_0c69729dc3552c1f_7f8a61c2 is what exec_0c69729dc3552c1f_7f8a61c2 assumes of the types it reads.
+var facts_0c69729dc3552c1f_7f8a61c2 = tmplrt.Facts{
+	Dot: reflect.TypeFor[*base](),
+	Funcs: map[string]reflect.Type{
+		"localizer_634df8c4": reflect.TypeFor[func(any) *ui.Localizer](),
+	},
+	Facts: []tmplrt.Fact{
+		{Type: "*amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.base"},
+		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
+		{Func: "localizer_634df8c4", Path: []string{".Dir() func() string"}, Type: "string"},
+	},
+}
+
+// exec_0c69729dc3552c1f_cae66217 renders "dir" for a dot of type base.
+func exec_0c69729dc3552c1f_cae66217(b *bytes.Buffer, dot base, fn *templateFuncs, depth int) error {
+	root := dot
+	v1 := fn.localizer_634df8c4(root)
+	x1 := v1
+	_ = x1
+	if x1 != nil {
+		v2 := x1.Dir()
+		tmplrt.WriteAttrEscaped(b, v2)
+	} else {
+		b.WriteString("ltr")
+	}
+	return nil
+}
+
+// facts_0c69729dc3552c1f_cae66217 is what exec_0c69729dc3552c1f_cae66217 assumes of the types it reads.
+var facts_0c69729dc3552c1f_cae66217 = tmplrt.Facts{
+	Dot: reflect.TypeFor[base](),
+	Funcs: map[string]reflect.Type{
+		"localizer_634df8c4": reflect.TypeFor[func(any) *ui.Localizer](),
+	},
+	Facts: []tmplrt.Fact{
+		{Type: "amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.base struct"},
+		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
+		{Func: "localizer_634df8c4", Path: []string{".Dir() func() string"}, Type: "string"},
+	},
 }
 
 // exec_0e8f557ba2a38dcd renders "scheme-menu.html".
@@ -9398,6 +10400,171 @@ var facts_213ec7bed46037ee_19dba148 = tmplrt.Facts{
 	},
 }
 
+// exec_22b767780127cc3c renders "title".
+func exec_22b767780127cc3c(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
+	b.WriteString("The \"")
+	v1, err := tmplrt.Field(dot, "Name")
+	if err != nil {
+		return tmplrt.ExecError("title", ".Name", err)
+	}
+	v2 := tmplrt.Unwrap(v1)
+	b.WriteString(tmplrt.RCDATAEscaper(tmplrt.Arg(v2)))
+	b.WriteString("\" &amp; more")
+	return nil
+}
+
+// exec_22b767780127cc3c_04b7537a renders "title" for a dot of type *box.
+func exec_22b767780127cc3c_04b7537a(b *bytes.Buffer, dot *box, fn *templateFuncs, depth int) error {
+	b.WriteString("The \"")
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *corpus.box.Name")
+		return tmplrt.ExecError("title", ".Name", err)
+	}
+	tmplrt.WriteHTMLEscaped(b, dot.Name)
+	b.WriteString("\" &amp; more")
+	return nil
+}
+
+// facts_22b767780127cc3c_04b7537a is what exec_22b767780127cc3c_04b7537a assumes of the types it reads.
+var facts_22b767780127cc3c_04b7537a = tmplrt.Facts{
+	Dot: reflect.TypeFor[*box](),
+	Facts: []tmplrt.Fact{
+		{Type: "*amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.box"},
+		{Path: []string{".Name"}, Type: "string"},
+	},
+}
+
+// exec_22b767780127cc3c_0fbb705f renders "title" for a dot of type *Case.
+func exec_22b767780127cc3c_0fbb705f(b *bytes.Buffer, dot *Case, fn *templateFuncs, depth int) error {
+	b.WriteString("The \"")
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *corpus.Case.Name")
+		return tmplrt.ExecError("title", ".Name", err)
+	}
+	tmplrt.WriteHTMLEscaped(b, dot.Name)
+	b.WriteString("\" &amp; more")
+	return nil
+}
+
+// facts_22b767780127cc3c_0fbb705f is what exec_22b767780127cc3c_0fbb705f assumes of the types it reads.
+var facts_22b767780127cc3c_0fbb705f = tmplrt.Facts{
+	Dot: reflect.TypeFor[*Case](),
+	Facts: []tmplrt.Fact{
+		{Type: "*amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.Case"},
+		{Path: []string{".Name"}, Type: "string"},
+	},
+}
+
+// exec_22b767780127cc3c_15f86e24 renders "title" for a dot of type Case.
+func exec_22b767780127cc3c_15f86e24(b *bytes.Buffer, dot Case, fn *templateFuncs, depth int) error {
+	b.WriteString("The \"")
+	tmplrt.WriteHTMLEscaped(b, dot.Name)
+	b.WriteString("\" &amp; more")
+	return nil
+}
+
+// facts_22b767780127cc3c_15f86e24 is what exec_22b767780127cc3c_15f86e24 assumes of the types it reads.
+var facts_22b767780127cc3c_15f86e24 = tmplrt.Facts{
+	Dot: reflect.TypeFor[Case](),
+	Facts: []tmplrt.Fact{
+		{Type: "amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.Case struct"},
+		{Path: []string{".Name"}, Type: "string"},
+	},
+}
+
+// exec_22b767780127cc3c_2065f0db renders "title" for a dot of type PagesCase.
+func exec_22b767780127cc3c_2065f0db(b *bytes.Buffer, dot PagesCase, fn *templateFuncs, depth int) error {
+	b.WriteString("The \"")
+	tmplrt.WriteHTMLEscaped(b, dot.Name)
+	b.WriteString("\" &amp; more")
+	return nil
+}
+
+// facts_22b767780127cc3c_2065f0db is what exec_22b767780127cc3c_2065f0db assumes of the types it reads.
+var facts_22b767780127cc3c_2065f0db = tmplrt.Facts{
+	Dot: reflect.TypeFor[PagesCase](),
+	Facts: []tmplrt.Fact{
+		{Type: "amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.PagesCase struct"},
+		{Path: []string{".Name"}, Type: "string"},
+	},
+}
+
+// exec_22b767780127cc3c_26f8567f renders "title" for a dot of type box.
+func exec_22b767780127cc3c_26f8567f(b *bytes.Buffer, dot box, fn *templateFuncs, depth int) error {
+	b.WriteString("The \"")
+	tmplrt.WriteHTMLEscaped(b, dot.Name)
+	b.WriteString("\" &amp; more")
+	return nil
+}
+
+// facts_22b767780127cc3c_26f8567f is what exec_22b767780127cc3c_26f8567f assumes of the types it reads.
+var facts_22b767780127cc3c_26f8567f = tmplrt.Facts{
+	Dot: reflect.TypeFor[box](),
+	Facts: []tmplrt.Fact{
+		{Type: "amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.box struct"},
+		{Path: []string{".Name"}, Type: "string"},
+	},
+}
+
+// exec_22b767780127cc3c_7dbfb933 renders "title" for a dot of type *PagesCase.
+func exec_22b767780127cc3c_7dbfb933(b *bytes.Buffer, dot *PagesCase, fn *templateFuncs, depth int) error {
+	b.WriteString("The \"")
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *corpus.PagesCase.Name")
+		return tmplrt.ExecError("title", ".Name", err)
+	}
+	tmplrt.WriteHTMLEscaped(b, dot.Name)
+	b.WriteString("\" &amp; more")
+	return nil
+}
+
+// facts_22b767780127cc3c_7dbfb933 is what exec_22b767780127cc3c_7dbfb933 assumes of the types it reads.
+var facts_22b767780127cc3c_7dbfb933 = tmplrt.Facts{
+	Dot: reflect.TypeFor[*PagesCase](),
+	Facts: []tmplrt.Fact{
+		{Type: "*amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.PagesCase"},
+		{Path: []string{".Name"}, Type: "string"},
+	},
+}
+
+// exec_22b767780127cc3c_7f8a61c2 renders "title" for a dot of type *base.
+func exec_22b767780127cc3c_7f8a61c2(b *bytes.Buffer, dot *base, fn *templateFuncs, depth int) error {
+	b.WriteString("The \"")
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *corpus.base.Name")
+		return tmplrt.ExecError("title", ".Name", err)
+	}
+	tmplrt.WriteHTMLEscaped(b, dot.Name)
+	b.WriteString("\" &amp; more")
+	return nil
+}
+
+// facts_22b767780127cc3c_7f8a61c2 is what exec_22b767780127cc3c_7f8a61c2 assumes of the types it reads.
+var facts_22b767780127cc3c_7f8a61c2 = tmplrt.Facts{
+	Dot: reflect.TypeFor[*base](),
+	Facts: []tmplrt.Fact{
+		{Type: "*amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.base"},
+		{Path: []string{".Name"}, Type: "string"},
+	},
+}
+
+// exec_22b767780127cc3c_cae66217 renders "title" for a dot of type base.
+func exec_22b767780127cc3c_cae66217(b *bytes.Buffer, dot base, fn *templateFuncs, depth int) error {
+	b.WriteString("The \"")
+	tmplrt.WriteHTMLEscaped(b, dot.Name)
+	b.WriteString("\" &amp; more")
+	return nil
+}
+
+// facts_22b767780127cc3c_cae66217 is what exec_22b767780127cc3c_cae66217 assumes of the types it reads.
+var facts_22b767780127cc3c_cae66217 = tmplrt.Facts{
+	Dot: reflect.TypeFor[base](),
+	Facts: []tmplrt.Fact{
+		{Type: "amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.base struct"},
+		{Path: []string{".Name"}, Type: "string"},
+	},
+}
+
 // exec_22dd485bba166ef8 renders "row".
 func exec_22dd485bba166ef8(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
 	b.WriteString("<li title=\"")
@@ -10368,6 +11535,32 @@ var facts_27a3c6a6fca64767_19dba148 = tmplrt.Facts{
 		{Path: []string{".Count"}, Type: "int"},
 		{Path: []string{".Kind"}, Type: "amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.kind string"},
 		{Path: []string{".Any"}, Type: "interface {}"},
+	},
+}
+
+// exec_2971894489f23a01 renders "lang".
+func exec_2971894489f23a01(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
+	root := dot
+	v1 := fn.localizer_634df8c4(tmplrt.Arg(root))
+	x1 := v1
+	_ = x1
+	if x1 != nil {
+		v2 := x1.Identity()
+		tmplrt.WriteHTMLEscaped(b, v2)
+	} else {
+		b.WriteString("en")
+	}
+	return nil
+}
+
+// facts_2971894489f23a01 is what exec_2971894489f23a01 assumes of the types it reads.
+var facts_2971894489f23a01 = tmplrt.Facts{
+	Funcs: map[string]reflect.Type{
+		"localizer_634df8c4": reflect.TypeFor[func(any) *ui.Localizer](),
+	},
+	Facts: []tmplrt.Fact{
+		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
+		{Func: "localizer_634df8c4", Path: []string{".Identity() func() string"}, Type: "string"},
 	},
 }
 
@@ -12232,6 +13425,256 @@ var facts_3a7f16dc123ab087_b6cf1f3e = tmplrt.Facts{
 	},
 }
 
+// exec_3b03968bf57a93e0 renders "lang".
+func exec_3b03968bf57a93e0(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
+	root := dot
+	v1 := fn.localizer_634df8c4(tmplrt.Arg(root))
+	x1 := v1
+	_ = x1
+	if x1 != nil {
+		v2 := x1.Identity()
+		tmplrt.WriteAttrEscaped(b, v2)
+	} else {
+		b.WriteString("en")
+	}
+	return nil
+}
+
+// facts_3b03968bf57a93e0 is what exec_3b03968bf57a93e0 assumes of the types it reads.
+var facts_3b03968bf57a93e0 = tmplrt.Facts{
+	Funcs: map[string]reflect.Type{
+		"localizer_634df8c4": reflect.TypeFor[func(any) *ui.Localizer](),
+	},
+	Facts: []tmplrt.Fact{
+		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
+		{Func: "localizer_634df8c4", Path: []string{".Identity() func() string"}, Type: "string"},
+	},
+}
+
+// exec_3b03968bf57a93e0_04b7537a renders "lang" for a dot of type *box.
+func exec_3b03968bf57a93e0_04b7537a(b *bytes.Buffer, dot *box, fn *templateFuncs, depth int) error {
+	root := dot
+	v1 := fn.localizer_634df8c4(root)
+	x1 := v1
+	_ = x1
+	if x1 != nil {
+		v2 := x1.Identity()
+		tmplrt.WriteAttrEscaped(b, v2)
+	} else {
+		b.WriteString("en")
+	}
+	return nil
+}
+
+// facts_3b03968bf57a93e0_04b7537a is what exec_3b03968bf57a93e0_04b7537a assumes of the types it reads.
+var facts_3b03968bf57a93e0_04b7537a = tmplrt.Facts{
+	Dot: reflect.TypeFor[*box](),
+	Funcs: map[string]reflect.Type{
+		"localizer_634df8c4": reflect.TypeFor[func(any) *ui.Localizer](),
+	},
+	Facts: []tmplrt.Fact{
+		{Type: "*amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.box"},
+		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
+		{Func: "localizer_634df8c4", Path: []string{".Identity() func() string"}, Type: "string"},
+	},
+}
+
+// exec_3b03968bf57a93e0_0fbb705f renders "lang" for a dot of type *Case.
+func exec_3b03968bf57a93e0_0fbb705f(b *bytes.Buffer, dot *Case, fn *templateFuncs, depth int) error {
+	root := dot
+	v1 := fn.localizer_634df8c4(root)
+	x1 := v1
+	_ = x1
+	if x1 != nil {
+		v2 := x1.Identity()
+		tmplrt.WriteAttrEscaped(b, v2)
+	} else {
+		b.WriteString("en")
+	}
+	return nil
+}
+
+// facts_3b03968bf57a93e0_0fbb705f is what exec_3b03968bf57a93e0_0fbb705f assumes of the types it reads.
+var facts_3b03968bf57a93e0_0fbb705f = tmplrt.Facts{
+	Dot: reflect.TypeFor[*Case](),
+	Funcs: map[string]reflect.Type{
+		"localizer_634df8c4": reflect.TypeFor[func(any) *ui.Localizer](),
+	},
+	Facts: []tmplrt.Fact{
+		{Type: "*amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.Case"},
+		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
+		{Func: "localizer_634df8c4", Path: []string{".Identity() func() string"}, Type: "string"},
+	},
+}
+
+// exec_3b03968bf57a93e0_15f86e24 renders "lang" for a dot of type Case.
+func exec_3b03968bf57a93e0_15f86e24(b *bytes.Buffer, dot Case, fn *templateFuncs, depth int) error {
+	root := dot
+	v1 := fn.localizer_634df8c4(root)
+	x1 := v1
+	_ = x1
+	if x1 != nil {
+		v2 := x1.Identity()
+		tmplrt.WriteAttrEscaped(b, v2)
+	} else {
+		b.WriteString("en")
+	}
+	return nil
+}
+
+// facts_3b03968bf57a93e0_15f86e24 is what exec_3b03968bf57a93e0_15f86e24 assumes of the types it reads.
+var facts_3b03968bf57a93e0_15f86e24 = tmplrt.Facts{
+	Dot: reflect.TypeFor[Case](),
+	Funcs: map[string]reflect.Type{
+		"localizer_634df8c4": reflect.TypeFor[func(any) *ui.Localizer](),
+	},
+	Facts: []tmplrt.Fact{
+		{Type: "amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.Case struct"},
+		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
+		{Func: "localizer_634df8c4", Path: []string{".Identity() func() string"}, Type: "string"},
+	},
+}
+
+// exec_3b03968bf57a93e0_2065f0db renders "lang" for a dot of type PagesCase.
+func exec_3b03968bf57a93e0_2065f0db(b *bytes.Buffer, dot PagesCase, fn *templateFuncs, depth int) error {
+	root := dot
+	v1 := fn.localizer_634df8c4(root)
+	x1 := v1
+	_ = x1
+	if x1 != nil {
+		v2 := x1.Identity()
+		tmplrt.WriteAttrEscaped(b, v2)
+	} else {
+		b.WriteString("en")
+	}
+	return nil
+}
+
+// facts_3b03968bf57a93e0_2065f0db is what exec_3b03968bf57a93e0_2065f0db assumes of the types it reads.
+var facts_3b03968bf57a93e0_2065f0db = tmplrt.Facts{
+	Dot: reflect.TypeFor[PagesCase](),
+	Funcs: map[string]reflect.Type{
+		"localizer_634df8c4": reflect.TypeFor[func(any) *ui.Localizer](),
+	},
+	Facts: []tmplrt.Fact{
+		{Type: "amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.PagesCase struct"},
+		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
+		{Func: "localizer_634df8c4", Path: []string{".Identity() func() string"}, Type: "string"},
+	},
+}
+
+// exec_3b03968bf57a93e0_26f8567f renders "lang" for a dot of type box.
+func exec_3b03968bf57a93e0_26f8567f(b *bytes.Buffer, dot box, fn *templateFuncs, depth int) error {
+	root := dot
+	v1 := fn.localizer_634df8c4(root)
+	x1 := v1
+	_ = x1
+	if x1 != nil {
+		v2 := x1.Identity()
+		tmplrt.WriteAttrEscaped(b, v2)
+	} else {
+		b.WriteString("en")
+	}
+	return nil
+}
+
+// facts_3b03968bf57a93e0_26f8567f is what exec_3b03968bf57a93e0_26f8567f assumes of the types it reads.
+var facts_3b03968bf57a93e0_26f8567f = tmplrt.Facts{
+	Dot: reflect.TypeFor[box](),
+	Funcs: map[string]reflect.Type{
+		"localizer_634df8c4": reflect.TypeFor[func(any) *ui.Localizer](),
+	},
+	Facts: []tmplrt.Fact{
+		{Type: "amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.box struct"},
+		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
+		{Func: "localizer_634df8c4", Path: []string{".Identity() func() string"}, Type: "string"},
+	},
+}
+
+// exec_3b03968bf57a93e0_7dbfb933 renders "lang" for a dot of type *PagesCase.
+func exec_3b03968bf57a93e0_7dbfb933(b *bytes.Buffer, dot *PagesCase, fn *templateFuncs, depth int) error {
+	root := dot
+	v1 := fn.localizer_634df8c4(root)
+	x1 := v1
+	_ = x1
+	if x1 != nil {
+		v2 := x1.Identity()
+		tmplrt.WriteAttrEscaped(b, v2)
+	} else {
+		b.WriteString("en")
+	}
+	return nil
+}
+
+// facts_3b03968bf57a93e0_7dbfb933 is what exec_3b03968bf57a93e0_7dbfb933 assumes of the types it reads.
+var facts_3b03968bf57a93e0_7dbfb933 = tmplrt.Facts{
+	Dot: reflect.TypeFor[*PagesCase](),
+	Funcs: map[string]reflect.Type{
+		"localizer_634df8c4": reflect.TypeFor[func(any) *ui.Localizer](),
+	},
+	Facts: []tmplrt.Fact{
+		{Type: "*amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.PagesCase"},
+		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
+		{Func: "localizer_634df8c4", Path: []string{".Identity() func() string"}, Type: "string"},
+	},
+}
+
+// exec_3b03968bf57a93e0_7f8a61c2 renders "lang" for a dot of type *base.
+func exec_3b03968bf57a93e0_7f8a61c2(b *bytes.Buffer, dot *base, fn *templateFuncs, depth int) error {
+	root := dot
+	v1 := fn.localizer_634df8c4(root)
+	x1 := v1
+	_ = x1
+	if x1 != nil {
+		v2 := x1.Identity()
+		tmplrt.WriteAttrEscaped(b, v2)
+	} else {
+		b.WriteString("en")
+	}
+	return nil
+}
+
+// facts_3b03968bf57a93e0_7f8a61c2 is what exec_3b03968bf57a93e0_7f8a61c2 assumes of the types it reads.
+var facts_3b03968bf57a93e0_7f8a61c2 = tmplrt.Facts{
+	Dot: reflect.TypeFor[*base](),
+	Funcs: map[string]reflect.Type{
+		"localizer_634df8c4": reflect.TypeFor[func(any) *ui.Localizer](),
+	},
+	Facts: []tmplrt.Fact{
+		{Type: "*amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.base"},
+		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
+		{Func: "localizer_634df8c4", Path: []string{".Identity() func() string"}, Type: "string"},
+	},
+}
+
+// exec_3b03968bf57a93e0_cae66217 renders "lang" for a dot of type base.
+func exec_3b03968bf57a93e0_cae66217(b *bytes.Buffer, dot base, fn *templateFuncs, depth int) error {
+	root := dot
+	v1 := fn.localizer_634df8c4(root)
+	x1 := v1
+	_ = x1
+	if x1 != nil {
+		v2 := x1.Identity()
+		tmplrt.WriteAttrEscaped(b, v2)
+	} else {
+		b.WriteString("en")
+	}
+	return nil
+}
+
+// facts_3b03968bf57a93e0_cae66217 is what exec_3b03968bf57a93e0_cae66217 assumes of the types it reads.
+var facts_3b03968bf57a93e0_cae66217 = tmplrt.Facts{
+	Dot: reflect.TypeFor[base](),
+	Funcs: map[string]reflect.Type{
+		"localizer_634df8c4": reflect.TypeFor[func(any) *ui.Localizer](),
+	},
+	Facts: []tmplrt.Fact{
+		{Type: "amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.base struct"},
+		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
+		{Func: "localizer_634df8c4", Path: []string{".Identity() func() string"}, Type: "string"},
+	},
+}
+
 // exec_3b620f87d0a8577c renders "view".
 func exec_3b620f87d0a8577c(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
 	b.WriteString("page")
@@ -12243,6 +13686,12 @@ func exec_3bff82986510fd21(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs
 	root := dot
 	v1 := fn.path_c02006f6(tmplrt.Arg(root), "/#nav-overview")
 	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v1)))
+	return nil
+}
+
+// exec_3d21b80190bc0ef3 renders "site-head.html".
+func exec_3d21b80190bc0ef3(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
+	b.WriteString("\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n")
 	return nil
 }
 
@@ -13125,6 +14574,19 @@ func exec_43ebd9331896345f(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs
 	return nil
 }
 
+// exec_43ebd9331896345f_04b7537a renders "head" for a dot of type *box.
+func exec_43ebd9331896345f_04b7537a(b *bytes.Buffer, dot *box, fn *templateFuncs, depth int) error {
+	return nil
+}
+
+// facts_43ebd9331896345f_04b7537a is what exec_43ebd9331896345f_04b7537a assumes of the types it reads.
+var facts_43ebd9331896345f_04b7537a = tmplrt.Facts{
+	Dot: reflect.TypeFor[*box](),
+	Facts: []tmplrt.Fact{
+		{Type: "*amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.box"},
+	},
+}
+
 // exec_43ebd9331896345f_0a42071c renders "head" for a dot of type pageData.
 func exec_43ebd9331896345f_0a42071c(b *bytes.Buffer, dot pageData, fn *templateFuncs, depth int) error {
 	return nil
@@ -13138,6 +14600,84 @@ var facts_43ebd9331896345f_0a42071c = tmplrt.Facts{
 	},
 }
 
+// exec_43ebd9331896345f_0fbb705f renders "head" for a dot of type *Case.
+func exec_43ebd9331896345f_0fbb705f(b *bytes.Buffer, dot *Case, fn *templateFuncs, depth int) error {
+	return nil
+}
+
+// facts_43ebd9331896345f_0fbb705f is what exec_43ebd9331896345f_0fbb705f assumes of the types it reads.
+var facts_43ebd9331896345f_0fbb705f = tmplrt.Facts{
+	Dot: reflect.TypeFor[*Case](),
+	Facts: []tmplrt.Fact{
+		{Type: "*amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.Case"},
+	},
+}
+
+// exec_43ebd9331896345f_15f86e24 renders "head" for a dot of type Case.
+func exec_43ebd9331896345f_15f86e24(b *bytes.Buffer, dot Case, fn *templateFuncs, depth int) error {
+	return nil
+}
+
+// facts_43ebd9331896345f_15f86e24 is what exec_43ebd9331896345f_15f86e24 assumes of the types it reads.
+var facts_43ebd9331896345f_15f86e24 = tmplrt.Facts{
+	Dot: reflect.TypeFor[Case](),
+	Facts: []tmplrt.Fact{
+		{Type: "amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.Case struct"},
+	},
+}
+
+// exec_43ebd9331896345f_2065f0db renders "head" for a dot of type PagesCase.
+func exec_43ebd9331896345f_2065f0db(b *bytes.Buffer, dot PagesCase, fn *templateFuncs, depth int) error {
+	return nil
+}
+
+// facts_43ebd9331896345f_2065f0db is what exec_43ebd9331896345f_2065f0db assumes of the types it reads.
+var facts_43ebd9331896345f_2065f0db = tmplrt.Facts{
+	Dot: reflect.TypeFor[PagesCase](),
+	Facts: []tmplrt.Fact{
+		{Type: "amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.PagesCase struct"},
+	},
+}
+
+// exec_43ebd9331896345f_26f8567f renders "head" for a dot of type box.
+func exec_43ebd9331896345f_26f8567f(b *bytes.Buffer, dot box, fn *templateFuncs, depth int) error {
+	return nil
+}
+
+// facts_43ebd9331896345f_26f8567f is what exec_43ebd9331896345f_26f8567f assumes of the types it reads.
+var facts_43ebd9331896345f_26f8567f = tmplrt.Facts{
+	Dot: reflect.TypeFor[box](),
+	Facts: []tmplrt.Fact{
+		{Type: "amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.box struct"},
+	},
+}
+
+// exec_43ebd9331896345f_7dbfb933 renders "head" for a dot of type *PagesCase.
+func exec_43ebd9331896345f_7dbfb933(b *bytes.Buffer, dot *PagesCase, fn *templateFuncs, depth int) error {
+	return nil
+}
+
+// facts_43ebd9331896345f_7dbfb933 is what exec_43ebd9331896345f_7dbfb933 assumes of the types it reads.
+var facts_43ebd9331896345f_7dbfb933 = tmplrt.Facts{
+	Dot: reflect.TypeFor[*PagesCase](),
+	Facts: []tmplrt.Fact{
+		{Type: "*amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.PagesCase"},
+	},
+}
+
+// exec_43ebd9331896345f_7f8a61c2 renders "head" for a dot of type *base.
+func exec_43ebd9331896345f_7f8a61c2(b *bytes.Buffer, dot *base, fn *templateFuncs, depth int) error {
+	return nil
+}
+
+// facts_43ebd9331896345f_7f8a61c2 is what exec_43ebd9331896345f_7f8a61c2 assumes of the types it reads.
+var facts_43ebd9331896345f_7f8a61c2 = tmplrt.Facts{
+	Dot: reflect.TypeFor[*base](),
+	Facts: []tmplrt.Fact{
+		{Type: "*amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.base"},
+	},
+}
+
 // exec_43ebd9331896345f_b6cf1f3e renders "head" for a dot of type *pageData.
 func exec_43ebd9331896345f_b6cf1f3e(b *bytes.Buffer, dot *pageData, fn *templateFuncs, depth int) error {
 	return nil
@@ -13148,6 +14688,19 @@ var facts_43ebd9331896345f_b6cf1f3e = tmplrt.Facts{
 	Dot: reflect.TypeFor[*pageData](),
 	Facts: []tmplrt.Fact{
 		{Type: "*amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.pageData"},
+	},
+}
+
+// exec_43ebd9331896345f_cae66217 renders "head" for a dot of type base.
+func exec_43ebd9331896345f_cae66217(b *bytes.Buffer, dot base, fn *templateFuncs, depth int) error {
+	return nil
+}
+
+// facts_43ebd9331896345f_cae66217 is what exec_43ebd9331896345f_cae66217 assumes of the types it reads.
+var facts_43ebd9331896345f_cae66217 = tmplrt.Facts{
+	Dot: reflect.TypeFor[base](),
+	Facts: []tmplrt.Fact{
+		{Type: "amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.base struct"},
 	},
 }
 
@@ -14243,6 +15796,29 @@ var facts_4976ad99edc8a465 = tmplrt.Facts{
 	},
 }
 
+// exec_4b0f40907c9f9c0e renders "title".
+func exec_4b0f40907c9f9c0e(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
+	v2 := fn.siteHead_ff7d7a0e()
+	v1 := tmplrt.ValueArg(reflect.ValueOf(v2.Name))
+	if !tmplrt.Truth(v1) {
+		v1 = tmplrt.ValueArg(reflect.ValueOf("Hello"))
+	}
+	v3 := tmplrt.Unwrap(v1)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v3)))
+	return nil
+}
+
+// facts_4b0f40907c9f9c0e is what exec_4b0f40907c9f9c0e assumes of the types it reads.
+var facts_4b0f40907c9f9c0e = tmplrt.Facts{
+	Funcs: map[string]reflect.Type{
+		"siteHead_ff7d7a0e": reflect.TypeFor[func() ui.SiteHead](),
+	},
+	Facts: []tmplrt.Fact{
+		{Func: "siteHead_ff7d7a0e", Type: "amadan.net/rastrillo/rastrillo/ui.SiteHead struct"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Name"}, Type: "string"},
+	},
+}
+
 // exec_4b69aa9865f12180 renders "methods".
 func exec_4b69aa9865f12180(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
 	var v1 reflect.Value
@@ -14843,6 +16419,11 @@ var facts_4da8561d13e1a8a6 = tmplrt.Facts{
 	},
 }
 
+// exec_4ea82658fe07fc9b renders "own.html".
+func exec_4ea82658fe07fc9b(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
+	return nil
+}
+
 // exec_4f06e107ff5efd20 renders "seg-tabs.html".
 func exec_4f06e107ff5efd20(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
 	b.WriteString("\n\n")
@@ -15285,6 +16866,29 @@ var facts_532dadb6a7c13259_e1f5342c = tmplrt.Facts{
 func exec_543a65500b295246(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
 	b.WriteString("en")
 	return nil
+}
+
+// exec_551c3bef077b4ced renders "share-title".
+func exec_551c3bef077b4ced(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
+	root := dot
+	v1 := fn.siteHead_ff7d7a0e()
+	v2, err := v1.Block("title", tmplrt.Arg(root))
+	if err != nil {
+		return tmplrt.ExecError("share-title", "(siteHead).Block", tmplrt.CallError("Block", err))
+	}
+	tmplrt.WriteHTMLEscaped(b, v2)
+	return nil
+}
+
+// facts_551c3bef077b4ced is what exec_551c3bef077b4ced assumes of the types it reads.
+var facts_551c3bef077b4ced = tmplrt.Facts{
+	Funcs: map[string]reflect.Type{
+		"siteHead_ff7d7a0e": reflect.TypeFor[func() ui.SiteHead](),
+	},
+	Facts: []tmplrt.Fact{
+		{Func: "siteHead_ff7d7a0e", Type: "amadan.net/rastrillo/rastrillo/ui.SiteHead struct"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Block() func(string, interface {}) (string, error)"}, Type: "string"},
+	},
 }
 
 // exec_55ad072ac84916d6 renders "meter.html".
@@ -17543,6 +19147,206 @@ func exec_66efbc25fb44ab8f(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs
 	return nil
 }
 
+// exec_66efbc25fb44ab8f_04b7537a renders "region:notice" for a dot of type *box.
+func exec_66efbc25fb44ab8f_04b7537a(b *bytes.Buffer, dot *box, fn *templateFuncs, depth int) error {
+	b.WriteString("<div id=\"notice\" role=\"status\">")
+	v1 := fn.opt_08785a53(dot, "Notice")
+	v2 := reflect.ValueOf(v1)
+	if tmplrt.Truth(v2) {
+		dot := v2
+		_ = dot
+		b.WriteString("<p rst-notice>")
+		v3 := tmplrt.Unwrap(dot)
+		b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v3)))
+		b.WriteString("</p>")
+	}
+	b.WriteString("</div>")
+	return nil
+}
+
+// facts_66efbc25fb44ab8f_04b7537a is what exec_66efbc25fb44ab8f_04b7537a assumes of the types it reads.
+var facts_66efbc25fb44ab8f_04b7537a = tmplrt.Facts{
+	Dot: reflect.TypeFor[*box](),
+	Facts: []tmplrt.Fact{
+		{Type: "*amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.box"},
+	},
+}
+
+// exec_66efbc25fb44ab8f_0fbb705f renders "region:notice" for a dot of type *Case.
+func exec_66efbc25fb44ab8f_0fbb705f(b *bytes.Buffer, dot *Case, fn *templateFuncs, depth int) error {
+	b.WriteString("<div id=\"notice\" role=\"status\">")
+	v1 := fn.opt_08785a53(dot, "Notice")
+	v2 := reflect.ValueOf(v1)
+	if tmplrt.Truth(v2) {
+		dot := v2
+		_ = dot
+		b.WriteString("<p rst-notice>")
+		v3 := tmplrt.Unwrap(dot)
+		b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v3)))
+		b.WriteString("</p>")
+	}
+	b.WriteString("</div>")
+	return nil
+}
+
+// facts_66efbc25fb44ab8f_0fbb705f is what exec_66efbc25fb44ab8f_0fbb705f assumes of the types it reads.
+var facts_66efbc25fb44ab8f_0fbb705f = tmplrt.Facts{
+	Dot: reflect.TypeFor[*Case](),
+	Facts: []tmplrt.Fact{
+		{Type: "*amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.Case"},
+	},
+}
+
+// exec_66efbc25fb44ab8f_15f86e24 renders "region:notice" for a dot of type Case.
+func exec_66efbc25fb44ab8f_15f86e24(b *bytes.Buffer, dot Case, fn *templateFuncs, depth int) error {
+	b.WriteString("<div id=\"notice\" role=\"status\">")
+	v1 := fn.opt_08785a53(dot, "Notice")
+	v2 := reflect.ValueOf(v1)
+	if tmplrt.Truth(v2) {
+		dot := v2
+		_ = dot
+		b.WriteString("<p rst-notice>")
+		v3 := tmplrt.Unwrap(dot)
+		b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v3)))
+		b.WriteString("</p>")
+	}
+	b.WriteString("</div>")
+	return nil
+}
+
+// facts_66efbc25fb44ab8f_15f86e24 is what exec_66efbc25fb44ab8f_15f86e24 assumes of the types it reads.
+var facts_66efbc25fb44ab8f_15f86e24 = tmplrt.Facts{
+	Dot: reflect.TypeFor[Case](),
+	Facts: []tmplrt.Fact{
+		{Type: "amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.Case struct"},
+	},
+}
+
+// exec_66efbc25fb44ab8f_2065f0db renders "region:notice" for a dot of type PagesCase.
+func exec_66efbc25fb44ab8f_2065f0db(b *bytes.Buffer, dot PagesCase, fn *templateFuncs, depth int) error {
+	b.WriteString("<div id=\"notice\" role=\"status\">")
+	v1 := fn.opt_08785a53(dot, "Notice")
+	v2 := reflect.ValueOf(v1)
+	if tmplrt.Truth(v2) {
+		dot := v2
+		_ = dot
+		b.WriteString("<p rst-notice>")
+		v3 := tmplrt.Unwrap(dot)
+		b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v3)))
+		b.WriteString("</p>")
+	}
+	b.WriteString("</div>")
+	return nil
+}
+
+// facts_66efbc25fb44ab8f_2065f0db is what exec_66efbc25fb44ab8f_2065f0db assumes of the types it reads.
+var facts_66efbc25fb44ab8f_2065f0db = tmplrt.Facts{
+	Dot: reflect.TypeFor[PagesCase](),
+	Facts: []tmplrt.Fact{
+		{Type: "amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.PagesCase struct"},
+	},
+}
+
+// exec_66efbc25fb44ab8f_26f8567f renders "region:notice" for a dot of type box.
+func exec_66efbc25fb44ab8f_26f8567f(b *bytes.Buffer, dot box, fn *templateFuncs, depth int) error {
+	b.WriteString("<div id=\"notice\" role=\"status\">")
+	v1 := fn.opt_08785a53(dot, "Notice")
+	v2 := reflect.ValueOf(v1)
+	if tmplrt.Truth(v2) {
+		dot := v2
+		_ = dot
+		b.WriteString("<p rst-notice>")
+		v3 := tmplrt.Unwrap(dot)
+		b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v3)))
+		b.WriteString("</p>")
+	}
+	b.WriteString("</div>")
+	return nil
+}
+
+// facts_66efbc25fb44ab8f_26f8567f is what exec_66efbc25fb44ab8f_26f8567f assumes of the types it reads.
+var facts_66efbc25fb44ab8f_26f8567f = tmplrt.Facts{
+	Dot: reflect.TypeFor[box](),
+	Facts: []tmplrt.Fact{
+		{Type: "amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.box struct"},
+	},
+}
+
+// exec_66efbc25fb44ab8f_7dbfb933 renders "region:notice" for a dot of type *PagesCase.
+func exec_66efbc25fb44ab8f_7dbfb933(b *bytes.Buffer, dot *PagesCase, fn *templateFuncs, depth int) error {
+	b.WriteString("<div id=\"notice\" role=\"status\">")
+	v1 := fn.opt_08785a53(dot, "Notice")
+	v2 := reflect.ValueOf(v1)
+	if tmplrt.Truth(v2) {
+		dot := v2
+		_ = dot
+		b.WriteString("<p rst-notice>")
+		v3 := tmplrt.Unwrap(dot)
+		b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v3)))
+		b.WriteString("</p>")
+	}
+	b.WriteString("</div>")
+	return nil
+}
+
+// facts_66efbc25fb44ab8f_7dbfb933 is what exec_66efbc25fb44ab8f_7dbfb933 assumes of the types it reads.
+var facts_66efbc25fb44ab8f_7dbfb933 = tmplrt.Facts{
+	Dot: reflect.TypeFor[*PagesCase](),
+	Facts: []tmplrt.Fact{
+		{Type: "*amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.PagesCase"},
+	},
+}
+
+// exec_66efbc25fb44ab8f_7f8a61c2 renders "region:notice" for a dot of type *base.
+func exec_66efbc25fb44ab8f_7f8a61c2(b *bytes.Buffer, dot *base, fn *templateFuncs, depth int) error {
+	b.WriteString("<div id=\"notice\" role=\"status\">")
+	v1 := fn.opt_08785a53(dot, "Notice")
+	v2 := reflect.ValueOf(v1)
+	if tmplrt.Truth(v2) {
+		dot := v2
+		_ = dot
+		b.WriteString("<p rst-notice>")
+		v3 := tmplrt.Unwrap(dot)
+		b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v3)))
+		b.WriteString("</p>")
+	}
+	b.WriteString("</div>")
+	return nil
+}
+
+// facts_66efbc25fb44ab8f_7f8a61c2 is what exec_66efbc25fb44ab8f_7f8a61c2 assumes of the types it reads.
+var facts_66efbc25fb44ab8f_7f8a61c2 = tmplrt.Facts{
+	Dot: reflect.TypeFor[*base](),
+	Facts: []tmplrt.Fact{
+		{Type: "*amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.base"},
+	},
+}
+
+// exec_66efbc25fb44ab8f_cae66217 renders "region:notice" for a dot of type base.
+func exec_66efbc25fb44ab8f_cae66217(b *bytes.Buffer, dot base, fn *templateFuncs, depth int) error {
+	b.WriteString("<div id=\"notice\" role=\"status\">")
+	v1 := fn.opt_08785a53(dot, "Notice")
+	v2 := reflect.ValueOf(v1)
+	if tmplrt.Truth(v2) {
+		dot := v2
+		_ = dot
+		b.WriteString("<p rst-notice>")
+		v3 := tmplrt.Unwrap(dot)
+		b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v3)))
+		b.WriteString("</p>")
+	}
+	b.WriteString("</div>")
+	return nil
+}
+
+// facts_66efbc25fb44ab8f_cae66217 is what exec_66efbc25fb44ab8f_cae66217 assumes of the types it reads.
+var facts_66efbc25fb44ab8f_cae66217 = tmplrt.Facts{
+	Dot: reflect.TypeFor[base](),
+	Facts: []tmplrt.Fact{
+		{Type: "amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.base struct"},
+	},
+}
+
 // exec_67e9e6211bc1b42d renders "actor".
 func exec_67e9e6211bc1b42d(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
 	root := dot
@@ -17611,6 +19415,174 @@ func exec_688fcddee6e49381(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs
 func exec_69e578939a253c87(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
 	b.WriteString("\n\n")
 	return nil
+}
+
+// exec_6abc513a5d245a26 renders "layout".
+func exec_6abc513a5d245a26(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
+	root := dot
+	v1 := fn.localizer_634df8c4(tmplrt.Arg(root))
+	x1 := v1
+	_ = x1
+	b.WriteString("<!doctype html>\n<html lang=\"")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"lang$htmltemplate_stateAttr_delimDoubleQuote\" .}}", tmplrt.DepthError())
+	}
+	v2 := tmplrt.Unwrap(dot)
+	if err := exec_3b03968bf57a93e0(b, v2, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\" dir=\"")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"dir$htmltemplate_stateAttr_delimDoubleQuote\" .}}", tmplrt.DepthError())
+	}
+	v3 := tmplrt.Unwrap(dot)
+	if err := exec_0c69729dc3552c1f(b, v3, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\"")
+	v4 := fn.opt_08785a53(tmplrt.Arg(root), "Scheme")
+	v5 := reflect.ValueOf(v4)
+	if tmplrt.Truth(v5) {
+		dot := v5
+		_ = dot
+		b.WriteString(" data-theme=\"")
+		v6 := tmplrt.Unwrap(dot)
+		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v6)))
+		b.WriteString("\"")
+	}
+	b.WriteString(">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width\">\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"site-head\" .}}", tmplrt.DepthError())
+	}
+	v7 := tmplrt.Unwrap(dot)
+	if err := exec_ba727156977c229a(b, v7, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n\n<script src=\"")
+	v8 := fn.asset_0e0a6fbe("static/transition.js")
+	v9 := fn.path_c02006f6(tmplrt.Arg(root), v8)
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v9)))
+	b.WriteString("\"></script>\n<title>")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"title$htmltemplate_stateRCDATA_elementTitle\" .}}", tmplrt.DepthError())
+	}
+	v10 := tmplrt.Unwrap(dot)
+	if err := exec_cb068f619f02509d(b, v10, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("</title>\n\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"head-early\" .}}", tmplrt.DepthError())
+	}
+	v11 := tmplrt.Unwrap(dot)
+	if err := exec_06c3bc0669e5d022(b, v11, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n<link rel=\"stylesheet\" href=\"")
+	v12 := fn.pageStylesheet_fe1f5563()
+	v13 := fn.path_c02006f6(tmplrt.Arg(root), v12)
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v13)))
+	b.WriteString("\">\n<link rel=\"stylesheet\" href=\"")
+	v14 := fn.asset_0e0a6fbe("static/theme.css")
+	v15 := fn.path_c02006f6(tmplrt.Arg(root), v14)
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v15)))
+	b.WriteString("\">\n")
+	v16 := fn.pageComponentStylesheets_93929557()
+	for v17 := range v16 {
+		dot := &v16[v17]
+		_ = dot
+		b.WriteString("<link rel=\"stylesheet\" href=\"")
+		v18 := fn.path_c02006f6(tmplrt.Arg(root), (*dot))
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v18)))
+		b.WriteString("\">")
+	}
+	b.WriteString("\n<script defer src=\"")
+	v19 := fn.asset_0e0a6fbe("static/rastrillo.js")
+	v20 := fn.path_c02006f6(tmplrt.Arg(root), v19)
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v20)))
+	b.WriteString("\"></script>\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"live-head\" .}}", tmplrt.DepthError())
+	}
+	v21 := tmplrt.Unwrap(dot)
+	if err := exec_d935373bc6b1bc24(b, v21, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n")
+	v22 := fn.iconAssets_e8f4e4f5()
+	b.WriteString(tmplrt.HTMLEscaper(v22))
+	b.WriteString("\n\n")
+	v23 := fn.pageScripts_93929557()
+	for v24 := range v23 {
+		dot := &v23[v24]
+		_ = dot
+		b.WriteString("<script defer src=\"")
+		v25 := fn.asset_0e0a6fbe((*dot))
+		v26 := fn.path_c02006f6(tmplrt.Arg(root), v25)
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v26)))
+		b.WriteString("\"></script>")
+	}
+	b.WriteString("\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"head\" .}}", tmplrt.DepthError())
+	}
+	v27 := tmplrt.Unwrap(dot)
+	if err := exec_43ebd9331896345f(b, v27, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n</head>\n<body rst-stage>\n<a rst-skip href=\"#main\">")
+	v28, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_skip")
+	if err != nil {
+		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_skip\"", tmplrt.CallError("T", err))
+	}
+	v29 := reflect.ValueOf(v28)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v29)))
+	b.WriteString("</a>\n\n<div rst-stage-scene aria-hidden=\"true\">")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"backdrop\" .}}", tmplrt.DepthError())
+	}
+	v30 := tmplrt.Unwrap(dot)
+	if err := exec_74390469d8710457(b, v30, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("</div>\n<main rst-page id=\"main\">\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"region:notice\" .}}", tmplrt.DepthError())
+	}
+	v31 := tmplrt.Unwrap(dot)
+	if err := exec_66efbc25fb44ab8f(b, v31, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"content\" .}}", tmplrt.DepthError())
+	}
+	v32 := tmplrt.Unwrap(dot)
+	if err := exec_86208b1ae5042324(b, v32, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n</main>\n\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"foot\" .}}", tmplrt.DepthError())
+	}
+	v33 := tmplrt.Unwrap(dot)
+	if err := exec_021ffbf900404293(b, v33, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n</body>\n</html>\n")
+	return nil
+}
+
+// facts_6abc513a5d245a26 is what exec_6abc513a5d245a26 assumes of the types it reads.
+var facts_6abc513a5d245a26 = tmplrt.Facts{
+	Funcs: map[string]reflect.Type{
+		"iconAssets_e8f4e4f5": reflect.TypeFor[func() template.HTML](),
+		"localizer_634df8c4":  reflect.TypeFor[func(any) *ui.Localizer](),
+	},
+	Facts: []tmplrt.Fact{
+		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
+		{Func: "iconAssets_e8f4e4f5", Type: "html/template.HTML string"},
+	},
 }
 
 // exec_6b45b7fd59826737 renders "layout".
@@ -18878,6 +20850,1446 @@ var facts_70b9152c1dc6ad68 = tmplrt.Facts{
 	},
 }
 
+// exec_70c7c88be00b6027 renders "layout".
+func exec_70c7c88be00b6027(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
+	root := dot
+	v1 := fn.localizer_634df8c4(tmplrt.Arg(root))
+	x1 := v1
+	_ = x1
+	b.WriteString("<!doctype html>\n<html lang=\"")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"lang$htmltemplate_stateAttr_delimDoubleQuote\" .}}", tmplrt.DepthError())
+	}
+	v2 := tmplrt.Unwrap(dot)
+	if err := exec_3b03968bf57a93e0(b, v2, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\" dir=\"")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"dir$htmltemplate_stateAttr_delimDoubleQuote\" .}}", tmplrt.DepthError())
+	}
+	v3 := tmplrt.Unwrap(dot)
+	if err := exec_0c69729dc3552c1f(b, v3, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\"")
+	v4 := fn.opt_08785a53(tmplrt.Arg(root), "Scheme")
+	v5 := reflect.ValueOf(v4)
+	if tmplrt.Truth(v5) {
+		dot := v5
+		_ = dot
+		b.WriteString(" data-theme=\"")
+		v6 := tmplrt.Unwrap(dot)
+		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v6)))
+		b.WriteString("\"")
+	}
+	b.WriteString(">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width\">\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"site-head\" .}}", tmplrt.DepthError())
+	}
+	v7 := tmplrt.Unwrap(dot)
+	if err := exec_ba727156977c229a(b, v7, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n\n<script src=\"")
+	v8 := fn.asset_0e0a6fbe("static/transition.js")
+	v9 := fn.path_c02006f6(tmplrt.Arg(root), v8)
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v9)))
+	b.WriteString("\"></script>\n<title>")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"title$htmltemplate_stateRCDATA_elementTitle\" .}}", tmplrt.DepthError())
+	}
+	v10 := tmplrt.Unwrap(dot)
+	if err := exec_22b767780127cc3c(b, v10, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("</title>\n\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"head-early\" .}}", tmplrt.DepthError())
+	}
+	v11 := tmplrt.Unwrap(dot)
+	if err := exec_06c3bc0669e5d022(b, v11, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n<link rel=\"stylesheet\" href=\"")
+	v12 := fn.pageStylesheet_fe1f5563()
+	v13 := fn.path_c02006f6(tmplrt.Arg(root), v12)
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v13)))
+	b.WriteString("\">\n<link rel=\"stylesheet\" href=\"")
+	v14 := fn.asset_0e0a6fbe("static/theme.css")
+	v15 := fn.path_c02006f6(tmplrt.Arg(root), v14)
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v15)))
+	b.WriteString("\">\n")
+	v16 := fn.pageComponentStylesheets_93929557()
+	for v17 := range v16 {
+		dot := &v16[v17]
+		_ = dot
+		b.WriteString("<link rel=\"stylesheet\" href=\"")
+		v18 := fn.path_c02006f6(tmplrt.Arg(root), (*dot))
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v18)))
+		b.WriteString("\">")
+	}
+	b.WriteString("\n<script defer src=\"")
+	v19 := fn.asset_0e0a6fbe("static/rastrillo.js")
+	v20 := fn.path_c02006f6(tmplrt.Arg(root), v19)
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v20)))
+	b.WriteString("\"></script>\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"live-head\" .}}", tmplrt.DepthError())
+	}
+	v21 := tmplrt.Unwrap(dot)
+	if err := exec_d935373bc6b1bc24(b, v21, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n")
+	v22 := fn.iconAssets_e8f4e4f5()
+	b.WriteString(tmplrt.HTMLEscaper(v22))
+	b.WriteString("\n\n")
+	v23 := fn.pageScripts_93929557()
+	for v24 := range v23 {
+		dot := &v23[v24]
+		_ = dot
+		b.WriteString("<script defer src=\"")
+		v25 := fn.asset_0e0a6fbe((*dot))
+		v26 := fn.path_c02006f6(tmplrt.Arg(root), v25)
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v26)))
+		b.WriteString("\"></script>")
+	}
+	b.WriteString("\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"head\" .}}", tmplrt.DepthError())
+	}
+	v27 := tmplrt.Unwrap(dot)
+	if err := exec_43ebd9331896345f(b, v27, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n</head>\n<body rst-stage>\n<a rst-skip href=\"#main\">")
+	v28, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_skip")
+	if err != nil {
+		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_skip\"", tmplrt.CallError("T", err))
+	}
+	v29 := reflect.ValueOf(v28)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v29)))
+	b.WriteString("</a>\n\n<div rst-stage-scene aria-hidden=\"true\">")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"backdrop\" .}}", tmplrt.DepthError())
+	}
+	v30 := tmplrt.Unwrap(dot)
+	if err := exec_74390469d8710457(b, v30, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("</div>\n<main rst-page id=\"main\">\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"region:notice\" .}}", tmplrt.DepthError())
+	}
+	v31 := tmplrt.Unwrap(dot)
+	if err := exec_66efbc25fb44ab8f(b, v31, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"content\" .}}", tmplrt.DepthError())
+	}
+	v32 := tmplrt.Unwrap(dot)
+	if err := exec_86208b1ae5042324(b, v32, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n</main>\n\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"foot\" .}}", tmplrt.DepthError())
+	}
+	v33 := tmplrt.Unwrap(dot)
+	if err := exec_021ffbf900404293(b, v33, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n</body>\n</html>\n")
+	return nil
+}
+
+// facts_70c7c88be00b6027 is what exec_70c7c88be00b6027 assumes of the types it reads.
+var facts_70c7c88be00b6027 = tmplrt.Facts{
+	Funcs: map[string]reflect.Type{
+		"iconAssets_e8f4e4f5": reflect.TypeFor[func() template.HTML](),
+		"localizer_634df8c4":  reflect.TypeFor[func(any) *ui.Localizer](),
+	},
+	Facts: []tmplrt.Fact{
+		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
+		{Func: "iconAssets_e8f4e4f5", Type: "html/template.HTML string"},
+	},
+}
+
+// exec_70c7c88be00b6027_04b7537a renders "layout" for a dot of type *box.
+func exec_70c7c88be00b6027_04b7537a(b *bytes.Buffer, dot *box, fn *templateFuncs, depth int) error {
+	root := dot
+	v1 := fn.localizer_634df8c4(root)
+	x1 := v1
+	_ = x1
+	b.WriteString("<!doctype html>\n<html lang=\"")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"lang$htmltemplate_stateAttr_delimDoubleQuote\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_3b03968bf57a93e0_04b7537a(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\" dir=\"")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"dir$htmltemplate_stateAttr_delimDoubleQuote\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_0c69729dc3552c1f_04b7537a(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\"")
+	v2 := fn.opt_08785a53(root, "Scheme")
+	v3 := reflect.ValueOf(v2)
+	if tmplrt.Truth(v3) {
+		dot := v3
+		_ = dot
+		b.WriteString(" data-theme=\"")
+		v4 := tmplrt.Unwrap(dot)
+		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v4)))
+		b.WriteString("\"")
+	}
+	b.WriteString(">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width\">\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"site-head\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_ba727156977c229a_04b7537a(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n\n<script src=\"")
+	v5 := fn.asset_0e0a6fbe("static/transition.js")
+	v6 := fn.path_c02006f6(root, v5)
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v6)))
+	b.WriteString("\"></script>\n<title>")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"title$htmltemplate_stateRCDATA_elementTitle\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_22b767780127cc3c_04b7537a(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("</title>\n\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"head-early\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_06c3bc0669e5d022_04b7537a(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n<link rel=\"stylesheet\" href=\"")
+	v7 := fn.pageStylesheet_fe1f5563()
+	v8 := fn.path_c02006f6(root, v7)
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v8)))
+	b.WriteString("\">\n<link rel=\"stylesheet\" href=\"")
+	v9 := fn.asset_0e0a6fbe("static/theme.css")
+	v10 := fn.path_c02006f6(root, v9)
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v10)))
+	b.WriteString("\">\n")
+	v11 := fn.pageComponentStylesheets_93929557()
+	for v12 := range v11 {
+		dot := &v11[v12]
+		_ = dot
+		b.WriteString("<link rel=\"stylesheet\" href=\"")
+		v13 := fn.path_c02006f6(root, (*dot))
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v13)))
+		b.WriteString("\">")
+	}
+	b.WriteString("\n<script defer src=\"")
+	v14 := fn.asset_0e0a6fbe("static/rastrillo.js")
+	v15 := fn.path_c02006f6(root, v14)
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v15)))
+	b.WriteString("\"></script>\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"live-head\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_d935373bc6b1bc24_04b7537a(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n")
+	v16 := fn.iconAssets_e8f4e4f5()
+	b.WriteString(tmplrt.HTMLEscaper(v16))
+	b.WriteString("\n\n")
+	v17 := fn.pageScripts_93929557()
+	for v18 := range v17 {
+		dot := &v17[v18]
+		_ = dot
+		b.WriteString("<script defer src=\"")
+		v19 := fn.asset_0e0a6fbe((*dot))
+		v20 := fn.path_c02006f6(root, v19)
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v20)))
+		b.WriteString("\"></script>")
+	}
+	b.WriteString("\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"head\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_43ebd9331896345f_04b7537a(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n</head>\n<body rst-stage>\n<a rst-skip href=\"#main\">")
+	v21, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_skip")
+	if err != nil {
+		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_skip\"", tmplrt.CallError("T", err))
+	}
+	v22 := reflect.ValueOf(v21)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v22)))
+	b.WriteString("</a>\n\n<div rst-stage-scene aria-hidden=\"true\">")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"backdrop\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_74390469d8710457_04b7537a(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("</div>\n<main rst-page id=\"main\">\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"region:notice\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_66efbc25fb44ab8f_04b7537a(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"content\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_86208b1ae5042324_04b7537a(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n</main>\n\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"foot\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_021ffbf900404293_04b7537a(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n</body>\n</html>\n")
+	return nil
+}
+
+// facts_70c7c88be00b6027_04b7537a is what exec_70c7c88be00b6027_04b7537a assumes of the types it reads.
+var facts_70c7c88be00b6027_04b7537a = tmplrt.Facts{
+	Dot: reflect.TypeFor[*box](),
+	Funcs: map[string]reflect.Type{
+		"iconAssets_e8f4e4f5": reflect.TypeFor[func() template.HTML](),
+		"localizer_634df8c4":  reflect.TypeFor[func(any) *ui.Localizer](),
+	},
+	Facts: []tmplrt.Fact{
+		{Type: "*amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.box"},
+		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
+		{Func: "iconAssets_e8f4e4f5", Type: "html/template.HTML string"},
+	},
+}
+
+// exec_70c7c88be00b6027_0fbb705f renders "layout" for a dot of type *Case.
+func exec_70c7c88be00b6027_0fbb705f(b *bytes.Buffer, dot *Case, fn *templateFuncs, depth int) error {
+	root := dot
+	v1 := fn.localizer_634df8c4(root)
+	x1 := v1
+	_ = x1
+	b.WriteString("<!doctype html>\n<html lang=\"")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"lang$htmltemplate_stateAttr_delimDoubleQuote\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_3b03968bf57a93e0_0fbb705f(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\" dir=\"")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"dir$htmltemplate_stateAttr_delimDoubleQuote\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_0c69729dc3552c1f_0fbb705f(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\"")
+	v2 := fn.opt_08785a53(root, "Scheme")
+	v3 := reflect.ValueOf(v2)
+	if tmplrt.Truth(v3) {
+		dot := v3
+		_ = dot
+		b.WriteString(" data-theme=\"")
+		v4 := tmplrt.Unwrap(dot)
+		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v4)))
+		b.WriteString("\"")
+	}
+	b.WriteString(">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width\">\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"site-head\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_ba727156977c229a_0fbb705f(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n\n<script src=\"")
+	v5 := fn.asset_0e0a6fbe("static/transition.js")
+	v6 := fn.path_c02006f6(root, v5)
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v6)))
+	b.WriteString("\"></script>\n<title>")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"title$htmltemplate_stateRCDATA_elementTitle\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_22b767780127cc3c_0fbb705f(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("</title>\n\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"head-early\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_06c3bc0669e5d022_0fbb705f(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n<link rel=\"stylesheet\" href=\"")
+	v7 := fn.pageStylesheet_fe1f5563()
+	v8 := fn.path_c02006f6(root, v7)
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v8)))
+	b.WriteString("\">\n<link rel=\"stylesheet\" href=\"")
+	v9 := fn.asset_0e0a6fbe("static/theme.css")
+	v10 := fn.path_c02006f6(root, v9)
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v10)))
+	b.WriteString("\">\n")
+	v11 := fn.pageComponentStylesheets_93929557()
+	for v12 := range v11 {
+		dot := &v11[v12]
+		_ = dot
+		b.WriteString("<link rel=\"stylesheet\" href=\"")
+		v13 := fn.path_c02006f6(root, (*dot))
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v13)))
+		b.WriteString("\">")
+	}
+	b.WriteString("\n<script defer src=\"")
+	v14 := fn.asset_0e0a6fbe("static/rastrillo.js")
+	v15 := fn.path_c02006f6(root, v14)
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v15)))
+	b.WriteString("\"></script>\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"live-head\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_d935373bc6b1bc24_0fbb705f(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n")
+	v16 := fn.iconAssets_e8f4e4f5()
+	b.WriteString(tmplrt.HTMLEscaper(v16))
+	b.WriteString("\n\n")
+	v17 := fn.pageScripts_93929557()
+	for v18 := range v17 {
+		dot := &v17[v18]
+		_ = dot
+		b.WriteString("<script defer src=\"")
+		v19 := fn.asset_0e0a6fbe((*dot))
+		v20 := fn.path_c02006f6(root, v19)
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v20)))
+		b.WriteString("\"></script>")
+	}
+	b.WriteString("\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"head\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_43ebd9331896345f_0fbb705f(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n</head>\n<body rst-stage>\n<a rst-skip href=\"#main\">")
+	v21, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_skip")
+	if err != nil {
+		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_skip\"", tmplrt.CallError("T", err))
+	}
+	v22 := reflect.ValueOf(v21)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v22)))
+	b.WriteString("</a>\n\n<div rst-stage-scene aria-hidden=\"true\">")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"backdrop\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_74390469d8710457_0fbb705f(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("</div>\n<main rst-page id=\"main\">\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"region:notice\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_66efbc25fb44ab8f_0fbb705f(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"content\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_86208b1ae5042324_0fbb705f(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n</main>\n\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"foot\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_021ffbf900404293_0fbb705f(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n</body>\n</html>\n")
+	return nil
+}
+
+// facts_70c7c88be00b6027_0fbb705f is what exec_70c7c88be00b6027_0fbb705f assumes of the types it reads.
+var facts_70c7c88be00b6027_0fbb705f = tmplrt.Facts{
+	Dot: reflect.TypeFor[*Case](),
+	Funcs: map[string]reflect.Type{
+		"iconAssets_e8f4e4f5": reflect.TypeFor[func() template.HTML](),
+		"localizer_634df8c4":  reflect.TypeFor[func(any) *ui.Localizer](),
+	},
+	Facts: []tmplrt.Fact{
+		{Type: "*amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.Case"},
+		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
+		{Func: "iconAssets_e8f4e4f5", Type: "html/template.HTML string"},
+	},
+}
+
+// exec_70c7c88be00b6027_15f86e24 renders "layout" for a dot of type Case.
+func exec_70c7c88be00b6027_15f86e24(b *bytes.Buffer, dot Case, fn *templateFuncs, depth int) error {
+	root := dot
+	v1 := fn.localizer_634df8c4(root)
+	x1 := v1
+	_ = x1
+	b.WriteString("<!doctype html>\n<html lang=\"")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"lang$htmltemplate_stateAttr_delimDoubleQuote\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_3b03968bf57a93e0_15f86e24(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\" dir=\"")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"dir$htmltemplate_stateAttr_delimDoubleQuote\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_0c69729dc3552c1f_15f86e24(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\"")
+	v2 := fn.opt_08785a53(root, "Scheme")
+	v3 := reflect.ValueOf(v2)
+	if tmplrt.Truth(v3) {
+		dot := v3
+		_ = dot
+		b.WriteString(" data-theme=\"")
+		v4 := tmplrt.Unwrap(dot)
+		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v4)))
+		b.WriteString("\"")
+	}
+	b.WriteString(">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width\">\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"site-head\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_ba727156977c229a_15f86e24(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n\n<script src=\"")
+	v5 := fn.asset_0e0a6fbe("static/transition.js")
+	v6 := fn.path_c02006f6(root, v5)
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v6)))
+	b.WriteString("\"></script>\n<title>")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"title$htmltemplate_stateRCDATA_elementTitle\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_22b767780127cc3c_15f86e24(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("</title>\n\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"head-early\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_06c3bc0669e5d022_15f86e24(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n<link rel=\"stylesheet\" href=\"")
+	v7 := fn.pageStylesheet_fe1f5563()
+	v8 := fn.path_c02006f6(root, v7)
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v8)))
+	b.WriteString("\">\n<link rel=\"stylesheet\" href=\"")
+	v9 := fn.asset_0e0a6fbe("static/theme.css")
+	v10 := fn.path_c02006f6(root, v9)
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v10)))
+	b.WriteString("\">\n")
+	v11 := fn.pageComponentStylesheets_93929557()
+	for v12 := range v11 {
+		dot := &v11[v12]
+		_ = dot
+		b.WriteString("<link rel=\"stylesheet\" href=\"")
+		v13 := fn.path_c02006f6(root, (*dot))
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v13)))
+		b.WriteString("\">")
+	}
+	b.WriteString("\n<script defer src=\"")
+	v14 := fn.asset_0e0a6fbe("static/rastrillo.js")
+	v15 := fn.path_c02006f6(root, v14)
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v15)))
+	b.WriteString("\"></script>\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"live-head\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_d935373bc6b1bc24_15f86e24(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n")
+	v16 := fn.iconAssets_e8f4e4f5()
+	b.WriteString(tmplrt.HTMLEscaper(v16))
+	b.WriteString("\n\n")
+	v17 := fn.pageScripts_93929557()
+	for v18 := range v17 {
+		dot := &v17[v18]
+		_ = dot
+		b.WriteString("<script defer src=\"")
+		v19 := fn.asset_0e0a6fbe((*dot))
+		v20 := fn.path_c02006f6(root, v19)
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v20)))
+		b.WriteString("\"></script>")
+	}
+	b.WriteString("\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"head\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_43ebd9331896345f_15f86e24(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n</head>\n<body rst-stage>\n<a rst-skip href=\"#main\">")
+	v21, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_skip")
+	if err != nil {
+		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_skip\"", tmplrt.CallError("T", err))
+	}
+	v22 := reflect.ValueOf(v21)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v22)))
+	b.WriteString("</a>\n\n<div rst-stage-scene aria-hidden=\"true\">")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"backdrop\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_74390469d8710457_15f86e24(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("</div>\n<main rst-page id=\"main\">\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"region:notice\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_66efbc25fb44ab8f_15f86e24(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"content\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_86208b1ae5042324_15f86e24(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n</main>\n\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"foot\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_021ffbf900404293_15f86e24(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n</body>\n</html>\n")
+	return nil
+}
+
+// facts_70c7c88be00b6027_15f86e24 is what exec_70c7c88be00b6027_15f86e24 assumes of the types it reads.
+var facts_70c7c88be00b6027_15f86e24 = tmplrt.Facts{
+	Dot: reflect.TypeFor[Case](),
+	Funcs: map[string]reflect.Type{
+		"iconAssets_e8f4e4f5": reflect.TypeFor[func() template.HTML](),
+		"localizer_634df8c4":  reflect.TypeFor[func(any) *ui.Localizer](),
+	},
+	Facts: []tmplrt.Fact{
+		{Type: "amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.Case struct"},
+		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
+		{Func: "iconAssets_e8f4e4f5", Type: "html/template.HTML string"},
+	},
+}
+
+// exec_70c7c88be00b6027_2065f0db renders "layout" for a dot of type PagesCase.
+func exec_70c7c88be00b6027_2065f0db(b *bytes.Buffer, dot PagesCase, fn *templateFuncs, depth int) error {
+	root := dot
+	v1 := fn.localizer_634df8c4(root)
+	x1 := v1
+	_ = x1
+	b.WriteString("<!doctype html>\n<html lang=\"")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"lang$htmltemplate_stateAttr_delimDoubleQuote\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_3b03968bf57a93e0_2065f0db(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\" dir=\"")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"dir$htmltemplate_stateAttr_delimDoubleQuote\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_0c69729dc3552c1f_2065f0db(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\"")
+	v2 := fn.opt_08785a53(root, "Scheme")
+	v3 := reflect.ValueOf(v2)
+	if tmplrt.Truth(v3) {
+		dot := v3
+		_ = dot
+		b.WriteString(" data-theme=\"")
+		v4 := tmplrt.Unwrap(dot)
+		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v4)))
+		b.WriteString("\"")
+	}
+	b.WriteString(">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width\">\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"site-head\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_ba727156977c229a_2065f0db(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n\n<script src=\"")
+	v5 := fn.asset_0e0a6fbe("static/transition.js")
+	v6 := fn.path_c02006f6(root, v5)
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v6)))
+	b.WriteString("\"></script>\n<title>")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"title$htmltemplate_stateRCDATA_elementTitle\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_22b767780127cc3c_2065f0db(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("</title>\n\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"head-early\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_06c3bc0669e5d022_2065f0db(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n<link rel=\"stylesheet\" href=\"")
+	v7 := fn.pageStylesheet_fe1f5563()
+	v8 := fn.path_c02006f6(root, v7)
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v8)))
+	b.WriteString("\">\n<link rel=\"stylesheet\" href=\"")
+	v9 := fn.asset_0e0a6fbe("static/theme.css")
+	v10 := fn.path_c02006f6(root, v9)
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v10)))
+	b.WriteString("\">\n")
+	v11 := fn.pageComponentStylesheets_93929557()
+	for v12 := range v11 {
+		dot := &v11[v12]
+		_ = dot
+		b.WriteString("<link rel=\"stylesheet\" href=\"")
+		v13 := fn.path_c02006f6(root, (*dot))
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v13)))
+		b.WriteString("\">")
+	}
+	b.WriteString("\n<script defer src=\"")
+	v14 := fn.asset_0e0a6fbe("static/rastrillo.js")
+	v15 := fn.path_c02006f6(root, v14)
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v15)))
+	b.WriteString("\"></script>\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"live-head\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_d935373bc6b1bc24_2065f0db(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n")
+	v16 := fn.iconAssets_e8f4e4f5()
+	b.WriteString(tmplrt.HTMLEscaper(v16))
+	b.WriteString("\n\n")
+	v17 := fn.pageScripts_93929557()
+	for v18 := range v17 {
+		dot := &v17[v18]
+		_ = dot
+		b.WriteString("<script defer src=\"")
+		v19 := fn.asset_0e0a6fbe((*dot))
+		v20 := fn.path_c02006f6(root, v19)
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v20)))
+		b.WriteString("\"></script>")
+	}
+	b.WriteString("\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"head\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_43ebd9331896345f_2065f0db(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n</head>\n<body rst-stage>\n<a rst-skip href=\"#main\">")
+	v21, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_skip")
+	if err != nil {
+		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_skip\"", tmplrt.CallError("T", err))
+	}
+	v22 := reflect.ValueOf(v21)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v22)))
+	b.WriteString("</a>\n\n<div rst-stage-scene aria-hidden=\"true\">")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"backdrop\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_74390469d8710457_2065f0db(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("</div>\n<main rst-page id=\"main\">\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"region:notice\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_66efbc25fb44ab8f_2065f0db(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"content\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_86208b1ae5042324_2065f0db(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n</main>\n\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"foot\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_021ffbf900404293_2065f0db(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n</body>\n</html>\n")
+	return nil
+}
+
+// facts_70c7c88be00b6027_2065f0db is what exec_70c7c88be00b6027_2065f0db assumes of the types it reads.
+var facts_70c7c88be00b6027_2065f0db = tmplrt.Facts{
+	Dot: reflect.TypeFor[PagesCase](),
+	Funcs: map[string]reflect.Type{
+		"iconAssets_e8f4e4f5": reflect.TypeFor[func() template.HTML](),
+		"localizer_634df8c4":  reflect.TypeFor[func(any) *ui.Localizer](),
+	},
+	Facts: []tmplrt.Fact{
+		{Type: "amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.PagesCase struct"},
+		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
+		{Func: "iconAssets_e8f4e4f5", Type: "html/template.HTML string"},
+	},
+}
+
+// exec_70c7c88be00b6027_26f8567f renders "layout" for a dot of type box.
+func exec_70c7c88be00b6027_26f8567f(b *bytes.Buffer, dot box, fn *templateFuncs, depth int) error {
+	root := dot
+	v1 := fn.localizer_634df8c4(root)
+	x1 := v1
+	_ = x1
+	b.WriteString("<!doctype html>\n<html lang=\"")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"lang$htmltemplate_stateAttr_delimDoubleQuote\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_3b03968bf57a93e0_26f8567f(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\" dir=\"")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"dir$htmltemplate_stateAttr_delimDoubleQuote\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_0c69729dc3552c1f_26f8567f(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\"")
+	v2 := fn.opt_08785a53(root, "Scheme")
+	v3 := reflect.ValueOf(v2)
+	if tmplrt.Truth(v3) {
+		dot := v3
+		_ = dot
+		b.WriteString(" data-theme=\"")
+		v4 := tmplrt.Unwrap(dot)
+		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v4)))
+		b.WriteString("\"")
+	}
+	b.WriteString(">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width\">\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"site-head\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_ba727156977c229a_26f8567f(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n\n<script src=\"")
+	v5 := fn.asset_0e0a6fbe("static/transition.js")
+	v6 := fn.path_c02006f6(root, v5)
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v6)))
+	b.WriteString("\"></script>\n<title>")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"title$htmltemplate_stateRCDATA_elementTitle\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_22b767780127cc3c_26f8567f(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("</title>\n\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"head-early\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_06c3bc0669e5d022_26f8567f(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n<link rel=\"stylesheet\" href=\"")
+	v7 := fn.pageStylesheet_fe1f5563()
+	v8 := fn.path_c02006f6(root, v7)
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v8)))
+	b.WriteString("\">\n<link rel=\"stylesheet\" href=\"")
+	v9 := fn.asset_0e0a6fbe("static/theme.css")
+	v10 := fn.path_c02006f6(root, v9)
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v10)))
+	b.WriteString("\">\n")
+	v11 := fn.pageComponentStylesheets_93929557()
+	for v12 := range v11 {
+		dot := &v11[v12]
+		_ = dot
+		b.WriteString("<link rel=\"stylesheet\" href=\"")
+		v13 := fn.path_c02006f6(root, (*dot))
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v13)))
+		b.WriteString("\">")
+	}
+	b.WriteString("\n<script defer src=\"")
+	v14 := fn.asset_0e0a6fbe("static/rastrillo.js")
+	v15 := fn.path_c02006f6(root, v14)
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v15)))
+	b.WriteString("\"></script>\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"live-head\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_d935373bc6b1bc24_26f8567f(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n")
+	v16 := fn.iconAssets_e8f4e4f5()
+	b.WriteString(tmplrt.HTMLEscaper(v16))
+	b.WriteString("\n\n")
+	v17 := fn.pageScripts_93929557()
+	for v18 := range v17 {
+		dot := &v17[v18]
+		_ = dot
+		b.WriteString("<script defer src=\"")
+		v19 := fn.asset_0e0a6fbe((*dot))
+		v20 := fn.path_c02006f6(root, v19)
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v20)))
+		b.WriteString("\"></script>")
+	}
+	b.WriteString("\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"head\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_43ebd9331896345f_26f8567f(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n</head>\n<body rst-stage>\n<a rst-skip href=\"#main\">")
+	v21, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_skip")
+	if err != nil {
+		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_skip\"", tmplrt.CallError("T", err))
+	}
+	v22 := reflect.ValueOf(v21)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v22)))
+	b.WriteString("</a>\n\n<div rst-stage-scene aria-hidden=\"true\">")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"backdrop\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_74390469d8710457_26f8567f(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("</div>\n<main rst-page id=\"main\">\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"region:notice\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_66efbc25fb44ab8f_26f8567f(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"content\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_86208b1ae5042324_26f8567f(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n</main>\n\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"foot\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_021ffbf900404293_26f8567f(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n</body>\n</html>\n")
+	return nil
+}
+
+// facts_70c7c88be00b6027_26f8567f is what exec_70c7c88be00b6027_26f8567f assumes of the types it reads.
+var facts_70c7c88be00b6027_26f8567f = tmplrt.Facts{
+	Dot: reflect.TypeFor[box](),
+	Funcs: map[string]reflect.Type{
+		"iconAssets_e8f4e4f5": reflect.TypeFor[func() template.HTML](),
+		"localizer_634df8c4":  reflect.TypeFor[func(any) *ui.Localizer](),
+	},
+	Facts: []tmplrt.Fact{
+		{Type: "amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.box struct"},
+		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
+		{Func: "iconAssets_e8f4e4f5", Type: "html/template.HTML string"},
+	},
+}
+
+// exec_70c7c88be00b6027_7dbfb933 renders "layout" for a dot of type *PagesCase.
+func exec_70c7c88be00b6027_7dbfb933(b *bytes.Buffer, dot *PagesCase, fn *templateFuncs, depth int) error {
+	root := dot
+	v1 := fn.localizer_634df8c4(root)
+	x1 := v1
+	_ = x1
+	b.WriteString("<!doctype html>\n<html lang=\"")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"lang$htmltemplate_stateAttr_delimDoubleQuote\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_3b03968bf57a93e0_7dbfb933(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\" dir=\"")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"dir$htmltemplate_stateAttr_delimDoubleQuote\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_0c69729dc3552c1f_7dbfb933(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\"")
+	v2 := fn.opt_08785a53(root, "Scheme")
+	v3 := reflect.ValueOf(v2)
+	if tmplrt.Truth(v3) {
+		dot := v3
+		_ = dot
+		b.WriteString(" data-theme=\"")
+		v4 := tmplrt.Unwrap(dot)
+		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v4)))
+		b.WriteString("\"")
+	}
+	b.WriteString(">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width\">\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"site-head\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_ba727156977c229a_7dbfb933(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n\n<script src=\"")
+	v5 := fn.asset_0e0a6fbe("static/transition.js")
+	v6 := fn.path_c02006f6(root, v5)
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v6)))
+	b.WriteString("\"></script>\n<title>")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"title$htmltemplate_stateRCDATA_elementTitle\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_22b767780127cc3c_7dbfb933(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("</title>\n\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"head-early\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_06c3bc0669e5d022_7dbfb933(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n<link rel=\"stylesheet\" href=\"")
+	v7 := fn.pageStylesheet_fe1f5563()
+	v8 := fn.path_c02006f6(root, v7)
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v8)))
+	b.WriteString("\">\n<link rel=\"stylesheet\" href=\"")
+	v9 := fn.asset_0e0a6fbe("static/theme.css")
+	v10 := fn.path_c02006f6(root, v9)
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v10)))
+	b.WriteString("\">\n")
+	v11 := fn.pageComponentStylesheets_93929557()
+	for v12 := range v11 {
+		dot := &v11[v12]
+		_ = dot
+		b.WriteString("<link rel=\"stylesheet\" href=\"")
+		v13 := fn.path_c02006f6(root, (*dot))
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v13)))
+		b.WriteString("\">")
+	}
+	b.WriteString("\n<script defer src=\"")
+	v14 := fn.asset_0e0a6fbe("static/rastrillo.js")
+	v15 := fn.path_c02006f6(root, v14)
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v15)))
+	b.WriteString("\"></script>\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"live-head\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_d935373bc6b1bc24_7dbfb933(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n")
+	v16 := fn.iconAssets_e8f4e4f5()
+	b.WriteString(tmplrt.HTMLEscaper(v16))
+	b.WriteString("\n\n")
+	v17 := fn.pageScripts_93929557()
+	for v18 := range v17 {
+		dot := &v17[v18]
+		_ = dot
+		b.WriteString("<script defer src=\"")
+		v19 := fn.asset_0e0a6fbe((*dot))
+		v20 := fn.path_c02006f6(root, v19)
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v20)))
+		b.WriteString("\"></script>")
+	}
+	b.WriteString("\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"head\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_43ebd9331896345f_7dbfb933(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n</head>\n<body rst-stage>\n<a rst-skip href=\"#main\">")
+	v21, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_skip")
+	if err != nil {
+		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_skip\"", tmplrt.CallError("T", err))
+	}
+	v22 := reflect.ValueOf(v21)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v22)))
+	b.WriteString("</a>\n\n<div rst-stage-scene aria-hidden=\"true\">")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"backdrop\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_74390469d8710457_7dbfb933(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("</div>\n<main rst-page id=\"main\">\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"region:notice\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_66efbc25fb44ab8f_7dbfb933(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"content\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_86208b1ae5042324_7dbfb933(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n</main>\n\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"foot\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_021ffbf900404293_7dbfb933(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n</body>\n</html>\n")
+	return nil
+}
+
+// facts_70c7c88be00b6027_7dbfb933 is what exec_70c7c88be00b6027_7dbfb933 assumes of the types it reads.
+var facts_70c7c88be00b6027_7dbfb933 = tmplrt.Facts{
+	Dot: reflect.TypeFor[*PagesCase](),
+	Funcs: map[string]reflect.Type{
+		"iconAssets_e8f4e4f5": reflect.TypeFor[func() template.HTML](),
+		"localizer_634df8c4":  reflect.TypeFor[func(any) *ui.Localizer](),
+	},
+	Facts: []tmplrt.Fact{
+		{Type: "*amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.PagesCase"},
+		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
+		{Func: "iconAssets_e8f4e4f5", Type: "html/template.HTML string"},
+	},
+}
+
+// exec_70c7c88be00b6027_7f8a61c2 renders "layout" for a dot of type *base.
+func exec_70c7c88be00b6027_7f8a61c2(b *bytes.Buffer, dot *base, fn *templateFuncs, depth int) error {
+	root := dot
+	v1 := fn.localizer_634df8c4(root)
+	x1 := v1
+	_ = x1
+	b.WriteString("<!doctype html>\n<html lang=\"")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"lang$htmltemplate_stateAttr_delimDoubleQuote\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_3b03968bf57a93e0_7f8a61c2(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\" dir=\"")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"dir$htmltemplate_stateAttr_delimDoubleQuote\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_0c69729dc3552c1f_7f8a61c2(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\"")
+	v2 := fn.opt_08785a53(root, "Scheme")
+	v3 := reflect.ValueOf(v2)
+	if tmplrt.Truth(v3) {
+		dot := v3
+		_ = dot
+		b.WriteString(" data-theme=\"")
+		v4 := tmplrt.Unwrap(dot)
+		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v4)))
+		b.WriteString("\"")
+	}
+	b.WriteString(">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width\">\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"site-head\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_ba727156977c229a_7f8a61c2(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n\n<script src=\"")
+	v5 := fn.asset_0e0a6fbe("static/transition.js")
+	v6 := fn.path_c02006f6(root, v5)
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v6)))
+	b.WriteString("\"></script>\n<title>")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"title$htmltemplate_stateRCDATA_elementTitle\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_22b767780127cc3c_7f8a61c2(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("</title>\n\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"head-early\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_06c3bc0669e5d022_7f8a61c2(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n<link rel=\"stylesheet\" href=\"")
+	v7 := fn.pageStylesheet_fe1f5563()
+	v8 := fn.path_c02006f6(root, v7)
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v8)))
+	b.WriteString("\">\n<link rel=\"stylesheet\" href=\"")
+	v9 := fn.asset_0e0a6fbe("static/theme.css")
+	v10 := fn.path_c02006f6(root, v9)
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v10)))
+	b.WriteString("\">\n")
+	v11 := fn.pageComponentStylesheets_93929557()
+	for v12 := range v11 {
+		dot := &v11[v12]
+		_ = dot
+		b.WriteString("<link rel=\"stylesheet\" href=\"")
+		v13 := fn.path_c02006f6(root, (*dot))
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v13)))
+		b.WriteString("\">")
+	}
+	b.WriteString("\n<script defer src=\"")
+	v14 := fn.asset_0e0a6fbe("static/rastrillo.js")
+	v15 := fn.path_c02006f6(root, v14)
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v15)))
+	b.WriteString("\"></script>\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"live-head\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_d935373bc6b1bc24_7f8a61c2(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n")
+	v16 := fn.iconAssets_e8f4e4f5()
+	b.WriteString(tmplrt.HTMLEscaper(v16))
+	b.WriteString("\n\n")
+	v17 := fn.pageScripts_93929557()
+	for v18 := range v17 {
+		dot := &v17[v18]
+		_ = dot
+		b.WriteString("<script defer src=\"")
+		v19 := fn.asset_0e0a6fbe((*dot))
+		v20 := fn.path_c02006f6(root, v19)
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v20)))
+		b.WriteString("\"></script>")
+	}
+	b.WriteString("\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"head\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_43ebd9331896345f_7f8a61c2(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n</head>\n<body rst-stage>\n<a rst-skip href=\"#main\">")
+	v21, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_skip")
+	if err != nil {
+		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_skip\"", tmplrt.CallError("T", err))
+	}
+	v22 := reflect.ValueOf(v21)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v22)))
+	b.WriteString("</a>\n\n<div rst-stage-scene aria-hidden=\"true\">")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"backdrop\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_74390469d8710457_7f8a61c2(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("</div>\n<main rst-page id=\"main\">\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"region:notice\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_66efbc25fb44ab8f_7f8a61c2(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"content\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_86208b1ae5042324_7f8a61c2(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n</main>\n\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"foot\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_021ffbf900404293_7f8a61c2(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n</body>\n</html>\n")
+	return nil
+}
+
+// facts_70c7c88be00b6027_7f8a61c2 is what exec_70c7c88be00b6027_7f8a61c2 assumes of the types it reads.
+var facts_70c7c88be00b6027_7f8a61c2 = tmplrt.Facts{
+	Dot: reflect.TypeFor[*base](),
+	Funcs: map[string]reflect.Type{
+		"iconAssets_e8f4e4f5": reflect.TypeFor[func() template.HTML](),
+		"localizer_634df8c4":  reflect.TypeFor[func(any) *ui.Localizer](),
+	},
+	Facts: []tmplrt.Fact{
+		{Type: "*amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.base"},
+		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
+		{Func: "iconAssets_e8f4e4f5", Type: "html/template.HTML string"},
+	},
+}
+
+// exec_70c7c88be00b6027_cae66217 renders "layout" for a dot of type base.
+func exec_70c7c88be00b6027_cae66217(b *bytes.Buffer, dot base, fn *templateFuncs, depth int) error {
+	root := dot
+	v1 := fn.localizer_634df8c4(root)
+	x1 := v1
+	_ = x1
+	b.WriteString("<!doctype html>\n<html lang=\"")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"lang$htmltemplate_stateAttr_delimDoubleQuote\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_3b03968bf57a93e0_cae66217(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\" dir=\"")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"dir$htmltemplate_stateAttr_delimDoubleQuote\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_0c69729dc3552c1f_cae66217(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\"")
+	v2 := fn.opt_08785a53(root, "Scheme")
+	v3 := reflect.ValueOf(v2)
+	if tmplrt.Truth(v3) {
+		dot := v3
+		_ = dot
+		b.WriteString(" data-theme=\"")
+		v4 := tmplrt.Unwrap(dot)
+		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v4)))
+		b.WriteString("\"")
+	}
+	b.WriteString(">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width\">\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"site-head\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_ba727156977c229a_cae66217(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n\n<script src=\"")
+	v5 := fn.asset_0e0a6fbe("static/transition.js")
+	v6 := fn.path_c02006f6(root, v5)
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v6)))
+	b.WriteString("\"></script>\n<title>")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"title$htmltemplate_stateRCDATA_elementTitle\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_22b767780127cc3c_cae66217(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("</title>\n\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"head-early\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_06c3bc0669e5d022_cae66217(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n<link rel=\"stylesheet\" href=\"")
+	v7 := fn.pageStylesheet_fe1f5563()
+	v8 := fn.path_c02006f6(root, v7)
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v8)))
+	b.WriteString("\">\n<link rel=\"stylesheet\" href=\"")
+	v9 := fn.asset_0e0a6fbe("static/theme.css")
+	v10 := fn.path_c02006f6(root, v9)
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v10)))
+	b.WriteString("\">\n")
+	v11 := fn.pageComponentStylesheets_93929557()
+	for v12 := range v11 {
+		dot := &v11[v12]
+		_ = dot
+		b.WriteString("<link rel=\"stylesheet\" href=\"")
+		v13 := fn.path_c02006f6(root, (*dot))
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v13)))
+		b.WriteString("\">")
+	}
+	b.WriteString("\n<script defer src=\"")
+	v14 := fn.asset_0e0a6fbe("static/rastrillo.js")
+	v15 := fn.path_c02006f6(root, v14)
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v15)))
+	b.WriteString("\"></script>\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"live-head\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_d935373bc6b1bc24_cae66217(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n")
+	v16 := fn.iconAssets_e8f4e4f5()
+	b.WriteString(tmplrt.HTMLEscaper(v16))
+	b.WriteString("\n\n")
+	v17 := fn.pageScripts_93929557()
+	for v18 := range v17 {
+		dot := &v17[v18]
+		_ = dot
+		b.WriteString("<script defer src=\"")
+		v19 := fn.asset_0e0a6fbe((*dot))
+		v20 := fn.path_c02006f6(root, v19)
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v20)))
+		b.WriteString("\"></script>")
+	}
+	b.WriteString("\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"head\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_43ebd9331896345f_cae66217(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n</head>\n<body rst-stage>\n<a rst-skip href=\"#main\">")
+	v21, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_skip")
+	if err != nil {
+		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_skip\"", tmplrt.CallError("T", err))
+	}
+	v22 := reflect.ValueOf(v21)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v22)))
+	b.WriteString("</a>\n\n<div rst-stage-scene aria-hidden=\"true\">")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"backdrop\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_74390469d8710457_cae66217(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("</div>\n<main rst-page id=\"main\">\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"region:notice\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_66efbc25fb44ab8f_cae66217(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"content\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_86208b1ae5042324_cae66217(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n</main>\n\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"foot\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_021ffbf900404293_cae66217(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n</body>\n</html>\n")
+	return nil
+}
+
+// facts_70c7c88be00b6027_cae66217 is what exec_70c7c88be00b6027_cae66217 assumes of the types it reads.
+var facts_70c7c88be00b6027_cae66217 = tmplrt.Facts{
+	Dot: reflect.TypeFor[base](),
+	Funcs: map[string]reflect.Type{
+		"iconAssets_e8f4e4f5": reflect.TypeFor[func() template.HTML](),
+		"localizer_634df8c4":  reflect.TypeFor[func(any) *ui.Localizer](),
+	},
+	Facts: []tmplrt.Fact{
+		{Type: "amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.base struct"},
+		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
+		{Func: "iconAssets_e8f4e4f5", Type: "html/template.HTML string"},
+	},
+}
+
 // exec_71320ab195f3f66c renders "side".
 func exec_71320ab195f3f66c(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
 	b.WriteString("<aside>")
@@ -19486,6 +22898,175 @@ func exec_7423f184004398c4(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs
 	return nil
 }
 
+// exec_74390469d8710457 renders "backdrop".
+func exec_74390469d8710457(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
+	v1 := fn.stageArt_bd1e407c("rastrillo")
+	b.WriteString(tmplrt.HTMLEscaper(v1))
+	return nil
+}
+
+// facts_74390469d8710457 is what exec_74390469d8710457 assumes of the types it reads.
+var facts_74390469d8710457 = tmplrt.Facts{
+	Funcs: map[string]reflect.Type{
+		"stageArt_bd1e407c": reflect.TypeFor[func(string) template.HTML](),
+	},
+	Facts: []tmplrt.Fact{
+		{Func: "stageArt_bd1e407c", Type: "html/template.HTML string"},
+	},
+}
+
+// exec_74390469d8710457_04b7537a renders "backdrop" for a dot of type *box.
+func exec_74390469d8710457_04b7537a(b *bytes.Buffer, dot *box, fn *templateFuncs, depth int) error {
+	v1 := fn.stageArt_bd1e407c("rastrillo")
+	b.WriteString(tmplrt.HTMLEscaper(v1))
+	return nil
+}
+
+// facts_74390469d8710457_04b7537a is what exec_74390469d8710457_04b7537a assumes of the types it reads.
+var facts_74390469d8710457_04b7537a = tmplrt.Facts{
+	Dot: reflect.TypeFor[*box](),
+	Funcs: map[string]reflect.Type{
+		"stageArt_bd1e407c": reflect.TypeFor[func(string) template.HTML](),
+	},
+	Facts: []tmplrt.Fact{
+		{Type: "*amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.box"},
+		{Func: "stageArt_bd1e407c", Type: "html/template.HTML string"},
+	},
+}
+
+// exec_74390469d8710457_0fbb705f renders "backdrop" for a dot of type *Case.
+func exec_74390469d8710457_0fbb705f(b *bytes.Buffer, dot *Case, fn *templateFuncs, depth int) error {
+	v1 := fn.stageArt_bd1e407c("rastrillo")
+	b.WriteString(tmplrt.HTMLEscaper(v1))
+	return nil
+}
+
+// facts_74390469d8710457_0fbb705f is what exec_74390469d8710457_0fbb705f assumes of the types it reads.
+var facts_74390469d8710457_0fbb705f = tmplrt.Facts{
+	Dot: reflect.TypeFor[*Case](),
+	Funcs: map[string]reflect.Type{
+		"stageArt_bd1e407c": reflect.TypeFor[func(string) template.HTML](),
+	},
+	Facts: []tmplrt.Fact{
+		{Type: "*amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.Case"},
+		{Func: "stageArt_bd1e407c", Type: "html/template.HTML string"},
+	},
+}
+
+// exec_74390469d8710457_15f86e24 renders "backdrop" for a dot of type Case.
+func exec_74390469d8710457_15f86e24(b *bytes.Buffer, dot Case, fn *templateFuncs, depth int) error {
+	v1 := fn.stageArt_bd1e407c("rastrillo")
+	b.WriteString(tmplrt.HTMLEscaper(v1))
+	return nil
+}
+
+// facts_74390469d8710457_15f86e24 is what exec_74390469d8710457_15f86e24 assumes of the types it reads.
+var facts_74390469d8710457_15f86e24 = tmplrt.Facts{
+	Dot: reflect.TypeFor[Case](),
+	Funcs: map[string]reflect.Type{
+		"stageArt_bd1e407c": reflect.TypeFor[func(string) template.HTML](),
+	},
+	Facts: []tmplrt.Fact{
+		{Type: "amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.Case struct"},
+		{Func: "stageArt_bd1e407c", Type: "html/template.HTML string"},
+	},
+}
+
+// exec_74390469d8710457_2065f0db renders "backdrop" for a dot of type PagesCase.
+func exec_74390469d8710457_2065f0db(b *bytes.Buffer, dot PagesCase, fn *templateFuncs, depth int) error {
+	v1 := fn.stageArt_bd1e407c("rastrillo")
+	b.WriteString(tmplrt.HTMLEscaper(v1))
+	return nil
+}
+
+// facts_74390469d8710457_2065f0db is what exec_74390469d8710457_2065f0db assumes of the types it reads.
+var facts_74390469d8710457_2065f0db = tmplrt.Facts{
+	Dot: reflect.TypeFor[PagesCase](),
+	Funcs: map[string]reflect.Type{
+		"stageArt_bd1e407c": reflect.TypeFor[func(string) template.HTML](),
+	},
+	Facts: []tmplrt.Fact{
+		{Type: "amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.PagesCase struct"},
+		{Func: "stageArt_bd1e407c", Type: "html/template.HTML string"},
+	},
+}
+
+// exec_74390469d8710457_26f8567f renders "backdrop" for a dot of type box.
+func exec_74390469d8710457_26f8567f(b *bytes.Buffer, dot box, fn *templateFuncs, depth int) error {
+	v1 := fn.stageArt_bd1e407c("rastrillo")
+	b.WriteString(tmplrt.HTMLEscaper(v1))
+	return nil
+}
+
+// facts_74390469d8710457_26f8567f is what exec_74390469d8710457_26f8567f assumes of the types it reads.
+var facts_74390469d8710457_26f8567f = tmplrt.Facts{
+	Dot: reflect.TypeFor[box](),
+	Funcs: map[string]reflect.Type{
+		"stageArt_bd1e407c": reflect.TypeFor[func(string) template.HTML](),
+	},
+	Facts: []tmplrt.Fact{
+		{Type: "amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.box struct"},
+		{Func: "stageArt_bd1e407c", Type: "html/template.HTML string"},
+	},
+}
+
+// exec_74390469d8710457_7dbfb933 renders "backdrop" for a dot of type *PagesCase.
+func exec_74390469d8710457_7dbfb933(b *bytes.Buffer, dot *PagesCase, fn *templateFuncs, depth int) error {
+	v1 := fn.stageArt_bd1e407c("rastrillo")
+	b.WriteString(tmplrt.HTMLEscaper(v1))
+	return nil
+}
+
+// facts_74390469d8710457_7dbfb933 is what exec_74390469d8710457_7dbfb933 assumes of the types it reads.
+var facts_74390469d8710457_7dbfb933 = tmplrt.Facts{
+	Dot: reflect.TypeFor[*PagesCase](),
+	Funcs: map[string]reflect.Type{
+		"stageArt_bd1e407c": reflect.TypeFor[func(string) template.HTML](),
+	},
+	Facts: []tmplrt.Fact{
+		{Type: "*amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.PagesCase"},
+		{Func: "stageArt_bd1e407c", Type: "html/template.HTML string"},
+	},
+}
+
+// exec_74390469d8710457_7f8a61c2 renders "backdrop" for a dot of type *base.
+func exec_74390469d8710457_7f8a61c2(b *bytes.Buffer, dot *base, fn *templateFuncs, depth int) error {
+	v1 := fn.stageArt_bd1e407c("rastrillo")
+	b.WriteString(tmplrt.HTMLEscaper(v1))
+	return nil
+}
+
+// facts_74390469d8710457_7f8a61c2 is what exec_74390469d8710457_7f8a61c2 assumes of the types it reads.
+var facts_74390469d8710457_7f8a61c2 = tmplrt.Facts{
+	Dot: reflect.TypeFor[*base](),
+	Funcs: map[string]reflect.Type{
+		"stageArt_bd1e407c": reflect.TypeFor[func(string) template.HTML](),
+	},
+	Facts: []tmplrt.Fact{
+		{Type: "*amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.base"},
+		{Func: "stageArt_bd1e407c", Type: "html/template.HTML string"},
+	},
+}
+
+// exec_74390469d8710457_cae66217 renders "backdrop" for a dot of type base.
+func exec_74390469d8710457_cae66217(b *bytes.Buffer, dot base, fn *templateFuncs, depth int) error {
+	v1 := fn.stageArt_bd1e407c("rastrillo")
+	b.WriteString(tmplrt.HTMLEscaper(v1))
+	return nil
+}
+
+// facts_74390469d8710457_cae66217 is what exec_74390469d8710457_cae66217 assumes of the types it reads.
+var facts_74390469d8710457_cae66217 = tmplrt.Facts{
+	Dot: reflect.TypeFor[base](),
+	Funcs: map[string]reflect.Type{
+		"stageArt_bd1e407c": reflect.TypeFor[func(string) template.HTML](),
+	},
+	Facts: []tmplrt.Fact{
+		{Type: "amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.base struct"},
+		{Func: "stageArt_bd1e407c", Type: "html/template.HTML string"},
+	},
+}
+
 // exec_747afa87a7eb74b6 renders "up".
 func exec_747afa87a7eb74b6(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
 	b.WriteString("/")
@@ -19807,6 +23388,32 @@ var facts_74b2d8c3602c6ed7_19dba148 = tmplrt.Facts{
 		{Path: []string{".Items", "[]"}, Type: "amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.entry struct"},
 		{Path: []string{".Items", "[]", "&.Name"}, Type: "string"},
 		{Path: []string{".Items", "[]", "&.Size"}, Type: "int"},
+	},
+}
+
+// exec_752960916a002e6d renders "dir".
+func exec_752960916a002e6d(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
+	root := dot
+	v1 := fn.localizer_634df8c4(tmplrt.Arg(root))
+	x1 := v1
+	_ = x1
+	if x1 != nil {
+		v2 := x1.Dir()
+		tmplrt.WriteHTMLEscaped(b, v2)
+	} else {
+		b.WriteString("ltr")
+	}
+	return nil
+}
+
+// facts_752960916a002e6d is what exec_752960916a002e6d assumes of the types it reads.
+var facts_752960916a002e6d = tmplrt.Facts{
+	Funcs: map[string]reflect.Type{
+		"localizer_634df8c4": reflect.TypeFor[func(any) *ui.Localizer](),
+	},
+	Facts: []tmplrt.Fact{
+		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
+		{Func: "localizer_634df8c4", Path: []string{".Dir() func() string"}, Type: "string"},
 	},
 }
 
@@ -21455,6 +25062,153 @@ func exec_7fc7c4990a56dccd(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs
 	return nil
 }
 
+// exec_8106f3b92c557057 renders "image-alt".
+func exec_8106f3b92c557057(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
+	v1, err := tmplrt.Field(dot, "Name")
+	if err != nil {
+		return tmplrt.ExecError("image-alt", ".Name", err)
+	}
+	v2 := tmplrt.Unwrap(v1)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v2)))
+	return nil
+}
+
+// exec_8106f3b92c557057_04b7537a renders "image-alt" for a dot of type *box.
+func exec_8106f3b92c557057_04b7537a(b *bytes.Buffer, dot *box, fn *templateFuncs, depth int) error {
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *corpus.box.Name")
+		return tmplrt.ExecError("image-alt", ".Name", err)
+	}
+	tmplrt.WriteHTMLEscaped(b, dot.Name)
+	return nil
+}
+
+// facts_8106f3b92c557057_04b7537a is what exec_8106f3b92c557057_04b7537a assumes of the types it reads.
+var facts_8106f3b92c557057_04b7537a = tmplrt.Facts{
+	Dot: reflect.TypeFor[*box](),
+	Facts: []tmplrt.Fact{
+		{Type: "*amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.box"},
+		{Path: []string{".Name"}, Type: "string"},
+	},
+}
+
+// exec_8106f3b92c557057_0fbb705f renders "image-alt" for a dot of type *Case.
+func exec_8106f3b92c557057_0fbb705f(b *bytes.Buffer, dot *Case, fn *templateFuncs, depth int) error {
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *corpus.Case.Name")
+		return tmplrt.ExecError("image-alt", ".Name", err)
+	}
+	tmplrt.WriteHTMLEscaped(b, dot.Name)
+	return nil
+}
+
+// facts_8106f3b92c557057_0fbb705f is what exec_8106f3b92c557057_0fbb705f assumes of the types it reads.
+var facts_8106f3b92c557057_0fbb705f = tmplrt.Facts{
+	Dot: reflect.TypeFor[*Case](),
+	Facts: []tmplrt.Fact{
+		{Type: "*amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.Case"},
+		{Path: []string{".Name"}, Type: "string"},
+	},
+}
+
+// exec_8106f3b92c557057_15f86e24 renders "image-alt" for a dot of type Case.
+func exec_8106f3b92c557057_15f86e24(b *bytes.Buffer, dot Case, fn *templateFuncs, depth int) error {
+	tmplrt.WriteHTMLEscaped(b, dot.Name)
+	return nil
+}
+
+// facts_8106f3b92c557057_15f86e24 is what exec_8106f3b92c557057_15f86e24 assumes of the types it reads.
+var facts_8106f3b92c557057_15f86e24 = tmplrt.Facts{
+	Dot: reflect.TypeFor[Case](),
+	Facts: []tmplrt.Fact{
+		{Type: "amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.Case struct"},
+		{Path: []string{".Name"}, Type: "string"},
+	},
+}
+
+// exec_8106f3b92c557057_2065f0db renders "image-alt" for a dot of type PagesCase.
+func exec_8106f3b92c557057_2065f0db(b *bytes.Buffer, dot PagesCase, fn *templateFuncs, depth int) error {
+	tmplrt.WriteHTMLEscaped(b, dot.Name)
+	return nil
+}
+
+// facts_8106f3b92c557057_2065f0db is what exec_8106f3b92c557057_2065f0db assumes of the types it reads.
+var facts_8106f3b92c557057_2065f0db = tmplrt.Facts{
+	Dot: reflect.TypeFor[PagesCase](),
+	Facts: []tmplrt.Fact{
+		{Type: "amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.PagesCase struct"},
+		{Path: []string{".Name"}, Type: "string"},
+	},
+}
+
+// exec_8106f3b92c557057_26f8567f renders "image-alt" for a dot of type box.
+func exec_8106f3b92c557057_26f8567f(b *bytes.Buffer, dot box, fn *templateFuncs, depth int) error {
+	tmplrt.WriteHTMLEscaped(b, dot.Name)
+	return nil
+}
+
+// facts_8106f3b92c557057_26f8567f is what exec_8106f3b92c557057_26f8567f assumes of the types it reads.
+var facts_8106f3b92c557057_26f8567f = tmplrt.Facts{
+	Dot: reflect.TypeFor[box](),
+	Facts: []tmplrt.Fact{
+		{Type: "amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.box struct"},
+		{Path: []string{".Name"}, Type: "string"},
+	},
+}
+
+// exec_8106f3b92c557057_7dbfb933 renders "image-alt" for a dot of type *PagesCase.
+func exec_8106f3b92c557057_7dbfb933(b *bytes.Buffer, dot *PagesCase, fn *templateFuncs, depth int) error {
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *corpus.PagesCase.Name")
+		return tmplrt.ExecError("image-alt", ".Name", err)
+	}
+	tmplrt.WriteHTMLEscaped(b, dot.Name)
+	return nil
+}
+
+// facts_8106f3b92c557057_7dbfb933 is what exec_8106f3b92c557057_7dbfb933 assumes of the types it reads.
+var facts_8106f3b92c557057_7dbfb933 = tmplrt.Facts{
+	Dot: reflect.TypeFor[*PagesCase](),
+	Facts: []tmplrt.Fact{
+		{Type: "*amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.PagesCase"},
+		{Path: []string{".Name"}, Type: "string"},
+	},
+}
+
+// exec_8106f3b92c557057_7f8a61c2 renders "image-alt" for a dot of type *base.
+func exec_8106f3b92c557057_7f8a61c2(b *bytes.Buffer, dot *base, fn *templateFuncs, depth int) error {
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *corpus.base.Name")
+		return tmplrt.ExecError("image-alt", ".Name", err)
+	}
+	tmplrt.WriteHTMLEscaped(b, dot.Name)
+	return nil
+}
+
+// facts_8106f3b92c557057_7f8a61c2 is what exec_8106f3b92c557057_7f8a61c2 assumes of the types it reads.
+var facts_8106f3b92c557057_7f8a61c2 = tmplrt.Facts{
+	Dot: reflect.TypeFor[*base](),
+	Facts: []tmplrt.Fact{
+		{Type: "*amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.base"},
+		{Path: []string{".Name"}, Type: "string"},
+	},
+}
+
+// exec_8106f3b92c557057_cae66217 renders "image-alt" for a dot of type base.
+func exec_8106f3b92c557057_cae66217(b *bytes.Buffer, dot base, fn *templateFuncs, depth int) error {
+	tmplrt.WriteHTMLEscaped(b, dot.Name)
+	return nil
+}
+
+// facts_8106f3b92c557057_cae66217 is what exec_8106f3b92c557057_cae66217 assumes of the types it reads.
+var facts_8106f3b92c557057_cae66217 = tmplrt.Facts{
+	Dot: reflect.TypeFor[base](),
+	Facts: []tmplrt.Fact{
+		{Type: "amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.base struct"},
+		{Path: []string{".Name"}, Type: "string"},
+	},
+}
+
 // exec_819535ef3177bb92 renders "profile".
 func exec_819535ef3177bb92(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
 	b.WriteString("<span rst-person-av=\"empty placeholder\" aria-hidden=\"true\"></span><span rst-person-name>")
@@ -22320,6 +26074,124 @@ var facts_850ebe57500f95bd_b6cf1f3e = tmplrt.Facts{
 		{Type: "*amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.pageData"},
 		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
 		{Func: "icon_bd1e407c", Type: "html/template.HTML string"},
+	},
+}
+
+// exec_86208b1ae5042324 renders "content".
+func exec_86208b1ae5042324(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
+	b.WriteString("<p>x</p>")
+	return nil
+}
+
+// exec_86208b1ae5042324_04b7537a renders "content" for a dot of type *box.
+func exec_86208b1ae5042324_04b7537a(b *bytes.Buffer, dot *box, fn *templateFuncs, depth int) error {
+	b.WriteString("<p>x</p>")
+	return nil
+}
+
+// facts_86208b1ae5042324_04b7537a is what exec_86208b1ae5042324_04b7537a assumes of the types it reads.
+var facts_86208b1ae5042324_04b7537a = tmplrt.Facts{
+	Dot: reflect.TypeFor[*box](),
+	Facts: []tmplrt.Fact{
+		{Type: "*amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.box"},
+	},
+}
+
+// exec_86208b1ae5042324_0fbb705f renders "content" for a dot of type *Case.
+func exec_86208b1ae5042324_0fbb705f(b *bytes.Buffer, dot *Case, fn *templateFuncs, depth int) error {
+	b.WriteString("<p>x</p>")
+	return nil
+}
+
+// facts_86208b1ae5042324_0fbb705f is what exec_86208b1ae5042324_0fbb705f assumes of the types it reads.
+var facts_86208b1ae5042324_0fbb705f = tmplrt.Facts{
+	Dot: reflect.TypeFor[*Case](),
+	Facts: []tmplrt.Fact{
+		{Type: "*amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.Case"},
+	},
+}
+
+// exec_86208b1ae5042324_15f86e24 renders "content" for a dot of type Case.
+func exec_86208b1ae5042324_15f86e24(b *bytes.Buffer, dot Case, fn *templateFuncs, depth int) error {
+	b.WriteString("<p>x</p>")
+	return nil
+}
+
+// facts_86208b1ae5042324_15f86e24 is what exec_86208b1ae5042324_15f86e24 assumes of the types it reads.
+var facts_86208b1ae5042324_15f86e24 = tmplrt.Facts{
+	Dot: reflect.TypeFor[Case](),
+	Facts: []tmplrt.Fact{
+		{Type: "amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.Case struct"},
+	},
+}
+
+// exec_86208b1ae5042324_2065f0db renders "content" for a dot of type PagesCase.
+func exec_86208b1ae5042324_2065f0db(b *bytes.Buffer, dot PagesCase, fn *templateFuncs, depth int) error {
+	b.WriteString("<p>x</p>")
+	return nil
+}
+
+// facts_86208b1ae5042324_2065f0db is what exec_86208b1ae5042324_2065f0db assumes of the types it reads.
+var facts_86208b1ae5042324_2065f0db = tmplrt.Facts{
+	Dot: reflect.TypeFor[PagesCase](),
+	Facts: []tmplrt.Fact{
+		{Type: "amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.PagesCase struct"},
+	},
+}
+
+// exec_86208b1ae5042324_26f8567f renders "content" for a dot of type box.
+func exec_86208b1ae5042324_26f8567f(b *bytes.Buffer, dot box, fn *templateFuncs, depth int) error {
+	b.WriteString("<p>x</p>")
+	return nil
+}
+
+// facts_86208b1ae5042324_26f8567f is what exec_86208b1ae5042324_26f8567f assumes of the types it reads.
+var facts_86208b1ae5042324_26f8567f = tmplrt.Facts{
+	Dot: reflect.TypeFor[box](),
+	Facts: []tmplrt.Fact{
+		{Type: "amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.box struct"},
+	},
+}
+
+// exec_86208b1ae5042324_7dbfb933 renders "content" for a dot of type *PagesCase.
+func exec_86208b1ae5042324_7dbfb933(b *bytes.Buffer, dot *PagesCase, fn *templateFuncs, depth int) error {
+	b.WriteString("<p>x</p>")
+	return nil
+}
+
+// facts_86208b1ae5042324_7dbfb933 is what exec_86208b1ae5042324_7dbfb933 assumes of the types it reads.
+var facts_86208b1ae5042324_7dbfb933 = tmplrt.Facts{
+	Dot: reflect.TypeFor[*PagesCase](),
+	Facts: []tmplrt.Fact{
+		{Type: "*amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.PagesCase"},
+	},
+}
+
+// exec_86208b1ae5042324_7f8a61c2 renders "content" for a dot of type *base.
+func exec_86208b1ae5042324_7f8a61c2(b *bytes.Buffer, dot *base, fn *templateFuncs, depth int) error {
+	b.WriteString("<p>x</p>")
+	return nil
+}
+
+// facts_86208b1ae5042324_7f8a61c2 is what exec_86208b1ae5042324_7f8a61c2 assumes of the types it reads.
+var facts_86208b1ae5042324_7f8a61c2 = tmplrt.Facts{
+	Dot: reflect.TypeFor[*base](),
+	Facts: []tmplrt.Fact{
+		{Type: "*amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.base"},
+	},
+}
+
+// exec_86208b1ae5042324_cae66217 renders "content" for a dot of type base.
+func exec_86208b1ae5042324_cae66217(b *bytes.Buffer, dot base, fn *templateFuncs, depth int) error {
+	b.WriteString("<p>x</p>")
+	return nil
+}
+
+// facts_86208b1ae5042324_cae66217 is what exec_86208b1ae5042324_cae66217 assumes of the types it reads.
+var facts_86208b1ae5042324_cae66217 = tmplrt.Facts{
+	Dot: reflect.TypeFor[base](),
+	Facts: []tmplrt.Fact{
+		{Type: "amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.base struct"},
 	},
 }
 
@@ -25886,6 +29758,12 @@ var facts_96fb1e1398ffa570_e1f5342c = tmplrt.Facts{
 	},
 }
 
+// exec_970b6b21f4888823 renders "share-path".
+func exec_970b6b21f4888823(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
+	b.WriteString("/")
+	return nil
+}
+
 // exec_9713d904801330b3 renders "typed-interfaces".
 func exec_9713d904801330b3(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
 	v1, err := tmplrt.Field(dot, "Name")
@@ -27376,6 +31254,18 @@ var facts_9ad0e9e086decc55_de204de4 = tmplrt.Facts{
 	},
 }
 
+// exec_9bb28eaab699fc42 renders "image".
+func exec_9bb28eaab699fc42(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
+	b.WriteString("static/")
+	v1, err := tmplrt.Field(dot, "File")
+	if err != nil {
+		return tmplrt.ExecError("image", ".File", err)
+	}
+	v2 := tmplrt.Unwrap(v1)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v2)))
+	return nil
+}
+
 // exec_9bcd488c5e660ab7 renders "layout".
 func exec_9bcd488c5e660ab7(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
 	b.WriteString("<!doctype html>\n<html lang=\"")
@@ -27985,6 +31875,24 @@ var facts_a496c096626de715_de204de4 = tmplrt.Facts{
 	Facts: []tmplrt.Fact{
 		{Type: "*amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.tabs"},
 		{Path: []string{".Count"}, Type: "uint"},
+	},
+}
+
+// exec_a57185f6f753072d renders "description".
+func exec_a57185f6f753072d(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
+	v1 := fn.siteHead_ff7d7a0e()
+	tmplrt.WriteHTMLEscaped(b, v1.Description)
+	return nil
+}
+
+// facts_a57185f6f753072d is what exec_a57185f6f753072d assumes of the types it reads.
+var facts_a57185f6f753072d = tmplrt.Facts{
+	Funcs: map[string]reflect.Type{
+		"siteHead_ff7d7a0e": reflect.TypeFor[func() ui.SiteHead](),
+	},
+	Facts: []tmplrt.Fact{
+		{Func: "siteHead_ff7d7a0e", Type: "amadan.net/rastrillo/rastrillo/ui.SiteHead struct"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Description"}, Type: "string"},
 	},
 }
 
@@ -29611,6 +33519,12 @@ var facts_aa87a6087793992a = tmplrt.Facts{
 	Facts: []tmplrt.Fact{
 		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
 	},
+}
+
+// exec_aaf5ec994f734560 renders "image".
+func exec_aaf5ec994f734560(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
+	b.WriteString("static/og.png")
+	return nil
 }
 
 // exec_ab9cf25a4bf91d21 renders "job-status.html".
@@ -32525,6 +36439,1777 @@ var facts_b93b61fe8b35e47b_4249a1a0 = tmplrt.Facts{
 	},
 }
 
+// exec_ba727156977c229a renders "site-head".
+func exec_ba727156977c229a(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
+	root := dot
+	v1 := fn.siteHead_ff7d7a0e()
+	x1 := v1
+	_ = x1
+	x2 := reflect.ValueOf(x1.Description)
+	_ = x2
+	if x1.Name != "" {
+		v2, err := x1.Block("description", tmplrt.Arg(root))
+		if err != nil {
+			return tmplrt.ExecError("site-head", "$site.Block", tmplrt.CallError("Block", err))
+		}
+		x2 = reflect.ValueOf(v2)
+	}
+	v3 := tmplrt.Unwrap(x2)
+	if tmplrt.Truth(v3) {
+		dot := v3
+		_ = dot
+		b.WriteString("<meta name=\"description\" content=\"")
+		v4 := tmplrt.Unwrap(dot)
+		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v4)))
+		b.WriteString("\">\n")
+	}
+	v5 := x1.Icon
+	if v5 != "" {
+		dot := v5
+		_ = dot
+		b.WriteString("<link rel=\"icon\" type=\"image/svg+xml\" href=\"")
+		v6 := fn.path_c02006f6(tmplrt.Arg(root), dot)
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v6)))
+		b.WriteString("\">\n")
+	}
+	v7 := x1.IconICO
+	if v7 != "" {
+		dot := v7
+		_ = dot
+		b.WriteString("<link rel=\"icon\" sizes=\"32x32\" href=\"")
+		v8 := fn.path_c02006f6(tmplrt.Arg(root), dot)
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v8)))
+		b.WriteString("\">\n")
+	}
+	v9 := x1.TouchIcon
+	if v9 != "" {
+		dot := v9
+		_ = dot
+		b.WriteString("<link rel=\"apple-touch-icon\" href=\"")
+		v10 := fn.path_c02006f6(tmplrt.Arg(root), dot)
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v10)))
+		b.WriteString("\">\n")
+	}
+	v11 := x1.Manifest
+	if v11 != "" {
+		dot := v11
+		_ = dot
+		b.WriteString("<link rel=\"manifest\" href=\"")
+		v12 := fn.path_c02006f6(tmplrt.Arg(root), dot)
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v12)))
+		b.WriteString("\">\n")
+	}
+	v13 := x1.ThemeLight
+	if v13 != "" {
+		dot := v13
+		_ = dot
+		b.WriteString("<meta name=\"theme-color\" content=\"")
+		tmplrt.WriteAttrEscaped(b, dot)
+		b.WriteString("\" media=\"(prefers-color-scheme: light)\">\n")
+	}
+	v14 := x1.ThemeDark
+	if v14 != "" {
+		dot := v14
+		_ = dot
+		b.WriteString("<meta name=\"theme-color\" content=\"")
+		tmplrt.WriteAttrEscaped(b, dot)
+		b.WriteString("\" media=\"(prefers-color-scheme: dark)\">\n")
+	}
+	v15 := fn.opt_08785a53(tmplrt.Arg(root), "Scheme")
+	v16 := reflect.ValueOf(v15)
+	v17 := tmplrt.Not(v16)
+	if v17 {
+		b.WriteString("<meta name=\"color-scheme\" content=\"light dark\">\n")
+	}
+	v18 := x1.Name
+	if v18 != "" {
+		dot := v18
+		_ = dot
+		b.WriteString("<meta property=\"og:type\" content=\"website\">\n<meta property=\"og:site_name\" content=\"")
+		tmplrt.WriteAttrEscaped(b, dot)
+		b.WriteString("\">\n")
+		v19, err := x1.Block("share-title", tmplrt.Arg(root))
+		if err != nil {
+			return tmplrt.ExecError("site-head", "$site.Block", tmplrt.CallError("Block", err))
+		}
+		if v19 != "" {
+			dot := v19
+			_ = dot
+			b.WriteString("<meta property=\"og:title\" content=\"")
+			tmplrt.WriteAttrEscaped(b, dot)
+			b.WriteString("\">\n")
+		}
+		v20 := tmplrt.Unwrap(x2)
+		if tmplrt.Truth(v20) {
+			dot := v20
+			_ = dot
+			b.WriteString("<meta property=\"og:description\" content=\"")
+			v21 := tmplrt.Unwrap(dot)
+			b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v21)))
+			b.WriteString("\">\n")
+		}
+		v22, err := x1.Block("share-path", tmplrt.Arg(root))
+		if err != nil {
+			return tmplrt.ExecError("site-head", "$site.Block", tmplrt.CallError("Block", err))
+		}
+		v23 := x1.ShareURL(tmplrt.Arg(root), v22)
+		if v23 != "" {
+			dot := v23
+			_ = dot
+			b.WriteString("<meta property=\"og:url\" content=\"")
+			tmplrt.WriteAttrEscaped(b, dot)
+			b.WriteString("\">\n")
+		}
+		v24, err := x1.Image(tmplrt.Arg(root))
+		if err != nil {
+			return tmplrt.ExecError("site-head", "$site.Image", tmplrt.CallError("Image", err))
+		}
+		if v24 != "" {
+			dot := v24
+			_ = dot
+			b.WriteString("<meta property=\"og:image\" content=\"")
+			tmplrt.WriteAttrEscaped(b, dot)
+			b.WriteString("\">\n")
+			v25 := tmplrt.ValueArg(reflect.ValueOf(x1.CardWidth))
+			if tmplrt.Truth(v25) {
+				v26 := x1.ShareURL(tmplrt.Arg(root), x1.Card)
+				v27 := string(dot) == string(v26)
+				v25 = tmplrt.ValueArg(reflect.ValueOf(v27))
+			}
+			v28 := tmplrt.Unwrap(v25)
+			if tmplrt.Truth(v28) {
+				b.WriteString("<meta property=\"og:image:width\" content=\"")
+				tmplrt.WriteInt(b, int64(x1.CardWidth))
+				b.WriteString("\">\n<meta property=\"og:image:height\" content=\"")
+				tmplrt.WriteInt(b, int64(x1.CardHeight))
+				b.WriteString("\">\n")
+			}
+			v29, err := x1.Block("image-alt", tmplrt.Arg(root))
+			if err != nil {
+				return tmplrt.ExecError("site-head", "$site.Block", tmplrt.CallError("Block", err))
+			}
+			if v29 != "" {
+				dot := v29
+				_ = dot
+				b.WriteString("<meta property=\"og:image:alt\" content=\"")
+				tmplrt.WriteAttrEscaped(b, dot)
+				b.WriteString("\">\n")
+			}
+		}
+		v30 := x1.Locale(tmplrt.Arg(root))
+		if v30 != "" {
+			dot := v30
+			_ = dot
+			b.WriteString("<meta property=\"og:locale\" content=\"")
+			tmplrt.WriteAttrEscaped(b, dot)
+			b.WriteString("\">\n")
+		}
+		b.WriteString("<meta name=\"twitter:card\" content=\"summary_large_image\">\n")
+	}
+	return nil
+}
+
+// facts_ba727156977c229a is what exec_ba727156977c229a assumes of the types it reads.
+var facts_ba727156977c229a = tmplrt.Facts{
+	Funcs: map[string]reflect.Type{
+		"siteHead_ff7d7a0e": reflect.TypeFor[func() ui.SiteHead](),
+	},
+	Facts: []tmplrt.Fact{
+		{Func: "siteHead_ff7d7a0e", Type: "amadan.net/rastrillo/rastrillo/ui.SiteHead struct"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Description"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Name"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Block() func(string, interface {}) (string, error)"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Icon"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".IconICO"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".TouchIcon"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Manifest"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".ThemeLight"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".ThemeDark"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".ShareURL() func(interface {}, string) string"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Image() func(interface {}) (string, error)"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".CardWidth"}, Type: "int"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Card"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".CardHeight"}, Type: "int"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Locale() func(interface {}) string"}, Type: "string"},
+	},
+}
+
+// exec_ba727156977c229a_04b7537a renders "site-head" for a dot of type *box.
+func exec_ba727156977c229a_04b7537a(b *bytes.Buffer, dot *box, fn *templateFuncs, depth int) error {
+	root := dot
+	v1 := fn.siteHead_ff7d7a0e()
+	x1 := v1
+	_ = x1
+	x2 := reflect.ValueOf(x1.Description)
+	_ = x2
+	if x1.Name != "" {
+		v2, err := x1.Block("description", root)
+		if err != nil {
+			return tmplrt.ExecError("site-head", "$site.Block", tmplrt.CallError("Block", err))
+		}
+		x2 = reflect.ValueOf(v2)
+	}
+	v3 := tmplrt.Unwrap(x2)
+	if tmplrt.Truth(v3) {
+		dot := v3
+		_ = dot
+		b.WriteString("<meta name=\"description\" content=\"")
+		v4 := tmplrt.Unwrap(dot)
+		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v4)))
+		b.WriteString("\">\n")
+	}
+	v5 := x1.Icon
+	if v5 != "" {
+		dot := v5
+		_ = dot
+		b.WriteString("<link rel=\"icon\" type=\"image/svg+xml\" href=\"")
+		v6 := fn.path_c02006f6(root, dot)
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v6)))
+		b.WriteString("\">\n")
+	}
+	v7 := x1.IconICO
+	if v7 != "" {
+		dot := v7
+		_ = dot
+		b.WriteString("<link rel=\"icon\" sizes=\"32x32\" href=\"")
+		v8 := fn.path_c02006f6(root, dot)
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v8)))
+		b.WriteString("\">\n")
+	}
+	v9 := x1.TouchIcon
+	if v9 != "" {
+		dot := v9
+		_ = dot
+		b.WriteString("<link rel=\"apple-touch-icon\" href=\"")
+		v10 := fn.path_c02006f6(root, dot)
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v10)))
+		b.WriteString("\">\n")
+	}
+	v11 := x1.Manifest
+	if v11 != "" {
+		dot := v11
+		_ = dot
+		b.WriteString("<link rel=\"manifest\" href=\"")
+		v12 := fn.path_c02006f6(root, dot)
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v12)))
+		b.WriteString("\">\n")
+	}
+	v13 := x1.ThemeLight
+	if v13 != "" {
+		dot := v13
+		_ = dot
+		b.WriteString("<meta name=\"theme-color\" content=\"")
+		tmplrt.WriteAttrEscaped(b, dot)
+		b.WriteString("\" media=\"(prefers-color-scheme: light)\">\n")
+	}
+	v14 := x1.ThemeDark
+	if v14 != "" {
+		dot := v14
+		_ = dot
+		b.WriteString("<meta name=\"theme-color\" content=\"")
+		tmplrt.WriteAttrEscaped(b, dot)
+		b.WriteString("\" media=\"(prefers-color-scheme: dark)\">\n")
+	}
+	v15 := fn.opt_08785a53(root, "Scheme")
+	v16 := reflect.ValueOf(v15)
+	v17 := tmplrt.Not(v16)
+	if v17 {
+		b.WriteString("<meta name=\"color-scheme\" content=\"light dark\">\n")
+	}
+	v18 := x1.Name
+	if v18 != "" {
+		dot := v18
+		_ = dot
+		b.WriteString("<meta property=\"og:type\" content=\"website\">\n<meta property=\"og:site_name\" content=\"")
+		tmplrt.WriteAttrEscaped(b, dot)
+		b.WriteString("\">\n")
+		v19, err := x1.Block("share-title", root)
+		if err != nil {
+			return tmplrt.ExecError("site-head", "$site.Block", tmplrt.CallError("Block", err))
+		}
+		if v19 != "" {
+			dot := v19
+			_ = dot
+			b.WriteString("<meta property=\"og:title\" content=\"")
+			tmplrt.WriteAttrEscaped(b, dot)
+			b.WriteString("\">\n")
+		}
+		v20 := tmplrt.Unwrap(x2)
+		if tmplrt.Truth(v20) {
+			dot := v20
+			_ = dot
+			b.WriteString("<meta property=\"og:description\" content=\"")
+			v21 := tmplrt.Unwrap(dot)
+			b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v21)))
+			b.WriteString("\">\n")
+		}
+		v22, err := x1.Block("share-path", root)
+		if err != nil {
+			return tmplrt.ExecError("site-head", "$site.Block", tmplrt.CallError("Block", err))
+		}
+		v23 := x1.ShareURL(root, v22)
+		if v23 != "" {
+			dot := v23
+			_ = dot
+			b.WriteString("<meta property=\"og:url\" content=\"")
+			tmplrt.WriteAttrEscaped(b, dot)
+			b.WriteString("\">\n")
+		}
+		v24, err := x1.Image(root)
+		if err != nil {
+			return tmplrt.ExecError("site-head", "$site.Image", tmplrt.CallError("Image", err))
+		}
+		if v24 != "" {
+			dot := v24
+			_ = dot
+			b.WriteString("<meta property=\"og:image\" content=\"")
+			tmplrt.WriteAttrEscaped(b, dot)
+			b.WriteString("\">\n")
+			v25 := tmplrt.ValueArg(reflect.ValueOf(x1.CardWidth))
+			if tmplrt.Truth(v25) {
+				v26 := x1.ShareURL(root, x1.Card)
+				v27 := string(dot) == string(v26)
+				v25 = tmplrt.ValueArg(reflect.ValueOf(v27))
+			}
+			v28 := tmplrt.Unwrap(v25)
+			if tmplrt.Truth(v28) {
+				b.WriteString("<meta property=\"og:image:width\" content=\"")
+				tmplrt.WriteInt(b, int64(x1.CardWidth))
+				b.WriteString("\">\n<meta property=\"og:image:height\" content=\"")
+				tmplrt.WriteInt(b, int64(x1.CardHeight))
+				b.WriteString("\">\n")
+			}
+			v29, err := x1.Block("image-alt", root)
+			if err != nil {
+				return tmplrt.ExecError("site-head", "$site.Block", tmplrt.CallError("Block", err))
+			}
+			if v29 != "" {
+				dot := v29
+				_ = dot
+				b.WriteString("<meta property=\"og:image:alt\" content=\"")
+				tmplrt.WriteAttrEscaped(b, dot)
+				b.WriteString("\">\n")
+			}
+		}
+		v30 := x1.Locale(root)
+		if v30 != "" {
+			dot := v30
+			_ = dot
+			b.WriteString("<meta property=\"og:locale\" content=\"")
+			tmplrt.WriteAttrEscaped(b, dot)
+			b.WriteString("\">\n")
+		}
+		b.WriteString("<meta name=\"twitter:card\" content=\"summary_large_image\">\n")
+	}
+	return nil
+}
+
+// facts_ba727156977c229a_04b7537a is what exec_ba727156977c229a_04b7537a assumes of the types it reads.
+var facts_ba727156977c229a_04b7537a = tmplrt.Facts{
+	Dot: reflect.TypeFor[*box](),
+	Funcs: map[string]reflect.Type{
+		"siteHead_ff7d7a0e": reflect.TypeFor[func() ui.SiteHead](),
+	},
+	Facts: []tmplrt.Fact{
+		{Type: "*amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.box"},
+		{Func: "siteHead_ff7d7a0e", Type: "amadan.net/rastrillo/rastrillo/ui.SiteHead struct"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Description"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Name"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Block() func(string, interface {}) (string, error)"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Icon"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".IconICO"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".TouchIcon"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Manifest"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".ThemeLight"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".ThemeDark"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".ShareURL() func(interface {}, string) string"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Image() func(interface {}) (string, error)"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".CardWidth"}, Type: "int"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Card"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".CardHeight"}, Type: "int"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Locale() func(interface {}) string"}, Type: "string"},
+	},
+}
+
+// exec_ba727156977c229a_0fbb705f renders "site-head" for a dot of type *Case.
+func exec_ba727156977c229a_0fbb705f(b *bytes.Buffer, dot *Case, fn *templateFuncs, depth int) error {
+	root := dot
+	v1 := fn.siteHead_ff7d7a0e()
+	x1 := v1
+	_ = x1
+	x2 := reflect.ValueOf(x1.Description)
+	_ = x2
+	if x1.Name != "" {
+		v2, err := x1.Block("description", root)
+		if err != nil {
+			return tmplrt.ExecError("site-head", "$site.Block", tmplrt.CallError("Block", err))
+		}
+		x2 = reflect.ValueOf(v2)
+	}
+	v3 := tmplrt.Unwrap(x2)
+	if tmplrt.Truth(v3) {
+		dot := v3
+		_ = dot
+		b.WriteString("<meta name=\"description\" content=\"")
+		v4 := tmplrt.Unwrap(dot)
+		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v4)))
+		b.WriteString("\">\n")
+	}
+	v5 := x1.Icon
+	if v5 != "" {
+		dot := v5
+		_ = dot
+		b.WriteString("<link rel=\"icon\" type=\"image/svg+xml\" href=\"")
+		v6 := fn.path_c02006f6(root, dot)
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v6)))
+		b.WriteString("\">\n")
+	}
+	v7 := x1.IconICO
+	if v7 != "" {
+		dot := v7
+		_ = dot
+		b.WriteString("<link rel=\"icon\" sizes=\"32x32\" href=\"")
+		v8 := fn.path_c02006f6(root, dot)
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v8)))
+		b.WriteString("\">\n")
+	}
+	v9 := x1.TouchIcon
+	if v9 != "" {
+		dot := v9
+		_ = dot
+		b.WriteString("<link rel=\"apple-touch-icon\" href=\"")
+		v10 := fn.path_c02006f6(root, dot)
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v10)))
+		b.WriteString("\">\n")
+	}
+	v11 := x1.Manifest
+	if v11 != "" {
+		dot := v11
+		_ = dot
+		b.WriteString("<link rel=\"manifest\" href=\"")
+		v12 := fn.path_c02006f6(root, dot)
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v12)))
+		b.WriteString("\">\n")
+	}
+	v13 := x1.ThemeLight
+	if v13 != "" {
+		dot := v13
+		_ = dot
+		b.WriteString("<meta name=\"theme-color\" content=\"")
+		tmplrt.WriteAttrEscaped(b, dot)
+		b.WriteString("\" media=\"(prefers-color-scheme: light)\">\n")
+	}
+	v14 := x1.ThemeDark
+	if v14 != "" {
+		dot := v14
+		_ = dot
+		b.WriteString("<meta name=\"theme-color\" content=\"")
+		tmplrt.WriteAttrEscaped(b, dot)
+		b.WriteString("\" media=\"(prefers-color-scheme: dark)\">\n")
+	}
+	v15 := fn.opt_08785a53(root, "Scheme")
+	v16 := reflect.ValueOf(v15)
+	v17 := tmplrt.Not(v16)
+	if v17 {
+		b.WriteString("<meta name=\"color-scheme\" content=\"light dark\">\n")
+	}
+	v18 := x1.Name
+	if v18 != "" {
+		dot := v18
+		_ = dot
+		b.WriteString("<meta property=\"og:type\" content=\"website\">\n<meta property=\"og:site_name\" content=\"")
+		tmplrt.WriteAttrEscaped(b, dot)
+		b.WriteString("\">\n")
+		v19, err := x1.Block("share-title", root)
+		if err != nil {
+			return tmplrt.ExecError("site-head", "$site.Block", tmplrt.CallError("Block", err))
+		}
+		if v19 != "" {
+			dot := v19
+			_ = dot
+			b.WriteString("<meta property=\"og:title\" content=\"")
+			tmplrt.WriteAttrEscaped(b, dot)
+			b.WriteString("\">\n")
+		}
+		v20 := tmplrt.Unwrap(x2)
+		if tmplrt.Truth(v20) {
+			dot := v20
+			_ = dot
+			b.WriteString("<meta property=\"og:description\" content=\"")
+			v21 := tmplrt.Unwrap(dot)
+			b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v21)))
+			b.WriteString("\">\n")
+		}
+		v22, err := x1.Block("share-path", root)
+		if err != nil {
+			return tmplrt.ExecError("site-head", "$site.Block", tmplrt.CallError("Block", err))
+		}
+		v23 := x1.ShareURL(root, v22)
+		if v23 != "" {
+			dot := v23
+			_ = dot
+			b.WriteString("<meta property=\"og:url\" content=\"")
+			tmplrt.WriteAttrEscaped(b, dot)
+			b.WriteString("\">\n")
+		}
+		v24, err := x1.Image(root)
+		if err != nil {
+			return tmplrt.ExecError("site-head", "$site.Image", tmplrt.CallError("Image", err))
+		}
+		if v24 != "" {
+			dot := v24
+			_ = dot
+			b.WriteString("<meta property=\"og:image\" content=\"")
+			tmplrt.WriteAttrEscaped(b, dot)
+			b.WriteString("\">\n")
+			v25 := tmplrt.ValueArg(reflect.ValueOf(x1.CardWidth))
+			if tmplrt.Truth(v25) {
+				v26 := x1.ShareURL(root, x1.Card)
+				v27 := string(dot) == string(v26)
+				v25 = tmplrt.ValueArg(reflect.ValueOf(v27))
+			}
+			v28 := tmplrt.Unwrap(v25)
+			if tmplrt.Truth(v28) {
+				b.WriteString("<meta property=\"og:image:width\" content=\"")
+				tmplrt.WriteInt(b, int64(x1.CardWidth))
+				b.WriteString("\">\n<meta property=\"og:image:height\" content=\"")
+				tmplrt.WriteInt(b, int64(x1.CardHeight))
+				b.WriteString("\">\n")
+			}
+			v29, err := x1.Block("image-alt", root)
+			if err != nil {
+				return tmplrt.ExecError("site-head", "$site.Block", tmplrt.CallError("Block", err))
+			}
+			if v29 != "" {
+				dot := v29
+				_ = dot
+				b.WriteString("<meta property=\"og:image:alt\" content=\"")
+				tmplrt.WriteAttrEscaped(b, dot)
+				b.WriteString("\">\n")
+			}
+		}
+		v30 := x1.Locale(root)
+		if v30 != "" {
+			dot := v30
+			_ = dot
+			b.WriteString("<meta property=\"og:locale\" content=\"")
+			tmplrt.WriteAttrEscaped(b, dot)
+			b.WriteString("\">\n")
+		}
+		b.WriteString("<meta name=\"twitter:card\" content=\"summary_large_image\">\n")
+	}
+	return nil
+}
+
+// facts_ba727156977c229a_0fbb705f is what exec_ba727156977c229a_0fbb705f assumes of the types it reads.
+var facts_ba727156977c229a_0fbb705f = tmplrt.Facts{
+	Dot: reflect.TypeFor[*Case](),
+	Funcs: map[string]reflect.Type{
+		"siteHead_ff7d7a0e": reflect.TypeFor[func() ui.SiteHead](),
+	},
+	Facts: []tmplrt.Fact{
+		{Type: "*amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.Case"},
+		{Func: "siteHead_ff7d7a0e", Type: "amadan.net/rastrillo/rastrillo/ui.SiteHead struct"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Description"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Name"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Block() func(string, interface {}) (string, error)"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Icon"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".IconICO"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".TouchIcon"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Manifest"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".ThemeLight"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".ThemeDark"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".ShareURL() func(interface {}, string) string"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Image() func(interface {}) (string, error)"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".CardWidth"}, Type: "int"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Card"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".CardHeight"}, Type: "int"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Locale() func(interface {}) string"}, Type: "string"},
+	},
+}
+
+// exec_ba727156977c229a_15f86e24 renders "site-head" for a dot of type Case.
+func exec_ba727156977c229a_15f86e24(b *bytes.Buffer, dot Case, fn *templateFuncs, depth int) error {
+	root := dot
+	v1 := fn.siteHead_ff7d7a0e()
+	x1 := v1
+	_ = x1
+	x2 := reflect.ValueOf(x1.Description)
+	_ = x2
+	if x1.Name != "" {
+		v2, err := x1.Block("description", root)
+		if err != nil {
+			return tmplrt.ExecError("site-head", "$site.Block", tmplrt.CallError("Block", err))
+		}
+		x2 = reflect.ValueOf(v2)
+	}
+	v3 := tmplrt.Unwrap(x2)
+	if tmplrt.Truth(v3) {
+		dot := v3
+		_ = dot
+		b.WriteString("<meta name=\"description\" content=\"")
+		v4 := tmplrt.Unwrap(dot)
+		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v4)))
+		b.WriteString("\">\n")
+	}
+	v5 := x1.Icon
+	if v5 != "" {
+		dot := v5
+		_ = dot
+		b.WriteString("<link rel=\"icon\" type=\"image/svg+xml\" href=\"")
+		v6 := fn.path_c02006f6(root, dot)
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v6)))
+		b.WriteString("\">\n")
+	}
+	v7 := x1.IconICO
+	if v7 != "" {
+		dot := v7
+		_ = dot
+		b.WriteString("<link rel=\"icon\" sizes=\"32x32\" href=\"")
+		v8 := fn.path_c02006f6(root, dot)
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v8)))
+		b.WriteString("\">\n")
+	}
+	v9 := x1.TouchIcon
+	if v9 != "" {
+		dot := v9
+		_ = dot
+		b.WriteString("<link rel=\"apple-touch-icon\" href=\"")
+		v10 := fn.path_c02006f6(root, dot)
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v10)))
+		b.WriteString("\">\n")
+	}
+	v11 := x1.Manifest
+	if v11 != "" {
+		dot := v11
+		_ = dot
+		b.WriteString("<link rel=\"manifest\" href=\"")
+		v12 := fn.path_c02006f6(root, dot)
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v12)))
+		b.WriteString("\">\n")
+	}
+	v13 := x1.ThemeLight
+	if v13 != "" {
+		dot := v13
+		_ = dot
+		b.WriteString("<meta name=\"theme-color\" content=\"")
+		tmplrt.WriteAttrEscaped(b, dot)
+		b.WriteString("\" media=\"(prefers-color-scheme: light)\">\n")
+	}
+	v14 := x1.ThemeDark
+	if v14 != "" {
+		dot := v14
+		_ = dot
+		b.WriteString("<meta name=\"theme-color\" content=\"")
+		tmplrt.WriteAttrEscaped(b, dot)
+		b.WriteString("\" media=\"(prefers-color-scheme: dark)\">\n")
+	}
+	v15 := fn.opt_08785a53(root, "Scheme")
+	v16 := reflect.ValueOf(v15)
+	v17 := tmplrt.Not(v16)
+	if v17 {
+		b.WriteString("<meta name=\"color-scheme\" content=\"light dark\">\n")
+	}
+	v18 := x1.Name
+	if v18 != "" {
+		dot := v18
+		_ = dot
+		b.WriteString("<meta property=\"og:type\" content=\"website\">\n<meta property=\"og:site_name\" content=\"")
+		tmplrt.WriteAttrEscaped(b, dot)
+		b.WriteString("\">\n")
+		v19, err := x1.Block("share-title", root)
+		if err != nil {
+			return tmplrt.ExecError("site-head", "$site.Block", tmplrt.CallError("Block", err))
+		}
+		if v19 != "" {
+			dot := v19
+			_ = dot
+			b.WriteString("<meta property=\"og:title\" content=\"")
+			tmplrt.WriteAttrEscaped(b, dot)
+			b.WriteString("\">\n")
+		}
+		v20 := tmplrt.Unwrap(x2)
+		if tmplrt.Truth(v20) {
+			dot := v20
+			_ = dot
+			b.WriteString("<meta property=\"og:description\" content=\"")
+			v21 := tmplrt.Unwrap(dot)
+			b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v21)))
+			b.WriteString("\">\n")
+		}
+		v22, err := x1.Block("share-path", root)
+		if err != nil {
+			return tmplrt.ExecError("site-head", "$site.Block", tmplrt.CallError("Block", err))
+		}
+		v23 := x1.ShareURL(root, v22)
+		if v23 != "" {
+			dot := v23
+			_ = dot
+			b.WriteString("<meta property=\"og:url\" content=\"")
+			tmplrt.WriteAttrEscaped(b, dot)
+			b.WriteString("\">\n")
+		}
+		v24, err := x1.Image(root)
+		if err != nil {
+			return tmplrt.ExecError("site-head", "$site.Image", tmplrt.CallError("Image", err))
+		}
+		if v24 != "" {
+			dot := v24
+			_ = dot
+			b.WriteString("<meta property=\"og:image\" content=\"")
+			tmplrt.WriteAttrEscaped(b, dot)
+			b.WriteString("\">\n")
+			v25 := tmplrt.ValueArg(reflect.ValueOf(x1.CardWidth))
+			if tmplrt.Truth(v25) {
+				v26 := x1.ShareURL(root, x1.Card)
+				v27 := string(dot) == string(v26)
+				v25 = tmplrt.ValueArg(reflect.ValueOf(v27))
+			}
+			v28 := tmplrt.Unwrap(v25)
+			if tmplrt.Truth(v28) {
+				b.WriteString("<meta property=\"og:image:width\" content=\"")
+				tmplrt.WriteInt(b, int64(x1.CardWidth))
+				b.WriteString("\">\n<meta property=\"og:image:height\" content=\"")
+				tmplrt.WriteInt(b, int64(x1.CardHeight))
+				b.WriteString("\">\n")
+			}
+			v29, err := x1.Block("image-alt", root)
+			if err != nil {
+				return tmplrt.ExecError("site-head", "$site.Block", tmplrt.CallError("Block", err))
+			}
+			if v29 != "" {
+				dot := v29
+				_ = dot
+				b.WriteString("<meta property=\"og:image:alt\" content=\"")
+				tmplrt.WriteAttrEscaped(b, dot)
+				b.WriteString("\">\n")
+			}
+		}
+		v30 := x1.Locale(root)
+		if v30 != "" {
+			dot := v30
+			_ = dot
+			b.WriteString("<meta property=\"og:locale\" content=\"")
+			tmplrt.WriteAttrEscaped(b, dot)
+			b.WriteString("\">\n")
+		}
+		b.WriteString("<meta name=\"twitter:card\" content=\"summary_large_image\">\n")
+	}
+	return nil
+}
+
+// facts_ba727156977c229a_15f86e24 is what exec_ba727156977c229a_15f86e24 assumes of the types it reads.
+var facts_ba727156977c229a_15f86e24 = tmplrt.Facts{
+	Dot: reflect.TypeFor[Case](),
+	Funcs: map[string]reflect.Type{
+		"siteHead_ff7d7a0e": reflect.TypeFor[func() ui.SiteHead](),
+	},
+	Facts: []tmplrt.Fact{
+		{Type: "amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.Case struct"},
+		{Func: "siteHead_ff7d7a0e", Type: "amadan.net/rastrillo/rastrillo/ui.SiteHead struct"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Description"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Name"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Block() func(string, interface {}) (string, error)"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Icon"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".IconICO"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".TouchIcon"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Manifest"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".ThemeLight"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".ThemeDark"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".ShareURL() func(interface {}, string) string"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Image() func(interface {}) (string, error)"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".CardWidth"}, Type: "int"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Card"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".CardHeight"}, Type: "int"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Locale() func(interface {}) string"}, Type: "string"},
+	},
+}
+
+// exec_ba727156977c229a_2065f0db renders "site-head" for a dot of type PagesCase.
+func exec_ba727156977c229a_2065f0db(b *bytes.Buffer, dot PagesCase, fn *templateFuncs, depth int) error {
+	root := dot
+	v1 := fn.siteHead_ff7d7a0e()
+	x1 := v1
+	_ = x1
+	x2 := reflect.ValueOf(x1.Description)
+	_ = x2
+	if x1.Name != "" {
+		v2, err := x1.Block("description", root)
+		if err != nil {
+			return tmplrt.ExecError("site-head", "$site.Block", tmplrt.CallError("Block", err))
+		}
+		x2 = reflect.ValueOf(v2)
+	}
+	v3 := tmplrt.Unwrap(x2)
+	if tmplrt.Truth(v3) {
+		dot := v3
+		_ = dot
+		b.WriteString("<meta name=\"description\" content=\"")
+		v4 := tmplrt.Unwrap(dot)
+		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v4)))
+		b.WriteString("\">\n")
+	}
+	v5 := x1.Icon
+	if v5 != "" {
+		dot := v5
+		_ = dot
+		b.WriteString("<link rel=\"icon\" type=\"image/svg+xml\" href=\"")
+		v6 := fn.path_c02006f6(root, dot)
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v6)))
+		b.WriteString("\">\n")
+	}
+	v7 := x1.IconICO
+	if v7 != "" {
+		dot := v7
+		_ = dot
+		b.WriteString("<link rel=\"icon\" sizes=\"32x32\" href=\"")
+		v8 := fn.path_c02006f6(root, dot)
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v8)))
+		b.WriteString("\">\n")
+	}
+	v9 := x1.TouchIcon
+	if v9 != "" {
+		dot := v9
+		_ = dot
+		b.WriteString("<link rel=\"apple-touch-icon\" href=\"")
+		v10 := fn.path_c02006f6(root, dot)
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v10)))
+		b.WriteString("\">\n")
+	}
+	v11 := x1.Manifest
+	if v11 != "" {
+		dot := v11
+		_ = dot
+		b.WriteString("<link rel=\"manifest\" href=\"")
+		v12 := fn.path_c02006f6(root, dot)
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v12)))
+		b.WriteString("\">\n")
+	}
+	v13 := x1.ThemeLight
+	if v13 != "" {
+		dot := v13
+		_ = dot
+		b.WriteString("<meta name=\"theme-color\" content=\"")
+		tmplrt.WriteAttrEscaped(b, dot)
+		b.WriteString("\" media=\"(prefers-color-scheme: light)\">\n")
+	}
+	v14 := x1.ThemeDark
+	if v14 != "" {
+		dot := v14
+		_ = dot
+		b.WriteString("<meta name=\"theme-color\" content=\"")
+		tmplrt.WriteAttrEscaped(b, dot)
+		b.WriteString("\" media=\"(prefers-color-scheme: dark)\">\n")
+	}
+	v15 := fn.opt_08785a53(root, "Scheme")
+	v16 := reflect.ValueOf(v15)
+	v17 := tmplrt.Not(v16)
+	if v17 {
+		b.WriteString("<meta name=\"color-scheme\" content=\"light dark\">\n")
+	}
+	v18 := x1.Name
+	if v18 != "" {
+		dot := v18
+		_ = dot
+		b.WriteString("<meta property=\"og:type\" content=\"website\">\n<meta property=\"og:site_name\" content=\"")
+		tmplrt.WriteAttrEscaped(b, dot)
+		b.WriteString("\">\n")
+		v19, err := x1.Block("share-title", root)
+		if err != nil {
+			return tmplrt.ExecError("site-head", "$site.Block", tmplrt.CallError("Block", err))
+		}
+		if v19 != "" {
+			dot := v19
+			_ = dot
+			b.WriteString("<meta property=\"og:title\" content=\"")
+			tmplrt.WriteAttrEscaped(b, dot)
+			b.WriteString("\">\n")
+		}
+		v20 := tmplrt.Unwrap(x2)
+		if tmplrt.Truth(v20) {
+			dot := v20
+			_ = dot
+			b.WriteString("<meta property=\"og:description\" content=\"")
+			v21 := tmplrt.Unwrap(dot)
+			b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v21)))
+			b.WriteString("\">\n")
+		}
+		v22, err := x1.Block("share-path", root)
+		if err != nil {
+			return tmplrt.ExecError("site-head", "$site.Block", tmplrt.CallError("Block", err))
+		}
+		v23 := x1.ShareURL(root, v22)
+		if v23 != "" {
+			dot := v23
+			_ = dot
+			b.WriteString("<meta property=\"og:url\" content=\"")
+			tmplrt.WriteAttrEscaped(b, dot)
+			b.WriteString("\">\n")
+		}
+		v24, err := x1.Image(root)
+		if err != nil {
+			return tmplrt.ExecError("site-head", "$site.Image", tmplrt.CallError("Image", err))
+		}
+		if v24 != "" {
+			dot := v24
+			_ = dot
+			b.WriteString("<meta property=\"og:image\" content=\"")
+			tmplrt.WriteAttrEscaped(b, dot)
+			b.WriteString("\">\n")
+			v25 := tmplrt.ValueArg(reflect.ValueOf(x1.CardWidth))
+			if tmplrt.Truth(v25) {
+				v26 := x1.ShareURL(root, x1.Card)
+				v27 := string(dot) == string(v26)
+				v25 = tmplrt.ValueArg(reflect.ValueOf(v27))
+			}
+			v28 := tmplrt.Unwrap(v25)
+			if tmplrt.Truth(v28) {
+				b.WriteString("<meta property=\"og:image:width\" content=\"")
+				tmplrt.WriteInt(b, int64(x1.CardWidth))
+				b.WriteString("\">\n<meta property=\"og:image:height\" content=\"")
+				tmplrt.WriteInt(b, int64(x1.CardHeight))
+				b.WriteString("\">\n")
+			}
+			v29, err := x1.Block("image-alt", root)
+			if err != nil {
+				return tmplrt.ExecError("site-head", "$site.Block", tmplrt.CallError("Block", err))
+			}
+			if v29 != "" {
+				dot := v29
+				_ = dot
+				b.WriteString("<meta property=\"og:image:alt\" content=\"")
+				tmplrt.WriteAttrEscaped(b, dot)
+				b.WriteString("\">\n")
+			}
+		}
+		v30 := x1.Locale(root)
+		if v30 != "" {
+			dot := v30
+			_ = dot
+			b.WriteString("<meta property=\"og:locale\" content=\"")
+			tmplrt.WriteAttrEscaped(b, dot)
+			b.WriteString("\">\n")
+		}
+		b.WriteString("<meta name=\"twitter:card\" content=\"summary_large_image\">\n")
+	}
+	return nil
+}
+
+// facts_ba727156977c229a_2065f0db is what exec_ba727156977c229a_2065f0db assumes of the types it reads.
+var facts_ba727156977c229a_2065f0db = tmplrt.Facts{
+	Dot: reflect.TypeFor[PagesCase](),
+	Funcs: map[string]reflect.Type{
+		"siteHead_ff7d7a0e": reflect.TypeFor[func() ui.SiteHead](),
+	},
+	Facts: []tmplrt.Fact{
+		{Type: "amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.PagesCase struct"},
+		{Func: "siteHead_ff7d7a0e", Type: "amadan.net/rastrillo/rastrillo/ui.SiteHead struct"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Description"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Name"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Block() func(string, interface {}) (string, error)"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Icon"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".IconICO"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".TouchIcon"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Manifest"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".ThemeLight"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".ThemeDark"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".ShareURL() func(interface {}, string) string"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Image() func(interface {}) (string, error)"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".CardWidth"}, Type: "int"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Card"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".CardHeight"}, Type: "int"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Locale() func(interface {}) string"}, Type: "string"},
+	},
+}
+
+// exec_ba727156977c229a_26f8567f renders "site-head" for a dot of type box.
+func exec_ba727156977c229a_26f8567f(b *bytes.Buffer, dot box, fn *templateFuncs, depth int) error {
+	root := dot
+	v1 := fn.siteHead_ff7d7a0e()
+	x1 := v1
+	_ = x1
+	x2 := reflect.ValueOf(x1.Description)
+	_ = x2
+	if x1.Name != "" {
+		v2, err := x1.Block("description", root)
+		if err != nil {
+			return tmplrt.ExecError("site-head", "$site.Block", tmplrt.CallError("Block", err))
+		}
+		x2 = reflect.ValueOf(v2)
+	}
+	v3 := tmplrt.Unwrap(x2)
+	if tmplrt.Truth(v3) {
+		dot := v3
+		_ = dot
+		b.WriteString("<meta name=\"description\" content=\"")
+		v4 := tmplrt.Unwrap(dot)
+		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v4)))
+		b.WriteString("\">\n")
+	}
+	v5 := x1.Icon
+	if v5 != "" {
+		dot := v5
+		_ = dot
+		b.WriteString("<link rel=\"icon\" type=\"image/svg+xml\" href=\"")
+		v6 := fn.path_c02006f6(root, dot)
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v6)))
+		b.WriteString("\">\n")
+	}
+	v7 := x1.IconICO
+	if v7 != "" {
+		dot := v7
+		_ = dot
+		b.WriteString("<link rel=\"icon\" sizes=\"32x32\" href=\"")
+		v8 := fn.path_c02006f6(root, dot)
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v8)))
+		b.WriteString("\">\n")
+	}
+	v9 := x1.TouchIcon
+	if v9 != "" {
+		dot := v9
+		_ = dot
+		b.WriteString("<link rel=\"apple-touch-icon\" href=\"")
+		v10 := fn.path_c02006f6(root, dot)
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v10)))
+		b.WriteString("\">\n")
+	}
+	v11 := x1.Manifest
+	if v11 != "" {
+		dot := v11
+		_ = dot
+		b.WriteString("<link rel=\"manifest\" href=\"")
+		v12 := fn.path_c02006f6(root, dot)
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v12)))
+		b.WriteString("\">\n")
+	}
+	v13 := x1.ThemeLight
+	if v13 != "" {
+		dot := v13
+		_ = dot
+		b.WriteString("<meta name=\"theme-color\" content=\"")
+		tmplrt.WriteAttrEscaped(b, dot)
+		b.WriteString("\" media=\"(prefers-color-scheme: light)\">\n")
+	}
+	v14 := x1.ThemeDark
+	if v14 != "" {
+		dot := v14
+		_ = dot
+		b.WriteString("<meta name=\"theme-color\" content=\"")
+		tmplrt.WriteAttrEscaped(b, dot)
+		b.WriteString("\" media=\"(prefers-color-scheme: dark)\">\n")
+	}
+	v15 := fn.opt_08785a53(root, "Scheme")
+	v16 := reflect.ValueOf(v15)
+	v17 := tmplrt.Not(v16)
+	if v17 {
+		b.WriteString("<meta name=\"color-scheme\" content=\"light dark\">\n")
+	}
+	v18 := x1.Name
+	if v18 != "" {
+		dot := v18
+		_ = dot
+		b.WriteString("<meta property=\"og:type\" content=\"website\">\n<meta property=\"og:site_name\" content=\"")
+		tmplrt.WriteAttrEscaped(b, dot)
+		b.WriteString("\">\n")
+		v19, err := x1.Block("share-title", root)
+		if err != nil {
+			return tmplrt.ExecError("site-head", "$site.Block", tmplrt.CallError("Block", err))
+		}
+		if v19 != "" {
+			dot := v19
+			_ = dot
+			b.WriteString("<meta property=\"og:title\" content=\"")
+			tmplrt.WriteAttrEscaped(b, dot)
+			b.WriteString("\">\n")
+		}
+		v20 := tmplrt.Unwrap(x2)
+		if tmplrt.Truth(v20) {
+			dot := v20
+			_ = dot
+			b.WriteString("<meta property=\"og:description\" content=\"")
+			v21 := tmplrt.Unwrap(dot)
+			b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v21)))
+			b.WriteString("\">\n")
+		}
+		v22, err := x1.Block("share-path", root)
+		if err != nil {
+			return tmplrt.ExecError("site-head", "$site.Block", tmplrt.CallError("Block", err))
+		}
+		v23 := x1.ShareURL(root, v22)
+		if v23 != "" {
+			dot := v23
+			_ = dot
+			b.WriteString("<meta property=\"og:url\" content=\"")
+			tmplrt.WriteAttrEscaped(b, dot)
+			b.WriteString("\">\n")
+		}
+		v24, err := x1.Image(root)
+		if err != nil {
+			return tmplrt.ExecError("site-head", "$site.Image", tmplrt.CallError("Image", err))
+		}
+		if v24 != "" {
+			dot := v24
+			_ = dot
+			b.WriteString("<meta property=\"og:image\" content=\"")
+			tmplrt.WriteAttrEscaped(b, dot)
+			b.WriteString("\">\n")
+			v25 := tmplrt.ValueArg(reflect.ValueOf(x1.CardWidth))
+			if tmplrt.Truth(v25) {
+				v26 := x1.ShareURL(root, x1.Card)
+				v27 := string(dot) == string(v26)
+				v25 = tmplrt.ValueArg(reflect.ValueOf(v27))
+			}
+			v28 := tmplrt.Unwrap(v25)
+			if tmplrt.Truth(v28) {
+				b.WriteString("<meta property=\"og:image:width\" content=\"")
+				tmplrt.WriteInt(b, int64(x1.CardWidth))
+				b.WriteString("\">\n<meta property=\"og:image:height\" content=\"")
+				tmplrt.WriteInt(b, int64(x1.CardHeight))
+				b.WriteString("\">\n")
+			}
+			v29, err := x1.Block("image-alt", root)
+			if err != nil {
+				return tmplrt.ExecError("site-head", "$site.Block", tmplrt.CallError("Block", err))
+			}
+			if v29 != "" {
+				dot := v29
+				_ = dot
+				b.WriteString("<meta property=\"og:image:alt\" content=\"")
+				tmplrt.WriteAttrEscaped(b, dot)
+				b.WriteString("\">\n")
+			}
+		}
+		v30 := x1.Locale(root)
+		if v30 != "" {
+			dot := v30
+			_ = dot
+			b.WriteString("<meta property=\"og:locale\" content=\"")
+			tmplrt.WriteAttrEscaped(b, dot)
+			b.WriteString("\">\n")
+		}
+		b.WriteString("<meta name=\"twitter:card\" content=\"summary_large_image\">\n")
+	}
+	return nil
+}
+
+// facts_ba727156977c229a_26f8567f is what exec_ba727156977c229a_26f8567f assumes of the types it reads.
+var facts_ba727156977c229a_26f8567f = tmplrt.Facts{
+	Dot: reflect.TypeFor[box](),
+	Funcs: map[string]reflect.Type{
+		"siteHead_ff7d7a0e": reflect.TypeFor[func() ui.SiteHead](),
+	},
+	Facts: []tmplrt.Fact{
+		{Type: "amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.box struct"},
+		{Func: "siteHead_ff7d7a0e", Type: "amadan.net/rastrillo/rastrillo/ui.SiteHead struct"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Description"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Name"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Block() func(string, interface {}) (string, error)"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Icon"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".IconICO"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".TouchIcon"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Manifest"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".ThemeLight"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".ThemeDark"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".ShareURL() func(interface {}, string) string"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Image() func(interface {}) (string, error)"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".CardWidth"}, Type: "int"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Card"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".CardHeight"}, Type: "int"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Locale() func(interface {}) string"}, Type: "string"},
+	},
+}
+
+// exec_ba727156977c229a_7dbfb933 renders "site-head" for a dot of type *PagesCase.
+func exec_ba727156977c229a_7dbfb933(b *bytes.Buffer, dot *PagesCase, fn *templateFuncs, depth int) error {
+	root := dot
+	v1 := fn.siteHead_ff7d7a0e()
+	x1 := v1
+	_ = x1
+	x2 := reflect.ValueOf(x1.Description)
+	_ = x2
+	if x1.Name != "" {
+		v2, err := x1.Block("description", root)
+		if err != nil {
+			return tmplrt.ExecError("site-head", "$site.Block", tmplrt.CallError("Block", err))
+		}
+		x2 = reflect.ValueOf(v2)
+	}
+	v3 := tmplrt.Unwrap(x2)
+	if tmplrt.Truth(v3) {
+		dot := v3
+		_ = dot
+		b.WriteString("<meta name=\"description\" content=\"")
+		v4 := tmplrt.Unwrap(dot)
+		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v4)))
+		b.WriteString("\">\n")
+	}
+	v5 := x1.Icon
+	if v5 != "" {
+		dot := v5
+		_ = dot
+		b.WriteString("<link rel=\"icon\" type=\"image/svg+xml\" href=\"")
+		v6 := fn.path_c02006f6(root, dot)
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v6)))
+		b.WriteString("\">\n")
+	}
+	v7 := x1.IconICO
+	if v7 != "" {
+		dot := v7
+		_ = dot
+		b.WriteString("<link rel=\"icon\" sizes=\"32x32\" href=\"")
+		v8 := fn.path_c02006f6(root, dot)
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v8)))
+		b.WriteString("\">\n")
+	}
+	v9 := x1.TouchIcon
+	if v9 != "" {
+		dot := v9
+		_ = dot
+		b.WriteString("<link rel=\"apple-touch-icon\" href=\"")
+		v10 := fn.path_c02006f6(root, dot)
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v10)))
+		b.WriteString("\">\n")
+	}
+	v11 := x1.Manifest
+	if v11 != "" {
+		dot := v11
+		_ = dot
+		b.WriteString("<link rel=\"manifest\" href=\"")
+		v12 := fn.path_c02006f6(root, dot)
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v12)))
+		b.WriteString("\">\n")
+	}
+	v13 := x1.ThemeLight
+	if v13 != "" {
+		dot := v13
+		_ = dot
+		b.WriteString("<meta name=\"theme-color\" content=\"")
+		tmplrt.WriteAttrEscaped(b, dot)
+		b.WriteString("\" media=\"(prefers-color-scheme: light)\">\n")
+	}
+	v14 := x1.ThemeDark
+	if v14 != "" {
+		dot := v14
+		_ = dot
+		b.WriteString("<meta name=\"theme-color\" content=\"")
+		tmplrt.WriteAttrEscaped(b, dot)
+		b.WriteString("\" media=\"(prefers-color-scheme: dark)\">\n")
+	}
+	v15 := fn.opt_08785a53(root, "Scheme")
+	v16 := reflect.ValueOf(v15)
+	v17 := tmplrt.Not(v16)
+	if v17 {
+		b.WriteString("<meta name=\"color-scheme\" content=\"light dark\">\n")
+	}
+	v18 := x1.Name
+	if v18 != "" {
+		dot := v18
+		_ = dot
+		b.WriteString("<meta property=\"og:type\" content=\"website\">\n<meta property=\"og:site_name\" content=\"")
+		tmplrt.WriteAttrEscaped(b, dot)
+		b.WriteString("\">\n")
+		v19, err := x1.Block("share-title", root)
+		if err != nil {
+			return tmplrt.ExecError("site-head", "$site.Block", tmplrt.CallError("Block", err))
+		}
+		if v19 != "" {
+			dot := v19
+			_ = dot
+			b.WriteString("<meta property=\"og:title\" content=\"")
+			tmplrt.WriteAttrEscaped(b, dot)
+			b.WriteString("\">\n")
+		}
+		v20 := tmplrt.Unwrap(x2)
+		if tmplrt.Truth(v20) {
+			dot := v20
+			_ = dot
+			b.WriteString("<meta property=\"og:description\" content=\"")
+			v21 := tmplrt.Unwrap(dot)
+			b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v21)))
+			b.WriteString("\">\n")
+		}
+		v22, err := x1.Block("share-path", root)
+		if err != nil {
+			return tmplrt.ExecError("site-head", "$site.Block", tmplrt.CallError("Block", err))
+		}
+		v23 := x1.ShareURL(root, v22)
+		if v23 != "" {
+			dot := v23
+			_ = dot
+			b.WriteString("<meta property=\"og:url\" content=\"")
+			tmplrt.WriteAttrEscaped(b, dot)
+			b.WriteString("\">\n")
+		}
+		v24, err := x1.Image(root)
+		if err != nil {
+			return tmplrt.ExecError("site-head", "$site.Image", tmplrt.CallError("Image", err))
+		}
+		if v24 != "" {
+			dot := v24
+			_ = dot
+			b.WriteString("<meta property=\"og:image\" content=\"")
+			tmplrt.WriteAttrEscaped(b, dot)
+			b.WriteString("\">\n")
+			v25 := tmplrt.ValueArg(reflect.ValueOf(x1.CardWidth))
+			if tmplrt.Truth(v25) {
+				v26 := x1.ShareURL(root, x1.Card)
+				v27 := string(dot) == string(v26)
+				v25 = tmplrt.ValueArg(reflect.ValueOf(v27))
+			}
+			v28 := tmplrt.Unwrap(v25)
+			if tmplrt.Truth(v28) {
+				b.WriteString("<meta property=\"og:image:width\" content=\"")
+				tmplrt.WriteInt(b, int64(x1.CardWidth))
+				b.WriteString("\">\n<meta property=\"og:image:height\" content=\"")
+				tmplrt.WriteInt(b, int64(x1.CardHeight))
+				b.WriteString("\">\n")
+			}
+			v29, err := x1.Block("image-alt", root)
+			if err != nil {
+				return tmplrt.ExecError("site-head", "$site.Block", tmplrt.CallError("Block", err))
+			}
+			if v29 != "" {
+				dot := v29
+				_ = dot
+				b.WriteString("<meta property=\"og:image:alt\" content=\"")
+				tmplrt.WriteAttrEscaped(b, dot)
+				b.WriteString("\">\n")
+			}
+		}
+		v30 := x1.Locale(root)
+		if v30 != "" {
+			dot := v30
+			_ = dot
+			b.WriteString("<meta property=\"og:locale\" content=\"")
+			tmplrt.WriteAttrEscaped(b, dot)
+			b.WriteString("\">\n")
+		}
+		b.WriteString("<meta name=\"twitter:card\" content=\"summary_large_image\">\n")
+	}
+	return nil
+}
+
+// facts_ba727156977c229a_7dbfb933 is what exec_ba727156977c229a_7dbfb933 assumes of the types it reads.
+var facts_ba727156977c229a_7dbfb933 = tmplrt.Facts{
+	Dot: reflect.TypeFor[*PagesCase](),
+	Funcs: map[string]reflect.Type{
+		"siteHead_ff7d7a0e": reflect.TypeFor[func() ui.SiteHead](),
+	},
+	Facts: []tmplrt.Fact{
+		{Type: "*amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.PagesCase"},
+		{Func: "siteHead_ff7d7a0e", Type: "amadan.net/rastrillo/rastrillo/ui.SiteHead struct"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Description"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Name"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Block() func(string, interface {}) (string, error)"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Icon"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".IconICO"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".TouchIcon"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Manifest"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".ThemeLight"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".ThemeDark"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".ShareURL() func(interface {}, string) string"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Image() func(interface {}) (string, error)"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".CardWidth"}, Type: "int"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Card"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".CardHeight"}, Type: "int"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Locale() func(interface {}) string"}, Type: "string"},
+	},
+}
+
+// exec_ba727156977c229a_7f8a61c2 renders "site-head" for a dot of type *base.
+func exec_ba727156977c229a_7f8a61c2(b *bytes.Buffer, dot *base, fn *templateFuncs, depth int) error {
+	root := dot
+	v1 := fn.siteHead_ff7d7a0e()
+	x1 := v1
+	_ = x1
+	x2 := reflect.ValueOf(x1.Description)
+	_ = x2
+	if x1.Name != "" {
+		v2, err := x1.Block("description", root)
+		if err != nil {
+			return tmplrt.ExecError("site-head", "$site.Block", tmplrt.CallError("Block", err))
+		}
+		x2 = reflect.ValueOf(v2)
+	}
+	v3 := tmplrt.Unwrap(x2)
+	if tmplrt.Truth(v3) {
+		dot := v3
+		_ = dot
+		b.WriteString("<meta name=\"description\" content=\"")
+		v4 := tmplrt.Unwrap(dot)
+		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v4)))
+		b.WriteString("\">\n")
+	}
+	v5 := x1.Icon
+	if v5 != "" {
+		dot := v5
+		_ = dot
+		b.WriteString("<link rel=\"icon\" type=\"image/svg+xml\" href=\"")
+		v6 := fn.path_c02006f6(root, dot)
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v6)))
+		b.WriteString("\">\n")
+	}
+	v7 := x1.IconICO
+	if v7 != "" {
+		dot := v7
+		_ = dot
+		b.WriteString("<link rel=\"icon\" sizes=\"32x32\" href=\"")
+		v8 := fn.path_c02006f6(root, dot)
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v8)))
+		b.WriteString("\">\n")
+	}
+	v9 := x1.TouchIcon
+	if v9 != "" {
+		dot := v9
+		_ = dot
+		b.WriteString("<link rel=\"apple-touch-icon\" href=\"")
+		v10 := fn.path_c02006f6(root, dot)
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v10)))
+		b.WriteString("\">\n")
+	}
+	v11 := x1.Manifest
+	if v11 != "" {
+		dot := v11
+		_ = dot
+		b.WriteString("<link rel=\"manifest\" href=\"")
+		v12 := fn.path_c02006f6(root, dot)
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v12)))
+		b.WriteString("\">\n")
+	}
+	v13 := x1.ThemeLight
+	if v13 != "" {
+		dot := v13
+		_ = dot
+		b.WriteString("<meta name=\"theme-color\" content=\"")
+		tmplrt.WriteAttrEscaped(b, dot)
+		b.WriteString("\" media=\"(prefers-color-scheme: light)\">\n")
+	}
+	v14 := x1.ThemeDark
+	if v14 != "" {
+		dot := v14
+		_ = dot
+		b.WriteString("<meta name=\"theme-color\" content=\"")
+		tmplrt.WriteAttrEscaped(b, dot)
+		b.WriteString("\" media=\"(prefers-color-scheme: dark)\">\n")
+	}
+	v15 := fn.opt_08785a53(root, "Scheme")
+	v16 := reflect.ValueOf(v15)
+	v17 := tmplrt.Not(v16)
+	if v17 {
+		b.WriteString("<meta name=\"color-scheme\" content=\"light dark\">\n")
+	}
+	v18 := x1.Name
+	if v18 != "" {
+		dot := v18
+		_ = dot
+		b.WriteString("<meta property=\"og:type\" content=\"website\">\n<meta property=\"og:site_name\" content=\"")
+		tmplrt.WriteAttrEscaped(b, dot)
+		b.WriteString("\">\n")
+		v19, err := x1.Block("share-title", root)
+		if err != nil {
+			return tmplrt.ExecError("site-head", "$site.Block", tmplrt.CallError("Block", err))
+		}
+		if v19 != "" {
+			dot := v19
+			_ = dot
+			b.WriteString("<meta property=\"og:title\" content=\"")
+			tmplrt.WriteAttrEscaped(b, dot)
+			b.WriteString("\">\n")
+		}
+		v20 := tmplrt.Unwrap(x2)
+		if tmplrt.Truth(v20) {
+			dot := v20
+			_ = dot
+			b.WriteString("<meta property=\"og:description\" content=\"")
+			v21 := tmplrt.Unwrap(dot)
+			b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v21)))
+			b.WriteString("\">\n")
+		}
+		v22, err := x1.Block("share-path", root)
+		if err != nil {
+			return tmplrt.ExecError("site-head", "$site.Block", tmplrt.CallError("Block", err))
+		}
+		v23 := x1.ShareURL(root, v22)
+		if v23 != "" {
+			dot := v23
+			_ = dot
+			b.WriteString("<meta property=\"og:url\" content=\"")
+			tmplrt.WriteAttrEscaped(b, dot)
+			b.WriteString("\">\n")
+		}
+		v24, err := x1.Image(root)
+		if err != nil {
+			return tmplrt.ExecError("site-head", "$site.Image", tmplrt.CallError("Image", err))
+		}
+		if v24 != "" {
+			dot := v24
+			_ = dot
+			b.WriteString("<meta property=\"og:image\" content=\"")
+			tmplrt.WriteAttrEscaped(b, dot)
+			b.WriteString("\">\n")
+			v25 := tmplrt.ValueArg(reflect.ValueOf(x1.CardWidth))
+			if tmplrt.Truth(v25) {
+				v26 := x1.ShareURL(root, x1.Card)
+				v27 := string(dot) == string(v26)
+				v25 = tmplrt.ValueArg(reflect.ValueOf(v27))
+			}
+			v28 := tmplrt.Unwrap(v25)
+			if tmplrt.Truth(v28) {
+				b.WriteString("<meta property=\"og:image:width\" content=\"")
+				tmplrt.WriteInt(b, int64(x1.CardWidth))
+				b.WriteString("\">\n<meta property=\"og:image:height\" content=\"")
+				tmplrt.WriteInt(b, int64(x1.CardHeight))
+				b.WriteString("\">\n")
+			}
+			v29, err := x1.Block("image-alt", root)
+			if err != nil {
+				return tmplrt.ExecError("site-head", "$site.Block", tmplrt.CallError("Block", err))
+			}
+			if v29 != "" {
+				dot := v29
+				_ = dot
+				b.WriteString("<meta property=\"og:image:alt\" content=\"")
+				tmplrt.WriteAttrEscaped(b, dot)
+				b.WriteString("\">\n")
+			}
+		}
+		v30 := x1.Locale(root)
+		if v30 != "" {
+			dot := v30
+			_ = dot
+			b.WriteString("<meta property=\"og:locale\" content=\"")
+			tmplrt.WriteAttrEscaped(b, dot)
+			b.WriteString("\">\n")
+		}
+		b.WriteString("<meta name=\"twitter:card\" content=\"summary_large_image\">\n")
+	}
+	return nil
+}
+
+// facts_ba727156977c229a_7f8a61c2 is what exec_ba727156977c229a_7f8a61c2 assumes of the types it reads.
+var facts_ba727156977c229a_7f8a61c2 = tmplrt.Facts{
+	Dot: reflect.TypeFor[*base](),
+	Funcs: map[string]reflect.Type{
+		"siteHead_ff7d7a0e": reflect.TypeFor[func() ui.SiteHead](),
+	},
+	Facts: []tmplrt.Fact{
+		{Type: "*amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.base"},
+		{Func: "siteHead_ff7d7a0e", Type: "amadan.net/rastrillo/rastrillo/ui.SiteHead struct"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Description"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Name"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Block() func(string, interface {}) (string, error)"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Icon"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".IconICO"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".TouchIcon"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Manifest"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".ThemeLight"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".ThemeDark"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".ShareURL() func(interface {}, string) string"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Image() func(interface {}) (string, error)"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".CardWidth"}, Type: "int"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Card"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".CardHeight"}, Type: "int"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Locale() func(interface {}) string"}, Type: "string"},
+	},
+}
+
+// exec_ba727156977c229a_cae66217 renders "site-head" for a dot of type base.
+func exec_ba727156977c229a_cae66217(b *bytes.Buffer, dot base, fn *templateFuncs, depth int) error {
+	root := dot
+	v1 := fn.siteHead_ff7d7a0e()
+	x1 := v1
+	_ = x1
+	x2 := reflect.ValueOf(x1.Description)
+	_ = x2
+	if x1.Name != "" {
+		v2, err := x1.Block("description", root)
+		if err != nil {
+			return tmplrt.ExecError("site-head", "$site.Block", tmplrt.CallError("Block", err))
+		}
+		x2 = reflect.ValueOf(v2)
+	}
+	v3 := tmplrt.Unwrap(x2)
+	if tmplrt.Truth(v3) {
+		dot := v3
+		_ = dot
+		b.WriteString("<meta name=\"description\" content=\"")
+		v4 := tmplrt.Unwrap(dot)
+		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v4)))
+		b.WriteString("\">\n")
+	}
+	v5 := x1.Icon
+	if v5 != "" {
+		dot := v5
+		_ = dot
+		b.WriteString("<link rel=\"icon\" type=\"image/svg+xml\" href=\"")
+		v6 := fn.path_c02006f6(root, dot)
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v6)))
+		b.WriteString("\">\n")
+	}
+	v7 := x1.IconICO
+	if v7 != "" {
+		dot := v7
+		_ = dot
+		b.WriteString("<link rel=\"icon\" sizes=\"32x32\" href=\"")
+		v8 := fn.path_c02006f6(root, dot)
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v8)))
+		b.WriteString("\">\n")
+	}
+	v9 := x1.TouchIcon
+	if v9 != "" {
+		dot := v9
+		_ = dot
+		b.WriteString("<link rel=\"apple-touch-icon\" href=\"")
+		v10 := fn.path_c02006f6(root, dot)
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v10)))
+		b.WriteString("\">\n")
+	}
+	v11 := x1.Manifest
+	if v11 != "" {
+		dot := v11
+		_ = dot
+		b.WriteString("<link rel=\"manifest\" href=\"")
+		v12 := fn.path_c02006f6(root, dot)
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v12)))
+		b.WriteString("\">\n")
+	}
+	v13 := x1.ThemeLight
+	if v13 != "" {
+		dot := v13
+		_ = dot
+		b.WriteString("<meta name=\"theme-color\" content=\"")
+		tmplrt.WriteAttrEscaped(b, dot)
+		b.WriteString("\" media=\"(prefers-color-scheme: light)\">\n")
+	}
+	v14 := x1.ThemeDark
+	if v14 != "" {
+		dot := v14
+		_ = dot
+		b.WriteString("<meta name=\"theme-color\" content=\"")
+		tmplrt.WriteAttrEscaped(b, dot)
+		b.WriteString("\" media=\"(prefers-color-scheme: dark)\">\n")
+	}
+	v15 := fn.opt_08785a53(root, "Scheme")
+	v16 := reflect.ValueOf(v15)
+	v17 := tmplrt.Not(v16)
+	if v17 {
+		b.WriteString("<meta name=\"color-scheme\" content=\"light dark\">\n")
+	}
+	v18 := x1.Name
+	if v18 != "" {
+		dot := v18
+		_ = dot
+		b.WriteString("<meta property=\"og:type\" content=\"website\">\n<meta property=\"og:site_name\" content=\"")
+		tmplrt.WriteAttrEscaped(b, dot)
+		b.WriteString("\">\n")
+		v19, err := x1.Block("share-title", root)
+		if err != nil {
+			return tmplrt.ExecError("site-head", "$site.Block", tmplrt.CallError("Block", err))
+		}
+		if v19 != "" {
+			dot := v19
+			_ = dot
+			b.WriteString("<meta property=\"og:title\" content=\"")
+			tmplrt.WriteAttrEscaped(b, dot)
+			b.WriteString("\">\n")
+		}
+		v20 := tmplrt.Unwrap(x2)
+		if tmplrt.Truth(v20) {
+			dot := v20
+			_ = dot
+			b.WriteString("<meta property=\"og:description\" content=\"")
+			v21 := tmplrt.Unwrap(dot)
+			b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v21)))
+			b.WriteString("\">\n")
+		}
+		v22, err := x1.Block("share-path", root)
+		if err != nil {
+			return tmplrt.ExecError("site-head", "$site.Block", tmplrt.CallError("Block", err))
+		}
+		v23 := x1.ShareURL(root, v22)
+		if v23 != "" {
+			dot := v23
+			_ = dot
+			b.WriteString("<meta property=\"og:url\" content=\"")
+			tmplrt.WriteAttrEscaped(b, dot)
+			b.WriteString("\">\n")
+		}
+		v24, err := x1.Image(root)
+		if err != nil {
+			return tmplrt.ExecError("site-head", "$site.Image", tmplrt.CallError("Image", err))
+		}
+		if v24 != "" {
+			dot := v24
+			_ = dot
+			b.WriteString("<meta property=\"og:image\" content=\"")
+			tmplrt.WriteAttrEscaped(b, dot)
+			b.WriteString("\">\n")
+			v25 := tmplrt.ValueArg(reflect.ValueOf(x1.CardWidth))
+			if tmplrt.Truth(v25) {
+				v26 := x1.ShareURL(root, x1.Card)
+				v27 := string(dot) == string(v26)
+				v25 = tmplrt.ValueArg(reflect.ValueOf(v27))
+			}
+			v28 := tmplrt.Unwrap(v25)
+			if tmplrt.Truth(v28) {
+				b.WriteString("<meta property=\"og:image:width\" content=\"")
+				tmplrt.WriteInt(b, int64(x1.CardWidth))
+				b.WriteString("\">\n<meta property=\"og:image:height\" content=\"")
+				tmplrt.WriteInt(b, int64(x1.CardHeight))
+				b.WriteString("\">\n")
+			}
+			v29, err := x1.Block("image-alt", root)
+			if err != nil {
+				return tmplrt.ExecError("site-head", "$site.Block", tmplrt.CallError("Block", err))
+			}
+			if v29 != "" {
+				dot := v29
+				_ = dot
+				b.WriteString("<meta property=\"og:image:alt\" content=\"")
+				tmplrt.WriteAttrEscaped(b, dot)
+				b.WriteString("\">\n")
+			}
+		}
+		v30 := x1.Locale(root)
+		if v30 != "" {
+			dot := v30
+			_ = dot
+			b.WriteString("<meta property=\"og:locale\" content=\"")
+			tmplrt.WriteAttrEscaped(b, dot)
+			b.WriteString("\">\n")
+		}
+		b.WriteString("<meta name=\"twitter:card\" content=\"summary_large_image\">\n")
+	}
+	return nil
+}
+
+// facts_ba727156977c229a_cae66217 is what exec_ba727156977c229a_cae66217 assumes of the types it reads.
+var facts_ba727156977c229a_cae66217 = tmplrt.Facts{
+	Dot: reflect.TypeFor[base](),
+	Funcs: map[string]reflect.Type{
+		"siteHead_ff7d7a0e": reflect.TypeFor[func() ui.SiteHead](),
+	},
+	Facts: []tmplrt.Fact{
+		{Type: "amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.base struct"},
+		{Func: "siteHead_ff7d7a0e", Type: "amadan.net/rastrillo/rastrillo/ui.SiteHead struct"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Description"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Name"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Block() func(string, interface {}) (string, error)"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Icon"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".IconICO"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".TouchIcon"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Manifest"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".ThemeLight"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".ThemeDark"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".ShareURL() func(interface {}, string) string"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Image() func(interface {}) (string, error)"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".CardWidth"}, Type: "int"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Card"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".CardHeight"}, Type: "int"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Locale() func(interface {}) string"}, Type: "string"},
+	},
+}
+
 // exec_bc4f1d0d2dc33dc9 renders "list".
 func exec_bc4f1d0d2dc33dc9(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
 	b.WriteString("<ul>")
@@ -32544,6 +38229,26 @@ func exec_bc4f1d0d2dc33dc9(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs
 	}
 	b.WriteString("</ul>")
 	return nil
+}
+
+// exec_bc6d3fdd1639011a renders "share-path".
+func exec_bc6d3fdd1639011a(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
+	root := dot
+	v1 := fn.siteHead_ff7d7a0e()
+	v2 := v1.SharePath(tmplrt.Arg(root))
+	tmplrt.WriteHTMLEscaped(b, v2)
+	return nil
+}
+
+// facts_bc6d3fdd1639011a is what exec_bc6d3fdd1639011a assumes of the types it reads.
+var facts_bc6d3fdd1639011a = tmplrt.Facts{
+	Funcs: map[string]reflect.Type{
+		"siteHead_ff7d7a0e": reflect.TypeFor[func() ui.SiteHead](),
+	},
+	Facts: []tmplrt.Fact{
+		{Func: "siteHead_ff7d7a0e", Type: "amadan.net/rastrillo/rastrillo/ui.SiteHead struct"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".SharePath() func(interface {}) string"}, Type: "string"},
+	},
 }
 
 // exec_bce63d3040ad8d14 renders "call-order-read-direct".
@@ -32731,6 +38436,171 @@ var facts_c0dde6c5c3f44659_19dba148 = tmplrt.Facts{
 // exec_c288ca2c0ec95c41 renders "errors.html".
 func exec_c288ca2c0ec95c41(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
 	return nil
+}
+
+// exec_c3bdc790a3e39b5a renders "title".
+func exec_c3bdc790a3e39b5a(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
+	b.WriteString("The \"")
+	v1, err := tmplrt.Field(dot, "Name")
+	if err != nil {
+		return tmplrt.ExecError("title", ".Name", err)
+	}
+	v2 := tmplrt.Unwrap(v1)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v2)))
+	b.WriteString("\" &amp; more")
+	return nil
+}
+
+// exec_c3bdc790a3e39b5a_04b7537a renders "title" for a dot of type *box.
+func exec_c3bdc790a3e39b5a_04b7537a(b *bytes.Buffer, dot *box, fn *templateFuncs, depth int) error {
+	b.WriteString("The \"")
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *corpus.box.Name")
+		return tmplrt.ExecError("title", ".Name", err)
+	}
+	tmplrt.WriteHTMLEscaped(b, dot.Name)
+	b.WriteString("\" &amp; more")
+	return nil
+}
+
+// facts_c3bdc790a3e39b5a_04b7537a is what exec_c3bdc790a3e39b5a_04b7537a assumes of the types it reads.
+var facts_c3bdc790a3e39b5a_04b7537a = tmplrt.Facts{
+	Dot: reflect.TypeFor[*box](),
+	Facts: []tmplrt.Fact{
+		{Type: "*amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.box"},
+		{Path: []string{".Name"}, Type: "string"},
+	},
+}
+
+// exec_c3bdc790a3e39b5a_0fbb705f renders "title" for a dot of type *Case.
+func exec_c3bdc790a3e39b5a_0fbb705f(b *bytes.Buffer, dot *Case, fn *templateFuncs, depth int) error {
+	b.WriteString("The \"")
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *corpus.Case.Name")
+		return tmplrt.ExecError("title", ".Name", err)
+	}
+	tmplrt.WriteHTMLEscaped(b, dot.Name)
+	b.WriteString("\" &amp; more")
+	return nil
+}
+
+// facts_c3bdc790a3e39b5a_0fbb705f is what exec_c3bdc790a3e39b5a_0fbb705f assumes of the types it reads.
+var facts_c3bdc790a3e39b5a_0fbb705f = tmplrt.Facts{
+	Dot: reflect.TypeFor[*Case](),
+	Facts: []tmplrt.Fact{
+		{Type: "*amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.Case"},
+		{Path: []string{".Name"}, Type: "string"},
+	},
+}
+
+// exec_c3bdc790a3e39b5a_15f86e24 renders "title" for a dot of type Case.
+func exec_c3bdc790a3e39b5a_15f86e24(b *bytes.Buffer, dot Case, fn *templateFuncs, depth int) error {
+	b.WriteString("The \"")
+	tmplrt.WriteHTMLEscaped(b, dot.Name)
+	b.WriteString("\" &amp; more")
+	return nil
+}
+
+// facts_c3bdc790a3e39b5a_15f86e24 is what exec_c3bdc790a3e39b5a_15f86e24 assumes of the types it reads.
+var facts_c3bdc790a3e39b5a_15f86e24 = tmplrt.Facts{
+	Dot: reflect.TypeFor[Case](),
+	Facts: []tmplrt.Fact{
+		{Type: "amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.Case struct"},
+		{Path: []string{".Name"}, Type: "string"},
+	},
+}
+
+// exec_c3bdc790a3e39b5a_2065f0db renders "title" for a dot of type PagesCase.
+func exec_c3bdc790a3e39b5a_2065f0db(b *bytes.Buffer, dot PagesCase, fn *templateFuncs, depth int) error {
+	b.WriteString("The \"")
+	tmplrt.WriteHTMLEscaped(b, dot.Name)
+	b.WriteString("\" &amp; more")
+	return nil
+}
+
+// facts_c3bdc790a3e39b5a_2065f0db is what exec_c3bdc790a3e39b5a_2065f0db assumes of the types it reads.
+var facts_c3bdc790a3e39b5a_2065f0db = tmplrt.Facts{
+	Dot: reflect.TypeFor[PagesCase](),
+	Facts: []tmplrt.Fact{
+		{Type: "amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.PagesCase struct"},
+		{Path: []string{".Name"}, Type: "string"},
+	},
+}
+
+// exec_c3bdc790a3e39b5a_26f8567f renders "title" for a dot of type box.
+func exec_c3bdc790a3e39b5a_26f8567f(b *bytes.Buffer, dot box, fn *templateFuncs, depth int) error {
+	b.WriteString("The \"")
+	tmplrt.WriteHTMLEscaped(b, dot.Name)
+	b.WriteString("\" &amp; more")
+	return nil
+}
+
+// facts_c3bdc790a3e39b5a_26f8567f is what exec_c3bdc790a3e39b5a_26f8567f assumes of the types it reads.
+var facts_c3bdc790a3e39b5a_26f8567f = tmplrt.Facts{
+	Dot: reflect.TypeFor[box](),
+	Facts: []tmplrt.Fact{
+		{Type: "amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.box struct"},
+		{Path: []string{".Name"}, Type: "string"},
+	},
+}
+
+// exec_c3bdc790a3e39b5a_7dbfb933 renders "title" for a dot of type *PagesCase.
+func exec_c3bdc790a3e39b5a_7dbfb933(b *bytes.Buffer, dot *PagesCase, fn *templateFuncs, depth int) error {
+	b.WriteString("The \"")
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *corpus.PagesCase.Name")
+		return tmplrt.ExecError("title", ".Name", err)
+	}
+	tmplrt.WriteHTMLEscaped(b, dot.Name)
+	b.WriteString("\" &amp; more")
+	return nil
+}
+
+// facts_c3bdc790a3e39b5a_7dbfb933 is what exec_c3bdc790a3e39b5a_7dbfb933 assumes of the types it reads.
+var facts_c3bdc790a3e39b5a_7dbfb933 = tmplrt.Facts{
+	Dot: reflect.TypeFor[*PagesCase](),
+	Facts: []tmplrt.Fact{
+		{Type: "*amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.PagesCase"},
+		{Path: []string{".Name"}, Type: "string"},
+	},
+}
+
+// exec_c3bdc790a3e39b5a_7f8a61c2 renders "title" for a dot of type *base.
+func exec_c3bdc790a3e39b5a_7f8a61c2(b *bytes.Buffer, dot *base, fn *templateFuncs, depth int) error {
+	b.WriteString("The \"")
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *corpus.base.Name")
+		return tmplrt.ExecError("title", ".Name", err)
+	}
+	tmplrt.WriteHTMLEscaped(b, dot.Name)
+	b.WriteString("\" &amp; more")
+	return nil
+}
+
+// facts_c3bdc790a3e39b5a_7f8a61c2 is what exec_c3bdc790a3e39b5a_7f8a61c2 assumes of the types it reads.
+var facts_c3bdc790a3e39b5a_7f8a61c2 = tmplrt.Facts{
+	Dot: reflect.TypeFor[*base](),
+	Facts: []tmplrt.Fact{
+		{Type: "*amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.base"},
+		{Path: []string{".Name"}, Type: "string"},
+	},
+}
+
+// exec_c3bdc790a3e39b5a_cae66217 renders "title" for a dot of type base.
+func exec_c3bdc790a3e39b5a_cae66217(b *bytes.Buffer, dot base, fn *templateFuncs, depth int) error {
+	b.WriteString("The \"")
+	tmplrt.WriteHTMLEscaped(b, dot.Name)
+	b.WriteString("\" &amp; more")
+	return nil
+}
+
+// facts_c3bdc790a3e39b5a_cae66217 is what exec_c3bdc790a3e39b5a_cae66217 assumes of the types it reads.
+var facts_c3bdc790a3e39b5a_cae66217 = tmplrt.Facts{
+	Dot: reflect.TypeFor[base](),
+	Facts: []tmplrt.Fact{
+		{Type: "amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.base struct"},
+		{Path: []string{".Name"}, Type: "string"},
+	},
 }
 
 // exec_c5048ba3cc870bdb renders "missingkey-default".
@@ -33418,6 +39288,29 @@ var facts_c9b2dc48928641a9_d05a195b = tmplrt.Facts{
 	},
 }
 
+// exec_cb068f619f02509d renders "title".
+func exec_cb068f619f02509d(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
+	v2 := fn.siteHead_ff7d7a0e()
+	v1 := tmplrt.ValueArg(reflect.ValueOf(v2.Name))
+	if !tmplrt.Truth(v1) {
+		v1 = tmplrt.ValueArg(reflect.ValueOf("Hello"))
+	}
+	v3 := tmplrt.Unwrap(v1)
+	b.WriteString(tmplrt.RCDATAEscaper(tmplrt.Arg(v3)))
+	return nil
+}
+
+// facts_cb068f619f02509d is what exec_cb068f619f02509d assumes of the types it reads.
+var facts_cb068f619f02509d = tmplrt.Facts{
+	Funcs: map[string]reflect.Type{
+		"siteHead_ff7d7a0e": reflect.TypeFor[func() ui.SiteHead](),
+	},
+	Facts: []tmplrt.Fact{
+		{Func: "siteHead_ff7d7a0e", Type: "amadan.net/rastrillo/rastrillo/ui.SiteHead struct"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Name"}, Type: "string"},
+	},
+}
+
 // exec_cb7841979300ac80 renders "signin-view-title".
 func exec_cb7841979300ac80(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
 	root := dot
@@ -33593,6 +39486,24 @@ var facts_cf3f092d73564916_19dba148 = tmplrt.Facts{
 	Facts: []tmplrt.Fact{
 		{Type: "*amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.doc"},
 		{Path: []string{".Shout() func(string, int) string"}, Type: "string"},
+	},
+}
+
+// exec_cf8ec9b697db6c98 renders "image-alt".
+func exec_cf8ec9b697db6c98(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
+	v1 := fn.siteHead_ff7d7a0e()
+	tmplrt.WriteHTMLEscaped(b, v1.Name)
+	return nil
+}
+
+// facts_cf8ec9b697db6c98 is what exec_cf8ec9b697db6c98 assumes of the types it reads.
+var facts_cf8ec9b697db6c98 = tmplrt.Facts{
+	Funcs: map[string]reflect.Type{
+		"siteHead_ff7d7a0e": reflect.TypeFor[func() ui.SiteHead](),
+	},
+	Facts: []tmplrt.Fact{
+		{Func: "siteHead_ff7d7a0e", Type: "amadan.net/rastrillo/rastrillo/ui.SiteHead struct"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Name"}, Type: "string"},
 	},
 }
 
@@ -33965,6 +39876,162 @@ func exec_d14abdef8d485471(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs
 // exec_d1751060607956b8 renders "arity.html".
 func exec_d1751060607956b8(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
 	return nil
+}
+
+// exec_d2bb1bf7eb3d8b35 renders "description".
+func exec_d2bb1bf7eb3d8b35(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
+	b.WriteString("About ")
+	v1, err := tmplrt.Field(dot, "Name")
+	if err != nil {
+		return tmplrt.ExecError("description", ".Name", err)
+	}
+	v2 := tmplrt.Unwrap(v1)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v2)))
+	return nil
+}
+
+// exec_d2bb1bf7eb3d8b35_04b7537a renders "description" for a dot of type *box.
+func exec_d2bb1bf7eb3d8b35_04b7537a(b *bytes.Buffer, dot *box, fn *templateFuncs, depth int) error {
+	b.WriteString("About ")
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *corpus.box.Name")
+		return tmplrt.ExecError("description", ".Name", err)
+	}
+	tmplrt.WriteHTMLEscaped(b, dot.Name)
+	return nil
+}
+
+// facts_d2bb1bf7eb3d8b35_04b7537a is what exec_d2bb1bf7eb3d8b35_04b7537a assumes of the types it reads.
+var facts_d2bb1bf7eb3d8b35_04b7537a = tmplrt.Facts{
+	Dot: reflect.TypeFor[*box](),
+	Facts: []tmplrt.Fact{
+		{Type: "*amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.box"},
+		{Path: []string{".Name"}, Type: "string"},
+	},
+}
+
+// exec_d2bb1bf7eb3d8b35_0fbb705f renders "description" for a dot of type *Case.
+func exec_d2bb1bf7eb3d8b35_0fbb705f(b *bytes.Buffer, dot *Case, fn *templateFuncs, depth int) error {
+	b.WriteString("About ")
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *corpus.Case.Name")
+		return tmplrt.ExecError("description", ".Name", err)
+	}
+	tmplrt.WriteHTMLEscaped(b, dot.Name)
+	return nil
+}
+
+// facts_d2bb1bf7eb3d8b35_0fbb705f is what exec_d2bb1bf7eb3d8b35_0fbb705f assumes of the types it reads.
+var facts_d2bb1bf7eb3d8b35_0fbb705f = tmplrt.Facts{
+	Dot: reflect.TypeFor[*Case](),
+	Facts: []tmplrt.Fact{
+		{Type: "*amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.Case"},
+		{Path: []string{".Name"}, Type: "string"},
+	},
+}
+
+// exec_d2bb1bf7eb3d8b35_15f86e24 renders "description" for a dot of type Case.
+func exec_d2bb1bf7eb3d8b35_15f86e24(b *bytes.Buffer, dot Case, fn *templateFuncs, depth int) error {
+	b.WriteString("About ")
+	tmplrt.WriteHTMLEscaped(b, dot.Name)
+	return nil
+}
+
+// facts_d2bb1bf7eb3d8b35_15f86e24 is what exec_d2bb1bf7eb3d8b35_15f86e24 assumes of the types it reads.
+var facts_d2bb1bf7eb3d8b35_15f86e24 = tmplrt.Facts{
+	Dot: reflect.TypeFor[Case](),
+	Facts: []tmplrt.Fact{
+		{Type: "amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.Case struct"},
+		{Path: []string{".Name"}, Type: "string"},
+	},
+}
+
+// exec_d2bb1bf7eb3d8b35_2065f0db renders "description" for a dot of type PagesCase.
+func exec_d2bb1bf7eb3d8b35_2065f0db(b *bytes.Buffer, dot PagesCase, fn *templateFuncs, depth int) error {
+	b.WriteString("About ")
+	tmplrt.WriteHTMLEscaped(b, dot.Name)
+	return nil
+}
+
+// facts_d2bb1bf7eb3d8b35_2065f0db is what exec_d2bb1bf7eb3d8b35_2065f0db assumes of the types it reads.
+var facts_d2bb1bf7eb3d8b35_2065f0db = tmplrt.Facts{
+	Dot: reflect.TypeFor[PagesCase](),
+	Facts: []tmplrt.Fact{
+		{Type: "amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.PagesCase struct"},
+		{Path: []string{".Name"}, Type: "string"},
+	},
+}
+
+// exec_d2bb1bf7eb3d8b35_26f8567f renders "description" for a dot of type box.
+func exec_d2bb1bf7eb3d8b35_26f8567f(b *bytes.Buffer, dot box, fn *templateFuncs, depth int) error {
+	b.WriteString("About ")
+	tmplrt.WriteHTMLEscaped(b, dot.Name)
+	return nil
+}
+
+// facts_d2bb1bf7eb3d8b35_26f8567f is what exec_d2bb1bf7eb3d8b35_26f8567f assumes of the types it reads.
+var facts_d2bb1bf7eb3d8b35_26f8567f = tmplrt.Facts{
+	Dot: reflect.TypeFor[box](),
+	Facts: []tmplrt.Fact{
+		{Type: "amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.box struct"},
+		{Path: []string{".Name"}, Type: "string"},
+	},
+}
+
+// exec_d2bb1bf7eb3d8b35_7dbfb933 renders "description" for a dot of type *PagesCase.
+func exec_d2bb1bf7eb3d8b35_7dbfb933(b *bytes.Buffer, dot *PagesCase, fn *templateFuncs, depth int) error {
+	b.WriteString("About ")
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *corpus.PagesCase.Name")
+		return tmplrt.ExecError("description", ".Name", err)
+	}
+	tmplrt.WriteHTMLEscaped(b, dot.Name)
+	return nil
+}
+
+// facts_d2bb1bf7eb3d8b35_7dbfb933 is what exec_d2bb1bf7eb3d8b35_7dbfb933 assumes of the types it reads.
+var facts_d2bb1bf7eb3d8b35_7dbfb933 = tmplrt.Facts{
+	Dot: reflect.TypeFor[*PagesCase](),
+	Facts: []tmplrt.Fact{
+		{Type: "*amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.PagesCase"},
+		{Path: []string{".Name"}, Type: "string"},
+	},
+}
+
+// exec_d2bb1bf7eb3d8b35_7f8a61c2 renders "description" for a dot of type *base.
+func exec_d2bb1bf7eb3d8b35_7f8a61c2(b *bytes.Buffer, dot *base, fn *templateFuncs, depth int) error {
+	b.WriteString("About ")
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *corpus.base.Name")
+		return tmplrt.ExecError("description", ".Name", err)
+	}
+	tmplrt.WriteHTMLEscaped(b, dot.Name)
+	return nil
+}
+
+// facts_d2bb1bf7eb3d8b35_7f8a61c2 is what exec_d2bb1bf7eb3d8b35_7f8a61c2 assumes of the types it reads.
+var facts_d2bb1bf7eb3d8b35_7f8a61c2 = tmplrt.Facts{
+	Dot: reflect.TypeFor[*base](),
+	Facts: []tmplrt.Fact{
+		{Type: "*amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.base"},
+		{Path: []string{".Name"}, Type: "string"},
+	},
+}
+
+// exec_d2bb1bf7eb3d8b35_cae66217 renders "description" for a dot of type base.
+func exec_d2bb1bf7eb3d8b35_cae66217(b *bytes.Buffer, dot base, fn *templateFuncs, depth int) error {
+	b.WriteString("About ")
+	tmplrt.WriteHTMLEscaped(b, dot.Name)
+	return nil
+}
+
+// facts_d2bb1bf7eb3d8b35_cae66217 is what exec_d2bb1bf7eb3d8b35_cae66217 assumes of the types it reads.
+var facts_d2bb1bf7eb3d8b35_cae66217 = tmplrt.Facts{
+	Dot: reflect.TypeFor[base](),
+	Facts: []tmplrt.Fact{
+		{Type: "amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.base struct"},
+		{Path: []string{".Name"}, Type: "string"},
+	},
 }
 
 // exec_d3763e99594d758a renders "layout.html".
@@ -36811,6 +42878,494 @@ var facts_d935373bc6b1bc24 = tmplrt.Facts{
 		"localizer_634df8c4": reflect.TypeFor[func(any) *ui.Localizer](),
 	},
 	Facts: []tmplrt.Fact{
+		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
+	},
+}
+
+// exec_d935373bc6b1bc24_04b7537a renders "live-head" for a dot of type *box.
+func exec_d935373bc6b1bc24_04b7537a(b *bytes.Buffer, dot *box, fn *templateFuncs, depth int) error {
+	root := dot
+	v1 := fn.localizer_634df8c4(root)
+	x1 := v1
+	_ = x1
+	v2 := fn.opt_08785a53(dot, "Live")
+	v3 := reflect.ValueOf(v2)
+	if tmplrt.Truth(v3) {
+		dot := v3
+		_ = dot
+		var v4 reflect.Value
+		if dot.IsValid() {
+			v5, err := tmplrt.MethodOf(dot, "Head")
+			if err != nil {
+				return tmplrt.ExecError("live-head", ".Head", err)
+			}
+			c7, err := v5.Args(2)
+			if err != nil {
+				return tmplrt.ExecError("live-head", ".Head", err)
+			}
+			v8, err := fn.T_a3eca208(x1, "rastrillo.ui.live.paused")
+			if err != nil {
+				return tmplrt.ExecError("live-head", "T $L \"rastrillo.ui.live.paused\"", tmplrt.CallError("T", err))
+			}
+			v9 := reflect.ValueOf(v8)
+			if err := c7.Add(tmplrt.Val(v9)); err != nil {
+				return tmplrt.ExecError("live-head", ".Head", err)
+			}
+			v10, err := fn.T_a3eca208(x1, "rastrillo.ui.live.unconfirmed")
+			if err != nil {
+				return tmplrt.ExecError("live-head", "T $L \"rastrillo.ui.live.unconfirmed\"", tmplrt.CallError("T", err))
+			}
+			v11 := reflect.ValueOf(v10)
+			if err := c7.Add(tmplrt.Val(v11)); err != nil {
+				return tmplrt.ExecError("live-head", ".Head", err)
+			}
+			v6, err := c7.Call()
+			if err != nil {
+				return tmplrt.ExecError("live-head", ".Head", err)
+			}
+			v4 = v6
+		}
+		v12 := tmplrt.Unwrap(v4)
+		b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v12)))
+	}
+	return nil
+}
+
+// facts_d935373bc6b1bc24_04b7537a is what exec_d935373bc6b1bc24_04b7537a assumes of the types it reads.
+var facts_d935373bc6b1bc24_04b7537a = tmplrt.Facts{
+	Dot: reflect.TypeFor[*box](),
+	Funcs: map[string]reflect.Type{
+		"localizer_634df8c4": reflect.TypeFor[func(any) *ui.Localizer](),
+	},
+	Facts: []tmplrt.Fact{
+		{Type: "*amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.box"},
+		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
+	},
+}
+
+// exec_d935373bc6b1bc24_0fbb705f renders "live-head" for a dot of type *Case.
+func exec_d935373bc6b1bc24_0fbb705f(b *bytes.Buffer, dot *Case, fn *templateFuncs, depth int) error {
+	root := dot
+	v1 := fn.localizer_634df8c4(root)
+	x1 := v1
+	_ = x1
+	v2 := fn.opt_08785a53(dot, "Live")
+	v3 := reflect.ValueOf(v2)
+	if tmplrt.Truth(v3) {
+		dot := v3
+		_ = dot
+		var v4 reflect.Value
+		if dot.IsValid() {
+			v5, err := tmplrt.MethodOf(dot, "Head")
+			if err != nil {
+				return tmplrt.ExecError("live-head", ".Head", err)
+			}
+			c7, err := v5.Args(2)
+			if err != nil {
+				return tmplrt.ExecError("live-head", ".Head", err)
+			}
+			v8, err := fn.T_a3eca208(x1, "rastrillo.ui.live.paused")
+			if err != nil {
+				return tmplrt.ExecError("live-head", "T $L \"rastrillo.ui.live.paused\"", tmplrt.CallError("T", err))
+			}
+			v9 := reflect.ValueOf(v8)
+			if err := c7.Add(tmplrt.Val(v9)); err != nil {
+				return tmplrt.ExecError("live-head", ".Head", err)
+			}
+			v10, err := fn.T_a3eca208(x1, "rastrillo.ui.live.unconfirmed")
+			if err != nil {
+				return tmplrt.ExecError("live-head", "T $L \"rastrillo.ui.live.unconfirmed\"", tmplrt.CallError("T", err))
+			}
+			v11 := reflect.ValueOf(v10)
+			if err := c7.Add(tmplrt.Val(v11)); err != nil {
+				return tmplrt.ExecError("live-head", ".Head", err)
+			}
+			v6, err := c7.Call()
+			if err != nil {
+				return tmplrt.ExecError("live-head", ".Head", err)
+			}
+			v4 = v6
+		}
+		v12 := tmplrt.Unwrap(v4)
+		b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v12)))
+	}
+	return nil
+}
+
+// facts_d935373bc6b1bc24_0fbb705f is what exec_d935373bc6b1bc24_0fbb705f assumes of the types it reads.
+var facts_d935373bc6b1bc24_0fbb705f = tmplrt.Facts{
+	Dot: reflect.TypeFor[*Case](),
+	Funcs: map[string]reflect.Type{
+		"localizer_634df8c4": reflect.TypeFor[func(any) *ui.Localizer](),
+	},
+	Facts: []tmplrt.Fact{
+		{Type: "*amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.Case"},
+		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
+	},
+}
+
+// exec_d935373bc6b1bc24_15f86e24 renders "live-head" for a dot of type Case.
+func exec_d935373bc6b1bc24_15f86e24(b *bytes.Buffer, dot Case, fn *templateFuncs, depth int) error {
+	root := dot
+	v1 := fn.localizer_634df8c4(root)
+	x1 := v1
+	_ = x1
+	v2 := fn.opt_08785a53(dot, "Live")
+	v3 := reflect.ValueOf(v2)
+	if tmplrt.Truth(v3) {
+		dot := v3
+		_ = dot
+		var v4 reflect.Value
+		if dot.IsValid() {
+			v5, err := tmplrt.MethodOf(dot, "Head")
+			if err != nil {
+				return tmplrt.ExecError("live-head", ".Head", err)
+			}
+			c7, err := v5.Args(2)
+			if err != nil {
+				return tmplrt.ExecError("live-head", ".Head", err)
+			}
+			v8, err := fn.T_a3eca208(x1, "rastrillo.ui.live.paused")
+			if err != nil {
+				return tmplrt.ExecError("live-head", "T $L \"rastrillo.ui.live.paused\"", tmplrt.CallError("T", err))
+			}
+			v9 := reflect.ValueOf(v8)
+			if err := c7.Add(tmplrt.Val(v9)); err != nil {
+				return tmplrt.ExecError("live-head", ".Head", err)
+			}
+			v10, err := fn.T_a3eca208(x1, "rastrillo.ui.live.unconfirmed")
+			if err != nil {
+				return tmplrt.ExecError("live-head", "T $L \"rastrillo.ui.live.unconfirmed\"", tmplrt.CallError("T", err))
+			}
+			v11 := reflect.ValueOf(v10)
+			if err := c7.Add(tmplrt.Val(v11)); err != nil {
+				return tmplrt.ExecError("live-head", ".Head", err)
+			}
+			v6, err := c7.Call()
+			if err != nil {
+				return tmplrt.ExecError("live-head", ".Head", err)
+			}
+			v4 = v6
+		}
+		v12 := tmplrt.Unwrap(v4)
+		b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v12)))
+	}
+	return nil
+}
+
+// facts_d935373bc6b1bc24_15f86e24 is what exec_d935373bc6b1bc24_15f86e24 assumes of the types it reads.
+var facts_d935373bc6b1bc24_15f86e24 = tmplrt.Facts{
+	Dot: reflect.TypeFor[Case](),
+	Funcs: map[string]reflect.Type{
+		"localizer_634df8c4": reflect.TypeFor[func(any) *ui.Localizer](),
+	},
+	Facts: []tmplrt.Fact{
+		{Type: "amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.Case struct"},
+		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
+	},
+}
+
+// exec_d935373bc6b1bc24_2065f0db renders "live-head" for a dot of type PagesCase.
+func exec_d935373bc6b1bc24_2065f0db(b *bytes.Buffer, dot PagesCase, fn *templateFuncs, depth int) error {
+	root := dot
+	v1 := fn.localizer_634df8c4(root)
+	x1 := v1
+	_ = x1
+	v2 := fn.opt_08785a53(dot, "Live")
+	v3 := reflect.ValueOf(v2)
+	if tmplrt.Truth(v3) {
+		dot := v3
+		_ = dot
+		var v4 reflect.Value
+		if dot.IsValid() {
+			v5, err := tmplrt.MethodOf(dot, "Head")
+			if err != nil {
+				return tmplrt.ExecError("live-head", ".Head", err)
+			}
+			c7, err := v5.Args(2)
+			if err != nil {
+				return tmplrt.ExecError("live-head", ".Head", err)
+			}
+			v8, err := fn.T_a3eca208(x1, "rastrillo.ui.live.paused")
+			if err != nil {
+				return tmplrt.ExecError("live-head", "T $L \"rastrillo.ui.live.paused\"", tmplrt.CallError("T", err))
+			}
+			v9 := reflect.ValueOf(v8)
+			if err := c7.Add(tmplrt.Val(v9)); err != nil {
+				return tmplrt.ExecError("live-head", ".Head", err)
+			}
+			v10, err := fn.T_a3eca208(x1, "rastrillo.ui.live.unconfirmed")
+			if err != nil {
+				return tmplrt.ExecError("live-head", "T $L \"rastrillo.ui.live.unconfirmed\"", tmplrt.CallError("T", err))
+			}
+			v11 := reflect.ValueOf(v10)
+			if err := c7.Add(tmplrt.Val(v11)); err != nil {
+				return tmplrt.ExecError("live-head", ".Head", err)
+			}
+			v6, err := c7.Call()
+			if err != nil {
+				return tmplrt.ExecError("live-head", ".Head", err)
+			}
+			v4 = v6
+		}
+		v12 := tmplrt.Unwrap(v4)
+		b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v12)))
+	}
+	return nil
+}
+
+// facts_d935373bc6b1bc24_2065f0db is what exec_d935373bc6b1bc24_2065f0db assumes of the types it reads.
+var facts_d935373bc6b1bc24_2065f0db = tmplrt.Facts{
+	Dot: reflect.TypeFor[PagesCase](),
+	Funcs: map[string]reflect.Type{
+		"localizer_634df8c4": reflect.TypeFor[func(any) *ui.Localizer](),
+	},
+	Facts: []tmplrt.Fact{
+		{Type: "amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.PagesCase struct"},
+		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
+	},
+}
+
+// exec_d935373bc6b1bc24_26f8567f renders "live-head" for a dot of type box.
+func exec_d935373bc6b1bc24_26f8567f(b *bytes.Buffer, dot box, fn *templateFuncs, depth int) error {
+	root := dot
+	v1 := fn.localizer_634df8c4(root)
+	x1 := v1
+	_ = x1
+	v2 := fn.opt_08785a53(dot, "Live")
+	v3 := reflect.ValueOf(v2)
+	if tmplrt.Truth(v3) {
+		dot := v3
+		_ = dot
+		var v4 reflect.Value
+		if dot.IsValid() {
+			v5, err := tmplrt.MethodOf(dot, "Head")
+			if err != nil {
+				return tmplrt.ExecError("live-head", ".Head", err)
+			}
+			c7, err := v5.Args(2)
+			if err != nil {
+				return tmplrt.ExecError("live-head", ".Head", err)
+			}
+			v8, err := fn.T_a3eca208(x1, "rastrillo.ui.live.paused")
+			if err != nil {
+				return tmplrt.ExecError("live-head", "T $L \"rastrillo.ui.live.paused\"", tmplrt.CallError("T", err))
+			}
+			v9 := reflect.ValueOf(v8)
+			if err := c7.Add(tmplrt.Val(v9)); err != nil {
+				return tmplrt.ExecError("live-head", ".Head", err)
+			}
+			v10, err := fn.T_a3eca208(x1, "rastrillo.ui.live.unconfirmed")
+			if err != nil {
+				return tmplrt.ExecError("live-head", "T $L \"rastrillo.ui.live.unconfirmed\"", tmplrt.CallError("T", err))
+			}
+			v11 := reflect.ValueOf(v10)
+			if err := c7.Add(tmplrt.Val(v11)); err != nil {
+				return tmplrt.ExecError("live-head", ".Head", err)
+			}
+			v6, err := c7.Call()
+			if err != nil {
+				return tmplrt.ExecError("live-head", ".Head", err)
+			}
+			v4 = v6
+		}
+		v12 := tmplrt.Unwrap(v4)
+		b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v12)))
+	}
+	return nil
+}
+
+// facts_d935373bc6b1bc24_26f8567f is what exec_d935373bc6b1bc24_26f8567f assumes of the types it reads.
+var facts_d935373bc6b1bc24_26f8567f = tmplrt.Facts{
+	Dot: reflect.TypeFor[box](),
+	Funcs: map[string]reflect.Type{
+		"localizer_634df8c4": reflect.TypeFor[func(any) *ui.Localizer](),
+	},
+	Facts: []tmplrt.Fact{
+		{Type: "amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.box struct"},
+		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
+	},
+}
+
+// exec_d935373bc6b1bc24_7dbfb933 renders "live-head" for a dot of type *PagesCase.
+func exec_d935373bc6b1bc24_7dbfb933(b *bytes.Buffer, dot *PagesCase, fn *templateFuncs, depth int) error {
+	root := dot
+	v1 := fn.localizer_634df8c4(root)
+	x1 := v1
+	_ = x1
+	v2 := fn.opt_08785a53(dot, "Live")
+	v3 := reflect.ValueOf(v2)
+	if tmplrt.Truth(v3) {
+		dot := v3
+		_ = dot
+		var v4 reflect.Value
+		if dot.IsValid() {
+			v5, err := tmplrt.MethodOf(dot, "Head")
+			if err != nil {
+				return tmplrt.ExecError("live-head", ".Head", err)
+			}
+			c7, err := v5.Args(2)
+			if err != nil {
+				return tmplrt.ExecError("live-head", ".Head", err)
+			}
+			v8, err := fn.T_a3eca208(x1, "rastrillo.ui.live.paused")
+			if err != nil {
+				return tmplrt.ExecError("live-head", "T $L \"rastrillo.ui.live.paused\"", tmplrt.CallError("T", err))
+			}
+			v9 := reflect.ValueOf(v8)
+			if err := c7.Add(tmplrt.Val(v9)); err != nil {
+				return tmplrt.ExecError("live-head", ".Head", err)
+			}
+			v10, err := fn.T_a3eca208(x1, "rastrillo.ui.live.unconfirmed")
+			if err != nil {
+				return tmplrt.ExecError("live-head", "T $L \"rastrillo.ui.live.unconfirmed\"", tmplrt.CallError("T", err))
+			}
+			v11 := reflect.ValueOf(v10)
+			if err := c7.Add(tmplrt.Val(v11)); err != nil {
+				return tmplrt.ExecError("live-head", ".Head", err)
+			}
+			v6, err := c7.Call()
+			if err != nil {
+				return tmplrt.ExecError("live-head", ".Head", err)
+			}
+			v4 = v6
+		}
+		v12 := tmplrt.Unwrap(v4)
+		b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v12)))
+	}
+	return nil
+}
+
+// facts_d935373bc6b1bc24_7dbfb933 is what exec_d935373bc6b1bc24_7dbfb933 assumes of the types it reads.
+var facts_d935373bc6b1bc24_7dbfb933 = tmplrt.Facts{
+	Dot: reflect.TypeFor[*PagesCase](),
+	Funcs: map[string]reflect.Type{
+		"localizer_634df8c4": reflect.TypeFor[func(any) *ui.Localizer](),
+	},
+	Facts: []tmplrt.Fact{
+		{Type: "*amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.PagesCase"},
+		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
+	},
+}
+
+// exec_d935373bc6b1bc24_7f8a61c2 renders "live-head" for a dot of type *base.
+func exec_d935373bc6b1bc24_7f8a61c2(b *bytes.Buffer, dot *base, fn *templateFuncs, depth int) error {
+	root := dot
+	v1 := fn.localizer_634df8c4(root)
+	x1 := v1
+	_ = x1
+	v2 := fn.opt_08785a53(dot, "Live")
+	v3 := reflect.ValueOf(v2)
+	if tmplrt.Truth(v3) {
+		dot := v3
+		_ = dot
+		var v4 reflect.Value
+		if dot.IsValid() {
+			v5, err := tmplrt.MethodOf(dot, "Head")
+			if err != nil {
+				return tmplrt.ExecError("live-head", ".Head", err)
+			}
+			c7, err := v5.Args(2)
+			if err != nil {
+				return tmplrt.ExecError("live-head", ".Head", err)
+			}
+			v8, err := fn.T_a3eca208(x1, "rastrillo.ui.live.paused")
+			if err != nil {
+				return tmplrt.ExecError("live-head", "T $L \"rastrillo.ui.live.paused\"", tmplrt.CallError("T", err))
+			}
+			v9 := reflect.ValueOf(v8)
+			if err := c7.Add(tmplrt.Val(v9)); err != nil {
+				return tmplrt.ExecError("live-head", ".Head", err)
+			}
+			v10, err := fn.T_a3eca208(x1, "rastrillo.ui.live.unconfirmed")
+			if err != nil {
+				return tmplrt.ExecError("live-head", "T $L \"rastrillo.ui.live.unconfirmed\"", tmplrt.CallError("T", err))
+			}
+			v11 := reflect.ValueOf(v10)
+			if err := c7.Add(tmplrt.Val(v11)); err != nil {
+				return tmplrt.ExecError("live-head", ".Head", err)
+			}
+			v6, err := c7.Call()
+			if err != nil {
+				return tmplrt.ExecError("live-head", ".Head", err)
+			}
+			v4 = v6
+		}
+		v12 := tmplrt.Unwrap(v4)
+		b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v12)))
+	}
+	return nil
+}
+
+// facts_d935373bc6b1bc24_7f8a61c2 is what exec_d935373bc6b1bc24_7f8a61c2 assumes of the types it reads.
+var facts_d935373bc6b1bc24_7f8a61c2 = tmplrt.Facts{
+	Dot: reflect.TypeFor[*base](),
+	Funcs: map[string]reflect.Type{
+		"localizer_634df8c4": reflect.TypeFor[func(any) *ui.Localizer](),
+	},
+	Facts: []tmplrt.Fact{
+		{Type: "*amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.base"},
+		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
+	},
+}
+
+// exec_d935373bc6b1bc24_cae66217 renders "live-head" for a dot of type base.
+func exec_d935373bc6b1bc24_cae66217(b *bytes.Buffer, dot base, fn *templateFuncs, depth int) error {
+	root := dot
+	v1 := fn.localizer_634df8c4(root)
+	x1 := v1
+	_ = x1
+	v2 := fn.opt_08785a53(dot, "Live")
+	v3 := reflect.ValueOf(v2)
+	if tmplrt.Truth(v3) {
+		dot := v3
+		_ = dot
+		var v4 reflect.Value
+		if dot.IsValid() {
+			v5, err := tmplrt.MethodOf(dot, "Head")
+			if err != nil {
+				return tmplrt.ExecError("live-head", ".Head", err)
+			}
+			c7, err := v5.Args(2)
+			if err != nil {
+				return tmplrt.ExecError("live-head", ".Head", err)
+			}
+			v8, err := fn.T_a3eca208(x1, "rastrillo.ui.live.paused")
+			if err != nil {
+				return tmplrt.ExecError("live-head", "T $L \"rastrillo.ui.live.paused\"", tmplrt.CallError("T", err))
+			}
+			v9 := reflect.ValueOf(v8)
+			if err := c7.Add(tmplrt.Val(v9)); err != nil {
+				return tmplrt.ExecError("live-head", ".Head", err)
+			}
+			v10, err := fn.T_a3eca208(x1, "rastrillo.ui.live.unconfirmed")
+			if err != nil {
+				return tmplrt.ExecError("live-head", "T $L \"rastrillo.ui.live.unconfirmed\"", tmplrt.CallError("T", err))
+			}
+			v11 := reflect.ValueOf(v10)
+			if err := c7.Add(tmplrt.Val(v11)); err != nil {
+				return tmplrt.ExecError("live-head", ".Head", err)
+			}
+			v6, err := c7.Call()
+			if err != nil {
+				return tmplrt.ExecError("live-head", ".Head", err)
+			}
+			v4 = v6
+		}
+		v12 := tmplrt.Unwrap(v4)
+		b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v12)))
+	}
+	return nil
+}
+
+// facts_d935373bc6b1bc24_cae66217 is what exec_d935373bc6b1bc24_cae66217 assumes of the types it reads.
+var facts_d935373bc6b1bc24_cae66217 = tmplrt.Facts{
+	Dot: reflect.TypeFor[base](),
+	Funcs: map[string]reflect.Type{
+		"localizer_634df8c4": reflect.TypeFor[func(any) *ui.Localizer](),
+	},
+	Facts: []tmplrt.Fact{
+		{Type: "amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.base struct"},
 		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
 	},
 }
@@ -41250,6 +47805,11 @@ var facts_ecd478b37e204c6a_19dba148 = tmplrt.Facts{
 		{Path: []string{".Items"}, Type: "[]amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.entry"},
 		{Path: []string{".Any"}, Type: "interface {}"},
 	},
+}
+
+// exec_ed2d9bf6a96ee997 renders "plain.html".
+func exec_ed2d9bf6a96ee997(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
+	return nil
 }
 
 // exec_eda34502b080cc0b renders "layout".

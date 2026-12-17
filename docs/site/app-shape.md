@@ -112,6 +112,7 @@ func Routes(routes *action.Routes, app *App) {
 	routes.Mount("/api/v1", app.api, "api")
 	routes.Group(func(guarded *action.Routes) {
 		guarded.Guard("csrf", csrf.Protect(app.origin))
+		guarded.Guard("origin", ui.WithOrigin(app.origin))
 		guarded.Guard("pages", pages.Middleware)
 		guarded.Get(homePage, app.home)
 	})
@@ -120,7 +121,9 @@ func Routes(routes *action.Routes, app *App) {
 
 `Routes` registers everything the app serves. Put every page and form
 in the guarded group: its `csrf` guard refuses a write from another
-origin. Keep the static files, API and MCP endpoints outside it. A
+origin, and its `origin` guard gives each page the address a
+[link preview](/docs/templates#icons-and-link-previews) needs. Keep the
+static files, API and MCP endpoints outside it. A
 bearer token is the only credential the API and MCP accept, so neither
 gets a CSRF check.
 
@@ -169,7 +172,8 @@ what goes wrong without it.
 ## render.go
 
 `render.go` parses every page once, at boot. Add a new page's name to
-the list in `newPages`.
+the list in `newPages`. `site`, at the top, holds the app's name and
+description, which browser tabs and link previews show.
 
 `contextFor` builds each request's `Ctx`. Its `Render` draws through
 that request, so `visit.Render` uses the request's language and base

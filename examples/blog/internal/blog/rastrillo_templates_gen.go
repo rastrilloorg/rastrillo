@@ -16,7 +16,7 @@ import (
 )
 
 func init() {
-	tmplrt.RegisterOwner("blog/internal/blog", []string{"29f4ae66f60ab7c738b73463116d9f6dfbfa3513c9c451b402d491875c29179d"})
+	tmplrt.RegisterOwner("blog/internal/blog", []string{"01195126d5921622fbcef0870de82011a80597fabc5c2b17855fbd288af7985a"})
 	tmplrt.Register("0020ba81779630583dd5b2119bf2befb85ad43efdaebcbcae5a3b3b9e60268ed", bind_0020ba8177963058)
 	tmplrt.Register("019e47beaeb973767fb314cd404f8aa046f2c8e0b828bc2b7b43fb7e05209525", bind_019e47beaeb97376)
 	tmplrt.Register("024953e9202583364841eb4060038a22e4877ea7c72cbff4a077fb77f11c4d06", bind_024953e920258336)
@@ -27,14 +27,17 @@ func init() {
 	tmplrt.Register("0f360616362309e58a22784cbe3fbdc6a90ece86d80f02d091f3a18998ed07e6", bind_0f360616362309e5)
 	tmplrt.Register("0f9bc7740d15c17cb8d71301b09c87929c3ae1c01179d527e5a4df063ea45f26", bind_0f9bc7740d15c17c)
 	tmplrt.Register("101692cbccd09bd96162fc50fd56b75ec6d94013cd7d425707ca7332b2b903af", bind_101692cbccd09bd9)
+	tmplrt.Register("115ea4ec13aaf17a7e592dd3389dec0b1b4a604fc17f7e8259e4d62276745988", bind_115ea4ec13aaf17a)
 	tmplrt.Register("1256a806e3758a1a1e792df8042ad98509b6182147eefaed2c07f7d1b6160c61", bind_1256a806e3758a1a)
 	tmplrt.Register("14b3d9a90446d25711b365270382c3081eda5d96dff195f3ae86e2979b0dda7f", bind_14b3d9a90446d257)
 	tmplrt.Register("1570682356e0f04bdbeb310ea79d4009a9046597889bd472d4f676077ebfd8af", bind_1570682356e0f04b)
 	tmplrt.Register("171128fab6d7e1233c58faeace75eb79c38dfed8390d2dad4f4bda66df6c7e07", bind_171128fab6d7e123)
+	tmplrt.Register("17cab5366d1c12321b68b490b08f97c6741cff2ad95c6523eefcb8a7a275cee1", bind_17cab5366d1c1232)
 	tmplrt.Register("195ddc690581681deadfec979ea4e0ea7b4635d6d1283da872cd33fa84c37400", bind_195ddc690581681d)
 	tmplrt.Register("19d69eb21b3b0e611bcf171220bf750934dd5aa56dde8662a5628abd7739de3d", bind_19d69eb21b3b0e61)
 	tmplrt.Register("1aa0b96948ab1b193b6ce349ea9bdfc59c5333eecb1c9d006aed53a95a0e44f4", bind_1aa0b96948ab1b19)
 	tmplrt.Register("1f7701b78f329623262288254b134ebf0361488b388fb6ce00de3a9d921ad0b9", bind_1f7701b78f329623)
+	tmplrt.Register("20823c501d2b7e6778b7eb977e8955512d48352f450360d03b2d2870c6688d2d", bind_20823c501d2b7e67)
 	tmplrt.Register("2123dcf358feebfcfcc5e3a3b7dfc91216c746df52e32a043e5609234de0c9e0", bind_2123dcf358feebfc)
 	tmplrt.Register("2181056240795cfbfc34872aeb88112f01ec54f669e53ef4ddfe9162345e9a28", bind_2181056240795cfb)
 	tmplrt.Register("2229fda21cb1a8b6b32525b0bc2faf564b0dc40f2936dc2844994fa001a24eea", bind_2229fda21cb1a8b6)
@@ -46,10 +49,10 @@ func init() {
 	tmplrt.Register("256f1d2c0f15fd9339507fa57b2d0e7783df9bf5f583e0e0f98ef3af905c0466", bind_256f1d2c0f15fd93)
 	tmplrt.Register("2704405b517992b64860acdb2ab565061cdba8f364e57dd078dbf5cf17432463", bind_2704405b517992b6)
 	tmplrt.Register("2710adf39cec46f9fb196439067cc3d63c860b0eb836e233f101999baf8d62f6", bind_2710adf39cec46f9)
-	tmplrt.Register("276149ed2f6aece8098fc83b8f9e44fbe97ec48dd7604680dc32c495a35420cc", bind_276149ed2f6aece8)
+	tmplrt.Register("282d15a3707e5a0f23af0ab1c32dcfcf171ddc09b750fc7e609ccaec31edcc88", bind_282d15a3707e5a0f)
 	tmplrt.Register("293c74217cf13d26f0770c6b88a62fa6ce616769acad75ec5d5466481be3bb93", bind_293c74217cf13d26)
+	tmplrt.Register("2a30ed4b50d947973ae59a848f81070240089cd95931004f71286ad188344770", bind_2a30ed4b50d94797)
 	tmplrt.Register("2c3d12a7c6321fa378762da0423373a8184102ddbbc7b13b41a57f8aceb264c0", bind_2c3d12a7c6321fa3)
-	tmplrt.Register("2ce5cbbd31acebb91d50066696b0669b59b52cbea95e9973dc815ee80f5f9a76", bind_2ce5cbbd31acebb9)
 	tmplrt.Register("319cce711eaab9a76f7ca7a913f0f3a17280681f9e88904659a1cf21f6da98dd", bind_319cce711eaab9a7)
 	tmplrt.Register("347df9c59e659ca6cc9152d2f8f9f88059a786f4a0931e4b2cb3c1c2df47718c", bind_347df9c59e659ca6)
 	tmplrt.Register("356c19ca40be3d43a7a2696ec41032570c6d37a8de11b09319633408574422aa", bind_356c19ca40be3d43)
@@ -57,16 +60,17 @@ func init() {
 	tmplrt.Register("3ced046155a0e7b4f3473ee2f99a924029dce9d7a81707bbbd239ee243ce7f58", bind_3ced046155a0e7b4)
 	tmplrt.Register("3dfb17f17807bd4a171d281ac7dd0745fdf0d8cec7744a77cbab82afc975f608", bind_3dfb17f17807bd4a)
 	tmplrt.Register("470655fee56dd8ddfaf7ef7730859529a83ff487f9154339affcb009423116f4", bind_470655fee56dd8dd)
-	tmplrt.Register("4d318bc93e1e53582861c976b35a96ee319f5adf5541640305c11a27b8dfdce2", bind_4d318bc93e1e5358)
+	tmplrt.Register("4d54bd59eeea1fc8526dcca132b4231af94ddcfa737fd7d6888908880655e3e7", bind_4d54bd59eeea1fc8)
 	tmplrt.Register("4da9d5b1050a647ca72ea533f7449366ed847b7528c24b88ec25077dbd4a1b72", bind_4da9d5b1050a647c)
 	tmplrt.Register("4f5717b30dc92c1be193698983c85d0da2cadcf8149b34ca8b906f19167838e7", bind_4f5717b30dc92c1b)
 	tmplrt.Register("520d2cc49ba6c8f9c8f4a32be4f9d5258085913958269799a0683030e1bcd9a6", bind_520d2cc49ba6c8f9)
 	tmplrt.Register("53232634545abe327f9e70d01eb852b70f13fe5b4fcce4867ea559542f2ad8e3", bind_53232634545abe32)
 	tmplrt.Register("53588d4646219440954e8ce3e9d24c31467235fa70a0490ac40ff42e8580c484", bind_53588d4646219440)
 	tmplrt.Register("53eff4a6ff6c946a30f17e0bccf6a59b62d3e977e30ebcbcfe65073defb89e9f", bind_53eff4a6ff6c946a)
-	tmplrt.Register("569871c9a3af72eb8d1422d24ab6f63bee0d94a59e019aaac86d75c8dd4c8dce", bind_569871c9a3af72eb)
 	tmplrt.Register("56af555a8e3f92efbcc07f52708d373a958dd303e8361b5ee6dfab364be056b5", bind_56af555a8e3f92ef)
+	tmplrt.Register("5762c0050278def55f3062ebe288b3034ea511e9fb899dcbf16686f8ce1ac1b6", bind_5762c0050278def5)
 	tmplrt.Register("58157fea1b5c641410096373c06d11468a35cbc3d23ea0920fe5b2694f29f4a7", bind_58157fea1b5c6414)
+	tmplrt.Register("58cc9a38a5121a49ee9de0ddd7009f3e07eb7fdabacc4a1e4074aae378769534", bind_58cc9a38a5121a49)
 	tmplrt.Register("5930694430c835d4b7d373a649f6ee70b9923d768911d695b0e952bc0777f54c", bind_5930694430c835d4)
 	tmplrt.Register("5dc1116db435f21e7156e6a406bf83e6c6c709c29d7eed0e21e4b823f2cc2978", bind_5dc1116db435f21e)
 	tmplrt.Register("614f971d8fbf3a497415f40308b27c619d2ae5993dd803a6227472cff9168fe0", bind_614f971d8fbf3a49)
@@ -80,21 +84,23 @@ func init() {
 	tmplrt.Register("699aa46a7e206650767558b66fb566d8bc01b6968d5d4ffe0e074edb3f8ad550", bind_699aa46a7e206650)
 	tmplrt.Register("69b22e478e6ebaae8e26e6b5673e47f412569e9bc5f2c7ceb091e5aef9a44962", bind_69b22e478e6ebaae)
 	tmplrt.Register("6a6f90c9c4d6c196b083b505249121f30cd2f1b96312ca1e1eeb8567429e24e4", bind_6a6f90c9c4d6c196)
+	tmplrt.Register("6f3d29d66def719afe1c97a629dd0f5552f12d768e86d40f0f70d606e4936632", bind_6f3d29d66def719a)
 	tmplrt.Register("6f5370ed7e4b16743dac043938b7e8ad35a293b1f0ac80228f4561f1dd1b4b62", bind_6f5370ed7e4b1674)
 	tmplrt.Register("6f8f6148d27c0ec78853bbf452349041a7cf5ac592e8f80e88586ea7e225c981", bind_6f8f6148d27c0ec7)
 	tmplrt.Register("72ccb1d9ed79fa9eca8822f881e5558103a943c7ac727d3252ccd36c0accda66", bind_72ccb1d9ed79fa9e)
+	tmplrt.Register("73948467c3cfc1fd82e6b8f2bbaae381125db0091d70cbfdb797c3268a4f7edb", bind_73948467c3cfc1fd)
 	tmplrt.Register("745a0c59bced997678b02c1bcf1d567613873ac1a8b22c2426b7dab263822b13", bind_745a0c59bced9976)
 	tmplrt.Register("762ff24d3ea0ca9c542133831081e9ece459ff38f03c33923c68407011d7a591", bind_762ff24d3ea0ca9c)
+	tmplrt.Register("7922a91f6731c476afe5373bbdce9e17de1dbaeca40130d144c41968d3d7e459", bind_7922a91f6731c476)
 	tmplrt.Register("79e3b958da5daf7a4abc16e951dd685a47ec908ecb9101beb831d5c0ef7d10a7", bind_79e3b958da5daf7a)
+	tmplrt.Register("7d87135eae2de3faf485158ba8ae008102b5efd08682a78f18d9f7ae1cde5f72", bind_7d87135eae2de3fa)
 	tmplrt.Register("7ec1cd7c41a86641877f9485180e9344898a2d2d0fb4c596d4319c6707cf4af9", bind_7ec1cd7c41a86641)
-	tmplrt.Register("7f2f55391a940ab04ef6b698c4d9a821348812abf3fc45d9ee7d8ca61bae72b4", bind_7f2f55391a940ab0)
 	tmplrt.Register("7ff693b2544b99653f2f4d80b41dee0775d8ece92e84e35a43238b33f5821386", bind_7ff693b2544b9965)
 	tmplrt.Register("84d9d56cb019aaab9d4492dc07fdbaf0bd08dd44831530107e7abe0063aa50a2", bind_84d9d56cb019aaab)
 	tmplrt.Register("855945d267ac2acf2e6bf2c20e9ff1754f3821acf4d6ac8494fcf8349a3a83ee", bind_855945d267ac2acf)
 	tmplrt.Register("8599b6460c03c4af51589bacd7b81ef0edbfd2b7ac391651be32affde659fc44", bind_8599b6460c03c4af)
 	tmplrt.Register("8784bddaf0aa191bee4f6d44bd3a6686f33554903978d9363a543bd615f64580", bind_8784bddaf0aa191b)
 	tmplrt.Register("8b6b2dde0e2e12ab139e3fdf72ca85eddd356279175fe977af5e739020df75c9", bind_8b6b2dde0e2e12ab)
-	tmplrt.Register("8d5cf46ae9d04de4824fb39fd94747ec4fc9460f3026309b6847a28f76e20064", bind_8d5cf46ae9d04de4)
 	tmplrt.Register("8e91b4927635ad38fd834a13d753e2c48ebd2df0fbc327e7f09bf36ae06acc2a", bind_8e91b4927635ad38)
 	tmplrt.Register("91a7ff9220a984d0460422cad507285c7ee4f36bb629042018e3f8ed41b37ec0", bind_91a7ff9220a984d0)
 	tmplrt.Register("9326db87c72ee185d2b0e3055254c1bbe702169f606c5761cf02e80a7e87862e", bind_9326db87c72ee185)
@@ -116,20 +122,20 @@ func init() {
 	tmplrt.Register("acc9f1c7b53a7ebe8031247229df25f807e684636fb7681208f6b62f701fda04", bind_acc9f1c7b53a7ebe)
 	tmplrt.Register("b01d3d901dd713a997491e553f61d2b8c666d74fc92cee9e93755e64b20e1ba9", bind_b01d3d901dd713a9)
 	tmplrt.Register("b274c1bceb3e53b12ad7b53cc3017dcc84755c3bb90971c9f87d576e3d9b32df", bind_b274c1bceb3e53b1)
+	tmplrt.Register("b3902e91ac7a89f9318733e4aa0fc12a32829b4b4f6aad199be23d35837d34ec", bind_b3902e91ac7a89f9)
 	tmplrt.Register("b7c791f2231f8223cbcd4b0f88d996d07977630f61d1c0fed258409c54392901", bind_b7c791f2231f8223)
 	tmplrt.Register("ba5c6aa79264ed9363e7edbbc58c0fc6885bf7fb92138fadaf85a23d91646959", bind_ba5c6aa79264ed93)
 	tmplrt.Register("bb81cdb40a564872d768eb96f465fe11a434b5a38b89dcb553aa9e70a9ebfa77", bind_bb81cdb40a564872)
 	tmplrt.Register("c10c39ee17f8c8695393d3f74aba7322913bcf77c5f626eaa191eb21e3a6c4a8", bind_c10c39ee17f8c869)
-	tmplrt.Register("c21a8e150b0b661e1f43149bf6d9ada4aef9aa3a513c55407a3bcfeefcfa3c22", bind_c21a8e150b0b661e)
 	tmplrt.Register("c2fc00000400a930ede796147ee4dde961e18e7d963d11565bd79f0b1f61bcf7", bind_c2fc00000400a930)
 	tmplrt.Register("c3157cdc7c55636d914658de7ed40dcc0f927aef07d54e7e4bb7fddbe816c64d", bind_c3157cdc7c55636d)
-	tmplrt.Register("c4a0c21648094ae534377a51e8ca5c5abdcc64c11714781307cdd3e5194ee9e9", bind_c4a0c21648094ae5)
 	tmplrt.Register("c6cfe37a4171dd2db2225c35c1e48aafa6de4e4f305dba8f2622c2d7858bae99", bind_c6cfe37a4171dd2d)
 	tmplrt.Register("c850b6d842484e7ba51853f83a4171d58d3546842074d911fb8dc50de1115f11", bind_c850b6d842484e7b)
 	tmplrt.Register("c90d06809b684bcc9b6e1d808d22f4a6060e4d7c51a7979ec60eb88eb1a8fff2", bind_c90d06809b684bcc)
 	tmplrt.Register("cdb6baf02526771fb29c73b21cc919f71e69cc9c60930ac3a9b7b5c21191ef6e", bind_cdb6baf02526771f)
 	tmplrt.Register("d0f7f8031260c1847c726000215950d053885e06024e19fc64bd7b917233f6e3", bind_d0f7f8031260c184)
 	tmplrt.Register("d1273c9db1c2483ad892fcad2953fbd8e6d52012c85c79e394b94acda268338b", bind_d1273c9db1c2483a)
+	tmplrt.Register("d200e06afb3f5cbe2ed009c5dcb86045939fb4f68a470f2a0315ac53916fc608", bind_d200e06afb3f5cbe)
 	tmplrt.Register("d3b7e30a516de3e10ee9b1c11bb8e5d119960e90d0019d726893d4048141a90a", bind_d3b7e30a516de3e1)
 	tmplrt.Register("d4ea1023d034daa87c4a044c790e248484cb20d153acf61279bdf372a7fd31bc", bind_d4ea1023d034daa8)
 	tmplrt.Register("d6d91ac69d73fc4592c2756a1c458ff9f24d15d7c570885d31dcb79a1f29e9f4", bind_d6d91ac69d73fc45)
@@ -142,6 +148,7 @@ func init() {
 	tmplrt.Register("e51d8760ce180bab313acb47e6b6fbf9d6dec0460090e741d2b1dbce37df95a1", bind_e51d8760ce180bab)
 	tmplrt.Register("e976342f65c42378908cc54c547847feccb40cdd2298925a1fb9b6de4a670efd", bind_e976342f65c42378)
 	tmplrt.Register("ebc61c2f979c4711e2c5bc59b5bbbc6a0a4df876425a2d456a03fdb30c7d511f", bind_ebc61c2f979c4711)
+	tmplrt.Register("f1d60545c741341ca1cda5f44b106230aeea34be2aa2fcc9e112e5dc2b434298", bind_f1d60545c741341c)
 	tmplrt.Register("f2a12d630044b169dd9bd153688d064136a5de8691b1e4abf6b36a7126595000", bind_f2a12d630044b169)
 	tmplrt.Register("f3f41149d9817fdd733aee2c43be0c21bcf3c0d7ebed5d8284dd8e97c3c1222e", bind_f3f41149d9817fdd)
 	tmplrt.Register("f50ac69d602db480c31099f113dd6491fa98f1f59ee078fb91f08b8fd2333bd7", bind_f50ac69d602db480)
@@ -178,8 +185,10 @@ type templateFuncs struct {
 	pageComponentStylesheets_93929557 func() []string
 	pageStylesheet_fe1f5563           func() string
 	paginationItems_r                 reflect.Value
+	path_c02006f6                     func(any, string) string
 	rowMenuItems_r                    reflect.Value
 	searchClear_fbb579ee              func(any) string
+	siteHead_ff7d7a0e                 func() ui.SiteHead
 	strong_r                          reflect.Value
 	withL_2f8846c9                    func(any, *ui.Localizer) any
 }
@@ -358,6 +367,14 @@ func bind_101692cbccd09bd9(map[string]any) (tmplrt.Exec, error) {
 	}, nil
 }
 
+// bind_115ea4ec13aaf17a binds "site-head.html".
+func bind_115ea4ec13aaf17a(map[string]any) (tmplrt.Exec, error) {
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "site-head.html")
+		return exec_3d21b80190bc0ef3(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
 // bind_1256a806e3758a1a binds "pagination".
 func bind_1256a806e3758a1a(funcs map[string]any) (tmplrt.Exec, error) {
 	fn := new(templateFuncs)
@@ -442,6 +459,56 @@ func bind_171128fab6d7e123(map[string]any) (tmplrt.Exec, error) {
 	}, nil
 }
 
+// bind_17cab5366d1c1232 binds "share-title".
+func bind_17cab5366d1c1232(map[string]any) (tmplrt.Exec, error) {
+	typed0 := tmplrt.Holds(&facts_5a462bf3c8da1326_524b6ef7) == nil
+	typed1 := tmplrt.Holds(&facts_5a462bf3c8da1326_6b2b7f6d) == nil
+	typed2 := tmplrt.Holds(&facts_5a462bf3c8da1326_8d67b692) == nil
+	typed3 := tmplrt.Holds(&facts_5a462bf3c8da1326_f6c12cfe) == nil
+	typed4 := tmplrt.Holds(&facts_5a462bf3c8da1326_aea6a17d) == nil
+	typed5 := tmplrt.Holds(&facts_5a462bf3c8da1326_e99571bd) == nil
+	typed6 := tmplrt.Holds(&facts_5a462bf3c8da1326_50e78258) == nil
+	typed7 := tmplrt.Holds(&facts_5a462bf3c8da1326_fb73f741) == nil
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "share-title")
+		switch data := data.(type) {
+		case AdminFormView:
+			if typed0 {
+				return exec_5a462bf3c8da1326_524b6ef7(b, data, nil, 0)
+			}
+		case *AdminFormView:
+			if typed1 {
+				return exec_5a462bf3c8da1326_6b2b7f6d(b, data, nil, 0)
+			}
+		case AdminListView:
+			if typed2 {
+				return exec_5a462bf3c8da1326_8d67b692(b, data, nil, 0)
+			}
+		case *AdminListView:
+			if typed3 {
+				return exec_5a462bf3c8da1326_f6c12cfe(b, data, nil, 0)
+			}
+		case HomeView:
+			if typed4 {
+				return exec_5a462bf3c8da1326_aea6a17d(b, data, nil, 0)
+			}
+		case *HomeView:
+			if typed5 {
+				return exec_5a462bf3c8da1326_e99571bd(b, data, nil, 0)
+			}
+		case MenuView:
+			if typed6 {
+				return exec_5a462bf3c8da1326_50e78258(b, data, nil, 0)
+			}
+		case *MenuView:
+			if typed7 {
+				return exec_5a462bf3c8da1326_fb73f741(b, data, nil, 0)
+			}
+		}
+		return exec_5a462bf3c8da1326(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
 // bind_195ddc690581681d binds "confirm-form".
 func bind_195ddc690581681d(funcs map[string]any) (tmplrt.Exec, error) {
 	fn := new(templateFuncs)
@@ -482,6 +549,28 @@ func bind_1f7701b78f329623(map[string]any) (tmplrt.Exec, error) {
 	return func(b *bytes.Buffer, data any) (err error) {
 		defer tmplrt.Recover(&err, "dropdown.html")
 		return exec_ae6e1b6107f389ee(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
+// bind_20823c501d2b7e67 binds "site-head".
+func bind_20823c501d2b7e67(funcs map[string]any) (tmplrt.Exec, error) {
+	fn := new(templateFuncs)
+	var ok bool
+	if fn.opt_08785a53, ok = funcs["opt"].(func(any, string) any); !ok {
+		return nil, tmplrt.BindError("opt", funcs["opt"])
+	}
+	if fn.path_c02006f6, ok = funcs["path"].(func(any, string) string); !ok {
+		return nil, tmplrt.BindError("path", funcs["path"])
+	}
+	if fn.siteHead_ff7d7a0e, ok = funcs["siteHead"].(func() ui.SiteHead); !ok {
+		return nil, tmplrt.BindError("siteHead", funcs["siteHead"])
+	}
+	if err := tmplrt.Holds(&facts_ba727156977c229a); err != nil {
+		return nil, err
+	}
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "site-head")
+		return exec_ba727156977c229a(b, tmplrt.Data(data), fn, 0)
 	}, nil
 }
 
@@ -644,11 +733,85 @@ func bind_2710adf39cec46f9(map[string]any) (tmplrt.Exec, error) {
 	}, nil
 }
 
-// bind_276149ed2f6aece8 binds "layout.html".
-func bind_276149ed2f6aece8(map[string]any) (tmplrt.Exec, error) {
+// bind_282d15a3707e5a0f binds "layout".
+func bind_282d15a3707e5a0f(funcs map[string]any) (tmplrt.Exec, error) {
+	fn := new(templateFuncs)
+	var ok bool
+	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("T", funcs["T"])
+	}
+	if fn.Tf_a3eca208, ok = funcs["Tf"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("Tf", funcs["Tf"])
+	}
+	if fn.asset_0e0a6fbe, ok = funcs["asset"].(func(string) string); !ok {
+		return nil, tmplrt.BindError("asset", funcs["asset"])
+	}
+	if fn.date_a3eca208, ok = funcs["date"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("date", funcs["date"])
+	}
+	if fn.dict_72aa8d8f, ok = funcs["dict"].(func(...any) (map[string]any, error)); !ok {
+		return nil, tmplrt.BindError("dict", funcs["dict"])
+	}
+	if fn.displayValue_a3eca208, ok = funcs["displayValue"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("displayValue", funcs["displayValue"])
+	}
+	if fn.icon_bd1e407c, ok = funcs["icon"].(func(string) template.HTML); !ok {
+		return nil, tmplrt.BindError("icon", funcs["icon"])
+	}
+	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
+		return nil, tmplrt.BindError("localizer", funcs["localizer"])
+	}
+	if fn.menuGroup_fbb579ee, ok = funcs["menuGroup"].(func(any) string); !ok {
+		return nil, tmplrt.BindError("menuGroup", funcs["menuGroup"])
+	}
+	if fn.number_a3eca208, ok = funcs["number"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("number", funcs["number"])
+	}
+	if fn.optTime_08785a53, ok = funcs["optTime"].(func(any, string) any); !ok {
+		return nil, tmplrt.BindError("optTime", funcs["optTime"])
+	}
+	if fn.opt_08785a53, ok = funcs["opt"].(func(any, string) any); !ok {
+		return nil, tmplrt.BindError("opt", funcs["opt"])
+	}
+	if fn.pageComponentStylesheets_93929557, ok = funcs["pageComponentStylesheets"].(func() []string); !ok {
+		return nil, tmplrt.BindError("pageComponentStylesheets", funcs["pageComponentStylesheets"])
+	}
+	if fn.pageStylesheet_fe1f5563, ok = funcs["pageStylesheet"].(func() string); !ok {
+		return nil, tmplrt.BindError("pageStylesheet", funcs["pageStylesheet"])
+	}
+	if fn.paginationItems_r = reflect.ValueOf(funcs["paginationItems"]); fn.paginationItems_r.Kind() != reflect.Func {
+		return nil, tmplrt.BindError("paginationItems", funcs["paginationItems"])
+	}
+	if fn.path_c02006f6, ok = funcs["path"].(func(any, string) string); !ok {
+		return nil, tmplrt.BindError("path", funcs["path"])
+	}
+	if fn.rowMenuItems_r = reflect.ValueOf(funcs["rowMenuItems"]); fn.rowMenuItems_r.Kind() != reflect.Func {
+		return nil, tmplrt.BindError("rowMenuItems", funcs["rowMenuItems"])
+	}
+	if fn.siteHead_ff7d7a0e, ok = funcs["siteHead"].(func() ui.SiteHead); !ok {
+		return nil, tmplrt.BindError("siteHead", funcs["siteHead"])
+	}
+	if fn.withL_2f8846c9, ok = funcs["withL"].(func(any, *ui.Localizer) any); !ok {
+		return nil, tmplrt.BindError("withL", funcs["withL"])
+	}
+	if err := tmplrt.Holds(&facts_1b78d2284d3a3eb4, &facts_35c8835e99673ad9, &facts_a9940eda8e2e00ba, &facts_ba727156977c229a, &facts_d4bb90fc7ac76d9c, &facts_d76245d9ff1a89c1, &facts_d76cb551e53a87b8, &facts_ef9ecb83020e9024, &facts_f13a234808b3f643); err != nil {
+		return nil, err
+	}
+	typed0 := tmplrt.Holds(&facts_1b78d2284d3a3eb4_0a42071c, &facts_ba727156977c229a_0a42071c) == nil
+	typed1 := tmplrt.Holds(&facts_1b78d2284d3a3eb4_b6cf1f3e, &facts_ba727156977c229a_b6cf1f3e) == nil
 	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "layout.html")
-		return exec_2114f5b7627c9953(b, tmplrt.Data(data), nil, 0)
+		defer tmplrt.Recover(&err, "layout")
+		switch data := data.(type) {
+		case pageData:
+			if typed0 {
+				return exec_1b78d2284d3a3eb4_0a42071c(b, data, fn, 0)
+			}
+		case *pageData:
+			if typed1 {
+				return exec_1b78d2284d3a3eb4_b6cf1f3e(b, data, fn, 0)
+			}
+		}
+		return exec_1b78d2284d3a3eb4(b, tmplrt.Data(data), fn, 0)
 	}, nil
 }
 
@@ -660,30 +823,8 @@ func bind_293c74217cf13d26(map[string]any) (tmplrt.Exec, error) {
 	}, nil
 }
 
-// bind_2c3d12a7c6321fa3 binds "live-head".
-func bind_2c3d12a7c6321fa3(funcs map[string]any) (tmplrt.Exec, error) {
-	fn := new(templateFuncs)
-	var ok bool
-	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("T", funcs["T"])
-	}
-	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
-		return nil, tmplrt.BindError("localizer", funcs["localizer"])
-	}
-	if fn.opt_08785a53, ok = funcs["opt"].(func(any, string) any); !ok {
-		return nil, tmplrt.BindError("opt", funcs["opt"])
-	}
-	if err := tmplrt.Holds(&facts_d935373bc6b1bc24); err != nil {
-		return nil, err
-	}
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "live-head")
-		return exec_d935373bc6b1bc24(b, tmplrt.Data(data), fn, 0)
-	}, nil
-}
-
-// bind_2ce5cbbd31acebb9 binds "layout".
-func bind_2ce5cbbd31acebb9(funcs map[string]any) (tmplrt.Exec, error) {
+// bind_2a30ed4b50d94797 binds "layout".
+func bind_2a30ed4b50d94797(funcs map[string]any) (tmplrt.Exec, error) {
 	fn := new(templateFuncs)
 	var ok bool
 	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
@@ -716,27 +857,55 @@ func bind_2ce5cbbd31acebb9(funcs map[string]any) (tmplrt.Exec, error) {
 	if fn.pageStylesheet_fe1f5563, ok = funcs["pageStylesheet"].(func() string); !ok {
 		return nil, tmplrt.BindError("pageStylesheet", funcs["pageStylesheet"])
 	}
+	if fn.path_c02006f6, ok = funcs["path"].(func(any, string) string); !ok {
+		return nil, tmplrt.BindError("path", funcs["path"])
+	}
+	if fn.siteHead_ff7d7a0e, ok = funcs["siteHead"].(func() ui.SiteHead); !ok {
+		return nil, tmplrt.BindError("siteHead", funcs["siteHead"])
+	}
 	if fn.withL_2f8846c9, ok = funcs["withL"].(func(any, *ui.Localizer) any); !ok {
 		return nil, tmplrt.BindError("withL", funcs["withL"])
 	}
-	if err := tmplrt.Holds(&facts_0ef81ace325a890c, &facts_35c8835e99673ad9, &facts_aa87a6087793992a, &facts_b33dfc42f04d8aed, &facts_d76cb551e53a87b8, &facts_ef9ecb83020e9024); err != nil {
+	if err := tmplrt.Holds(&facts_053717be71dd7871, &facts_35c8835e99673ad9, &facts_b0e9b2fe6f701506, &facts_ba727156977c229a, &facts_d76cb551e53a87b8, &facts_ef9ecb83020e9024); err != nil {
 		return nil, err
 	}
-	typed0 := tmplrt.Holds(&facts_b33dfc42f04d8aed_0a42071c) == nil
-	typed1 := tmplrt.Holds(&facts_b33dfc42f04d8aed_b6cf1f3e) == nil
+	typed0 := tmplrt.Holds(&facts_b0e9b2fe6f701506_0a42071c, &facts_ba727156977c229a_0a42071c) == nil
+	typed1 := tmplrt.Holds(&facts_b0e9b2fe6f701506_b6cf1f3e, &facts_ba727156977c229a_b6cf1f3e) == nil
 	return func(b *bytes.Buffer, data any) (err error) {
 		defer tmplrt.Recover(&err, "layout")
 		switch data := data.(type) {
 		case pageData:
 			if typed0 {
-				return exec_b33dfc42f04d8aed_0a42071c(b, data, fn, 0)
+				return exec_b0e9b2fe6f701506_0a42071c(b, data, fn, 0)
 			}
 		case *pageData:
 			if typed1 {
-				return exec_b33dfc42f04d8aed_b6cf1f3e(b, data, fn, 0)
+				return exec_b0e9b2fe6f701506_b6cf1f3e(b, data, fn, 0)
 			}
 		}
-		return exec_b33dfc42f04d8aed(b, tmplrt.Data(data), fn, 0)
+		return exec_b0e9b2fe6f701506(b, tmplrt.Data(data), fn, 0)
+	}, nil
+}
+
+// bind_2c3d12a7c6321fa3 binds "live-head".
+func bind_2c3d12a7c6321fa3(funcs map[string]any) (tmplrt.Exec, error) {
+	fn := new(templateFuncs)
+	var ok bool
+	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("T", funcs["T"])
+	}
+	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
+		return nil, tmplrt.BindError("localizer", funcs["localizer"])
+	}
+	if fn.opt_08785a53, ok = funcs["opt"].(func(any, string) any); !ok {
+		return nil, tmplrt.BindError("opt", funcs["opt"])
+	}
+	if err := tmplrt.Holds(&facts_d935373bc6b1bc24); err != nil {
+		return nil, err
+	}
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "live-head")
+		return exec_d935373bc6b1bc24(b, tmplrt.Data(data), fn, 0)
 	}, nil
 }
 
@@ -826,61 +995,11 @@ func bind_470655fee56dd8dd(funcs map[string]any) (tmplrt.Exec, error) {
 	}, nil
 }
 
-// bind_4d318bc93e1e5358 binds "layout".
-func bind_4d318bc93e1e5358(funcs map[string]any) (tmplrt.Exec, error) {
-	fn := new(templateFuncs)
-	var ok bool
-	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("T", funcs["T"])
-	}
-	if fn.Tf_a3eca208, ok = funcs["Tf"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("Tf", funcs["Tf"])
-	}
-	if fn.asset_0e0a6fbe, ok = funcs["asset"].(func(string) string); !ok {
-		return nil, tmplrt.BindError("asset", funcs["asset"])
-	}
-	if fn.dict_72aa8d8f, ok = funcs["dict"].(func(...any) (map[string]any, error)); !ok {
-		return nil, tmplrt.BindError("dict", funcs["dict"])
-	}
-	if fn.icon_bd1e407c, ok = funcs["icon"].(func(string) template.HTML); !ok {
-		return nil, tmplrt.BindError("icon", funcs["icon"])
-	}
-	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
-		return nil, tmplrt.BindError("localizer", funcs["localizer"])
-	}
-	if fn.menuGroup_fbb579ee, ok = funcs["menuGroup"].(func(any) string); !ok {
-		return nil, tmplrt.BindError("menuGroup", funcs["menuGroup"])
-	}
-	if fn.opt_08785a53, ok = funcs["opt"].(func(any, string) any); !ok {
-		return nil, tmplrt.BindError("opt", funcs["opt"])
-	}
-	if fn.pageComponentStylesheets_93929557, ok = funcs["pageComponentStylesheets"].(func() []string); !ok {
-		return nil, tmplrt.BindError("pageComponentStylesheets", funcs["pageComponentStylesheets"])
-	}
-	if fn.pageStylesheet_fe1f5563, ok = funcs["pageStylesheet"].(func() string); !ok {
-		return nil, tmplrt.BindError("pageStylesheet", funcs["pageStylesheet"])
-	}
-	if fn.withL_2f8846c9, ok = funcs["withL"].(func(any, *ui.Localizer) any); !ok {
-		return nil, tmplrt.BindError("withL", funcs["withL"])
-	}
-	if err := tmplrt.Holds(&facts_231edc44a3f56bd5, &facts_35c8835e99673ad9, &facts_b7f7973e31d4f6a3, &facts_d76cb551e53a87b8, &facts_ef9ecb83020e9024); err != nil {
-		return nil, err
-	}
-	typed0 := tmplrt.Holds(&facts_231edc44a3f56bd5_0a42071c) == nil
-	typed1 := tmplrt.Holds(&facts_231edc44a3f56bd5_b6cf1f3e) == nil
+// bind_4d54bd59eeea1fc8 binds "layout.html".
+func bind_4d54bd59eeea1fc8(map[string]any) (tmplrt.Exec, error) {
 	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "layout")
-		switch data := data.(type) {
-		case pageData:
-			if typed0 {
-				return exec_231edc44a3f56bd5_0a42071c(b, data, fn, 0)
-			}
-		case *pageData:
-			if typed1 {
-				return exec_231edc44a3f56bd5_b6cf1f3e(b, data, fn, 0)
-			}
-		}
-		return exec_231edc44a3f56bd5(b, tmplrt.Data(data), fn, 0)
+		defer tmplrt.Recover(&err, "layout.html")
+		return exec_528aa4df3198ec08(b, tmplrt.Data(data), nil, 0)
 	}, nil
 }
 
@@ -974,85 +1093,6 @@ func bind_53eff4a6ff6c946a(funcs map[string]any) (tmplrt.Exec, error) {
 	}, nil
 }
 
-// bind_569871c9a3af72eb binds "layout".
-func bind_569871c9a3af72eb(funcs map[string]any) (tmplrt.Exec, error) {
-	fn := new(templateFuncs)
-	var ok bool
-	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("T", funcs["T"])
-	}
-	if fn.Tf_a3eca208, ok = funcs["Tf"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("Tf", funcs["Tf"])
-	}
-	if fn.asset_0e0a6fbe, ok = funcs["asset"].(func(string) string); !ok {
-		return nil, tmplrt.BindError("asset", funcs["asset"])
-	}
-	if fn.date_a3eca208, ok = funcs["date"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("date", funcs["date"])
-	}
-	if fn.dict_72aa8d8f, ok = funcs["dict"].(func(...any) (map[string]any, error)); !ok {
-		return nil, tmplrt.BindError("dict", funcs["dict"])
-	}
-	if fn.displayValue_a3eca208, ok = funcs["displayValue"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("displayValue", funcs["displayValue"])
-	}
-	if fn.icon_bd1e407c, ok = funcs["icon"].(func(string) template.HTML); !ok {
-		return nil, tmplrt.BindError("icon", funcs["icon"])
-	}
-	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
-		return nil, tmplrt.BindError("localizer", funcs["localizer"])
-	}
-	if fn.menuGroup_fbb579ee, ok = funcs["menuGroup"].(func(any) string); !ok {
-		return nil, tmplrt.BindError("menuGroup", funcs["menuGroup"])
-	}
-	if fn.number_a3eca208, ok = funcs["number"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("number", funcs["number"])
-	}
-	if fn.optTime_08785a53, ok = funcs["optTime"].(func(any, string) any); !ok {
-		return nil, tmplrt.BindError("optTime", funcs["optTime"])
-	}
-	if fn.opt_08785a53, ok = funcs["opt"].(func(any, string) any); !ok {
-		return nil, tmplrt.BindError("opt", funcs["opt"])
-	}
-	if fn.pageComponentStylesheets_93929557, ok = funcs["pageComponentStylesheets"].(func() []string); !ok {
-		return nil, tmplrt.BindError("pageComponentStylesheets", funcs["pageComponentStylesheets"])
-	}
-	if fn.pageStylesheet_fe1f5563, ok = funcs["pageStylesheet"].(func() string); !ok {
-		return nil, tmplrt.BindError("pageStylesheet", funcs["pageStylesheet"])
-	}
-	if fn.paginationItems_r = reflect.ValueOf(funcs["paginationItems"]); fn.paginationItems_r.Kind() != reflect.Func {
-		return nil, tmplrt.BindError("paginationItems", funcs["paginationItems"])
-	}
-	if fn.rowMenuItems_r = reflect.ValueOf(funcs["rowMenuItems"]); fn.rowMenuItems_r.Kind() != reflect.Func {
-		return nil, tmplrt.BindError("rowMenuItems", funcs["rowMenuItems"])
-	}
-	if fn.searchClear_fbb579ee, ok = funcs["searchClear"].(func(any) string); !ok {
-		return nil, tmplrt.BindError("searchClear", funcs["searchClear"])
-	}
-	if fn.withL_2f8846c9, ok = funcs["withL"].(func(any, *ui.Localizer) any); !ok {
-		return nil, tmplrt.BindError("withL", funcs["withL"])
-	}
-	if err := tmplrt.Holds(&facts_02406f1496159800, &facts_35c8835e99673ad9, &facts_7679c6c48b0f8258, &facts_879517ac9255e4f6, &facts_a9940eda8e2e00ba, &facts_bdc4404ab629ded7, &facts_d23abbb918e5cf95, &facts_d4bb90fc7ac76d9c, &facts_d76245d9ff1a89c1, &facts_d76cb551e53a87b8, &facts_eed2e2429162b6c6, &facts_ef9ecb83020e9024); err != nil {
-		return nil, err
-	}
-	typed0 := tmplrt.Holds(&facts_d23abbb918e5cf95_0a42071c) == nil
-	typed1 := tmplrt.Holds(&facts_d23abbb918e5cf95_b6cf1f3e) == nil
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "layout")
-		switch data := data.(type) {
-		case pageData:
-			if typed0 {
-				return exec_d23abbb918e5cf95_0a42071c(b, data, fn, 0)
-			}
-		case *pageData:
-			if typed1 {
-				return exec_d23abbb918e5cf95_b6cf1f3e(b, data, fn, 0)
-			}
-		}
-		return exec_d23abbb918e5cf95(b, tmplrt.Data(data), fn, 0)
-	}, nil
-}
-
 // bind_56af555a8e3f92ef binds "content".
 func bind_56af555a8e3f92ef(funcs map[string]any) (tmplrt.Exec, error) {
 	fn := new(templateFuncs)
@@ -1127,6 +1167,22 @@ func bind_56af555a8e3f92ef(funcs map[string]any) (tmplrt.Exec, error) {
 	}, nil
 }
 
+// bind_5762c0050278def5 binds "description".
+func bind_5762c0050278def5(funcs map[string]any) (tmplrt.Exec, error) {
+	fn := new(templateFuncs)
+	var ok bool
+	if fn.siteHead_ff7d7a0e, ok = funcs["siteHead"].(func() ui.SiteHead); !ok {
+		return nil, tmplrt.BindError("siteHead", funcs["siteHead"])
+	}
+	if err := tmplrt.Holds(&facts_a57185f6f753072d); err != nil {
+		return nil, err
+	}
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "description")
+		return exec_a57185f6f753072d(b, tmplrt.Data(data), fn, 0)
+	}, nil
+}
+
 // bind_58157fea1b5c6414 binds "field-datetime".
 func bind_58157fea1b5c6414(funcs map[string]any) (tmplrt.Exec, error) {
 	fn := new(templateFuncs)
@@ -1149,6 +1205,22 @@ func bind_58157fea1b5c6414(funcs map[string]any) (tmplrt.Exec, error) {
 	return func(b *bytes.Buffer, data any) (err error) {
 		defer tmplrt.Recover(&err, "field-datetime")
 		return exec_ae0db17aab33c528(b, tmplrt.Data(data), fn, 0)
+	}, nil
+}
+
+// bind_58cc9a38a5121a49 binds "share-path".
+func bind_58cc9a38a5121a49(funcs map[string]any) (tmplrt.Exec, error) {
+	fn := new(templateFuncs)
+	var ok bool
+	if fn.siteHead_ff7d7a0e, ok = funcs["siteHead"].(func() ui.SiteHead); !ok {
+		return nil, tmplrt.BindError("siteHead", funcs["siteHead"])
+	}
+	if err := tmplrt.Holds(&facts_bc6d3fdd1639011a); err != nil {
+		return nil, err
+	}
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "share-path")
+		return exec_bc6d3fdd1639011a(b, tmplrt.Data(data), fn, 0)
 	}, nil
 }
 
@@ -1463,6 +1535,14 @@ func bind_6a6f90c9c4d6c196(funcs map[string]any) (tmplrt.Exec, error) {
 	}, nil
 }
 
+// bind_6f3d29d66def719a binds "image".
+func bind_6f3d29d66def719a(map[string]any) (tmplrt.Exec, error) {
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "image")
+		return exec_aaf5ec994f734560(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
 // bind_6f5370ed7e4b1674 binds "scheme-menu".
 func bind_6f5370ed7e4b1674(funcs map[string]any) (tmplrt.Exec, error) {
 	fn := new(templateFuncs)
@@ -1521,6 +1601,70 @@ func bind_72ccb1d9ed79fa9e(map[string]any) (tmplrt.Exec, error) {
 	}, nil
 }
 
+// bind_73948467c3cfc1fd binds "layout".
+func bind_73948467c3cfc1fd(funcs map[string]any) (tmplrt.Exec, error) {
+	fn := new(templateFuncs)
+	var ok bool
+	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("T", funcs["T"])
+	}
+	if fn.Tf_a3eca208, ok = funcs["Tf"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("Tf", funcs["Tf"])
+	}
+	if fn.asset_0e0a6fbe, ok = funcs["asset"].(func(string) string); !ok {
+		return nil, tmplrt.BindError("asset", funcs["asset"])
+	}
+	if fn.dict_72aa8d8f, ok = funcs["dict"].(func(...any) (map[string]any, error)); !ok {
+		return nil, tmplrt.BindError("dict", funcs["dict"])
+	}
+	if fn.icon_bd1e407c, ok = funcs["icon"].(func(string) template.HTML); !ok {
+		return nil, tmplrt.BindError("icon", funcs["icon"])
+	}
+	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
+		return nil, tmplrt.BindError("localizer", funcs["localizer"])
+	}
+	if fn.menuGroup_fbb579ee, ok = funcs["menuGroup"].(func(any) string); !ok {
+		return nil, tmplrt.BindError("menuGroup", funcs["menuGroup"])
+	}
+	if fn.opt_08785a53, ok = funcs["opt"].(func(any, string) any); !ok {
+		return nil, tmplrt.BindError("opt", funcs["opt"])
+	}
+	if fn.pageComponentStylesheets_93929557, ok = funcs["pageComponentStylesheets"].(func() []string); !ok {
+		return nil, tmplrt.BindError("pageComponentStylesheets", funcs["pageComponentStylesheets"])
+	}
+	if fn.pageStylesheet_fe1f5563, ok = funcs["pageStylesheet"].(func() string); !ok {
+		return nil, tmplrt.BindError("pageStylesheet", funcs["pageStylesheet"])
+	}
+	if fn.path_c02006f6, ok = funcs["path"].(func(any, string) string); !ok {
+		return nil, tmplrt.BindError("path", funcs["path"])
+	}
+	if fn.siteHead_ff7d7a0e, ok = funcs["siteHead"].(func() ui.SiteHead); !ok {
+		return nil, tmplrt.BindError("siteHead", funcs["siteHead"])
+	}
+	if fn.withL_2f8846c9, ok = funcs["withL"].(func(any, *ui.Localizer) any); !ok {
+		return nil, tmplrt.BindError("withL", funcs["withL"])
+	}
+	if err := tmplrt.Holds(&facts_0ef81ace325a890c, &facts_174b289b013b05e9, &facts_35c8835e99673ad9, &facts_aa87a6087793992a, &facts_ba727156977c229a, &facts_d76cb551e53a87b8, &facts_ef9ecb83020e9024); err != nil {
+		return nil, err
+	}
+	typed0 := tmplrt.Holds(&facts_174b289b013b05e9_0a42071c, &facts_ba727156977c229a_0a42071c) == nil
+	typed1 := tmplrt.Holds(&facts_174b289b013b05e9_b6cf1f3e, &facts_ba727156977c229a_b6cf1f3e) == nil
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "layout")
+		switch data := data.(type) {
+		case pageData:
+			if typed0 {
+				return exec_174b289b013b05e9_0a42071c(b, data, fn, 0)
+			}
+		case *pageData:
+			if typed1 {
+				return exec_174b289b013b05e9_b6cf1f3e(b, data, fn, 0)
+			}
+		}
+		return exec_174b289b013b05e9(b, tmplrt.Data(data), fn, 0)
+	}, nil
+}
+
 // bind_745a0c59bced9976 binds "field".
 func bind_745a0c59bced9976(funcs map[string]any) (tmplrt.Exec, error) {
 	fn := new(templateFuncs)
@@ -1539,6 +1683,91 @@ func bind_762ff24d3ea0ca9c(map[string]any) (tmplrt.Exec, error) {
 	return func(b *bytes.Buffer, data any) (err error) {
 		defer tmplrt.Recover(&err, "badge.html")
 		return exec_688fcddee6e49381(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
+// bind_7922a91f6731c476 binds "layout".
+func bind_7922a91f6731c476(funcs map[string]any) (tmplrt.Exec, error) {
+	fn := new(templateFuncs)
+	var ok bool
+	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("T", funcs["T"])
+	}
+	if fn.Tf_a3eca208, ok = funcs["Tf"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("Tf", funcs["Tf"])
+	}
+	if fn.asset_0e0a6fbe, ok = funcs["asset"].(func(string) string); !ok {
+		return nil, tmplrt.BindError("asset", funcs["asset"])
+	}
+	if fn.date_a3eca208, ok = funcs["date"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("date", funcs["date"])
+	}
+	if fn.dict_72aa8d8f, ok = funcs["dict"].(func(...any) (map[string]any, error)); !ok {
+		return nil, tmplrt.BindError("dict", funcs["dict"])
+	}
+	if fn.displayValue_a3eca208, ok = funcs["displayValue"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("displayValue", funcs["displayValue"])
+	}
+	if fn.icon_bd1e407c, ok = funcs["icon"].(func(string) template.HTML); !ok {
+		return nil, tmplrt.BindError("icon", funcs["icon"])
+	}
+	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
+		return nil, tmplrt.BindError("localizer", funcs["localizer"])
+	}
+	if fn.menuGroup_fbb579ee, ok = funcs["menuGroup"].(func(any) string); !ok {
+		return nil, tmplrt.BindError("menuGroup", funcs["menuGroup"])
+	}
+	if fn.number_a3eca208, ok = funcs["number"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("number", funcs["number"])
+	}
+	if fn.optTime_08785a53, ok = funcs["optTime"].(func(any, string) any); !ok {
+		return nil, tmplrt.BindError("optTime", funcs["optTime"])
+	}
+	if fn.opt_08785a53, ok = funcs["opt"].(func(any, string) any); !ok {
+		return nil, tmplrt.BindError("opt", funcs["opt"])
+	}
+	if fn.pageComponentStylesheets_93929557, ok = funcs["pageComponentStylesheets"].(func() []string); !ok {
+		return nil, tmplrt.BindError("pageComponentStylesheets", funcs["pageComponentStylesheets"])
+	}
+	if fn.pageStylesheet_fe1f5563, ok = funcs["pageStylesheet"].(func() string); !ok {
+		return nil, tmplrt.BindError("pageStylesheet", funcs["pageStylesheet"])
+	}
+	if fn.paginationItems_r = reflect.ValueOf(funcs["paginationItems"]); fn.paginationItems_r.Kind() != reflect.Func {
+		return nil, tmplrt.BindError("paginationItems", funcs["paginationItems"])
+	}
+	if fn.path_c02006f6, ok = funcs["path"].(func(any, string) string); !ok {
+		return nil, tmplrt.BindError("path", funcs["path"])
+	}
+	if fn.rowMenuItems_r = reflect.ValueOf(funcs["rowMenuItems"]); fn.rowMenuItems_r.Kind() != reflect.Func {
+		return nil, tmplrt.BindError("rowMenuItems", funcs["rowMenuItems"])
+	}
+	if fn.searchClear_fbb579ee, ok = funcs["searchClear"].(func(any) string); !ok {
+		return nil, tmplrt.BindError("searchClear", funcs["searchClear"])
+	}
+	if fn.siteHead_ff7d7a0e, ok = funcs["siteHead"].(func() ui.SiteHead); !ok {
+		return nil, tmplrt.BindError("siteHead", funcs["siteHead"])
+	}
+	if fn.withL_2f8846c9, ok = funcs["withL"].(func(any, *ui.Localizer) any); !ok {
+		return nil, tmplrt.BindError("withL", funcs["withL"])
+	}
+	if err := tmplrt.Holds(&facts_02406f1496159800, &facts_35c8835e99673ad9, &facts_7679c6c48b0f8258, &facts_78d5bae95f1b3d56, &facts_879517ac9255e4f6, &facts_a9940eda8e2e00ba, &facts_ba727156977c229a, &facts_bdc4404ab629ded7, &facts_d4bb90fc7ac76d9c, &facts_d76245d9ff1a89c1, &facts_d76cb551e53a87b8, &facts_eed2e2429162b6c6, &facts_ef9ecb83020e9024); err != nil {
+		return nil, err
+	}
+	typed0 := tmplrt.Holds(&facts_78d5bae95f1b3d56_0a42071c, &facts_ba727156977c229a_0a42071c) == nil
+	typed1 := tmplrt.Holds(&facts_78d5bae95f1b3d56_b6cf1f3e, &facts_ba727156977c229a_b6cf1f3e) == nil
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "layout")
+		switch data := data.(type) {
+		case pageData:
+			if typed0 {
+				return exec_78d5bae95f1b3d56_0a42071c(b, data, fn, 0)
+			}
+		case *pageData:
+			if typed1 {
+				return exec_78d5bae95f1b3d56_b6cf1f3e(b, data, fn, 0)
+			}
+		}
+		return exec_78d5bae95f1b3d56(b, tmplrt.Data(data), fn, 0)
 	}, nil
 }
 
@@ -1567,30 +1796,8 @@ func bind_79e3b958da5daf7a(funcs map[string]any) (tmplrt.Exec, error) {
 	}, nil
 }
 
-// bind_7ec1cd7c41a86641 binds "job-status".
-func bind_7ec1cd7c41a86641(funcs map[string]any) (tmplrt.Exec, error) {
-	fn := new(templateFuncs)
-	var ok bool
-	if fn.Tbdi_a3eca208, ok = funcs["Tbdi"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("Tbdi", funcs["Tbdi"])
-	}
-	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
-		return nil, tmplrt.BindError("localizer", funcs["localizer"])
-	}
-	if fn.strong_r = reflect.ValueOf(funcs["strong"]); fn.strong_r.Kind() != reflect.Func {
-		return nil, tmplrt.BindError("strong", funcs["strong"])
-	}
-	if err := tmplrt.Holds(&facts_b8a1185de3a06193); err != nil {
-		return nil, err
-	}
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "job-status")
-		return exec_b8a1185de3a06193(b, tmplrt.Data(data), fn, 0)
-	}, nil
-}
-
-// bind_7f2f55391a940ab0 binds "layout".
-func bind_7f2f55391a940ab0(funcs map[string]any) (tmplrt.Exec, error) {
+// bind_7d87135eae2de3fa binds "layout".
+func bind_7d87135eae2de3fa(funcs map[string]any) (tmplrt.Exec, error) {
 	fn := new(templateFuncs)
 	var ok bool
 	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
@@ -1629,27 +1836,55 @@ func bind_7f2f55391a940ab0(funcs map[string]any) (tmplrt.Exec, error) {
 	if fn.pageStylesheet_fe1f5563, ok = funcs["pageStylesheet"].(func() string); !ok {
 		return nil, tmplrt.BindError("pageStylesheet", funcs["pageStylesheet"])
 	}
+	if fn.path_c02006f6, ok = funcs["path"].(func(any, string) string); !ok {
+		return nil, tmplrt.BindError("path", funcs["path"])
+	}
+	if fn.siteHead_ff7d7a0e, ok = funcs["siteHead"].(func() ui.SiteHead); !ok {
+		return nil, tmplrt.BindError("siteHead", funcs["siteHead"])
+	}
 	if fn.withL_2f8846c9, ok = funcs["withL"].(func(any, *ui.Localizer) any); !ok {
 		return nil, tmplrt.BindError("withL", funcs["withL"])
 	}
-	if err := tmplrt.Holds(&facts_35c8835e99673ad9, &facts_70c446a4dae459f7, &facts_9b5039c7cb5e7369, &facts_a62e82e00b67ab12, &facts_d76cb551e53a87b8, &facts_ef9ecb83020e9024); err != nil {
+	if err := tmplrt.Holds(&facts_35c8835e99673ad9, &facts_3794907afc7ff9cf, &facts_9b5039c7cb5e7369, &facts_a62e82e00b67ab12, &facts_ba727156977c229a, &facts_d76cb551e53a87b8, &facts_ef9ecb83020e9024); err != nil {
 		return nil, err
 	}
-	typed0 := tmplrt.Holds(&facts_70c446a4dae459f7_0a42071c) == nil
-	typed1 := tmplrt.Holds(&facts_70c446a4dae459f7_b6cf1f3e) == nil
+	typed0 := tmplrt.Holds(&facts_3794907afc7ff9cf_0a42071c, &facts_ba727156977c229a_0a42071c) == nil
+	typed1 := tmplrt.Holds(&facts_3794907afc7ff9cf_b6cf1f3e, &facts_ba727156977c229a_b6cf1f3e) == nil
 	return func(b *bytes.Buffer, data any) (err error) {
 		defer tmplrt.Recover(&err, "layout")
 		switch data := data.(type) {
 		case pageData:
 			if typed0 {
-				return exec_70c446a4dae459f7_0a42071c(b, data, fn, 0)
+				return exec_3794907afc7ff9cf_0a42071c(b, data, fn, 0)
 			}
 		case *pageData:
 			if typed1 {
-				return exec_70c446a4dae459f7_b6cf1f3e(b, data, fn, 0)
+				return exec_3794907afc7ff9cf_b6cf1f3e(b, data, fn, 0)
 			}
 		}
-		return exec_70c446a4dae459f7(b, tmplrt.Data(data), fn, 0)
+		return exec_3794907afc7ff9cf(b, tmplrt.Data(data), fn, 0)
+	}, nil
+}
+
+// bind_7ec1cd7c41a86641 binds "job-status".
+func bind_7ec1cd7c41a86641(funcs map[string]any) (tmplrt.Exec, error) {
+	fn := new(templateFuncs)
+	var ok bool
+	if fn.Tbdi_a3eca208, ok = funcs["Tbdi"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("Tbdi", funcs["Tbdi"])
+	}
+	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
+		return nil, tmplrt.BindError("localizer", funcs["localizer"])
+	}
+	if fn.strong_r = reflect.ValueOf(funcs["strong"]); fn.strong_r.Kind() != reflect.Func {
+		return nil, tmplrt.BindError("strong", funcs["strong"])
+	}
+	if err := tmplrt.Holds(&facts_b8a1185de3a06193); err != nil {
+		return nil, err
+	}
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "job-status")
+		return exec_b8a1185de3a06193(b, tmplrt.Data(data), fn, 0)
 	}, nil
 }
 
@@ -1764,82 +1999,6 @@ func bind_8b6b2dde0e2e12ab(map[string]any) (tmplrt.Exec, error) {
 	return func(b *bytes.Buffer, data any) (err error) {
 		defer tmplrt.Recover(&err, "choice-field.html")
 		return exec_5bae48b7db798602(b, tmplrt.Data(data), nil, 0)
-	}, nil
-}
-
-// bind_8d5cf46ae9d04de4 binds "layout".
-func bind_8d5cf46ae9d04de4(funcs map[string]any) (tmplrt.Exec, error) {
-	fn := new(templateFuncs)
-	var ok bool
-	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("T", funcs["T"])
-	}
-	if fn.Tf_a3eca208, ok = funcs["Tf"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("Tf", funcs["Tf"])
-	}
-	if fn.asset_0e0a6fbe, ok = funcs["asset"].(func(string) string); !ok {
-		return nil, tmplrt.BindError("asset", funcs["asset"])
-	}
-	if fn.date_a3eca208, ok = funcs["date"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("date", funcs["date"])
-	}
-	if fn.dict_72aa8d8f, ok = funcs["dict"].(func(...any) (map[string]any, error)); !ok {
-		return nil, tmplrt.BindError("dict", funcs["dict"])
-	}
-	if fn.displayValue_a3eca208, ok = funcs["displayValue"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("displayValue", funcs["displayValue"])
-	}
-	if fn.icon_bd1e407c, ok = funcs["icon"].(func(string) template.HTML); !ok {
-		return nil, tmplrt.BindError("icon", funcs["icon"])
-	}
-	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
-		return nil, tmplrt.BindError("localizer", funcs["localizer"])
-	}
-	if fn.menuGroup_fbb579ee, ok = funcs["menuGroup"].(func(any) string); !ok {
-		return nil, tmplrt.BindError("menuGroup", funcs["menuGroup"])
-	}
-	if fn.number_a3eca208, ok = funcs["number"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("number", funcs["number"])
-	}
-	if fn.optTime_08785a53, ok = funcs["optTime"].(func(any, string) any); !ok {
-		return nil, tmplrt.BindError("optTime", funcs["optTime"])
-	}
-	if fn.opt_08785a53, ok = funcs["opt"].(func(any, string) any); !ok {
-		return nil, tmplrt.BindError("opt", funcs["opt"])
-	}
-	if fn.pageComponentStylesheets_93929557, ok = funcs["pageComponentStylesheets"].(func() []string); !ok {
-		return nil, tmplrt.BindError("pageComponentStylesheets", funcs["pageComponentStylesheets"])
-	}
-	if fn.pageStylesheet_fe1f5563, ok = funcs["pageStylesheet"].(func() string); !ok {
-		return nil, tmplrt.BindError("pageStylesheet", funcs["pageStylesheet"])
-	}
-	if fn.paginationItems_r = reflect.ValueOf(funcs["paginationItems"]); fn.paginationItems_r.Kind() != reflect.Func {
-		return nil, tmplrt.BindError("paginationItems", funcs["paginationItems"])
-	}
-	if fn.rowMenuItems_r = reflect.ValueOf(funcs["rowMenuItems"]); fn.rowMenuItems_r.Kind() != reflect.Func {
-		return nil, tmplrt.BindError("rowMenuItems", funcs["rowMenuItems"])
-	}
-	if fn.withL_2f8846c9, ok = funcs["withL"].(func(any, *ui.Localizer) any); !ok {
-		return nil, tmplrt.BindError("withL", funcs["withL"])
-	}
-	if err := tmplrt.Holds(&facts_35c8835e99673ad9, &facts_4f24d216269546c6, &facts_a9940eda8e2e00ba, &facts_d4bb90fc7ac76d9c, &facts_d76245d9ff1a89c1, &facts_d76cb551e53a87b8, &facts_ef9ecb83020e9024, &facts_f13a234808b3f643); err != nil {
-		return nil, err
-	}
-	typed0 := tmplrt.Holds(&facts_4f24d216269546c6_0a42071c) == nil
-	typed1 := tmplrt.Holds(&facts_4f24d216269546c6_b6cf1f3e) == nil
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "layout")
-		switch data := data.(type) {
-		case pageData:
-			if typed0 {
-				return exec_4f24d216269546c6_0a42071c(b, data, fn, 0)
-			}
-		case *pageData:
-			if typed1 {
-				return exec_4f24d216269546c6_b6cf1f3e(b, data, fn, 0)
-			}
-		}
-		return exec_4f24d216269546c6(b, tmplrt.Data(data), fn, 0)
 	}, nil
 }
 
@@ -2244,6 +2403,70 @@ func bind_b274c1bceb3e53b1(funcs map[string]any) (tmplrt.Exec, error) {
 	}, nil
 }
 
+// bind_b3902e91ac7a89f9 binds "layout".
+func bind_b3902e91ac7a89f9(funcs map[string]any) (tmplrt.Exec, error) {
+	fn := new(templateFuncs)
+	var ok bool
+	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("T", funcs["T"])
+	}
+	if fn.Tf_a3eca208, ok = funcs["Tf"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("Tf", funcs["Tf"])
+	}
+	if fn.asset_0e0a6fbe, ok = funcs["asset"].(func(string) string); !ok {
+		return nil, tmplrt.BindError("asset", funcs["asset"])
+	}
+	if fn.dict_72aa8d8f, ok = funcs["dict"].(func(...any) (map[string]any, error)); !ok {
+		return nil, tmplrt.BindError("dict", funcs["dict"])
+	}
+	if fn.icon_bd1e407c, ok = funcs["icon"].(func(string) template.HTML); !ok {
+		return nil, tmplrt.BindError("icon", funcs["icon"])
+	}
+	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
+		return nil, tmplrt.BindError("localizer", funcs["localizer"])
+	}
+	if fn.menuGroup_fbb579ee, ok = funcs["menuGroup"].(func(any) string); !ok {
+		return nil, tmplrt.BindError("menuGroup", funcs["menuGroup"])
+	}
+	if fn.opt_08785a53, ok = funcs["opt"].(func(any, string) any); !ok {
+		return nil, tmplrt.BindError("opt", funcs["opt"])
+	}
+	if fn.pageComponentStylesheets_93929557, ok = funcs["pageComponentStylesheets"].(func() []string); !ok {
+		return nil, tmplrt.BindError("pageComponentStylesheets", funcs["pageComponentStylesheets"])
+	}
+	if fn.pageStylesheet_fe1f5563, ok = funcs["pageStylesheet"].(func() string); !ok {
+		return nil, tmplrt.BindError("pageStylesheet", funcs["pageStylesheet"])
+	}
+	if fn.path_c02006f6, ok = funcs["path"].(func(any, string) string); !ok {
+		return nil, tmplrt.BindError("path", funcs["path"])
+	}
+	if fn.siteHead_ff7d7a0e, ok = funcs["siteHead"].(func() ui.SiteHead); !ok {
+		return nil, tmplrt.BindError("siteHead", funcs["siteHead"])
+	}
+	if fn.withL_2f8846c9, ok = funcs["withL"].(func(any, *ui.Localizer) any); !ok {
+		return nil, tmplrt.BindError("withL", funcs["withL"])
+	}
+	if err := tmplrt.Holds(&facts_15f98e7ac010dc8a, &facts_35c8835e99673ad9, &facts_39e7cc9743bb8037, &facts_ba727156977c229a, &facts_d1285cef9f043c97, &facts_d76cb551e53a87b8, &facts_ef9ecb83020e9024); err != nil {
+		return nil, err
+	}
+	typed0 := tmplrt.Holds(&facts_39e7cc9743bb8037_0a42071c, &facts_ba727156977c229a_0a42071c) == nil
+	typed1 := tmplrt.Holds(&facts_39e7cc9743bb8037_b6cf1f3e, &facts_ba727156977c229a_b6cf1f3e) == nil
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "layout")
+		switch data := data.(type) {
+		case pageData:
+			if typed0 {
+				return exec_39e7cc9743bb8037_0a42071c(b, data, fn, 0)
+			}
+		case *pageData:
+			if typed1 {
+				return exec_39e7cc9743bb8037_b6cf1f3e(b, data, fn, 0)
+			}
+		}
+		return exec_39e7cc9743bb8037(b, tmplrt.Data(data), fn, 0)
+	}, nil
+}
+
 // bind_b7c791f2231f8223 binds "chart-bar.html".
 func bind_b7c791f2231f8223(map[string]any) (tmplrt.Exec, error) {
 	return func(b *bytes.Buffer, data any) (err error) {
@@ -2281,64 +2504,6 @@ func bind_c10c39ee17f8c869(map[string]any) (tmplrt.Exec, error) {
 	return func(b *bytes.Buffer, data any) (err error) {
 		defer tmplrt.Recover(&err, "detail-list.html")
 		return exec_fdeabaf3c84aceef(b, tmplrt.Data(data), nil, 0)
-	}, nil
-}
-
-// bind_c21a8e150b0b661e binds "layout".
-func bind_c21a8e150b0b661e(funcs map[string]any) (tmplrt.Exec, error) {
-	fn := new(templateFuncs)
-	var ok bool
-	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("T", funcs["T"])
-	}
-	if fn.Tf_a3eca208, ok = funcs["Tf"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("Tf", funcs["Tf"])
-	}
-	if fn.asset_0e0a6fbe, ok = funcs["asset"].(func(string) string); !ok {
-		return nil, tmplrt.BindError("asset", funcs["asset"])
-	}
-	if fn.dict_72aa8d8f, ok = funcs["dict"].(func(...any) (map[string]any, error)); !ok {
-		return nil, tmplrt.BindError("dict", funcs["dict"])
-	}
-	if fn.icon_bd1e407c, ok = funcs["icon"].(func(string) template.HTML); !ok {
-		return nil, tmplrt.BindError("icon", funcs["icon"])
-	}
-	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
-		return nil, tmplrt.BindError("localizer", funcs["localizer"])
-	}
-	if fn.menuGroup_fbb579ee, ok = funcs["menuGroup"].(func(any) string); !ok {
-		return nil, tmplrt.BindError("menuGroup", funcs["menuGroup"])
-	}
-	if fn.opt_08785a53, ok = funcs["opt"].(func(any, string) any); !ok {
-		return nil, tmplrt.BindError("opt", funcs["opt"])
-	}
-	if fn.pageComponentStylesheets_93929557, ok = funcs["pageComponentStylesheets"].(func() []string); !ok {
-		return nil, tmplrt.BindError("pageComponentStylesheets", funcs["pageComponentStylesheets"])
-	}
-	if fn.pageStylesheet_fe1f5563, ok = funcs["pageStylesheet"].(func() string); !ok {
-		return nil, tmplrt.BindError("pageStylesheet", funcs["pageStylesheet"])
-	}
-	if fn.withL_2f8846c9, ok = funcs["withL"].(func(any, *ui.Localizer) any); !ok {
-		return nil, tmplrt.BindError("withL", funcs["withL"])
-	}
-	if err := tmplrt.Holds(&facts_053717be71dd7871, &facts_35c8835e99673ad9, &facts_b8e0b5ddb7be03c4, &facts_d76cb551e53a87b8, &facts_ef9ecb83020e9024); err != nil {
-		return nil, err
-	}
-	typed0 := tmplrt.Holds(&facts_b8e0b5ddb7be03c4_0a42071c) == nil
-	typed1 := tmplrt.Holds(&facts_b8e0b5ddb7be03c4_b6cf1f3e) == nil
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "layout")
-		switch data := data.(type) {
-		case pageData:
-			if typed0 {
-				return exec_b8e0b5ddb7be03c4_0a42071c(b, data, fn, 0)
-			}
-		case *pageData:
-			if typed1 {
-				return exec_b8e0b5ddb7be03c4_b6cf1f3e(b, data, fn, 0)
-			}
-		}
-		return exec_b8e0b5ddb7be03c4(b, tmplrt.Data(data), fn, 0)
 	}, nil
 }
 
@@ -2381,64 +2546,6 @@ func bind_c3157cdc7c55636d(map[string]any) (tmplrt.Exec, error) {
 	return func(b *bytes.Buffer, data any) (err error) {
 		defer tmplrt.Recover(&err, "list.html")
 		return exec_c4103c119ab1c89c(b, tmplrt.Data(data), nil, 0)
-	}, nil
-}
-
-// bind_c4a0c21648094ae5 binds "layout".
-func bind_c4a0c21648094ae5(funcs map[string]any) (tmplrt.Exec, error) {
-	fn := new(templateFuncs)
-	var ok bool
-	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("T", funcs["T"])
-	}
-	if fn.Tf_a3eca208, ok = funcs["Tf"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("Tf", funcs["Tf"])
-	}
-	if fn.asset_0e0a6fbe, ok = funcs["asset"].(func(string) string); !ok {
-		return nil, tmplrt.BindError("asset", funcs["asset"])
-	}
-	if fn.dict_72aa8d8f, ok = funcs["dict"].(func(...any) (map[string]any, error)); !ok {
-		return nil, tmplrt.BindError("dict", funcs["dict"])
-	}
-	if fn.icon_bd1e407c, ok = funcs["icon"].(func(string) template.HTML); !ok {
-		return nil, tmplrt.BindError("icon", funcs["icon"])
-	}
-	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
-		return nil, tmplrt.BindError("localizer", funcs["localizer"])
-	}
-	if fn.menuGroup_fbb579ee, ok = funcs["menuGroup"].(func(any) string); !ok {
-		return nil, tmplrt.BindError("menuGroup", funcs["menuGroup"])
-	}
-	if fn.opt_08785a53, ok = funcs["opt"].(func(any, string) any); !ok {
-		return nil, tmplrt.BindError("opt", funcs["opt"])
-	}
-	if fn.pageComponentStylesheets_93929557, ok = funcs["pageComponentStylesheets"].(func() []string); !ok {
-		return nil, tmplrt.BindError("pageComponentStylesheets", funcs["pageComponentStylesheets"])
-	}
-	if fn.pageStylesheet_fe1f5563, ok = funcs["pageStylesheet"].(func() string); !ok {
-		return nil, tmplrt.BindError("pageStylesheet", funcs["pageStylesheet"])
-	}
-	if fn.withL_2f8846c9, ok = funcs["withL"].(func(any, *ui.Localizer) any); !ok {
-		return nil, tmplrt.BindError("withL", funcs["withL"])
-	}
-	if err := tmplrt.Holds(&facts_15f98e7ac010dc8a, &facts_35c8835e99673ad9, &facts_a4df2410924e1a04, &facts_d1285cef9f043c97, &facts_d76cb551e53a87b8, &facts_ef9ecb83020e9024); err != nil {
-		return nil, err
-	}
-	typed0 := tmplrt.Holds(&facts_a4df2410924e1a04_0a42071c) == nil
-	typed1 := tmplrt.Holds(&facts_a4df2410924e1a04_b6cf1f3e) == nil
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "layout")
-		switch data := data.(type) {
-		case pageData:
-			if typed0 {
-				return exec_a4df2410924e1a04_0a42071c(b, data, fn, 0)
-			}
-		case *pageData:
-			if typed1 {
-				return exec_a4df2410924e1a04_b6cf1f3e(b, data, fn, 0)
-			}
-		}
-		return exec_a4df2410924e1a04(b, tmplrt.Data(data), fn, 0)
 	}, nil
 }
 
@@ -2499,6 +2606,22 @@ func bind_d1273c9db1c2483a(map[string]any) (tmplrt.Exec, error) {
 	return func(b *bytes.Buffer, data any) (err error) {
 		defer tmplrt.Recover(&err, "field-daterange.html")
 		return exec_06c132f9b1a951b7(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
+// bind_d200e06afb3f5cbe binds "image-alt".
+func bind_d200e06afb3f5cbe(funcs map[string]any) (tmplrt.Exec, error) {
+	fn := new(templateFuncs)
+	var ok bool
+	if fn.siteHead_ff7d7a0e, ok = funcs["siteHead"].(func() ui.SiteHead); !ok {
+		return nil, tmplrt.BindError("siteHead", funcs["siteHead"])
+	}
+	if err := tmplrt.Holds(&facts_cf8ec9b697db6c98); err != nil {
+		return nil, err
+	}
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "image-alt")
+		return exec_cf8ec9b697db6c98(b, tmplrt.Data(data), fn, 0)
 	}, nil
 }
 
@@ -2698,6 +2821,70 @@ func bind_ebc61c2f979c4711(funcs map[string]any) (tmplrt.Exec, error) {
 	return func(b *bytes.Buffer, data any) (err error) {
 		defer tmplrt.Recover(&err, "detail-list")
 		return exec_a62e82e00b67ab12(b, tmplrt.Data(data), fn, 0)
+	}, nil
+}
+
+// bind_f1d60545c741341c binds "layout".
+func bind_f1d60545c741341c(funcs map[string]any) (tmplrt.Exec, error) {
+	fn := new(templateFuncs)
+	var ok bool
+	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("T", funcs["T"])
+	}
+	if fn.Tf_a3eca208, ok = funcs["Tf"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("Tf", funcs["Tf"])
+	}
+	if fn.asset_0e0a6fbe, ok = funcs["asset"].(func(string) string); !ok {
+		return nil, tmplrt.BindError("asset", funcs["asset"])
+	}
+	if fn.dict_72aa8d8f, ok = funcs["dict"].(func(...any) (map[string]any, error)); !ok {
+		return nil, tmplrt.BindError("dict", funcs["dict"])
+	}
+	if fn.icon_bd1e407c, ok = funcs["icon"].(func(string) template.HTML); !ok {
+		return nil, tmplrt.BindError("icon", funcs["icon"])
+	}
+	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
+		return nil, tmplrt.BindError("localizer", funcs["localizer"])
+	}
+	if fn.menuGroup_fbb579ee, ok = funcs["menuGroup"].(func(any) string); !ok {
+		return nil, tmplrt.BindError("menuGroup", funcs["menuGroup"])
+	}
+	if fn.opt_08785a53, ok = funcs["opt"].(func(any, string) any); !ok {
+		return nil, tmplrt.BindError("opt", funcs["opt"])
+	}
+	if fn.pageComponentStylesheets_93929557, ok = funcs["pageComponentStylesheets"].(func() []string); !ok {
+		return nil, tmplrt.BindError("pageComponentStylesheets", funcs["pageComponentStylesheets"])
+	}
+	if fn.pageStylesheet_fe1f5563, ok = funcs["pageStylesheet"].(func() string); !ok {
+		return nil, tmplrt.BindError("pageStylesheet", funcs["pageStylesheet"])
+	}
+	if fn.path_c02006f6, ok = funcs["path"].(func(any, string) string); !ok {
+		return nil, tmplrt.BindError("path", funcs["path"])
+	}
+	if fn.siteHead_ff7d7a0e, ok = funcs["siteHead"].(func() ui.SiteHead); !ok {
+		return nil, tmplrt.BindError("siteHead", funcs["siteHead"])
+	}
+	if fn.withL_2f8846c9, ok = funcs["withL"].(func(any, *ui.Localizer) any); !ok {
+		return nil, tmplrt.BindError("withL", funcs["withL"])
+	}
+	if err := tmplrt.Holds(&facts_35c8835e99673ad9, &facts_621bd1e66268c77c, &facts_b7f7973e31d4f6a3, &facts_ba727156977c229a, &facts_d76cb551e53a87b8, &facts_ef9ecb83020e9024); err != nil {
+		return nil, err
+	}
+	typed0 := tmplrt.Holds(&facts_621bd1e66268c77c_0a42071c, &facts_ba727156977c229a_0a42071c) == nil
+	typed1 := tmplrt.Holds(&facts_621bd1e66268c77c_b6cf1f3e, &facts_ba727156977c229a_b6cf1f3e) == nil
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "layout")
+		switch data := data.(type) {
+		case pageData:
+			if typed0 {
+				return exec_621bd1e66268c77c_0a42071c(b, data, fn, 0)
+			}
+		case *pageData:
+			if typed1 {
+				return exec_621bd1e66268c77c_b6cf1f3e(b, data, fn, 0)
+			}
+		}
+		return exec_621bd1e66268c77c(b, tmplrt.Data(data), fn, 0)
 	}, nil
 }
 
@@ -4480,175 +4667,8 @@ var facts_15f98e7ac010dc8a_e01eb07c = tmplrt.Facts{
 	},
 }
 
-// exec_19c92c8c0df73bc1 renders "form.html".
-func exec_19c92c8c0df73bc1(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
-	b.WriteString("\n\n")
-	return nil
-}
-
-// exec_1b24f25e597ad443 renders "signin-glyph".
-func exec_1b24f25e597ad443(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
-	b.WriteString("<svg class=\"icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\">")
-	v1, err := tmplrt.Field(dot, "Glyph")
-	if err != nil {
-		return tmplrt.ExecError("signin-glyph", ".Glyph", err)
-	}
-	v2 := tmplrt.Unwrap(v1)
-	x1 := v2
-	_ = x1
-	v3, err := tmplrt.Eq(x1, reflect.ValueOf("next"))
-	if err != nil {
-		return tmplrt.ExecError("signin-glyph", "eq $glyph \"next\"", tmplrt.CallError("eq", err))
-	}
-	if v3 {
-		b.WriteString("<path d=\"m9 18 6-6-6-6\"/>")
-	} else {
-		v4, err := tmplrt.Eq(x1, reflect.ValueOf("back"))
-		if err != nil {
-			return tmplrt.ExecError("signin-glyph", "eq $glyph \"back\"", tmplrt.CallError("eq", err))
-		}
-		if v4 {
-			b.WriteString("<path d=\"m15 18-6-6 6-6\"/>")
-		} else {
-			v5, err := tmplrt.Eq(x1, reflect.ValueOf("mail"))
-			if err != nil {
-				return tmplrt.ExecError("signin-glyph", "eq $glyph \"mail\"", tmplrt.CallError("eq", err))
-			}
-			if v5 {
-				b.WriteString("<rect width=\"20\" height=\"16\" x=\"2\" y=\"4\" rx=\"2\"/><path d=\"m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7\"/>")
-			} else {
-				v6, err := tmplrt.Eq(x1, reflect.ValueOf("key"))
-				if err != nil {
-					return tmplrt.ExecError("signin-glyph", "eq $glyph \"key\"", tmplrt.CallError("eq", err))
-				}
-				if v6 {
-					b.WriteString("<path d=\"M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z\"/><circle cx=\"16.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\"/>")
-				} else {
-					v7, err := tmplrt.Eq(x1, reflect.ValueOf("at"))
-					if err != nil {
-						return tmplrt.ExecError("signin-glyph", "eq $glyph \"at\"", tmplrt.CallError("eq", err))
-					}
-					if v7 {
-						b.WriteString("<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8\"/>")
-					} else {
-						v8, err := tmplrt.Eq(x1, reflect.ValueOf("shield"))
-						if err != nil {
-							return tmplrt.ExecError("signin-glyph", "eq $glyph \"shield\"", tmplrt.CallError("eq", err))
-						}
-						if v8 {
-							b.WriteString("<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\"/>")
-						} else {
-							v9, err := tmplrt.Eq(x1, reflect.ValueOf("lock"))
-							if err != nil {
-								return tmplrt.ExecError("signin-glyph", "eq $glyph \"lock\"", tmplrt.CallError("eq", err))
-							}
-							if v9 {
-								b.WriteString("<rect width=\"18\" height=\"11\" x=\"3\" y=\"11\" rx=\"2\" ry=\"2\"/><path d=\"M7 11V7a5 5 0 0 1 10 0v4\"/>")
-							} else {
-								v10, err := tmplrt.Eq(x1, reflect.ValueOf("close"))
-								if err != nil {
-									return tmplrt.ExecError("signin-glyph", "eq $glyph \"close\"", tmplrt.CallError("eq", err))
-								}
-								if v10 {
-									b.WriteString("<path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/>")
-								}
-							}
-						}
-					}
-				}
-			}
-		}
-	}
-	b.WriteString("</svg>")
-	return nil
-}
-
-// exec_1eeb275e15cf11ab renders "signin-head".
-func exec_1eeb275e15cf11ab(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
-	v1, err := tmplrt.Field(dot, "State")
-	if err != nil {
-		return tmplrt.ExecError("signin-head", ".State", err)
-	}
-	v2 := tmplrt.Unwrap(v1)
-	x1 := v2
-	_ = x1
-	v3, err := tmplrt.Field(x1, "Door")
-	if err != nil {
-		return tmplrt.ExecError("signin-head", "$s.Door", err)
-	}
-	v4 := tmplrt.Unwrap(v3)
-	x2 := v4
-	_ = x2
-	v6, err := tmplrt.Field(x1, "Passkey")
-	if err != nil {
-		return tmplrt.ExecError("signin-head", "$s.Passkey", err)
-	}
-	v5 := tmplrt.ValueArg(v6)
-	if tmplrt.Truth(v5) {
-		v7, err := tmplrt.Field(x1, "Unavailable")
-		if err != nil {
-			return tmplrt.ExecError("signin-head", "$s.Unavailable", err)
-		}
-		v8 := tmplrt.Not(v7)
-		v5 = tmplrt.ValueArg(reflect.ValueOf(v8))
-		if tmplrt.Truth(v5) {
-			v10, err := tmplrt.Eq(x2, reflect.ValueOf("passkey"))
-			if err != nil {
-				return tmplrt.ExecError("signin-head", "eq $door \"passkey\"", tmplrt.CallError("eq", err))
-			}
-			v9 := tmplrt.ValueArg(reflect.ValueOf(v10))
-			if !tmplrt.Truth(v9) {
-				v12, err := tmplrt.Eq(x2, reflect.ValueOf("ask"))
-				if err != nil {
-					return tmplrt.ExecError("signin-head", "eq $door \"ask\"", tmplrt.CallError("eq", err))
-				}
-				v11 := tmplrt.ValueArg(reflect.ValueOf(v12))
-				if tmplrt.Truth(v11) {
-					v13, err := tmplrt.Field(x1, "OneWay")
-					if err != nil {
-						return tmplrt.ExecError("signin-head", "$s.OneWay", err)
-					}
-					v14 := tmplrt.Not(v13)
-					v11 = tmplrt.ValueArg(reflect.ValueOf(v14))
-				}
-				v15 := tmplrt.Unwrap(v11)
-				v9 = tmplrt.ValueArg(v15)
-			}
-			v16 := tmplrt.Unwrap(v9)
-			v5 = tmplrt.ValueArg(v16)
-		}
-	}
-	v17 := tmplrt.Unwrap(v5)
-	if tmplrt.Truth(v17) {
-		v18, err := tmplrt.Field(x1, "Passkey")
-		if err != nil {
-			return tmplrt.ExecError("signin-head", "$s.Passkey.ProbeURL", err)
-		}
-		v19, err := tmplrt.Field(v18, "ProbeURL")
-		if err != nil {
-			return tmplrt.ExecError("signin-head", "$s.Passkey.ProbeURL", err)
-		}
-		v20 := tmplrt.Unwrap(v19)
-		if tmplrt.Truth(v20) {
-			dot := v20
-			_ = dot
-			b.WriteString("<script src=\"")
-			v21 := tmplrt.Unwrap(dot)
-			tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilter(tmplrt.Arg(v21))))
-			b.WriteString("\"></script>\n")
-		}
-	}
-	return nil
-}
-
-// exec_2114f5b7627c9953 renders "layout.html".
-func exec_2114f5b7627c9953(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
-	b.WriteString("\n\n")
-	return nil
-}
-
-// exec_231edc44a3f56bd5 renders "layout".
-func exec_231edc44a3f56bd5(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
+// exec_174b289b013b05e9 renders "layout".
+func exec_174b289b013b05e9(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
 	root := dot
 	v1 := fn.localizer_634df8c4(tmplrt.Arg(root))
 	x1 := v1
@@ -4673,230 +4693,238 @@ func exec_231edc44a3f56bd5(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs
 		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v6)))
 		b.WriteString("\"")
 	}
-	b.WriteString(">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width\">\n<title>")
-	v7, err := tmplrt.Field(dot, "Head")
+	b.WriteString(">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width\">\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"site-head\" .}}", tmplrt.DepthError())
+	}
+	v7 := tmplrt.Unwrap(dot)
+	if err := exec_ba727156977c229a(b, v7, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n<title>")
+	v8, err := tmplrt.Field(dot, "Head")
 	if err != nil {
 		return tmplrt.ExecError("layout", ".Head.Title", err)
 	}
-	v8, err := tmplrt.Field(v7, "Title")
+	v9, err := tmplrt.Field(v8, "Title")
 	if err != nil {
 		return tmplrt.ExecError("layout", ".Head.Title", err)
 	}
-	v9 := tmplrt.Unwrap(v8)
-	b.WriteString(tmplrt.RCDATAEscaper(tmplrt.Arg(v9)))
+	v10 := tmplrt.Unwrap(v9)
+	b.WriteString(tmplrt.RCDATAEscaper(tmplrt.Arg(v10)))
 	b.WriteString(" · The blog</title>\n<link rel=\"stylesheet\" href=\"")
-	v10 := fn.pageStylesheet_fe1f5563()
-	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v10)))
-	b.WriteString("\">\n<link rel=\"stylesheet\" href=\"")
-	v11 := fn.asset_0e0a6fbe("static/theme.css")
+	v11 := fn.pageStylesheet_fe1f5563()
 	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v11)))
+	b.WriteString("\">\n<link rel=\"stylesheet\" href=\"")
+	v12 := fn.asset_0e0a6fbe("static/theme.css")
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v12)))
 	b.WriteString("\">\n")
-	v12 := fn.pageComponentStylesheets_93929557()
-	for v13 := range v12 {
-		dot := &v12[v13]
+	v13 := fn.pageComponentStylesheets_93929557()
+	for v14 := range v13 {
+		dot := &v13[v14]
 		_ = dot
 		b.WriteString("<link rel=\"stylesheet\" href=\"")
 		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString((*dot))))
 		b.WriteString("\">\n")
 	}
 	b.WriteString("<link rel=\"stylesheet\" href=\"")
-	v14 := fn.asset_0e0a6fbe("static/blog.css")
-	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v14)))
+	v15 := fn.asset_0e0a6fbe("static/blog.css")
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v15)))
 	b.WriteString("\">\n</head>\n<body>\n<div rst-shell-topbar=\"")
-	v16, err := tmplrt.Field(dot, "Chrome")
+	v17, err := tmplrt.Field(dot, "Chrome")
 	if err != nil {
 		return tmplrt.ExecError("layout", ".Chrome.View", err)
 	}
-	v17, err := tmplrt.Field(v16, "View")
+	v18, err := tmplrt.Field(v17, "View")
 	if err != nil {
 		return tmplrt.ExecError("layout", ".Chrome.View", err)
 	}
-	v15 := tmplrt.ValueArg(v17)
-	if !tmplrt.Truth(v15) {
-		v15 = tmplrt.ValueArg(reflect.ValueOf("page"))
+	v16 := tmplrt.ValueArg(v18)
+	if !tmplrt.Truth(v16) {
+		v16 = tmplrt.ValueArg(reflect.ValueOf("page"))
 	}
-	v18 := tmplrt.Unwrap(v15)
-	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v18)))
+	v19 := tmplrt.Unwrap(v16)
+	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v19)))
 	b.WriteString("\">\n<a rst-skip href=\"#main\">")
-	v19, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_skip")
+	v20, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_skip")
 	if err != nil {
 		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_skip\"", tmplrt.CallError("T", err))
 	}
-	v20 := reflect.ValueOf(v19)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v20)))
+	v21 := reflect.ValueOf(v20)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v21)))
 	b.WriteString("</a>\n<header rst-shell-bar>")
-	v22, err := tmplrt.Field(dot, "Chrome")
+	v23, err := tmplrt.Field(dot, "Chrome")
 	if err != nil {
 		return tmplrt.ExecError("layout", ".Chrome.UpLabel", err)
 	}
-	v23, err := tmplrt.Field(v22, "UpLabel")
+	v24, err := tmplrt.Field(v23, "UpLabel")
 	if err != nil {
 		return tmplrt.ExecError("layout", ".Chrome.UpLabel", err)
 	}
-	v21 := tmplrt.ValueArg(v23)
-	if !tmplrt.Truth(v21) {
-		v24, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_menu")
+	v22 := tmplrt.ValueArg(v24)
+	if !tmplrt.Truth(v22) {
+		v25, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_menu")
 		if err != nil {
 			return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_menu\"", tmplrt.CallError("T", err))
 		}
-		v25 := reflect.ValueOf(v24)
-		v21 = tmplrt.ValueArg(v25)
+		v26 := reflect.ValueOf(v25)
+		v22 = tmplrt.ValueArg(v26)
 	}
-	v26 := tmplrt.Unwrap(v21)
-	x3 := v26
+	v27 := tmplrt.Unwrap(v22)
+	x3 := v27
 	_ = x3
 	b.WriteString("\n<a rst-shell-up href=\"")
-	v28, err := tmplrt.Field(dot, "Chrome")
+	v29, err := tmplrt.Field(dot, "Chrome")
 	if err != nil {
 		return tmplrt.ExecError("layout", ".Chrome.Up", err)
 	}
-	v29, err := tmplrt.Field(v28, "Up")
+	v30, err := tmplrt.Field(v29, "Up")
 	if err != nil {
 		return tmplrt.ExecError("layout", ".Chrome.Up", err)
 	}
-	v27 := tmplrt.ValueArg(v29)
-	if !tmplrt.Truth(v27) {
-		v27 = tmplrt.ValueArg(reflect.ValueOf("/menu"))
+	v28 := tmplrt.ValueArg(v30)
+	if !tmplrt.Truth(v28) {
+		v28 = tmplrt.ValueArg(reflect.ValueOf("/menu"))
 	}
-	v30 := tmplrt.Unwrap(v27)
-	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilter(tmplrt.Arg(v30))))
+	v31 := tmplrt.Unwrap(v28)
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilter(tmplrt.Arg(v31))))
 	b.WriteString("\" rel=\"up\" aria-label=\"")
-	v31, err := fn.Tf_a3eca208(x1, "rastrillo.ui.shell_up", "name", tmplrt.Arg(x3))
+	v32, err := fn.Tf_a3eca208(x1, "rastrillo.ui.shell_up", "name", tmplrt.Arg(x3))
 	if err != nil {
 		return tmplrt.ExecError("layout", "Tf $L \"rastrillo.ui.shell_up\" \"name\" $label", tmplrt.CallError("Tf", err))
 	}
-	v32 := reflect.ValueOf(v31)
-	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v32)))
+	v33 := reflect.ValueOf(v32)
+	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v33)))
 	b.WriteString("\">")
-	v33 := fn.icon_bd1e407c("chevron-left")
-	b.WriteString(tmplrt.HTMLEscaper(v33))
-	v34 := tmplrt.Unwrap(x3)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v34)))
+	v34 := fn.icon_bd1e407c("chevron-left")
+	b.WriteString(tmplrt.HTMLEscaper(v34))
+	v35 := tmplrt.Unwrap(x3)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v35)))
 	b.WriteString("</a>\n<h1 rst-shell-title><span><a rst-shell-brand href=\"/\">The blog</a></span><span>")
-	v35, err := tmplrt.Field(dot, "Head")
+	v36, err := tmplrt.Field(dot, "Head")
 	if err != nil {
 		return tmplrt.ExecError("layout", ".Head.Title", err)
 	}
-	v36, err := tmplrt.Field(v35, "Title")
+	v37, err := tmplrt.Field(v36, "Title")
 	if err != nil {
 		return tmplrt.ExecError("layout", ".Head.Title", err)
 	}
-	v37 := tmplrt.Unwrap(v36)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v37)))
+	v38 := tmplrt.Unwrap(v37)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v38)))
 	b.WriteString("</span></h1>\n<a rst-shell-brand href=\"/\">The blog</a>\n<nav rst-shell-nav><a id=\"nav-blog\" href=\"/\"")
-	v38, err := tmplrt.Field(dot, "Chrome")
+	v39, err := tmplrt.Field(dot, "Chrome")
 	if err != nil {
 		return tmplrt.ExecError("layout", ".Chrome.Section", err)
 	}
-	v39, err := tmplrt.Field(v38, "Section")
+	v40, err := tmplrt.Field(v39, "Section")
 	if err != nil {
 		return tmplrt.ExecError("layout", ".Chrome.Section", err)
 	}
-	v40, err := tmplrt.Eq(v39, reflect.ValueOf("blog"))
+	v41, err := tmplrt.Eq(v40, reflect.ValueOf("blog"))
 	if err != nil {
 		return tmplrt.ExecError("layout", "eq .Chrome.Section \"blog\"", tmplrt.CallError("eq", err))
 	}
-	if v40 {
+	if v41 {
 		b.WriteString(" aria-current=\"page\"")
 	}
 	b.WriteString(">Blog</a><a id=\"nav-admin\" href=\"/admin/posts\"")
-	v41, err := tmplrt.Field(dot, "Chrome")
+	v42, err := tmplrt.Field(dot, "Chrome")
 	if err != nil {
 		return tmplrt.ExecError("layout", ".Chrome.Section", err)
 	}
-	v42, err := tmplrt.Field(v41, "Section")
+	v43, err := tmplrt.Field(v42, "Section")
 	if err != nil {
 		return tmplrt.ExecError("layout", ".Chrome.Section", err)
 	}
-	v43, err := tmplrt.Eq(v42, reflect.ValueOf("admin"))
+	v44, err := tmplrt.Eq(v43, reflect.ValueOf("admin"))
 	if err != nil {
 		return tmplrt.ExecError("layout", "eq .Chrome.Section \"admin\"", tmplrt.CallError("eq", err))
 	}
-	if v43 {
+	if v44 {
 		b.WriteString(" aria-current=\"page\"")
 	}
 	b.WriteString(">Posts admin</a></nav>\n<details rst-dropdown rst-shell-account name=\"rst-shell-menu\">\n<summary><span rst-shell-avatar><span rst-person-av=\"empty placeholder\" aria-hidden=\"true\"></span><span rst-person-name>")
-	v44, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
+	v45, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
 	if err != nil {
 		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
 	}
-	v45 := reflect.ValueOf(v44)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v45)))
+	v46 := reflect.ValueOf(v45)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v46)))
 	b.WriteString("</span></span><span rst-shell-account-label>")
-	v46, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
+	v47, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
 	if err != nil {
 		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
 	}
-	v47 := reflect.ValueOf(v46)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v47)))
+	v48 := reflect.ValueOf(v47)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v48)))
 	b.WriteString("</span><span rst-caret aria-hidden=\"true\">")
-	v48 := fn.icon_bd1e407c("chevron-down")
-	b.WriteString(tmplrt.HTMLEscaper(v48))
+	v49 := fn.icon_bd1e407c("chevron-down")
+	b.WriteString(tmplrt.HTMLEscaper(v49))
 	b.WriteString("</span></summary>\n<div rst-dropdown-menu>\n<div rst-shell-who><span rst-person-av=\"empty placeholder\" aria-hidden=\"true\"></span><span rst-person-name>")
-	v49, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
+	v50, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
 	if err != nil {
 		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
 	}
-	v50 := reflect.ValueOf(v49)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v50)))
+	v51 := reflect.ValueOf(v50)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v51)))
 	b.WriteString("</span></div>\n")
 	if depth == tmplrt.MaxExecDepth {
 		return tmplrt.ExecError("layout", "{{template \"scheme-menu\" dict \"L\" $L \"Scheme\" .Scheme \"Return\" .Return \"Card\" true}}", tmplrt.DepthError())
 	}
-	v51, err := tmplrt.Field(dot, "Scheme")
+	v52, err := tmplrt.Field(dot, "Scheme")
 	if err != nil {
 		return tmplrt.ExecError("layout", ".Scheme", err)
 	}
-	v52, err := tmplrt.Field(dot, "Return")
+	v53, err := tmplrt.Field(dot, "Return")
 	if err != nil {
 		return tmplrt.ExecError("layout", ".Return", err)
 	}
-	v53, err := fn.dict_72aa8d8f("L", x1, "Scheme", tmplrt.Arg(v51), "Return", tmplrt.Arg(v52), "Card", true)
+	v54, err := fn.dict_72aa8d8f("L", x1, "Scheme", tmplrt.Arg(v52), "Return", tmplrt.Arg(v53), "Card", true)
 	if err != nil {
 		return tmplrt.ExecError("layout", "dict \"L\" $L \"Scheme\" .Scheme \"Return\" .Return \"Card\" true", tmplrt.CallError("dict", err))
 	}
-	if err := exec_d76cb551e53a87b8(b, reflect.ValueOf(v53), fn, depth+1); err != nil {
+	if err := exec_d76cb551e53a87b8(b, reflect.ValueOf(v54), fn, depth+1); err != nil {
 		return err
 	}
 	b.WriteString("\n")
 	if depth == tmplrt.MaxExecDepth {
 		return tmplrt.ExecError("layout", "{{template \"locale-menu\" dict \"L\" $L \"Items\" .Locales \"Return\" .Return \"Card\" true}}", tmplrt.DepthError())
 	}
-	v54, err := tmplrt.Field(dot, "Locales")
+	v55, err := tmplrt.Field(dot, "Locales")
 	if err != nil {
 		return tmplrt.ExecError("layout", ".Locales", err)
 	}
-	v55, err := tmplrt.Field(dot, "Return")
+	v56, err := tmplrt.Field(dot, "Return")
 	if err != nil {
 		return tmplrt.ExecError("layout", ".Return", err)
 	}
-	v56, err := fn.dict_72aa8d8f("L", x1, "Items", tmplrt.Arg(v54), "Return", tmplrt.Arg(v55), "Card", true)
+	v57, err := fn.dict_72aa8d8f("L", x1, "Items", tmplrt.Arg(v55), "Return", tmplrt.Arg(v56), "Card", true)
 	if err != nil {
 		return tmplrt.ExecError("layout", "dict \"L\" $L \"Items\" .Locales \"Return\" .Return \"Card\" true", tmplrt.CallError("dict", err))
 	}
-	if err := exec_ef9ecb83020e9024(b, reflect.ValueOf(v56), fn, depth+1); err != nil {
+	if err := exec_ef9ecb83020e9024(b, reflect.ValueOf(v57), fn, depth+1); err != nil {
 		return err
 	}
 	b.WriteString("\n</div>\n</details>\n</header>\n<main rst-page id=\"main\">\n")
 	if depth == tmplrt.MaxExecDepth {
 		return tmplrt.ExecError("layout", "{{template \"content\" (withL (.Data) $L)}}", tmplrt.DepthError())
 	}
-	v57, err := tmplrt.Field(dot, "Data")
+	v58, err := tmplrt.Field(dot, "Data")
 	if err != nil {
 		return tmplrt.ExecError("layout", ".Data", err)
 	}
-	v58 := tmplrt.Unwrap(v57)
-	v59 := fn.withL_2f8846c9(tmplrt.Arg(v58), x1)
-	v60 := reflect.ValueOf(v59)
-	if err := exec_b7f7973e31d4f6a3(b, v60, fn, depth+1); err != nil {
+	v59 := tmplrt.Unwrap(v58)
+	v60 := fn.withL_2f8846c9(tmplrt.Arg(v59), x1)
+	v61 := reflect.ValueOf(v60)
+	if err := exec_0ef81ace325a890c(b, v61, fn, depth+1); err != nil {
 		return err
 	}
 	b.WriteString("\n</main>\n</div>\n</body>\n</html>\n")
 	return nil
 }
 
-// facts_231edc44a3f56bd5 is what exec_231edc44a3f56bd5 assumes of the types it reads.
-var facts_231edc44a3f56bd5 = tmplrt.Facts{
+// facts_174b289b013b05e9 is what exec_174b289b013b05e9 assumes of the types it reads.
+var facts_174b289b013b05e9 = tmplrt.Facts{
 	Funcs: map[string]reflect.Type{
 		"icon_bd1e407c":      reflect.TypeFor[func(string) template.HTML](),
 		"localizer_634df8c4": reflect.TypeFor[func(any) *ui.Localizer](),
@@ -4909,8 +4937,8 @@ var facts_231edc44a3f56bd5 = tmplrt.Facts{
 	},
 }
 
-// exec_231edc44a3f56bd5_0a42071c renders "layout" for a dot of type pageData.
-func exec_231edc44a3f56bd5_0a42071c(b *bytes.Buffer, dot pageData, fn *templateFuncs, depth int) error {
+// exec_174b289b013b05e9_0a42071c renders "layout" for a dot of type pageData.
+func exec_174b289b013b05e9_0a42071c(b *bytes.Buffer, dot pageData, fn *templateFuncs, depth int) error {
 	root := dot
 	v1 := fn.localizer_634df8c4(root)
 	x1 := v1
@@ -4930,7 +4958,14 @@ func exec_231edc44a3f56bd5_0a42071c(b *bytes.Buffer, dot pageData, fn *templateF
 		tmplrt.WriteAttrEscaped(b, dot)
 		b.WriteString("\"")
 	}
-	b.WriteString(">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width\">\n<title>")
+	b.WriteString(">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width\">\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"site-head\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_ba727156977c229a_0a42071c(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n<title>")
 	tmplrt.WriteHTMLEscaped(b, dot.Head.Title)
 	b.WriteString(" · The blog</title>\n<link rel=\"stylesheet\" href=\"")
 	v5 := fn.pageStylesheet_fe1f5563()
@@ -5061,15 +5096,15 @@ func exec_231edc44a3f56bd5_0a42071c(b *bytes.Buffer, dot pageData, fn *templateF
 	v35 := reflect.ValueOf(dot.Data)
 	v36 := fn.withL_2f8846c9(tmplrt.Arg(v35), x1)
 	v37 := reflect.ValueOf(v36)
-	if err := exec_b7f7973e31d4f6a3(b, v37, fn, depth+1); err != nil {
+	if err := exec_0ef81ace325a890c(b, v37, fn, depth+1); err != nil {
 		return err
 	}
 	b.WriteString("\n</main>\n</div>\n</body>\n</html>\n")
 	return nil
 }
 
-// facts_231edc44a3f56bd5_0a42071c is what exec_231edc44a3f56bd5_0a42071c assumes of the types it reads.
-var facts_231edc44a3f56bd5_0a42071c = tmplrt.Facts{
+// facts_174b289b013b05e9_0a42071c is what exec_174b289b013b05e9_0a42071c assumes of the types it reads.
+var facts_174b289b013b05e9_0a42071c = tmplrt.Facts{
 	Dot: reflect.TypeFor[pageData](),
 	Funcs: map[string]reflect.Type{
 		"icon_bd1e407c":      reflect.TypeFor[func(string) template.HTML](),
@@ -5095,8 +5130,8 @@ var facts_231edc44a3f56bd5_0a42071c = tmplrt.Facts{
 	},
 }
 
-// exec_231edc44a3f56bd5_b6cf1f3e renders "layout" for a dot of type *pageData.
-func exec_231edc44a3f56bd5_b6cf1f3e(b *bytes.Buffer, dot *pageData, fn *templateFuncs, depth int) error {
+// exec_174b289b013b05e9_b6cf1f3e renders "layout" for a dot of type *pageData.
+func exec_174b289b013b05e9_b6cf1f3e(b *bytes.Buffer, dot *pageData, fn *templateFuncs, depth int) error {
 	root := dot
 	v1 := fn.localizer_634df8c4(root)
 	x1 := v1
@@ -5120,7 +5155,14 @@ func exec_231edc44a3f56bd5_b6cf1f3e(b *bytes.Buffer, dot *pageData, fn *template
 		tmplrt.WriteAttrEscaped(b, (*dot))
 		b.WriteString("\"")
 	}
-	b.WriteString(">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width\">\n<title>")
+	b.WriteString(">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width\">\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"site-head\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_ba727156977c229a_b6cf1f3e(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n<title>")
 	if dot == nil {
 		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Head")
 		return tmplrt.ExecError("layout", ".Head.Title", err)
@@ -5299,15 +5341,15 @@ func exec_231edc44a3f56bd5_b6cf1f3e(b *bytes.Buffer, dot *pageData, fn *template
 	v35 := reflect.ValueOf(dot.Data)
 	v36 := fn.withL_2f8846c9(tmplrt.Arg(v35), x1)
 	v37 := reflect.ValueOf(v36)
-	if err := exec_b7f7973e31d4f6a3(b, v37, fn, depth+1); err != nil {
+	if err := exec_0ef81ace325a890c(b, v37, fn, depth+1); err != nil {
 		return err
 	}
 	b.WriteString("\n</main>\n</div>\n</body>\n</html>\n")
 	return nil
 }
 
-// facts_231edc44a3f56bd5_b6cf1f3e is what exec_231edc44a3f56bd5_b6cf1f3e assumes of the types it reads.
-var facts_231edc44a3f56bd5_b6cf1f3e = tmplrt.Facts{
+// facts_174b289b013b05e9_b6cf1f3e is what exec_174b289b013b05e9_b6cf1f3e assumes of the types it reads.
+var facts_174b289b013b05e9_b6cf1f3e = tmplrt.Facts{
 	Dot: reflect.TypeFor[*pageData](),
 	Funcs: map[string]reflect.Type{
 		"icon_bd1e407c":      reflect.TypeFor[func(string) template.HTML](),
@@ -5331,6 +5373,875 @@ var facts_231edc44a3f56bd5_b6cf1f3e = tmplrt.Facts{
 		{Path: []string{".Locales"}, Type: "[]amadan.net/rastrillo/rastrillo.LocaleItem"},
 		{Path: []string{".Data"}, Type: "interface {}"},
 	},
+}
+
+// exec_19c92c8c0df73bc1 renders "form.html".
+func exec_19c92c8c0df73bc1(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
+	b.WriteString("\n\n")
+	return nil
+}
+
+// exec_1b24f25e597ad443 renders "signin-glyph".
+func exec_1b24f25e597ad443(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
+	b.WriteString("<svg class=\"icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\">")
+	v1, err := tmplrt.Field(dot, "Glyph")
+	if err != nil {
+		return tmplrt.ExecError("signin-glyph", ".Glyph", err)
+	}
+	v2 := tmplrt.Unwrap(v1)
+	x1 := v2
+	_ = x1
+	v3, err := tmplrt.Eq(x1, reflect.ValueOf("next"))
+	if err != nil {
+		return tmplrt.ExecError("signin-glyph", "eq $glyph \"next\"", tmplrt.CallError("eq", err))
+	}
+	if v3 {
+		b.WriteString("<path d=\"m9 18 6-6-6-6\"/>")
+	} else {
+		v4, err := tmplrt.Eq(x1, reflect.ValueOf("back"))
+		if err != nil {
+			return tmplrt.ExecError("signin-glyph", "eq $glyph \"back\"", tmplrt.CallError("eq", err))
+		}
+		if v4 {
+			b.WriteString("<path d=\"m15 18-6-6 6-6\"/>")
+		} else {
+			v5, err := tmplrt.Eq(x1, reflect.ValueOf("mail"))
+			if err != nil {
+				return tmplrt.ExecError("signin-glyph", "eq $glyph \"mail\"", tmplrt.CallError("eq", err))
+			}
+			if v5 {
+				b.WriteString("<rect width=\"20\" height=\"16\" x=\"2\" y=\"4\" rx=\"2\"/><path d=\"m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7\"/>")
+			} else {
+				v6, err := tmplrt.Eq(x1, reflect.ValueOf("key"))
+				if err != nil {
+					return tmplrt.ExecError("signin-glyph", "eq $glyph \"key\"", tmplrt.CallError("eq", err))
+				}
+				if v6 {
+					b.WriteString("<path d=\"M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z\"/><circle cx=\"16.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\"/>")
+				} else {
+					v7, err := tmplrt.Eq(x1, reflect.ValueOf("at"))
+					if err != nil {
+						return tmplrt.ExecError("signin-glyph", "eq $glyph \"at\"", tmplrt.CallError("eq", err))
+					}
+					if v7 {
+						b.WriteString("<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8\"/>")
+					} else {
+						v8, err := tmplrt.Eq(x1, reflect.ValueOf("shield"))
+						if err != nil {
+							return tmplrt.ExecError("signin-glyph", "eq $glyph \"shield\"", tmplrt.CallError("eq", err))
+						}
+						if v8 {
+							b.WriteString("<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\"/>")
+						} else {
+							v9, err := tmplrt.Eq(x1, reflect.ValueOf("lock"))
+							if err != nil {
+								return tmplrt.ExecError("signin-glyph", "eq $glyph \"lock\"", tmplrt.CallError("eq", err))
+							}
+							if v9 {
+								b.WriteString("<rect width=\"18\" height=\"11\" x=\"3\" y=\"11\" rx=\"2\" ry=\"2\"/><path d=\"M7 11V7a5 5 0 0 1 10 0v4\"/>")
+							} else {
+								v10, err := tmplrt.Eq(x1, reflect.ValueOf("close"))
+								if err != nil {
+									return tmplrt.ExecError("signin-glyph", "eq $glyph \"close\"", tmplrt.CallError("eq", err))
+								}
+								if v10 {
+									b.WriteString("<path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/>")
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+	b.WriteString("</svg>")
+	return nil
+}
+
+// exec_1b78d2284d3a3eb4 renders "layout".
+func exec_1b78d2284d3a3eb4(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
+	root := dot
+	v1 := fn.localizer_634df8c4(tmplrt.Arg(root))
+	x1 := v1
+	_ = x1
+	b.WriteString("<!doctype html>\n<html lang=\"")
+	v2 := x1.Identity()
+	tmplrt.WriteAttrEscaped(b, v2)
+	b.WriteString("\" dir=\"")
+	v3 := x1.Dir()
+	tmplrt.WriteAttrEscaped(b, v3)
+	b.WriteString("\"")
+	v4, err := tmplrt.Field(dot, "Scheme")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Scheme", err)
+	}
+	v5 := tmplrt.Unwrap(v4)
+	if tmplrt.Truth(v5) {
+		dot := v5
+		_ = dot
+		b.WriteString(" data-theme=\"")
+		v6 := tmplrt.Unwrap(dot)
+		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v6)))
+		b.WriteString("\"")
+	}
+	b.WriteString(">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width\">\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"site-head\" .}}", tmplrt.DepthError())
+	}
+	v7 := tmplrt.Unwrap(dot)
+	if err := exec_ba727156977c229a(b, v7, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n<title>")
+	v8, err := tmplrt.Field(dot, "Head")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Head.Title", err)
+	}
+	v9, err := tmplrt.Field(v8, "Title")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Head.Title", err)
+	}
+	v10 := tmplrt.Unwrap(v9)
+	b.WriteString(tmplrt.RCDATAEscaper(tmplrt.Arg(v10)))
+	b.WriteString(" · The blog</title>\n<link rel=\"stylesheet\" href=\"")
+	v11 := fn.pageStylesheet_fe1f5563()
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v11)))
+	b.WriteString("\">\n<link rel=\"stylesheet\" href=\"")
+	v12 := fn.asset_0e0a6fbe("static/theme.css")
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v12)))
+	b.WriteString("\">\n")
+	v13 := fn.pageComponentStylesheets_93929557()
+	for v14 := range v13 {
+		dot := &v13[v14]
+		_ = dot
+		b.WriteString("<link rel=\"stylesheet\" href=\"")
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString((*dot))))
+		b.WriteString("\">\n")
+	}
+	b.WriteString("<link rel=\"stylesheet\" href=\"")
+	v15 := fn.asset_0e0a6fbe("static/blog.css")
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v15)))
+	b.WriteString("\">\n</head>\n<body>\n<div rst-shell-topbar=\"")
+	v17, err := tmplrt.Field(dot, "Chrome")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Chrome.View", err)
+	}
+	v18, err := tmplrt.Field(v17, "View")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Chrome.View", err)
+	}
+	v16 := tmplrt.ValueArg(v18)
+	if !tmplrt.Truth(v16) {
+		v16 = tmplrt.ValueArg(reflect.ValueOf("page"))
+	}
+	v19 := tmplrt.Unwrap(v16)
+	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v19)))
+	b.WriteString("\">\n<a rst-skip href=\"#main\">")
+	v20, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_skip")
+	if err != nil {
+		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_skip\"", tmplrt.CallError("T", err))
+	}
+	v21 := reflect.ValueOf(v20)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v21)))
+	b.WriteString("</a>\n<header rst-shell-bar>")
+	v23, err := tmplrt.Field(dot, "Chrome")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Chrome.UpLabel", err)
+	}
+	v24, err := tmplrt.Field(v23, "UpLabel")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Chrome.UpLabel", err)
+	}
+	v22 := tmplrt.ValueArg(v24)
+	if !tmplrt.Truth(v22) {
+		v25, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_menu")
+		if err != nil {
+			return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_menu\"", tmplrt.CallError("T", err))
+		}
+		v26 := reflect.ValueOf(v25)
+		v22 = tmplrt.ValueArg(v26)
+	}
+	v27 := tmplrt.Unwrap(v22)
+	x3 := v27
+	_ = x3
+	b.WriteString("\n<a rst-shell-up href=\"")
+	v29, err := tmplrt.Field(dot, "Chrome")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Chrome.Up", err)
+	}
+	v30, err := tmplrt.Field(v29, "Up")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Chrome.Up", err)
+	}
+	v28 := tmplrt.ValueArg(v30)
+	if !tmplrt.Truth(v28) {
+		v28 = tmplrt.ValueArg(reflect.ValueOf("/menu"))
+	}
+	v31 := tmplrt.Unwrap(v28)
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilter(tmplrt.Arg(v31))))
+	b.WriteString("\" rel=\"up\" aria-label=\"")
+	v32, err := fn.Tf_a3eca208(x1, "rastrillo.ui.shell_up", "name", tmplrt.Arg(x3))
+	if err != nil {
+		return tmplrt.ExecError("layout", "Tf $L \"rastrillo.ui.shell_up\" \"name\" $label", tmplrt.CallError("Tf", err))
+	}
+	v33 := reflect.ValueOf(v32)
+	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v33)))
+	b.WriteString("\">")
+	v34 := fn.icon_bd1e407c("chevron-left")
+	b.WriteString(tmplrt.HTMLEscaper(v34))
+	v35 := tmplrt.Unwrap(x3)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v35)))
+	b.WriteString("</a>\n<h1 rst-shell-title><span><a rst-shell-brand href=\"/\">The blog</a></span><span>")
+	v36, err := tmplrt.Field(dot, "Head")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Head.Title", err)
+	}
+	v37, err := tmplrt.Field(v36, "Title")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Head.Title", err)
+	}
+	v38 := tmplrt.Unwrap(v37)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v38)))
+	b.WriteString("</span></h1>\n<a rst-shell-brand href=\"/\">The blog</a>\n<nav rst-shell-nav><a id=\"nav-blog\" href=\"/\"")
+	v39, err := tmplrt.Field(dot, "Chrome")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Chrome.Section", err)
+	}
+	v40, err := tmplrt.Field(v39, "Section")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Chrome.Section", err)
+	}
+	v41, err := tmplrt.Eq(v40, reflect.ValueOf("blog"))
+	if err != nil {
+		return tmplrt.ExecError("layout", "eq .Chrome.Section \"blog\"", tmplrt.CallError("eq", err))
+	}
+	if v41 {
+		b.WriteString(" aria-current=\"page\"")
+	}
+	b.WriteString(">Blog</a><a id=\"nav-admin\" href=\"/admin/posts\"")
+	v42, err := tmplrt.Field(dot, "Chrome")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Chrome.Section", err)
+	}
+	v43, err := tmplrt.Field(v42, "Section")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Chrome.Section", err)
+	}
+	v44, err := tmplrt.Eq(v43, reflect.ValueOf("admin"))
+	if err != nil {
+		return tmplrt.ExecError("layout", "eq .Chrome.Section \"admin\"", tmplrt.CallError("eq", err))
+	}
+	if v44 {
+		b.WriteString(" aria-current=\"page\"")
+	}
+	b.WriteString(">Posts admin</a></nav>\n<details rst-dropdown rst-shell-account name=\"rst-shell-menu\">\n<summary><span rst-shell-avatar><span rst-person-av=\"empty placeholder\" aria-hidden=\"true\"></span><span rst-person-name>")
+	v45, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
+	if err != nil {
+		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
+	}
+	v46 := reflect.ValueOf(v45)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v46)))
+	b.WriteString("</span></span><span rst-shell-account-label>")
+	v47, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
+	if err != nil {
+		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
+	}
+	v48 := reflect.ValueOf(v47)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v48)))
+	b.WriteString("</span><span rst-caret aria-hidden=\"true\">")
+	v49 := fn.icon_bd1e407c("chevron-down")
+	b.WriteString(tmplrt.HTMLEscaper(v49))
+	b.WriteString("</span></summary>\n<div rst-dropdown-menu>\n<div rst-shell-who><span rst-person-av=\"empty placeholder\" aria-hidden=\"true\"></span><span rst-person-name>")
+	v50, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
+	if err != nil {
+		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
+	}
+	v51 := reflect.ValueOf(v50)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v51)))
+	b.WriteString("</span></div>\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"scheme-menu\" dict \"L\" $L \"Scheme\" .Scheme \"Return\" .Return \"Card\" true}}", tmplrt.DepthError())
+	}
+	v52, err := tmplrt.Field(dot, "Scheme")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Scheme", err)
+	}
+	v53, err := tmplrt.Field(dot, "Return")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Return", err)
+	}
+	v54, err := fn.dict_72aa8d8f("L", x1, "Scheme", tmplrt.Arg(v52), "Return", tmplrt.Arg(v53), "Card", true)
+	if err != nil {
+		return tmplrt.ExecError("layout", "dict \"L\" $L \"Scheme\" .Scheme \"Return\" .Return \"Card\" true", tmplrt.CallError("dict", err))
+	}
+	if err := exec_d76cb551e53a87b8(b, reflect.ValueOf(v54), fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"locale-menu\" dict \"L\" $L \"Items\" .Locales \"Return\" .Return \"Card\" true}}", tmplrt.DepthError())
+	}
+	v55, err := tmplrt.Field(dot, "Locales")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Locales", err)
+	}
+	v56, err := tmplrt.Field(dot, "Return")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Return", err)
+	}
+	v57, err := fn.dict_72aa8d8f("L", x1, "Items", tmplrt.Arg(v55), "Return", tmplrt.Arg(v56), "Card", true)
+	if err != nil {
+		return tmplrt.ExecError("layout", "dict \"L\" $L \"Items\" .Locales \"Return\" .Return \"Card\" true", tmplrt.CallError("dict", err))
+	}
+	if err := exec_ef9ecb83020e9024(b, reflect.ValueOf(v57), fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n</div>\n</details>\n</header>\n<main rst-page id=\"main\">\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"content\" (withL (.Data) $L)}}", tmplrt.DepthError())
+	}
+	v58, err := tmplrt.Field(dot, "Data")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Data", err)
+	}
+	v59 := tmplrt.Unwrap(v58)
+	v60 := fn.withL_2f8846c9(tmplrt.Arg(v59), x1)
+	v61 := reflect.ValueOf(v60)
+	if err := exec_f13a234808b3f643(b, v61, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n</main>\n</div>\n</body>\n</html>\n")
+	return nil
+}
+
+// facts_1b78d2284d3a3eb4 is what exec_1b78d2284d3a3eb4 assumes of the types it reads.
+var facts_1b78d2284d3a3eb4 = tmplrt.Facts{
+	Funcs: map[string]reflect.Type{
+		"icon_bd1e407c":      reflect.TypeFor[func(string) template.HTML](),
+		"localizer_634df8c4": reflect.TypeFor[func(any) *ui.Localizer](),
+	},
+	Facts: []tmplrt.Fact{
+		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
+		{Func: "localizer_634df8c4", Path: []string{".Identity() func() string"}, Type: "string"},
+		{Func: "localizer_634df8c4", Path: []string{".Dir() func() string"}, Type: "string"},
+		{Func: "icon_bd1e407c", Type: "html/template.HTML string"},
+	},
+}
+
+// exec_1b78d2284d3a3eb4_0a42071c renders "layout" for a dot of type pageData.
+func exec_1b78d2284d3a3eb4_0a42071c(b *bytes.Buffer, dot pageData, fn *templateFuncs, depth int) error {
+	root := dot
+	v1 := fn.localizer_634df8c4(root)
+	x1 := v1
+	_ = x1
+	b.WriteString("<!doctype html>\n<html lang=\"")
+	v2 := x1.Identity()
+	tmplrt.WriteAttrEscaped(b, v2)
+	b.WriteString("\" dir=\"")
+	v3 := x1.Dir()
+	tmplrt.WriteAttrEscaped(b, v3)
+	b.WriteString("\"")
+	v4 := dot.Scheme
+	if v4 != "" {
+		dot := v4
+		_ = dot
+		b.WriteString(" data-theme=\"")
+		tmplrt.WriteAttrEscaped(b, dot)
+		b.WriteString("\"")
+	}
+	b.WriteString(">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width\">\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"site-head\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_ba727156977c229a_0a42071c(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n<title>")
+	tmplrt.WriteHTMLEscaped(b, dot.Head.Title)
+	b.WriteString(" · The blog</title>\n<link rel=\"stylesheet\" href=\"")
+	v5 := fn.pageStylesheet_fe1f5563()
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v5)))
+	b.WriteString("\">\n<link rel=\"stylesheet\" href=\"")
+	v6 := fn.asset_0e0a6fbe("static/theme.css")
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v6)))
+	b.WriteString("\">\n")
+	v7 := fn.pageComponentStylesheets_93929557()
+	for v8 := range v7 {
+		dot := &v7[v8]
+		_ = dot
+		b.WriteString("<link rel=\"stylesheet\" href=\"")
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString((*dot))))
+		b.WriteString("\">\n")
+	}
+	b.WriteString("<link rel=\"stylesheet\" href=\"")
+	v9 := fn.asset_0e0a6fbe("static/blog.css")
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v9)))
+	b.WriteString("\">\n</head>\n<body>\n<div rst-shell-topbar=\"")
+	v10 := tmplrt.ValueArg(reflect.ValueOf(dot.Chrome.View))
+	if !tmplrt.Truth(v10) {
+		v10 = tmplrt.ValueArg(reflect.ValueOf("page"))
+	}
+	v11 := tmplrt.Unwrap(v10)
+	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v11)))
+	b.WriteString("\">\n<a rst-skip href=\"#main\">")
+	v12, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_skip")
+	if err != nil {
+		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_skip\"", tmplrt.CallError("T", err))
+	}
+	v13 := reflect.ValueOf(v12)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v13)))
+	b.WriteString("</a>\n<header rst-shell-bar>")
+	v14 := tmplrt.ValueArg(reflect.ValueOf(dot.Chrome.UpLabel))
+	if !tmplrt.Truth(v14) {
+		v15, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_menu")
+		if err != nil {
+			return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_menu\"", tmplrt.CallError("T", err))
+		}
+		v16 := reflect.ValueOf(v15)
+		v14 = tmplrt.ValueArg(v16)
+	}
+	v17 := tmplrt.Unwrap(v14)
+	x3 := v17
+	_ = x3
+	b.WriteString("\n<a rst-shell-up href=\"")
+	v18 := tmplrt.ValueArg(reflect.ValueOf(dot.Chrome.Up))
+	if !tmplrt.Truth(v18) {
+		v18 = tmplrt.ValueArg(reflect.ValueOf("/menu"))
+	}
+	v19 := tmplrt.Unwrap(v18)
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilter(tmplrt.Arg(v19))))
+	b.WriteString("\" rel=\"up\" aria-label=\"")
+	v20, err := fn.Tf_a3eca208(x1, "rastrillo.ui.shell_up", "name", tmplrt.Arg(x3))
+	if err != nil {
+		return tmplrt.ExecError("layout", "Tf $L \"rastrillo.ui.shell_up\" \"name\" $label", tmplrt.CallError("Tf", err))
+	}
+	v21 := reflect.ValueOf(v20)
+	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v21)))
+	b.WriteString("\">")
+	v22 := fn.icon_bd1e407c("chevron-left")
+	b.WriteString(tmplrt.HTMLEscaper(v22))
+	v23 := tmplrt.Unwrap(x3)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v23)))
+	b.WriteString("</a>\n<h1 rst-shell-title><span><a rst-shell-brand href=\"/\">The blog</a></span><span>")
+	tmplrt.WriteHTMLEscaped(b, dot.Head.Title)
+	b.WriteString("</span></h1>\n<a rst-shell-brand href=\"/\">The blog</a>\n<nav rst-shell-nav><a id=\"nav-blog\" href=\"/\"")
+	v24 := string(dot.Chrome.Section) == string("blog")
+	if v24 {
+		b.WriteString(" aria-current=\"page\"")
+	}
+	b.WriteString(">Blog</a><a id=\"nav-admin\" href=\"/admin/posts\"")
+	v25 := string(dot.Chrome.Section) == string("admin")
+	if v25 {
+		b.WriteString(" aria-current=\"page\"")
+	}
+	b.WriteString(">Posts admin</a></nav>\n<details rst-dropdown rst-shell-account name=\"rst-shell-menu\">\n<summary><span rst-shell-avatar><span rst-person-av=\"empty placeholder\" aria-hidden=\"true\"></span><span rst-person-name>")
+	v26, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
+	if err != nil {
+		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
+	}
+	v27 := reflect.ValueOf(v26)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v27)))
+	b.WriteString("</span></span><span rst-shell-account-label>")
+	v28, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
+	if err != nil {
+		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
+	}
+	v29 := reflect.ValueOf(v28)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v29)))
+	b.WriteString("</span><span rst-caret aria-hidden=\"true\">")
+	v30 := fn.icon_bd1e407c("chevron-down")
+	b.WriteString(tmplrt.HTMLEscaper(v30))
+	b.WriteString("</span></summary>\n<div rst-dropdown-menu>\n<div rst-shell-who><span rst-person-av=\"empty placeholder\" aria-hidden=\"true\"></span><span rst-person-name>")
+	v31, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
+	if err != nil {
+		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
+	}
+	v32 := reflect.ValueOf(v31)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v32)))
+	b.WriteString("</span></div>\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"scheme-menu\" dict \"L\" $L \"Scheme\" .Scheme \"Return\" .Return \"Card\" true}}", tmplrt.DepthError())
+	}
+	v33, err := fn.dict_72aa8d8f("L", x1, "Scheme", dot.Scheme, "Return", dot.Return, "Card", true)
+	if err != nil {
+		return tmplrt.ExecError("layout", "dict \"L\" $L \"Scheme\" .Scheme \"Return\" .Return \"Card\" true", tmplrt.CallError("dict", err))
+	}
+	if err := exec_d76cb551e53a87b8(b, reflect.ValueOf(v33), fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"locale-menu\" dict \"L\" $L \"Items\" .Locales \"Return\" .Return \"Card\" true}}", tmplrt.DepthError())
+	}
+	v34, err := fn.dict_72aa8d8f("L", x1, "Items", dot.Locales, "Return", dot.Return, "Card", true)
+	if err != nil {
+		return tmplrt.ExecError("layout", "dict \"L\" $L \"Items\" .Locales \"Return\" .Return \"Card\" true", tmplrt.CallError("dict", err))
+	}
+	if err := exec_ef9ecb83020e9024(b, reflect.ValueOf(v34), fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n</div>\n</details>\n</header>\n<main rst-page id=\"main\">\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"content\" (withL (.Data) $L)}}", tmplrt.DepthError())
+	}
+	v35 := reflect.ValueOf(dot.Data)
+	v36 := fn.withL_2f8846c9(tmplrt.Arg(v35), x1)
+	v37 := reflect.ValueOf(v36)
+	if err := exec_f13a234808b3f643(b, v37, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n</main>\n</div>\n</body>\n</html>\n")
+	return nil
+}
+
+// facts_1b78d2284d3a3eb4_0a42071c is what exec_1b78d2284d3a3eb4_0a42071c assumes of the types it reads.
+var facts_1b78d2284d3a3eb4_0a42071c = tmplrt.Facts{
+	Dot: reflect.TypeFor[pageData](),
+	Funcs: map[string]reflect.Type{
+		"icon_bd1e407c":      reflect.TypeFor[func(string) template.HTML](),
+		"localizer_634df8c4": reflect.TypeFor[func(any) *ui.Localizer](),
+	},
+	Facts: []tmplrt.Fact{
+		{Type: "blog/internal/blog.pageData struct"},
+		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
+		{Func: "localizer_634df8c4", Path: []string{".Identity() func() string"}, Type: "string"},
+		{Func: "localizer_634df8c4", Path: []string{".Dir() func() string"}, Type: "string"},
+		{Path: []string{".Scheme"}, Type: "string"},
+		{Path: []string{".Head"}, Type: "blog/internal/blog.Head struct"},
+		{Path: []string{".Head", ".Title"}, Type: "string"},
+		{Path: []string{".Chrome"}, Type: "blog/internal/blog.Chrome struct"},
+		{Path: []string{".Chrome", ".View"}, Type: "string"},
+		{Path: []string{".Chrome", ".UpLabel"}, Type: "string"},
+		{Path: []string{".Chrome", ".Up"}, Type: "string"},
+		{Func: "icon_bd1e407c", Type: "html/template.HTML string"},
+		{Path: []string{".Chrome", ".Section"}, Type: "string"},
+		{Path: []string{".Return"}, Type: "string"},
+		{Path: []string{".Locales"}, Type: "[]amadan.net/rastrillo/rastrillo.LocaleItem"},
+		{Path: []string{".Data"}, Type: "interface {}"},
+	},
+}
+
+// exec_1b78d2284d3a3eb4_b6cf1f3e renders "layout" for a dot of type *pageData.
+func exec_1b78d2284d3a3eb4_b6cf1f3e(b *bytes.Buffer, dot *pageData, fn *templateFuncs, depth int) error {
+	root := dot
+	v1 := fn.localizer_634df8c4(root)
+	x1 := v1
+	_ = x1
+	b.WriteString("<!doctype html>\n<html lang=\"")
+	v2 := x1.Identity()
+	tmplrt.WriteAttrEscaped(b, v2)
+	b.WriteString("\" dir=\"")
+	v3 := x1.Dir()
+	tmplrt.WriteAttrEscaped(b, v3)
+	b.WriteString("\"")
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Scheme")
+		return tmplrt.ExecError("layout", ".Scheme", err)
+	}
+	v4 := &dot.Scheme
+	if (*v4) != "" {
+		dot := v4
+		_ = dot
+		b.WriteString(" data-theme=\"")
+		tmplrt.WriteAttrEscaped(b, (*dot))
+		b.WriteString("\"")
+	}
+	b.WriteString(">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width\">\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"site-head\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_ba727156977c229a_b6cf1f3e(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n<title>")
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Head")
+		return tmplrt.ExecError("layout", ".Head.Title", err)
+	}
+	tmplrt.WriteHTMLEscaped(b, dot.Head.Title)
+	b.WriteString(" · The blog</title>\n<link rel=\"stylesheet\" href=\"")
+	v5 := fn.pageStylesheet_fe1f5563()
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v5)))
+	b.WriteString("\">\n<link rel=\"stylesheet\" href=\"")
+	v6 := fn.asset_0e0a6fbe("static/theme.css")
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v6)))
+	b.WriteString("\">\n")
+	v7 := fn.pageComponentStylesheets_93929557()
+	for v8 := range v7 {
+		dot := &v7[v8]
+		_ = dot
+		b.WriteString("<link rel=\"stylesheet\" href=\"")
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString((*dot))))
+		b.WriteString("\">\n")
+	}
+	b.WriteString("<link rel=\"stylesheet\" href=\"")
+	v9 := fn.asset_0e0a6fbe("static/blog.css")
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v9)))
+	b.WriteString("\">\n</head>\n<body>\n<div rst-shell-topbar=\"")
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Chrome")
+		return tmplrt.ExecError("layout", ".Chrome.View", err)
+	}
+	v10 := tmplrt.ValueArg(reflect.ValueOf(&dot.Chrome.View).Elem())
+	if !tmplrt.Truth(v10) {
+		v10 = tmplrt.ValueArg(reflect.ValueOf("page"))
+	}
+	v11 := tmplrt.Unwrap(v10)
+	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v11)))
+	b.WriteString("\">\n<a rst-skip href=\"#main\">")
+	v12, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_skip")
+	if err != nil {
+		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_skip\"", tmplrt.CallError("T", err))
+	}
+	v13 := reflect.ValueOf(v12)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v13)))
+	b.WriteString("</a>\n<header rst-shell-bar>")
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Chrome")
+		return tmplrt.ExecError("layout", ".Chrome.UpLabel", err)
+	}
+	v14 := tmplrt.ValueArg(reflect.ValueOf(&dot.Chrome.UpLabel).Elem())
+	if !tmplrt.Truth(v14) {
+		v15, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_menu")
+		if err != nil {
+			return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_menu\"", tmplrt.CallError("T", err))
+		}
+		v16 := reflect.ValueOf(v15)
+		v14 = tmplrt.ValueArg(v16)
+	}
+	v17 := tmplrt.Unwrap(v14)
+	x3 := v17
+	_ = x3
+	b.WriteString("\n<a rst-shell-up href=\"")
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Chrome")
+		return tmplrt.ExecError("layout", ".Chrome.Up", err)
+	}
+	v18 := tmplrt.ValueArg(reflect.ValueOf(&dot.Chrome.Up).Elem())
+	if !tmplrt.Truth(v18) {
+		v18 = tmplrt.ValueArg(reflect.ValueOf("/menu"))
+	}
+	v19 := tmplrt.Unwrap(v18)
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilter(tmplrt.Arg(v19))))
+	b.WriteString("\" rel=\"up\" aria-label=\"")
+	v20, err := fn.Tf_a3eca208(x1, "rastrillo.ui.shell_up", "name", tmplrt.Arg(x3))
+	if err != nil {
+		return tmplrt.ExecError("layout", "Tf $L \"rastrillo.ui.shell_up\" \"name\" $label", tmplrt.CallError("Tf", err))
+	}
+	v21 := reflect.ValueOf(v20)
+	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v21)))
+	b.WriteString("\">")
+	v22 := fn.icon_bd1e407c("chevron-left")
+	b.WriteString(tmplrt.HTMLEscaper(v22))
+	v23 := tmplrt.Unwrap(x3)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v23)))
+	b.WriteString("</a>\n<h1 rst-shell-title><span><a rst-shell-brand href=\"/\">The blog</a></span><span>")
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Head")
+		return tmplrt.ExecError("layout", ".Head.Title", err)
+	}
+	tmplrt.WriteHTMLEscaped(b, dot.Head.Title)
+	b.WriteString("</span></h1>\n<a rst-shell-brand href=\"/\">The blog</a>\n<nav rst-shell-nav><a id=\"nav-blog\" href=\"/\"")
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Chrome")
+		return tmplrt.ExecError("layout", ".Chrome.Section", err)
+	}
+	v24 := string(dot.Chrome.Section) == string("blog")
+	if v24 {
+		b.WriteString(" aria-current=\"page\"")
+	}
+	b.WriteString(">Blog</a><a id=\"nav-admin\" href=\"/admin/posts\"")
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Chrome")
+		return tmplrt.ExecError("layout", ".Chrome.Section", err)
+	}
+	v25 := string(dot.Chrome.Section) == string("admin")
+	if v25 {
+		b.WriteString(" aria-current=\"page\"")
+	}
+	b.WriteString(">Posts admin</a></nav>\n<details rst-dropdown rst-shell-account name=\"rst-shell-menu\">\n<summary><span rst-shell-avatar><span rst-person-av=\"empty placeholder\" aria-hidden=\"true\"></span><span rst-person-name>")
+	v26, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
+	if err != nil {
+		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
+	}
+	v27 := reflect.ValueOf(v26)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v27)))
+	b.WriteString("</span></span><span rst-shell-account-label>")
+	v28, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
+	if err != nil {
+		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
+	}
+	v29 := reflect.ValueOf(v28)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v29)))
+	b.WriteString("</span><span rst-caret aria-hidden=\"true\">")
+	v30 := fn.icon_bd1e407c("chevron-down")
+	b.WriteString(tmplrt.HTMLEscaper(v30))
+	b.WriteString("</span></summary>\n<div rst-dropdown-menu>\n<div rst-shell-who><span rst-person-av=\"empty placeholder\" aria-hidden=\"true\"></span><span rst-person-name>")
+	v31, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
+	if err != nil {
+		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
+	}
+	v32 := reflect.ValueOf(v31)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v32)))
+	b.WriteString("</span></div>\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"scheme-menu\" dict \"L\" $L \"Scheme\" .Scheme \"Return\" .Return \"Card\" true}}", tmplrt.DepthError())
+	}
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Scheme")
+		return tmplrt.ExecError("layout", ".Scheme", err)
+	}
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Return")
+		return tmplrt.ExecError("layout", ".Return", err)
+	}
+	v33, err := fn.dict_72aa8d8f("L", x1, "Scheme", dot.Scheme, "Return", dot.Return, "Card", true)
+	if err != nil {
+		return tmplrt.ExecError("layout", "dict \"L\" $L \"Scheme\" .Scheme \"Return\" .Return \"Card\" true", tmplrt.CallError("dict", err))
+	}
+	if err := exec_d76cb551e53a87b8(b, reflect.ValueOf(v33), fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"locale-menu\" dict \"L\" $L \"Items\" .Locales \"Return\" .Return \"Card\" true}}", tmplrt.DepthError())
+	}
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Locales")
+		return tmplrt.ExecError("layout", ".Locales", err)
+	}
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Return")
+		return tmplrt.ExecError("layout", ".Return", err)
+	}
+	v34, err := fn.dict_72aa8d8f("L", x1, "Items", dot.Locales, "Return", dot.Return, "Card", true)
+	if err != nil {
+		return tmplrt.ExecError("layout", "dict \"L\" $L \"Items\" .Locales \"Return\" .Return \"Card\" true", tmplrt.CallError("dict", err))
+	}
+	if err := exec_ef9ecb83020e9024(b, reflect.ValueOf(v34), fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n</div>\n</details>\n</header>\n<main rst-page id=\"main\">\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"content\" (withL (.Data) $L)}}", tmplrt.DepthError())
+	}
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Data")
+		return tmplrt.ExecError("layout", ".Data", err)
+	}
+	v35 := reflect.ValueOf(dot.Data)
+	v36 := fn.withL_2f8846c9(tmplrt.Arg(v35), x1)
+	v37 := reflect.ValueOf(v36)
+	if err := exec_f13a234808b3f643(b, v37, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n</main>\n</div>\n</body>\n</html>\n")
+	return nil
+}
+
+// facts_1b78d2284d3a3eb4_b6cf1f3e is what exec_1b78d2284d3a3eb4_b6cf1f3e assumes of the types it reads.
+var facts_1b78d2284d3a3eb4_b6cf1f3e = tmplrt.Facts{
+	Dot: reflect.TypeFor[*pageData](),
+	Funcs: map[string]reflect.Type{
+		"icon_bd1e407c":      reflect.TypeFor[func(string) template.HTML](),
+		"localizer_634df8c4": reflect.TypeFor[func(any) *ui.Localizer](),
+	},
+	Facts: []tmplrt.Fact{
+		{Type: "*blog/internal/blog.pageData"},
+		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
+		{Func: "localizer_634df8c4", Path: []string{".Identity() func() string"}, Type: "string"},
+		{Func: "localizer_634df8c4", Path: []string{".Dir() func() string"}, Type: "string"},
+		{Path: []string{".Scheme"}, Type: "string"},
+		{Path: []string{".Head"}, Type: "blog/internal/blog.Head struct"},
+		{Path: []string{".Head", "&.Title"}, Type: "string"},
+		{Path: []string{".Chrome"}, Type: "blog/internal/blog.Chrome struct"},
+		{Path: []string{".Chrome", "&.View"}, Type: "string"},
+		{Path: []string{".Chrome", "&.UpLabel"}, Type: "string"},
+		{Path: []string{".Chrome", "&.Up"}, Type: "string"},
+		{Func: "icon_bd1e407c", Type: "html/template.HTML string"},
+		{Path: []string{".Chrome", "&.Section"}, Type: "string"},
+		{Path: []string{".Return"}, Type: "string"},
+		{Path: []string{".Locales"}, Type: "[]amadan.net/rastrillo/rastrillo.LocaleItem"},
+		{Path: []string{".Data"}, Type: "interface {}"},
+	},
+}
+
+// exec_1eeb275e15cf11ab renders "signin-head".
+func exec_1eeb275e15cf11ab(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
+	v1, err := tmplrt.Field(dot, "State")
+	if err != nil {
+		return tmplrt.ExecError("signin-head", ".State", err)
+	}
+	v2 := tmplrt.Unwrap(v1)
+	x1 := v2
+	_ = x1
+	v3, err := tmplrt.Field(x1, "Door")
+	if err != nil {
+		return tmplrt.ExecError("signin-head", "$s.Door", err)
+	}
+	v4 := tmplrt.Unwrap(v3)
+	x2 := v4
+	_ = x2
+	v6, err := tmplrt.Field(x1, "Passkey")
+	if err != nil {
+		return tmplrt.ExecError("signin-head", "$s.Passkey", err)
+	}
+	v5 := tmplrt.ValueArg(v6)
+	if tmplrt.Truth(v5) {
+		v7, err := tmplrt.Field(x1, "Unavailable")
+		if err != nil {
+			return tmplrt.ExecError("signin-head", "$s.Unavailable", err)
+		}
+		v8 := tmplrt.Not(v7)
+		v5 = tmplrt.ValueArg(reflect.ValueOf(v8))
+		if tmplrt.Truth(v5) {
+			v10, err := tmplrt.Eq(x2, reflect.ValueOf("passkey"))
+			if err != nil {
+				return tmplrt.ExecError("signin-head", "eq $door \"passkey\"", tmplrt.CallError("eq", err))
+			}
+			v9 := tmplrt.ValueArg(reflect.ValueOf(v10))
+			if !tmplrt.Truth(v9) {
+				v12, err := tmplrt.Eq(x2, reflect.ValueOf("ask"))
+				if err != nil {
+					return tmplrt.ExecError("signin-head", "eq $door \"ask\"", tmplrt.CallError("eq", err))
+				}
+				v11 := tmplrt.ValueArg(reflect.ValueOf(v12))
+				if tmplrt.Truth(v11) {
+					v13, err := tmplrt.Field(x1, "OneWay")
+					if err != nil {
+						return tmplrt.ExecError("signin-head", "$s.OneWay", err)
+					}
+					v14 := tmplrt.Not(v13)
+					v11 = tmplrt.ValueArg(reflect.ValueOf(v14))
+				}
+				v15 := tmplrt.Unwrap(v11)
+				v9 = tmplrt.ValueArg(v15)
+			}
+			v16 := tmplrt.Unwrap(v9)
+			v5 = tmplrt.ValueArg(v16)
+		}
+	}
+	v17 := tmplrt.Unwrap(v5)
+	if tmplrt.Truth(v17) {
+		v18, err := tmplrt.Field(x1, "Passkey")
+		if err != nil {
+			return tmplrt.ExecError("signin-head", "$s.Passkey.ProbeURL", err)
+		}
+		v19, err := tmplrt.Field(v18, "ProbeURL")
+		if err != nil {
+			return tmplrt.ExecError("signin-head", "$s.Passkey.ProbeURL", err)
+		}
+		v20 := tmplrt.Unwrap(v19)
+		if tmplrt.Truth(v20) {
+			dot := v20
+			_ = dot
+			b.WriteString("<script src=\"")
+			v21 := tmplrt.Unwrap(dot)
+			tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilter(tmplrt.Arg(v21))))
+			b.WriteString("\"></script>\n")
+		}
+	}
+	return nil
 }
 
 // exec_26da19d60c2192e5 renders "seg-tabs".
@@ -5674,6 +6585,1428 @@ var facts_35c8835e99673ad9 = tmplrt.Facts{
 	Facts: []tmplrt.Fact{
 		{Func: "icon_bd1e407c", Type: "html/template.HTML string"},
 	},
+}
+
+// exec_3794907afc7ff9cf renders "layout".
+func exec_3794907afc7ff9cf(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
+	root := dot
+	v1 := fn.localizer_634df8c4(tmplrt.Arg(root))
+	x1 := v1
+	_ = x1
+	b.WriteString("<!doctype html>\n<html lang=\"")
+	v2 := x1.Identity()
+	tmplrt.WriteAttrEscaped(b, v2)
+	b.WriteString("\" dir=\"")
+	v3 := x1.Dir()
+	tmplrt.WriteAttrEscaped(b, v3)
+	b.WriteString("\"")
+	v4, err := tmplrt.Field(dot, "Scheme")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Scheme", err)
+	}
+	v5 := tmplrt.Unwrap(v4)
+	if tmplrt.Truth(v5) {
+		dot := v5
+		_ = dot
+		b.WriteString(" data-theme=\"")
+		v6 := tmplrt.Unwrap(dot)
+		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v6)))
+		b.WriteString("\"")
+	}
+	b.WriteString(">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width\">\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"site-head\" .}}", tmplrt.DepthError())
+	}
+	v7 := tmplrt.Unwrap(dot)
+	if err := exec_ba727156977c229a(b, v7, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n<title>")
+	v8, err := tmplrt.Field(dot, "Head")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Head.Title", err)
+	}
+	v9, err := tmplrt.Field(v8, "Title")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Head.Title", err)
+	}
+	v10 := tmplrt.Unwrap(v9)
+	b.WriteString(tmplrt.RCDATAEscaper(tmplrt.Arg(v10)))
+	b.WriteString(" · The blog</title>\n<link rel=\"stylesheet\" href=\"")
+	v11 := fn.pageStylesheet_fe1f5563()
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v11)))
+	b.WriteString("\">\n<link rel=\"stylesheet\" href=\"")
+	v12 := fn.asset_0e0a6fbe("static/theme.css")
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v12)))
+	b.WriteString("\">\n")
+	v13 := fn.pageComponentStylesheets_93929557()
+	for v14 := range v13 {
+		dot := &v13[v14]
+		_ = dot
+		b.WriteString("<link rel=\"stylesheet\" href=\"")
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString((*dot))))
+		b.WriteString("\">\n")
+	}
+	b.WriteString("<link rel=\"stylesheet\" href=\"")
+	v15 := fn.asset_0e0a6fbe("static/blog.css")
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v15)))
+	b.WriteString("\">\n</head>\n<body>\n<div rst-shell-topbar=\"")
+	v17, err := tmplrt.Field(dot, "Chrome")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Chrome.View", err)
+	}
+	v18, err := tmplrt.Field(v17, "View")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Chrome.View", err)
+	}
+	v16 := tmplrt.ValueArg(v18)
+	if !tmplrt.Truth(v16) {
+		v16 = tmplrt.ValueArg(reflect.ValueOf("page"))
+	}
+	v19 := tmplrt.Unwrap(v16)
+	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v19)))
+	b.WriteString("\">\n<a rst-skip href=\"#main\">")
+	v20, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_skip")
+	if err != nil {
+		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_skip\"", tmplrt.CallError("T", err))
+	}
+	v21 := reflect.ValueOf(v20)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v21)))
+	b.WriteString("</a>\n<header rst-shell-bar>")
+	v23, err := tmplrt.Field(dot, "Chrome")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Chrome.UpLabel", err)
+	}
+	v24, err := tmplrt.Field(v23, "UpLabel")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Chrome.UpLabel", err)
+	}
+	v22 := tmplrt.ValueArg(v24)
+	if !tmplrt.Truth(v22) {
+		v25, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_menu")
+		if err != nil {
+			return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_menu\"", tmplrt.CallError("T", err))
+		}
+		v26 := reflect.ValueOf(v25)
+		v22 = tmplrt.ValueArg(v26)
+	}
+	v27 := tmplrt.Unwrap(v22)
+	x3 := v27
+	_ = x3
+	b.WriteString("\n<a rst-shell-up href=\"")
+	v29, err := tmplrt.Field(dot, "Chrome")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Chrome.Up", err)
+	}
+	v30, err := tmplrt.Field(v29, "Up")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Chrome.Up", err)
+	}
+	v28 := tmplrt.ValueArg(v30)
+	if !tmplrt.Truth(v28) {
+		v28 = tmplrt.ValueArg(reflect.ValueOf("/menu"))
+	}
+	v31 := tmplrt.Unwrap(v28)
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilter(tmplrt.Arg(v31))))
+	b.WriteString("\" rel=\"up\" aria-label=\"")
+	v32, err := fn.Tf_a3eca208(x1, "rastrillo.ui.shell_up", "name", tmplrt.Arg(x3))
+	if err != nil {
+		return tmplrt.ExecError("layout", "Tf $L \"rastrillo.ui.shell_up\" \"name\" $label", tmplrt.CallError("Tf", err))
+	}
+	v33 := reflect.ValueOf(v32)
+	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v33)))
+	b.WriteString("\">")
+	v34 := fn.icon_bd1e407c("chevron-left")
+	b.WriteString(tmplrt.HTMLEscaper(v34))
+	v35 := tmplrt.Unwrap(x3)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v35)))
+	b.WriteString("</a>\n<h1 rst-shell-title><span><a rst-shell-brand href=\"/\">The blog</a></span><span>")
+	v36, err := tmplrt.Field(dot, "Head")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Head.Title", err)
+	}
+	v37, err := tmplrt.Field(v36, "Title")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Head.Title", err)
+	}
+	v38 := tmplrt.Unwrap(v37)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v38)))
+	b.WriteString("</span></h1>\n<a rst-shell-brand href=\"/\">The blog</a>\n<nav rst-shell-nav><a id=\"nav-blog\" href=\"/\"")
+	v39, err := tmplrt.Field(dot, "Chrome")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Chrome.Section", err)
+	}
+	v40, err := tmplrt.Field(v39, "Section")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Chrome.Section", err)
+	}
+	v41, err := tmplrt.Eq(v40, reflect.ValueOf("blog"))
+	if err != nil {
+		return tmplrt.ExecError("layout", "eq .Chrome.Section \"blog\"", tmplrt.CallError("eq", err))
+	}
+	if v41 {
+		b.WriteString(" aria-current=\"page\"")
+	}
+	b.WriteString(">Blog</a><a id=\"nav-admin\" href=\"/admin/posts\"")
+	v42, err := tmplrt.Field(dot, "Chrome")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Chrome.Section", err)
+	}
+	v43, err := tmplrt.Field(v42, "Section")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Chrome.Section", err)
+	}
+	v44, err := tmplrt.Eq(v43, reflect.ValueOf("admin"))
+	if err != nil {
+		return tmplrt.ExecError("layout", "eq .Chrome.Section \"admin\"", tmplrt.CallError("eq", err))
+	}
+	if v44 {
+		b.WriteString(" aria-current=\"page\"")
+	}
+	b.WriteString(">Posts admin</a></nav>\n<details rst-dropdown rst-shell-account name=\"rst-shell-menu\">\n<summary><span rst-shell-avatar><span rst-person-av=\"empty placeholder\" aria-hidden=\"true\"></span><span rst-person-name>")
+	v45, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
+	if err != nil {
+		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
+	}
+	v46 := reflect.ValueOf(v45)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v46)))
+	b.WriteString("</span></span><span rst-shell-account-label>")
+	v47, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
+	if err != nil {
+		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
+	}
+	v48 := reflect.ValueOf(v47)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v48)))
+	b.WriteString("</span><span rst-caret aria-hidden=\"true\">")
+	v49 := fn.icon_bd1e407c("chevron-down")
+	b.WriteString(tmplrt.HTMLEscaper(v49))
+	b.WriteString("</span></summary>\n<div rst-dropdown-menu>\n<div rst-shell-who><span rst-person-av=\"empty placeholder\" aria-hidden=\"true\"></span><span rst-person-name>")
+	v50, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
+	if err != nil {
+		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
+	}
+	v51 := reflect.ValueOf(v50)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v51)))
+	b.WriteString("</span></div>\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"scheme-menu\" dict \"L\" $L \"Scheme\" .Scheme \"Return\" .Return \"Card\" true}}", tmplrt.DepthError())
+	}
+	v52, err := tmplrt.Field(dot, "Scheme")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Scheme", err)
+	}
+	v53, err := tmplrt.Field(dot, "Return")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Return", err)
+	}
+	v54, err := fn.dict_72aa8d8f("L", x1, "Scheme", tmplrt.Arg(v52), "Return", tmplrt.Arg(v53), "Card", true)
+	if err != nil {
+		return tmplrt.ExecError("layout", "dict \"L\" $L \"Scheme\" .Scheme \"Return\" .Return \"Card\" true", tmplrt.CallError("dict", err))
+	}
+	if err := exec_d76cb551e53a87b8(b, reflect.ValueOf(v54), fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"locale-menu\" dict \"L\" $L \"Items\" .Locales \"Return\" .Return \"Card\" true}}", tmplrt.DepthError())
+	}
+	v55, err := tmplrt.Field(dot, "Locales")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Locales", err)
+	}
+	v56, err := tmplrt.Field(dot, "Return")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Return", err)
+	}
+	v57, err := fn.dict_72aa8d8f("L", x1, "Items", tmplrt.Arg(v55), "Return", tmplrt.Arg(v56), "Card", true)
+	if err != nil {
+		return tmplrt.ExecError("layout", "dict \"L\" $L \"Items\" .Locales \"Return\" .Return \"Card\" true", tmplrt.CallError("dict", err))
+	}
+	if err := exec_ef9ecb83020e9024(b, reflect.ValueOf(v57), fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n</div>\n</details>\n</header>\n<main rst-page id=\"main\">\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"content\" (withL (.Data) $L)}}", tmplrt.DepthError())
+	}
+	v58, err := tmplrt.Field(dot, "Data")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Data", err)
+	}
+	v59 := tmplrt.Unwrap(v58)
+	v60 := fn.withL_2f8846c9(tmplrt.Arg(v59), x1)
+	v61 := reflect.ValueOf(v60)
+	if err := exec_9b5039c7cb5e7369(b, v61, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n</main>\n</div>\n</body>\n</html>\n")
+	return nil
+}
+
+// facts_3794907afc7ff9cf is what exec_3794907afc7ff9cf assumes of the types it reads.
+var facts_3794907afc7ff9cf = tmplrt.Facts{
+	Funcs: map[string]reflect.Type{
+		"icon_bd1e407c":      reflect.TypeFor[func(string) template.HTML](),
+		"localizer_634df8c4": reflect.TypeFor[func(any) *ui.Localizer](),
+	},
+	Facts: []tmplrt.Fact{
+		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
+		{Func: "localizer_634df8c4", Path: []string{".Identity() func() string"}, Type: "string"},
+		{Func: "localizer_634df8c4", Path: []string{".Dir() func() string"}, Type: "string"},
+		{Func: "icon_bd1e407c", Type: "html/template.HTML string"},
+	},
+}
+
+// exec_3794907afc7ff9cf_0a42071c renders "layout" for a dot of type pageData.
+func exec_3794907afc7ff9cf_0a42071c(b *bytes.Buffer, dot pageData, fn *templateFuncs, depth int) error {
+	root := dot
+	v1 := fn.localizer_634df8c4(root)
+	x1 := v1
+	_ = x1
+	b.WriteString("<!doctype html>\n<html lang=\"")
+	v2 := x1.Identity()
+	tmplrt.WriteAttrEscaped(b, v2)
+	b.WriteString("\" dir=\"")
+	v3 := x1.Dir()
+	tmplrt.WriteAttrEscaped(b, v3)
+	b.WriteString("\"")
+	v4 := dot.Scheme
+	if v4 != "" {
+		dot := v4
+		_ = dot
+		b.WriteString(" data-theme=\"")
+		tmplrt.WriteAttrEscaped(b, dot)
+		b.WriteString("\"")
+	}
+	b.WriteString(">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width\">\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"site-head\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_ba727156977c229a_0a42071c(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n<title>")
+	tmplrt.WriteHTMLEscaped(b, dot.Head.Title)
+	b.WriteString(" · The blog</title>\n<link rel=\"stylesheet\" href=\"")
+	v5 := fn.pageStylesheet_fe1f5563()
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v5)))
+	b.WriteString("\">\n<link rel=\"stylesheet\" href=\"")
+	v6 := fn.asset_0e0a6fbe("static/theme.css")
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v6)))
+	b.WriteString("\">\n")
+	v7 := fn.pageComponentStylesheets_93929557()
+	for v8 := range v7 {
+		dot := &v7[v8]
+		_ = dot
+		b.WriteString("<link rel=\"stylesheet\" href=\"")
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString((*dot))))
+		b.WriteString("\">\n")
+	}
+	b.WriteString("<link rel=\"stylesheet\" href=\"")
+	v9 := fn.asset_0e0a6fbe("static/blog.css")
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v9)))
+	b.WriteString("\">\n</head>\n<body>\n<div rst-shell-topbar=\"")
+	v10 := tmplrt.ValueArg(reflect.ValueOf(dot.Chrome.View))
+	if !tmplrt.Truth(v10) {
+		v10 = tmplrt.ValueArg(reflect.ValueOf("page"))
+	}
+	v11 := tmplrt.Unwrap(v10)
+	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v11)))
+	b.WriteString("\">\n<a rst-skip href=\"#main\">")
+	v12, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_skip")
+	if err != nil {
+		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_skip\"", tmplrt.CallError("T", err))
+	}
+	v13 := reflect.ValueOf(v12)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v13)))
+	b.WriteString("</a>\n<header rst-shell-bar>")
+	v14 := tmplrt.ValueArg(reflect.ValueOf(dot.Chrome.UpLabel))
+	if !tmplrt.Truth(v14) {
+		v15, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_menu")
+		if err != nil {
+			return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_menu\"", tmplrt.CallError("T", err))
+		}
+		v16 := reflect.ValueOf(v15)
+		v14 = tmplrt.ValueArg(v16)
+	}
+	v17 := tmplrt.Unwrap(v14)
+	x3 := v17
+	_ = x3
+	b.WriteString("\n<a rst-shell-up href=\"")
+	v18 := tmplrt.ValueArg(reflect.ValueOf(dot.Chrome.Up))
+	if !tmplrt.Truth(v18) {
+		v18 = tmplrt.ValueArg(reflect.ValueOf("/menu"))
+	}
+	v19 := tmplrt.Unwrap(v18)
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilter(tmplrt.Arg(v19))))
+	b.WriteString("\" rel=\"up\" aria-label=\"")
+	v20, err := fn.Tf_a3eca208(x1, "rastrillo.ui.shell_up", "name", tmplrt.Arg(x3))
+	if err != nil {
+		return tmplrt.ExecError("layout", "Tf $L \"rastrillo.ui.shell_up\" \"name\" $label", tmplrt.CallError("Tf", err))
+	}
+	v21 := reflect.ValueOf(v20)
+	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v21)))
+	b.WriteString("\">")
+	v22 := fn.icon_bd1e407c("chevron-left")
+	b.WriteString(tmplrt.HTMLEscaper(v22))
+	v23 := tmplrt.Unwrap(x3)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v23)))
+	b.WriteString("</a>\n<h1 rst-shell-title><span><a rst-shell-brand href=\"/\">The blog</a></span><span>")
+	tmplrt.WriteHTMLEscaped(b, dot.Head.Title)
+	b.WriteString("</span></h1>\n<a rst-shell-brand href=\"/\">The blog</a>\n<nav rst-shell-nav><a id=\"nav-blog\" href=\"/\"")
+	v24 := string(dot.Chrome.Section) == string("blog")
+	if v24 {
+		b.WriteString(" aria-current=\"page\"")
+	}
+	b.WriteString(">Blog</a><a id=\"nav-admin\" href=\"/admin/posts\"")
+	v25 := string(dot.Chrome.Section) == string("admin")
+	if v25 {
+		b.WriteString(" aria-current=\"page\"")
+	}
+	b.WriteString(">Posts admin</a></nav>\n<details rst-dropdown rst-shell-account name=\"rst-shell-menu\">\n<summary><span rst-shell-avatar><span rst-person-av=\"empty placeholder\" aria-hidden=\"true\"></span><span rst-person-name>")
+	v26, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
+	if err != nil {
+		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
+	}
+	v27 := reflect.ValueOf(v26)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v27)))
+	b.WriteString("</span></span><span rst-shell-account-label>")
+	v28, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
+	if err != nil {
+		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
+	}
+	v29 := reflect.ValueOf(v28)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v29)))
+	b.WriteString("</span><span rst-caret aria-hidden=\"true\">")
+	v30 := fn.icon_bd1e407c("chevron-down")
+	b.WriteString(tmplrt.HTMLEscaper(v30))
+	b.WriteString("</span></summary>\n<div rst-dropdown-menu>\n<div rst-shell-who><span rst-person-av=\"empty placeholder\" aria-hidden=\"true\"></span><span rst-person-name>")
+	v31, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
+	if err != nil {
+		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
+	}
+	v32 := reflect.ValueOf(v31)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v32)))
+	b.WriteString("</span></div>\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"scheme-menu\" dict \"L\" $L \"Scheme\" .Scheme \"Return\" .Return \"Card\" true}}", tmplrt.DepthError())
+	}
+	v33, err := fn.dict_72aa8d8f("L", x1, "Scheme", dot.Scheme, "Return", dot.Return, "Card", true)
+	if err != nil {
+		return tmplrt.ExecError("layout", "dict \"L\" $L \"Scheme\" .Scheme \"Return\" .Return \"Card\" true", tmplrt.CallError("dict", err))
+	}
+	if err := exec_d76cb551e53a87b8(b, reflect.ValueOf(v33), fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"locale-menu\" dict \"L\" $L \"Items\" .Locales \"Return\" .Return \"Card\" true}}", tmplrt.DepthError())
+	}
+	v34, err := fn.dict_72aa8d8f("L", x1, "Items", dot.Locales, "Return", dot.Return, "Card", true)
+	if err != nil {
+		return tmplrt.ExecError("layout", "dict \"L\" $L \"Items\" .Locales \"Return\" .Return \"Card\" true", tmplrt.CallError("dict", err))
+	}
+	if err := exec_ef9ecb83020e9024(b, reflect.ValueOf(v34), fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n</div>\n</details>\n</header>\n<main rst-page id=\"main\">\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"content\" (withL (.Data) $L)}}", tmplrt.DepthError())
+	}
+	v35 := reflect.ValueOf(dot.Data)
+	v36 := fn.withL_2f8846c9(tmplrt.Arg(v35), x1)
+	v37 := reflect.ValueOf(v36)
+	if err := exec_9b5039c7cb5e7369(b, v37, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n</main>\n</div>\n</body>\n</html>\n")
+	return nil
+}
+
+// facts_3794907afc7ff9cf_0a42071c is what exec_3794907afc7ff9cf_0a42071c assumes of the types it reads.
+var facts_3794907afc7ff9cf_0a42071c = tmplrt.Facts{
+	Dot: reflect.TypeFor[pageData](),
+	Funcs: map[string]reflect.Type{
+		"icon_bd1e407c":      reflect.TypeFor[func(string) template.HTML](),
+		"localizer_634df8c4": reflect.TypeFor[func(any) *ui.Localizer](),
+	},
+	Facts: []tmplrt.Fact{
+		{Type: "blog/internal/blog.pageData struct"},
+		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
+		{Func: "localizer_634df8c4", Path: []string{".Identity() func() string"}, Type: "string"},
+		{Func: "localizer_634df8c4", Path: []string{".Dir() func() string"}, Type: "string"},
+		{Path: []string{".Scheme"}, Type: "string"},
+		{Path: []string{".Head"}, Type: "blog/internal/blog.Head struct"},
+		{Path: []string{".Head", ".Title"}, Type: "string"},
+		{Path: []string{".Chrome"}, Type: "blog/internal/blog.Chrome struct"},
+		{Path: []string{".Chrome", ".View"}, Type: "string"},
+		{Path: []string{".Chrome", ".UpLabel"}, Type: "string"},
+		{Path: []string{".Chrome", ".Up"}, Type: "string"},
+		{Func: "icon_bd1e407c", Type: "html/template.HTML string"},
+		{Path: []string{".Chrome", ".Section"}, Type: "string"},
+		{Path: []string{".Return"}, Type: "string"},
+		{Path: []string{".Locales"}, Type: "[]amadan.net/rastrillo/rastrillo.LocaleItem"},
+		{Path: []string{".Data"}, Type: "interface {}"},
+	},
+}
+
+// exec_3794907afc7ff9cf_b6cf1f3e renders "layout" for a dot of type *pageData.
+func exec_3794907afc7ff9cf_b6cf1f3e(b *bytes.Buffer, dot *pageData, fn *templateFuncs, depth int) error {
+	root := dot
+	v1 := fn.localizer_634df8c4(root)
+	x1 := v1
+	_ = x1
+	b.WriteString("<!doctype html>\n<html lang=\"")
+	v2 := x1.Identity()
+	tmplrt.WriteAttrEscaped(b, v2)
+	b.WriteString("\" dir=\"")
+	v3 := x1.Dir()
+	tmplrt.WriteAttrEscaped(b, v3)
+	b.WriteString("\"")
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Scheme")
+		return tmplrt.ExecError("layout", ".Scheme", err)
+	}
+	v4 := &dot.Scheme
+	if (*v4) != "" {
+		dot := v4
+		_ = dot
+		b.WriteString(" data-theme=\"")
+		tmplrt.WriteAttrEscaped(b, (*dot))
+		b.WriteString("\"")
+	}
+	b.WriteString(">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width\">\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"site-head\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_ba727156977c229a_b6cf1f3e(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n<title>")
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Head")
+		return tmplrt.ExecError("layout", ".Head.Title", err)
+	}
+	tmplrt.WriteHTMLEscaped(b, dot.Head.Title)
+	b.WriteString(" · The blog</title>\n<link rel=\"stylesheet\" href=\"")
+	v5 := fn.pageStylesheet_fe1f5563()
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v5)))
+	b.WriteString("\">\n<link rel=\"stylesheet\" href=\"")
+	v6 := fn.asset_0e0a6fbe("static/theme.css")
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v6)))
+	b.WriteString("\">\n")
+	v7 := fn.pageComponentStylesheets_93929557()
+	for v8 := range v7 {
+		dot := &v7[v8]
+		_ = dot
+		b.WriteString("<link rel=\"stylesheet\" href=\"")
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString((*dot))))
+		b.WriteString("\">\n")
+	}
+	b.WriteString("<link rel=\"stylesheet\" href=\"")
+	v9 := fn.asset_0e0a6fbe("static/blog.css")
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v9)))
+	b.WriteString("\">\n</head>\n<body>\n<div rst-shell-topbar=\"")
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Chrome")
+		return tmplrt.ExecError("layout", ".Chrome.View", err)
+	}
+	v10 := tmplrt.ValueArg(reflect.ValueOf(&dot.Chrome.View).Elem())
+	if !tmplrt.Truth(v10) {
+		v10 = tmplrt.ValueArg(reflect.ValueOf("page"))
+	}
+	v11 := tmplrt.Unwrap(v10)
+	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v11)))
+	b.WriteString("\">\n<a rst-skip href=\"#main\">")
+	v12, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_skip")
+	if err != nil {
+		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_skip\"", tmplrt.CallError("T", err))
+	}
+	v13 := reflect.ValueOf(v12)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v13)))
+	b.WriteString("</a>\n<header rst-shell-bar>")
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Chrome")
+		return tmplrt.ExecError("layout", ".Chrome.UpLabel", err)
+	}
+	v14 := tmplrt.ValueArg(reflect.ValueOf(&dot.Chrome.UpLabel).Elem())
+	if !tmplrt.Truth(v14) {
+		v15, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_menu")
+		if err != nil {
+			return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_menu\"", tmplrt.CallError("T", err))
+		}
+		v16 := reflect.ValueOf(v15)
+		v14 = tmplrt.ValueArg(v16)
+	}
+	v17 := tmplrt.Unwrap(v14)
+	x3 := v17
+	_ = x3
+	b.WriteString("\n<a rst-shell-up href=\"")
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Chrome")
+		return tmplrt.ExecError("layout", ".Chrome.Up", err)
+	}
+	v18 := tmplrt.ValueArg(reflect.ValueOf(&dot.Chrome.Up).Elem())
+	if !tmplrt.Truth(v18) {
+		v18 = tmplrt.ValueArg(reflect.ValueOf("/menu"))
+	}
+	v19 := tmplrt.Unwrap(v18)
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilter(tmplrt.Arg(v19))))
+	b.WriteString("\" rel=\"up\" aria-label=\"")
+	v20, err := fn.Tf_a3eca208(x1, "rastrillo.ui.shell_up", "name", tmplrt.Arg(x3))
+	if err != nil {
+		return tmplrt.ExecError("layout", "Tf $L \"rastrillo.ui.shell_up\" \"name\" $label", tmplrt.CallError("Tf", err))
+	}
+	v21 := reflect.ValueOf(v20)
+	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v21)))
+	b.WriteString("\">")
+	v22 := fn.icon_bd1e407c("chevron-left")
+	b.WriteString(tmplrt.HTMLEscaper(v22))
+	v23 := tmplrt.Unwrap(x3)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v23)))
+	b.WriteString("</a>\n<h1 rst-shell-title><span><a rst-shell-brand href=\"/\">The blog</a></span><span>")
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Head")
+		return tmplrt.ExecError("layout", ".Head.Title", err)
+	}
+	tmplrt.WriteHTMLEscaped(b, dot.Head.Title)
+	b.WriteString("</span></h1>\n<a rst-shell-brand href=\"/\">The blog</a>\n<nav rst-shell-nav><a id=\"nav-blog\" href=\"/\"")
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Chrome")
+		return tmplrt.ExecError("layout", ".Chrome.Section", err)
+	}
+	v24 := string(dot.Chrome.Section) == string("blog")
+	if v24 {
+		b.WriteString(" aria-current=\"page\"")
+	}
+	b.WriteString(">Blog</a><a id=\"nav-admin\" href=\"/admin/posts\"")
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Chrome")
+		return tmplrt.ExecError("layout", ".Chrome.Section", err)
+	}
+	v25 := string(dot.Chrome.Section) == string("admin")
+	if v25 {
+		b.WriteString(" aria-current=\"page\"")
+	}
+	b.WriteString(">Posts admin</a></nav>\n<details rst-dropdown rst-shell-account name=\"rst-shell-menu\">\n<summary><span rst-shell-avatar><span rst-person-av=\"empty placeholder\" aria-hidden=\"true\"></span><span rst-person-name>")
+	v26, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
+	if err != nil {
+		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
+	}
+	v27 := reflect.ValueOf(v26)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v27)))
+	b.WriteString("</span></span><span rst-shell-account-label>")
+	v28, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
+	if err != nil {
+		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
+	}
+	v29 := reflect.ValueOf(v28)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v29)))
+	b.WriteString("</span><span rst-caret aria-hidden=\"true\">")
+	v30 := fn.icon_bd1e407c("chevron-down")
+	b.WriteString(tmplrt.HTMLEscaper(v30))
+	b.WriteString("</span></summary>\n<div rst-dropdown-menu>\n<div rst-shell-who><span rst-person-av=\"empty placeholder\" aria-hidden=\"true\"></span><span rst-person-name>")
+	v31, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
+	if err != nil {
+		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
+	}
+	v32 := reflect.ValueOf(v31)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v32)))
+	b.WriteString("</span></div>\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"scheme-menu\" dict \"L\" $L \"Scheme\" .Scheme \"Return\" .Return \"Card\" true}}", tmplrt.DepthError())
+	}
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Scheme")
+		return tmplrt.ExecError("layout", ".Scheme", err)
+	}
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Return")
+		return tmplrt.ExecError("layout", ".Return", err)
+	}
+	v33, err := fn.dict_72aa8d8f("L", x1, "Scheme", dot.Scheme, "Return", dot.Return, "Card", true)
+	if err != nil {
+		return tmplrt.ExecError("layout", "dict \"L\" $L \"Scheme\" .Scheme \"Return\" .Return \"Card\" true", tmplrt.CallError("dict", err))
+	}
+	if err := exec_d76cb551e53a87b8(b, reflect.ValueOf(v33), fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"locale-menu\" dict \"L\" $L \"Items\" .Locales \"Return\" .Return \"Card\" true}}", tmplrt.DepthError())
+	}
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Locales")
+		return tmplrt.ExecError("layout", ".Locales", err)
+	}
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Return")
+		return tmplrt.ExecError("layout", ".Return", err)
+	}
+	v34, err := fn.dict_72aa8d8f("L", x1, "Items", dot.Locales, "Return", dot.Return, "Card", true)
+	if err != nil {
+		return tmplrt.ExecError("layout", "dict \"L\" $L \"Items\" .Locales \"Return\" .Return \"Card\" true", tmplrt.CallError("dict", err))
+	}
+	if err := exec_ef9ecb83020e9024(b, reflect.ValueOf(v34), fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n</div>\n</details>\n</header>\n<main rst-page id=\"main\">\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"content\" (withL (.Data) $L)}}", tmplrt.DepthError())
+	}
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Data")
+		return tmplrt.ExecError("layout", ".Data", err)
+	}
+	v35 := reflect.ValueOf(dot.Data)
+	v36 := fn.withL_2f8846c9(tmplrt.Arg(v35), x1)
+	v37 := reflect.ValueOf(v36)
+	if err := exec_9b5039c7cb5e7369(b, v37, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n</main>\n</div>\n</body>\n</html>\n")
+	return nil
+}
+
+// facts_3794907afc7ff9cf_b6cf1f3e is what exec_3794907afc7ff9cf_b6cf1f3e assumes of the types it reads.
+var facts_3794907afc7ff9cf_b6cf1f3e = tmplrt.Facts{
+	Dot: reflect.TypeFor[*pageData](),
+	Funcs: map[string]reflect.Type{
+		"icon_bd1e407c":      reflect.TypeFor[func(string) template.HTML](),
+		"localizer_634df8c4": reflect.TypeFor[func(any) *ui.Localizer](),
+	},
+	Facts: []tmplrt.Fact{
+		{Type: "*blog/internal/blog.pageData"},
+		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
+		{Func: "localizer_634df8c4", Path: []string{".Identity() func() string"}, Type: "string"},
+		{Func: "localizer_634df8c4", Path: []string{".Dir() func() string"}, Type: "string"},
+		{Path: []string{".Scheme"}, Type: "string"},
+		{Path: []string{".Head"}, Type: "blog/internal/blog.Head struct"},
+		{Path: []string{".Head", "&.Title"}, Type: "string"},
+		{Path: []string{".Chrome"}, Type: "blog/internal/blog.Chrome struct"},
+		{Path: []string{".Chrome", "&.View"}, Type: "string"},
+		{Path: []string{".Chrome", "&.UpLabel"}, Type: "string"},
+		{Path: []string{".Chrome", "&.Up"}, Type: "string"},
+		{Func: "icon_bd1e407c", Type: "html/template.HTML string"},
+		{Path: []string{".Chrome", "&.Section"}, Type: "string"},
+		{Path: []string{".Return"}, Type: "string"},
+		{Path: []string{".Locales"}, Type: "[]amadan.net/rastrillo/rastrillo.LocaleItem"},
+		{Path: []string{".Data"}, Type: "interface {}"},
+	},
+}
+
+// exec_39e7cc9743bb8037 renders "layout".
+func exec_39e7cc9743bb8037(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
+	root := dot
+	v1 := fn.localizer_634df8c4(tmplrt.Arg(root))
+	x1 := v1
+	_ = x1
+	b.WriteString("<!doctype html>\n<html lang=\"")
+	v2 := x1.Identity()
+	tmplrt.WriteAttrEscaped(b, v2)
+	b.WriteString("\" dir=\"")
+	v3 := x1.Dir()
+	tmplrt.WriteAttrEscaped(b, v3)
+	b.WriteString("\"")
+	v4, err := tmplrt.Field(dot, "Scheme")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Scheme", err)
+	}
+	v5 := tmplrt.Unwrap(v4)
+	if tmplrt.Truth(v5) {
+		dot := v5
+		_ = dot
+		b.WriteString(" data-theme=\"")
+		v6 := tmplrt.Unwrap(dot)
+		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v6)))
+		b.WriteString("\"")
+	}
+	b.WriteString(">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width\">\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"site-head\" .}}", tmplrt.DepthError())
+	}
+	v7 := tmplrt.Unwrap(dot)
+	if err := exec_ba727156977c229a(b, v7, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n<title>")
+	v8, err := tmplrt.Field(dot, "Head")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Head.Title", err)
+	}
+	v9, err := tmplrt.Field(v8, "Title")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Head.Title", err)
+	}
+	v10 := tmplrt.Unwrap(v9)
+	b.WriteString(tmplrt.RCDATAEscaper(tmplrt.Arg(v10)))
+	b.WriteString(" · The blog</title>\n<link rel=\"stylesheet\" href=\"")
+	v11 := fn.pageStylesheet_fe1f5563()
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v11)))
+	b.WriteString("\">\n<link rel=\"stylesheet\" href=\"")
+	v12 := fn.asset_0e0a6fbe("static/theme.css")
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v12)))
+	b.WriteString("\">\n")
+	v13 := fn.pageComponentStylesheets_93929557()
+	for v14 := range v13 {
+		dot := &v13[v14]
+		_ = dot
+		b.WriteString("<link rel=\"stylesheet\" href=\"")
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString((*dot))))
+		b.WriteString("\">\n")
+	}
+	b.WriteString("<link rel=\"stylesheet\" href=\"")
+	v15 := fn.asset_0e0a6fbe("static/blog.css")
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v15)))
+	b.WriteString("\">\n</head>\n<body>\n<div rst-shell-topbar=\"")
+	v17, err := tmplrt.Field(dot, "Chrome")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Chrome.View", err)
+	}
+	v18, err := tmplrt.Field(v17, "View")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Chrome.View", err)
+	}
+	v16 := tmplrt.ValueArg(v18)
+	if !tmplrt.Truth(v16) {
+		v16 = tmplrt.ValueArg(reflect.ValueOf("page"))
+	}
+	v19 := tmplrt.Unwrap(v16)
+	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v19)))
+	b.WriteString("\">\n<a rst-skip href=\"#main\">")
+	v20, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_skip")
+	if err != nil {
+		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_skip\"", tmplrt.CallError("T", err))
+	}
+	v21 := reflect.ValueOf(v20)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v21)))
+	b.WriteString("</a>\n<header rst-shell-bar>")
+	v23, err := tmplrt.Field(dot, "Chrome")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Chrome.UpLabel", err)
+	}
+	v24, err := tmplrt.Field(v23, "UpLabel")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Chrome.UpLabel", err)
+	}
+	v22 := tmplrt.ValueArg(v24)
+	if !tmplrt.Truth(v22) {
+		v25, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_menu")
+		if err != nil {
+			return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_menu\"", tmplrt.CallError("T", err))
+		}
+		v26 := reflect.ValueOf(v25)
+		v22 = tmplrt.ValueArg(v26)
+	}
+	v27 := tmplrt.Unwrap(v22)
+	x3 := v27
+	_ = x3
+	b.WriteString("\n<a rst-shell-up href=\"")
+	v29, err := tmplrt.Field(dot, "Chrome")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Chrome.Up", err)
+	}
+	v30, err := tmplrt.Field(v29, "Up")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Chrome.Up", err)
+	}
+	v28 := tmplrt.ValueArg(v30)
+	if !tmplrt.Truth(v28) {
+		v28 = tmplrt.ValueArg(reflect.ValueOf("/menu"))
+	}
+	v31 := tmplrt.Unwrap(v28)
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilter(tmplrt.Arg(v31))))
+	b.WriteString("\" rel=\"up\" aria-label=\"")
+	v32, err := fn.Tf_a3eca208(x1, "rastrillo.ui.shell_up", "name", tmplrt.Arg(x3))
+	if err != nil {
+		return tmplrt.ExecError("layout", "Tf $L \"rastrillo.ui.shell_up\" \"name\" $label", tmplrt.CallError("Tf", err))
+	}
+	v33 := reflect.ValueOf(v32)
+	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v33)))
+	b.WriteString("\">")
+	v34 := fn.icon_bd1e407c("chevron-left")
+	b.WriteString(tmplrt.HTMLEscaper(v34))
+	v35 := tmplrt.Unwrap(x3)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v35)))
+	b.WriteString("</a>\n<h1 rst-shell-title><span><a rst-shell-brand href=\"/\">The blog</a></span><span>")
+	v36, err := tmplrt.Field(dot, "Head")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Head.Title", err)
+	}
+	v37, err := tmplrt.Field(v36, "Title")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Head.Title", err)
+	}
+	v38 := tmplrt.Unwrap(v37)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v38)))
+	b.WriteString("</span></h1>\n<a rst-shell-brand href=\"/\">The blog</a>\n<nav rst-shell-nav><a id=\"nav-blog\" href=\"/\"")
+	v39, err := tmplrt.Field(dot, "Chrome")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Chrome.Section", err)
+	}
+	v40, err := tmplrt.Field(v39, "Section")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Chrome.Section", err)
+	}
+	v41, err := tmplrt.Eq(v40, reflect.ValueOf("blog"))
+	if err != nil {
+		return tmplrt.ExecError("layout", "eq .Chrome.Section \"blog\"", tmplrt.CallError("eq", err))
+	}
+	if v41 {
+		b.WriteString(" aria-current=\"page\"")
+	}
+	b.WriteString(">Blog</a><a id=\"nav-admin\" href=\"/admin/posts\"")
+	v42, err := tmplrt.Field(dot, "Chrome")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Chrome.Section", err)
+	}
+	v43, err := tmplrt.Field(v42, "Section")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Chrome.Section", err)
+	}
+	v44, err := tmplrt.Eq(v43, reflect.ValueOf("admin"))
+	if err != nil {
+		return tmplrt.ExecError("layout", "eq .Chrome.Section \"admin\"", tmplrt.CallError("eq", err))
+	}
+	if v44 {
+		b.WriteString(" aria-current=\"page\"")
+	}
+	b.WriteString(">Posts admin</a></nav>\n<details rst-dropdown rst-shell-account name=\"rst-shell-menu\">\n<summary><span rst-shell-avatar><span rst-person-av=\"empty placeholder\" aria-hidden=\"true\"></span><span rst-person-name>")
+	v45, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
+	if err != nil {
+		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
+	}
+	v46 := reflect.ValueOf(v45)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v46)))
+	b.WriteString("</span></span><span rst-shell-account-label>")
+	v47, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
+	if err != nil {
+		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
+	}
+	v48 := reflect.ValueOf(v47)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v48)))
+	b.WriteString("</span><span rst-caret aria-hidden=\"true\">")
+	v49 := fn.icon_bd1e407c("chevron-down")
+	b.WriteString(tmplrt.HTMLEscaper(v49))
+	b.WriteString("</span></summary>\n<div rst-dropdown-menu>\n<div rst-shell-who><span rst-person-av=\"empty placeholder\" aria-hidden=\"true\"></span><span rst-person-name>")
+	v50, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
+	if err != nil {
+		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
+	}
+	v51 := reflect.ValueOf(v50)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v51)))
+	b.WriteString("</span></div>\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"scheme-menu\" dict \"L\" $L \"Scheme\" .Scheme \"Return\" .Return \"Card\" true}}", tmplrt.DepthError())
+	}
+	v52, err := tmplrt.Field(dot, "Scheme")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Scheme", err)
+	}
+	v53, err := tmplrt.Field(dot, "Return")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Return", err)
+	}
+	v54, err := fn.dict_72aa8d8f("L", x1, "Scheme", tmplrt.Arg(v52), "Return", tmplrt.Arg(v53), "Card", true)
+	if err != nil {
+		return tmplrt.ExecError("layout", "dict \"L\" $L \"Scheme\" .Scheme \"Return\" .Return \"Card\" true", tmplrt.CallError("dict", err))
+	}
+	if err := exec_d76cb551e53a87b8(b, reflect.ValueOf(v54), fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"locale-menu\" dict \"L\" $L \"Items\" .Locales \"Return\" .Return \"Card\" true}}", tmplrt.DepthError())
+	}
+	v55, err := tmplrt.Field(dot, "Locales")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Locales", err)
+	}
+	v56, err := tmplrt.Field(dot, "Return")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Return", err)
+	}
+	v57, err := fn.dict_72aa8d8f("L", x1, "Items", tmplrt.Arg(v55), "Return", tmplrt.Arg(v56), "Card", true)
+	if err != nil {
+		return tmplrt.ExecError("layout", "dict \"L\" $L \"Items\" .Locales \"Return\" .Return \"Card\" true", tmplrt.CallError("dict", err))
+	}
+	if err := exec_ef9ecb83020e9024(b, reflect.ValueOf(v57), fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n</div>\n</details>\n</header>\n<main rst-page id=\"main\">\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"content\" (withL (.Data) $L)}}", tmplrt.DepthError())
+	}
+	v58, err := tmplrt.Field(dot, "Data")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Data", err)
+	}
+	v59 := tmplrt.Unwrap(v58)
+	v60 := fn.withL_2f8846c9(tmplrt.Arg(v59), x1)
+	v61 := reflect.ValueOf(v60)
+	if err := exec_15f98e7ac010dc8a(b, v61, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n</main>\n</div>\n</body>\n</html>\n")
+	return nil
+}
+
+// facts_39e7cc9743bb8037 is what exec_39e7cc9743bb8037 assumes of the types it reads.
+var facts_39e7cc9743bb8037 = tmplrt.Facts{
+	Funcs: map[string]reflect.Type{
+		"icon_bd1e407c":      reflect.TypeFor[func(string) template.HTML](),
+		"localizer_634df8c4": reflect.TypeFor[func(any) *ui.Localizer](),
+	},
+	Facts: []tmplrt.Fact{
+		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
+		{Func: "localizer_634df8c4", Path: []string{".Identity() func() string"}, Type: "string"},
+		{Func: "localizer_634df8c4", Path: []string{".Dir() func() string"}, Type: "string"},
+		{Func: "icon_bd1e407c", Type: "html/template.HTML string"},
+	},
+}
+
+// exec_39e7cc9743bb8037_0a42071c renders "layout" for a dot of type pageData.
+func exec_39e7cc9743bb8037_0a42071c(b *bytes.Buffer, dot pageData, fn *templateFuncs, depth int) error {
+	root := dot
+	v1 := fn.localizer_634df8c4(root)
+	x1 := v1
+	_ = x1
+	b.WriteString("<!doctype html>\n<html lang=\"")
+	v2 := x1.Identity()
+	tmplrt.WriteAttrEscaped(b, v2)
+	b.WriteString("\" dir=\"")
+	v3 := x1.Dir()
+	tmplrt.WriteAttrEscaped(b, v3)
+	b.WriteString("\"")
+	v4 := dot.Scheme
+	if v4 != "" {
+		dot := v4
+		_ = dot
+		b.WriteString(" data-theme=\"")
+		tmplrt.WriteAttrEscaped(b, dot)
+		b.WriteString("\"")
+	}
+	b.WriteString(">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width\">\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"site-head\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_ba727156977c229a_0a42071c(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n<title>")
+	tmplrt.WriteHTMLEscaped(b, dot.Head.Title)
+	b.WriteString(" · The blog</title>\n<link rel=\"stylesheet\" href=\"")
+	v5 := fn.pageStylesheet_fe1f5563()
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v5)))
+	b.WriteString("\">\n<link rel=\"stylesheet\" href=\"")
+	v6 := fn.asset_0e0a6fbe("static/theme.css")
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v6)))
+	b.WriteString("\">\n")
+	v7 := fn.pageComponentStylesheets_93929557()
+	for v8 := range v7 {
+		dot := &v7[v8]
+		_ = dot
+		b.WriteString("<link rel=\"stylesheet\" href=\"")
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString((*dot))))
+		b.WriteString("\">\n")
+	}
+	b.WriteString("<link rel=\"stylesheet\" href=\"")
+	v9 := fn.asset_0e0a6fbe("static/blog.css")
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v9)))
+	b.WriteString("\">\n</head>\n<body>\n<div rst-shell-topbar=\"")
+	v10 := tmplrt.ValueArg(reflect.ValueOf(dot.Chrome.View))
+	if !tmplrt.Truth(v10) {
+		v10 = tmplrt.ValueArg(reflect.ValueOf("page"))
+	}
+	v11 := tmplrt.Unwrap(v10)
+	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v11)))
+	b.WriteString("\">\n<a rst-skip href=\"#main\">")
+	v12, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_skip")
+	if err != nil {
+		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_skip\"", tmplrt.CallError("T", err))
+	}
+	v13 := reflect.ValueOf(v12)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v13)))
+	b.WriteString("</a>\n<header rst-shell-bar>")
+	v14 := tmplrt.ValueArg(reflect.ValueOf(dot.Chrome.UpLabel))
+	if !tmplrt.Truth(v14) {
+		v15, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_menu")
+		if err != nil {
+			return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_menu\"", tmplrt.CallError("T", err))
+		}
+		v16 := reflect.ValueOf(v15)
+		v14 = tmplrt.ValueArg(v16)
+	}
+	v17 := tmplrt.Unwrap(v14)
+	x3 := v17
+	_ = x3
+	b.WriteString("\n<a rst-shell-up href=\"")
+	v18 := tmplrt.ValueArg(reflect.ValueOf(dot.Chrome.Up))
+	if !tmplrt.Truth(v18) {
+		v18 = tmplrt.ValueArg(reflect.ValueOf("/menu"))
+	}
+	v19 := tmplrt.Unwrap(v18)
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilter(tmplrt.Arg(v19))))
+	b.WriteString("\" rel=\"up\" aria-label=\"")
+	v20, err := fn.Tf_a3eca208(x1, "rastrillo.ui.shell_up", "name", tmplrt.Arg(x3))
+	if err != nil {
+		return tmplrt.ExecError("layout", "Tf $L \"rastrillo.ui.shell_up\" \"name\" $label", tmplrt.CallError("Tf", err))
+	}
+	v21 := reflect.ValueOf(v20)
+	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v21)))
+	b.WriteString("\">")
+	v22 := fn.icon_bd1e407c("chevron-left")
+	b.WriteString(tmplrt.HTMLEscaper(v22))
+	v23 := tmplrt.Unwrap(x3)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v23)))
+	b.WriteString("</a>\n<h1 rst-shell-title><span><a rst-shell-brand href=\"/\">The blog</a></span><span>")
+	tmplrt.WriteHTMLEscaped(b, dot.Head.Title)
+	b.WriteString("</span></h1>\n<a rst-shell-brand href=\"/\">The blog</a>\n<nav rst-shell-nav><a id=\"nav-blog\" href=\"/\"")
+	v24 := string(dot.Chrome.Section) == string("blog")
+	if v24 {
+		b.WriteString(" aria-current=\"page\"")
+	}
+	b.WriteString(">Blog</a><a id=\"nav-admin\" href=\"/admin/posts\"")
+	v25 := string(dot.Chrome.Section) == string("admin")
+	if v25 {
+		b.WriteString(" aria-current=\"page\"")
+	}
+	b.WriteString(">Posts admin</a></nav>\n<details rst-dropdown rst-shell-account name=\"rst-shell-menu\">\n<summary><span rst-shell-avatar><span rst-person-av=\"empty placeholder\" aria-hidden=\"true\"></span><span rst-person-name>")
+	v26, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
+	if err != nil {
+		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
+	}
+	v27 := reflect.ValueOf(v26)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v27)))
+	b.WriteString("</span></span><span rst-shell-account-label>")
+	v28, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
+	if err != nil {
+		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
+	}
+	v29 := reflect.ValueOf(v28)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v29)))
+	b.WriteString("</span><span rst-caret aria-hidden=\"true\">")
+	v30 := fn.icon_bd1e407c("chevron-down")
+	b.WriteString(tmplrt.HTMLEscaper(v30))
+	b.WriteString("</span></summary>\n<div rst-dropdown-menu>\n<div rst-shell-who><span rst-person-av=\"empty placeholder\" aria-hidden=\"true\"></span><span rst-person-name>")
+	v31, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
+	if err != nil {
+		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
+	}
+	v32 := reflect.ValueOf(v31)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v32)))
+	b.WriteString("</span></div>\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"scheme-menu\" dict \"L\" $L \"Scheme\" .Scheme \"Return\" .Return \"Card\" true}}", tmplrt.DepthError())
+	}
+	v33, err := fn.dict_72aa8d8f("L", x1, "Scheme", dot.Scheme, "Return", dot.Return, "Card", true)
+	if err != nil {
+		return tmplrt.ExecError("layout", "dict \"L\" $L \"Scheme\" .Scheme \"Return\" .Return \"Card\" true", tmplrt.CallError("dict", err))
+	}
+	if err := exec_d76cb551e53a87b8(b, reflect.ValueOf(v33), fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"locale-menu\" dict \"L\" $L \"Items\" .Locales \"Return\" .Return \"Card\" true}}", tmplrt.DepthError())
+	}
+	v34, err := fn.dict_72aa8d8f("L", x1, "Items", dot.Locales, "Return", dot.Return, "Card", true)
+	if err != nil {
+		return tmplrt.ExecError("layout", "dict \"L\" $L \"Items\" .Locales \"Return\" .Return \"Card\" true", tmplrt.CallError("dict", err))
+	}
+	if err := exec_ef9ecb83020e9024(b, reflect.ValueOf(v34), fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n</div>\n</details>\n</header>\n<main rst-page id=\"main\">\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"content\" (withL (.Data) $L)}}", tmplrt.DepthError())
+	}
+	v35 := reflect.ValueOf(dot.Data)
+	v36 := fn.withL_2f8846c9(tmplrt.Arg(v35), x1)
+	v37 := reflect.ValueOf(v36)
+	if err := exec_15f98e7ac010dc8a(b, v37, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n</main>\n</div>\n</body>\n</html>\n")
+	return nil
+}
+
+// facts_39e7cc9743bb8037_0a42071c is what exec_39e7cc9743bb8037_0a42071c assumes of the types it reads.
+var facts_39e7cc9743bb8037_0a42071c = tmplrt.Facts{
+	Dot: reflect.TypeFor[pageData](),
+	Funcs: map[string]reflect.Type{
+		"icon_bd1e407c":      reflect.TypeFor[func(string) template.HTML](),
+		"localizer_634df8c4": reflect.TypeFor[func(any) *ui.Localizer](),
+	},
+	Facts: []tmplrt.Fact{
+		{Type: "blog/internal/blog.pageData struct"},
+		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
+		{Func: "localizer_634df8c4", Path: []string{".Identity() func() string"}, Type: "string"},
+		{Func: "localizer_634df8c4", Path: []string{".Dir() func() string"}, Type: "string"},
+		{Path: []string{".Scheme"}, Type: "string"},
+		{Path: []string{".Head"}, Type: "blog/internal/blog.Head struct"},
+		{Path: []string{".Head", ".Title"}, Type: "string"},
+		{Path: []string{".Chrome"}, Type: "blog/internal/blog.Chrome struct"},
+		{Path: []string{".Chrome", ".View"}, Type: "string"},
+		{Path: []string{".Chrome", ".UpLabel"}, Type: "string"},
+		{Path: []string{".Chrome", ".Up"}, Type: "string"},
+		{Func: "icon_bd1e407c", Type: "html/template.HTML string"},
+		{Path: []string{".Chrome", ".Section"}, Type: "string"},
+		{Path: []string{".Return"}, Type: "string"},
+		{Path: []string{".Locales"}, Type: "[]amadan.net/rastrillo/rastrillo.LocaleItem"},
+		{Path: []string{".Data"}, Type: "interface {}"},
+	},
+}
+
+// exec_39e7cc9743bb8037_b6cf1f3e renders "layout" for a dot of type *pageData.
+func exec_39e7cc9743bb8037_b6cf1f3e(b *bytes.Buffer, dot *pageData, fn *templateFuncs, depth int) error {
+	root := dot
+	v1 := fn.localizer_634df8c4(root)
+	x1 := v1
+	_ = x1
+	b.WriteString("<!doctype html>\n<html lang=\"")
+	v2 := x1.Identity()
+	tmplrt.WriteAttrEscaped(b, v2)
+	b.WriteString("\" dir=\"")
+	v3 := x1.Dir()
+	tmplrt.WriteAttrEscaped(b, v3)
+	b.WriteString("\"")
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Scheme")
+		return tmplrt.ExecError("layout", ".Scheme", err)
+	}
+	v4 := &dot.Scheme
+	if (*v4) != "" {
+		dot := v4
+		_ = dot
+		b.WriteString(" data-theme=\"")
+		tmplrt.WriteAttrEscaped(b, (*dot))
+		b.WriteString("\"")
+	}
+	b.WriteString(">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width\">\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"site-head\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_ba727156977c229a_b6cf1f3e(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n<title>")
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Head")
+		return tmplrt.ExecError("layout", ".Head.Title", err)
+	}
+	tmplrt.WriteHTMLEscaped(b, dot.Head.Title)
+	b.WriteString(" · The blog</title>\n<link rel=\"stylesheet\" href=\"")
+	v5 := fn.pageStylesheet_fe1f5563()
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v5)))
+	b.WriteString("\">\n<link rel=\"stylesheet\" href=\"")
+	v6 := fn.asset_0e0a6fbe("static/theme.css")
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v6)))
+	b.WriteString("\">\n")
+	v7 := fn.pageComponentStylesheets_93929557()
+	for v8 := range v7 {
+		dot := &v7[v8]
+		_ = dot
+		b.WriteString("<link rel=\"stylesheet\" href=\"")
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString((*dot))))
+		b.WriteString("\">\n")
+	}
+	b.WriteString("<link rel=\"stylesheet\" href=\"")
+	v9 := fn.asset_0e0a6fbe("static/blog.css")
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v9)))
+	b.WriteString("\">\n</head>\n<body>\n<div rst-shell-topbar=\"")
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Chrome")
+		return tmplrt.ExecError("layout", ".Chrome.View", err)
+	}
+	v10 := tmplrt.ValueArg(reflect.ValueOf(&dot.Chrome.View).Elem())
+	if !tmplrt.Truth(v10) {
+		v10 = tmplrt.ValueArg(reflect.ValueOf("page"))
+	}
+	v11 := tmplrt.Unwrap(v10)
+	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v11)))
+	b.WriteString("\">\n<a rst-skip href=\"#main\">")
+	v12, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_skip")
+	if err != nil {
+		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_skip\"", tmplrt.CallError("T", err))
+	}
+	v13 := reflect.ValueOf(v12)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v13)))
+	b.WriteString("</a>\n<header rst-shell-bar>")
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Chrome")
+		return tmplrt.ExecError("layout", ".Chrome.UpLabel", err)
+	}
+	v14 := tmplrt.ValueArg(reflect.ValueOf(&dot.Chrome.UpLabel).Elem())
+	if !tmplrt.Truth(v14) {
+		v15, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_menu")
+		if err != nil {
+			return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_menu\"", tmplrt.CallError("T", err))
+		}
+		v16 := reflect.ValueOf(v15)
+		v14 = tmplrt.ValueArg(v16)
+	}
+	v17 := tmplrt.Unwrap(v14)
+	x3 := v17
+	_ = x3
+	b.WriteString("\n<a rst-shell-up href=\"")
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Chrome")
+		return tmplrt.ExecError("layout", ".Chrome.Up", err)
+	}
+	v18 := tmplrt.ValueArg(reflect.ValueOf(&dot.Chrome.Up).Elem())
+	if !tmplrt.Truth(v18) {
+		v18 = tmplrt.ValueArg(reflect.ValueOf("/menu"))
+	}
+	v19 := tmplrt.Unwrap(v18)
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilter(tmplrt.Arg(v19))))
+	b.WriteString("\" rel=\"up\" aria-label=\"")
+	v20, err := fn.Tf_a3eca208(x1, "rastrillo.ui.shell_up", "name", tmplrt.Arg(x3))
+	if err != nil {
+		return tmplrt.ExecError("layout", "Tf $L \"rastrillo.ui.shell_up\" \"name\" $label", tmplrt.CallError("Tf", err))
+	}
+	v21 := reflect.ValueOf(v20)
+	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v21)))
+	b.WriteString("\">")
+	v22 := fn.icon_bd1e407c("chevron-left")
+	b.WriteString(tmplrt.HTMLEscaper(v22))
+	v23 := tmplrt.Unwrap(x3)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v23)))
+	b.WriteString("</a>\n<h1 rst-shell-title><span><a rst-shell-brand href=\"/\">The blog</a></span><span>")
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Head")
+		return tmplrt.ExecError("layout", ".Head.Title", err)
+	}
+	tmplrt.WriteHTMLEscaped(b, dot.Head.Title)
+	b.WriteString("</span></h1>\n<a rst-shell-brand href=\"/\">The blog</a>\n<nav rst-shell-nav><a id=\"nav-blog\" href=\"/\"")
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Chrome")
+		return tmplrt.ExecError("layout", ".Chrome.Section", err)
+	}
+	v24 := string(dot.Chrome.Section) == string("blog")
+	if v24 {
+		b.WriteString(" aria-current=\"page\"")
+	}
+	b.WriteString(">Blog</a><a id=\"nav-admin\" href=\"/admin/posts\"")
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Chrome")
+		return tmplrt.ExecError("layout", ".Chrome.Section", err)
+	}
+	v25 := string(dot.Chrome.Section) == string("admin")
+	if v25 {
+		b.WriteString(" aria-current=\"page\"")
+	}
+	b.WriteString(">Posts admin</a></nav>\n<details rst-dropdown rst-shell-account name=\"rst-shell-menu\">\n<summary><span rst-shell-avatar><span rst-person-av=\"empty placeholder\" aria-hidden=\"true\"></span><span rst-person-name>")
+	v26, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
+	if err != nil {
+		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
+	}
+	v27 := reflect.ValueOf(v26)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v27)))
+	b.WriteString("</span></span><span rst-shell-account-label>")
+	v28, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
+	if err != nil {
+		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
+	}
+	v29 := reflect.ValueOf(v28)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v29)))
+	b.WriteString("</span><span rst-caret aria-hidden=\"true\">")
+	v30 := fn.icon_bd1e407c("chevron-down")
+	b.WriteString(tmplrt.HTMLEscaper(v30))
+	b.WriteString("</span></summary>\n<div rst-dropdown-menu>\n<div rst-shell-who><span rst-person-av=\"empty placeholder\" aria-hidden=\"true\"></span><span rst-person-name>")
+	v31, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
+	if err != nil {
+		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
+	}
+	v32 := reflect.ValueOf(v31)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v32)))
+	b.WriteString("</span></div>\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"scheme-menu\" dict \"L\" $L \"Scheme\" .Scheme \"Return\" .Return \"Card\" true}}", tmplrt.DepthError())
+	}
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Scheme")
+		return tmplrt.ExecError("layout", ".Scheme", err)
+	}
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Return")
+		return tmplrt.ExecError("layout", ".Return", err)
+	}
+	v33, err := fn.dict_72aa8d8f("L", x1, "Scheme", dot.Scheme, "Return", dot.Return, "Card", true)
+	if err != nil {
+		return tmplrt.ExecError("layout", "dict \"L\" $L \"Scheme\" .Scheme \"Return\" .Return \"Card\" true", tmplrt.CallError("dict", err))
+	}
+	if err := exec_d76cb551e53a87b8(b, reflect.ValueOf(v33), fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"locale-menu\" dict \"L\" $L \"Items\" .Locales \"Return\" .Return \"Card\" true}}", tmplrt.DepthError())
+	}
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Locales")
+		return tmplrt.ExecError("layout", ".Locales", err)
+	}
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Return")
+		return tmplrt.ExecError("layout", ".Return", err)
+	}
+	v34, err := fn.dict_72aa8d8f("L", x1, "Items", dot.Locales, "Return", dot.Return, "Card", true)
+	if err != nil {
+		return tmplrt.ExecError("layout", "dict \"L\" $L \"Items\" .Locales \"Return\" .Return \"Card\" true", tmplrt.CallError("dict", err))
+	}
+	if err := exec_ef9ecb83020e9024(b, reflect.ValueOf(v34), fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n</div>\n</details>\n</header>\n<main rst-page id=\"main\">\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"content\" (withL (.Data) $L)}}", tmplrt.DepthError())
+	}
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Data")
+		return tmplrt.ExecError("layout", ".Data", err)
+	}
+	v35 := reflect.ValueOf(dot.Data)
+	v36 := fn.withL_2f8846c9(tmplrt.Arg(v35), x1)
+	v37 := reflect.ValueOf(v36)
+	if err := exec_15f98e7ac010dc8a(b, v37, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n</main>\n</div>\n</body>\n</html>\n")
+	return nil
+}
+
+// facts_39e7cc9743bb8037_b6cf1f3e is what exec_39e7cc9743bb8037_b6cf1f3e assumes of the types it reads.
+var facts_39e7cc9743bb8037_b6cf1f3e = tmplrt.Facts{
+	Dot: reflect.TypeFor[*pageData](),
+	Funcs: map[string]reflect.Type{
+		"icon_bd1e407c":      reflect.TypeFor[func(string) template.HTML](),
+		"localizer_634df8c4": reflect.TypeFor[func(any) *ui.Localizer](),
+	},
+	Facts: []tmplrt.Fact{
+		{Type: "*blog/internal/blog.pageData"},
+		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
+		{Func: "localizer_634df8c4", Path: []string{".Identity() func() string"}, Type: "string"},
+		{Func: "localizer_634df8c4", Path: []string{".Dir() func() string"}, Type: "string"},
+		{Path: []string{".Scheme"}, Type: "string"},
+		{Path: []string{".Head"}, Type: "blog/internal/blog.Head struct"},
+		{Path: []string{".Head", "&.Title"}, Type: "string"},
+		{Path: []string{".Chrome"}, Type: "blog/internal/blog.Chrome struct"},
+		{Path: []string{".Chrome", "&.View"}, Type: "string"},
+		{Path: []string{".Chrome", "&.UpLabel"}, Type: "string"},
+		{Path: []string{".Chrome", "&.Up"}, Type: "string"},
+		{Func: "icon_bd1e407c", Type: "html/template.HTML string"},
+		{Path: []string{".Chrome", "&.Section"}, Type: "string"},
+		{Path: []string{".Return"}, Type: "string"},
+		{Path: []string{".Locales"}, Type: "[]amadan.net/rastrillo/rastrillo.LocaleItem"},
+		{Path: []string{".Data"}, Type: "interface {}"},
+	},
+}
+
+// exec_3d21b80190bc0ef3 renders "site-head.html".
+func exec_3d21b80190bc0ef3(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
+	b.WriteString("\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n")
+	return nil
 }
 
 // exec_3e92d1d527224091 renders "field-textarea".
@@ -6444,695 +8777,15 @@ func exec_4f06e107ff5efd20(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs
 	return nil
 }
 
-// exec_4f24d216269546c6 renders "layout".
-func exec_4f24d216269546c6(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
-	root := dot
-	v1 := fn.localizer_634df8c4(tmplrt.Arg(root))
-	x1 := v1
-	_ = x1
-	b.WriteString("<!doctype html>\n<html lang=\"")
-	v2 := x1.Identity()
-	tmplrt.WriteAttrEscaped(b, v2)
-	b.WriteString("\" dir=\"")
-	v3 := x1.Dir()
-	tmplrt.WriteAttrEscaped(b, v3)
-	b.WriteString("\"")
-	v4, err := tmplrt.Field(dot, "Scheme")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Scheme", err)
-	}
-	v5 := tmplrt.Unwrap(v4)
-	if tmplrt.Truth(v5) {
-		dot := v5
-		_ = dot
-		b.WriteString(" data-theme=\"")
-		v6 := tmplrt.Unwrap(dot)
-		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v6)))
-		b.WriteString("\"")
-	}
-	b.WriteString(">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width\">\n<title>")
-	v7, err := tmplrt.Field(dot, "Head")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Head.Title", err)
-	}
-	v8, err := tmplrt.Field(v7, "Title")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Head.Title", err)
-	}
-	v9 := tmplrt.Unwrap(v8)
-	b.WriteString(tmplrt.RCDATAEscaper(tmplrt.Arg(v9)))
-	b.WriteString(" · The blog</title>\n<link rel=\"stylesheet\" href=\"")
-	v10 := fn.pageStylesheet_fe1f5563()
-	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v10)))
-	b.WriteString("\">\n<link rel=\"stylesheet\" href=\"")
-	v11 := fn.asset_0e0a6fbe("static/theme.css")
-	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v11)))
-	b.WriteString("\">\n")
-	v12 := fn.pageComponentStylesheets_93929557()
-	for v13 := range v12 {
-		dot := &v12[v13]
-		_ = dot
-		b.WriteString("<link rel=\"stylesheet\" href=\"")
-		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString((*dot))))
-		b.WriteString("\">\n")
-	}
-	b.WriteString("<link rel=\"stylesheet\" href=\"")
-	v14 := fn.asset_0e0a6fbe("static/blog.css")
-	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v14)))
-	b.WriteString("\">\n</head>\n<body>\n<div rst-shell-topbar=\"")
-	v16, err := tmplrt.Field(dot, "Chrome")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Chrome.View", err)
-	}
-	v17, err := tmplrt.Field(v16, "View")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Chrome.View", err)
-	}
-	v15 := tmplrt.ValueArg(v17)
-	if !tmplrt.Truth(v15) {
-		v15 = tmplrt.ValueArg(reflect.ValueOf("page"))
-	}
-	v18 := tmplrt.Unwrap(v15)
-	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v18)))
-	b.WriteString("\">\n<a rst-skip href=\"#main\">")
-	v19, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_skip")
-	if err != nil {
-		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_skip\"", tmplrt.CallError("T", err))
-	}
-	v20 := reflect.ValueOf(v19)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v20)))
-	b.WriteString("</a>\n<header rst-shell-bar>")
-	v22, err := tmplrt.Field(dot, "Chrome")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Chrome.UpLabel", err)
-	}
-	v23, err := tmplrt.Field(v22, "UpLabel")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Chrome.UpLabel", err)
-	}
-	v21 := tmplrt.ValueArg(v23)
-	if !tmplrt.Truth(v21) {
-		v24, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_menu")
-		if err != nil {
-			return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_menu\"", tmplrt.CallError("T", err))
-		}
-		v25 := reflect.ValueOf(v24)
-		v21 = tmplrt.ValueArg(v25)
-	}
-	v26 := tmplrt.Unwrap(v21)
-	x3 := v26
-	_ = x3
-	b.WriteString("\n<a rst-shell-up href=\"")
-	v28, err := tmplrt.Field(dot, "Chrome")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Chrome.Up", err)
-	}
-	v29, err := tmplrt.Field(v28, "Up")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Chrome.Up", err)
-	}
-	v27 := tmplrt.ValueArg(v29)
-	if !tmplrt.Truth(v27) {
-		v27 = tmplrt.ValueArg(reflect.ValueOf("/menu"))
-	}
-	v30 := tmplrt.Unwrap(v27)
-	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilter(tmplrt.Arg(v30))))
-	b.WriteString("\" rel=\"up\" aria-label=\"")
-	v31, err := fn.Tf_a3eca208(x1, "rastrillo.ui.shell_up", "name", tmplrt.Arg(x3))
-	if err != nil {
-		return tmplrt.ExecError("layout", "Tf $L \"rastrillo.ui.shell_up\" \"name\" $label", tmplrt.CallError("Tf", err))
-	}
-	v32 := reflect.ValueOf(v31)
-	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v32)))
-	b.WriteString("\">")
-	v33 := fn.icon_bd1e407c("chevron-left")
-	b.WriteString(tmplrt.HTMLEscaper(v33))
-	v34 := tmplrt.Unwrap(x3)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v34)))
-	b.WriteString("</a>\n<h1 rst-shell-title><span><a rst-shell-brand href=\"/\">The blog</a></span><span>")
-	v35, err := tmplrt.Field(dot, "Head")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Head.Title", err)
-	}
-	v36, err := tmplrt.Field(v35, "Title")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Head.Title", err)
-	}
-	v37 := tmplrt.Unwrap(v36)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v37)))
-	b.WriteString("</span></h1>\n<a rst-shell-brand href=\"/\">The blog</a>\n<nav rst-shell-nav><a id=\"nav-blog\" href=\"/\"")
-	v38, err := tmplrt.Field(dot, "Chrome")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Chrome.Section", err)
-	}
-	v39, err := tmplrt.Field(v38, "Section")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Chrome.Section", err)
-	}
-	v40, err := tmplrt.Eq(v39, reflect.ValueOf("blog"))
-	if err != nil {
-		return tmplrt.ExecError("layout", "eq .Chrome.Section \"blog\"", tmplrt.CallError("eq", err))
-	}
-	if v40 {
-		b.WriteString(" aria-current=\"page\"")
-	}
-	b.WriteString(">Blog</a><a id=\"nav-admin\" href=\"/admin/posts\"")
-	v41, err := tmplrt.Field(dot, "Chrome")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Chrome.Section", err)
-	}
-	v42, err := tmplrt.Field(v41, "Section")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Chrome.Section", err)
-	}
-	v43, err := tmplrt.Eq(v42, reflect.ValueOf("admin"))
-	if err != nil {
-		return tmplrt.ExecError("layout", "eq .Chrome.Section \"admin\"", tmplrt.CallError("eq", err))
-	}
-	if v43 {
-		b.WriteString(" aria-current=\"page\"")
-	}
-	b.WriteString(">Posts admin</a></nav>\n<details rst-dropdown rst-shell-account name=\"rst-shell-menu\">\n<summary><span rst-shell-avatar><span rst-person-av=\"empty placeholder\" aria-hidden=\"true\"></span><span rst-person-name>")
-	v44, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
-	if err != nil {
-		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
-	}
-	v45 := reflect.ValueOf(v44)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v45)))
-	b.WriteString("</span></span><span rst-shell-account-label>")
-	v46, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
-	if err != nil {
-		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
-	}
-	v47 := reflect.ValueOf(v46)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v47)))
-	b.WriteString("</span><span rst-caret aria-hidden=\"true\">")
-	v48 := fn.icon_bd1e407c("chevron-down")
-	b.WriteString(tmplrt.HTMLEscaper(v48))
-	b.WriteString("</span></summary>\n<div rst-dropdown-menu>\n<div rst-shell-who><span rst-person-av=\"empty placeholder\" aria-hidden=\"true\"></span><span rst-person-name>")
-	v49, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
-	if err != nil {
-		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
-	}
-	v50 := reflect.ValueOf(v49)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v50)))
-	b.WriteString("</span></div>\n")
-	if depth == tmplrt.MaxExecDepth {
-		return tmplrt.ExecError("layout", "{{template \"scheme-menu\" dict \"L\" $L \"Scheme\" .Scheme \"Return\" .Return \"Card\" true}}", tmplrt.DepthError())
-	}
-	v51, err := tmplrt.Field(dot, "Scheme")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Scheme", err)
-	}
-	v52, err := tmplrt.Field(dot, "Return")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Return", err)
-	}
-	v53, err := fn.dict_72aa8d8f("L", x1, "Scheme", tmplrt.Arg(v51), "Return", tmplrt.Arg(v52), "Card", true)
-	if err != nil {
-		return tmplrt.ExecError("layout", "dict \"L\" $L \"Scheme\" .Scheme \"Return\" .Return \"Card\" true", tmplrt.CallError("dict", err))
-	}
-	if err := exec_d76cb551e53a87b8(b, reflect.ValueOf(v53), fn, depth+1); err != nil {
-		return err
-	}
-	b.WriteString("\n")
-	if depth == tmplrt.MaxExecDepth {
-		return tmplrt.ExecError("layout", "{{template \"locale-menu\" dict \"L\" $L \"Items\" .Locales \"Return\" .Return \"Card\" true}}", tmplrt.DepthError())
-	}
-	v54, err := tmplrt.Field(dot, "Locales")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Locales", err)
-	}
-	v55, err := tmplrt.Field(dot, "Return")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Return", err)
-	}
-	v56, err := fn.dict_72aa8d8f("L", x1, "Items", tmplrt.Arg(v54), "Return", tmplrt.Arg(v55), "Card", true)
-	if err != nil {
-		return tmplrt.ExecError("layout", "dict \"L\" $L \"Items\" .Locales \"Return\" .Return \"Card\" true", tmplrt.CallError("dict", err))
-	}
-	if err := exec_ef9ecb83020e9024(b, reflect.ValueOf(v56), fn, depth+1); err != nil {
-		return err
-	}
-	b.WriteString("\n</div>\n</details>\n</header>\n<main rst-page id=\"main\">\n")
-	if depth == tmplrt.MaxExecDepth {
-		return tmplrt.ExecError("layout", "{{template \"content\" (withL (.Data) $L)}}", tmplrt.DepthError())
-	}
-	v57, err := tmplrt.Field(dot, "Data")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Data", err)
-	}
-	v58 := tmplrt.Unwrap(v57)
-	v59 := fn.withL_2f8846c9(tmplrt.Arg(v58), x1)
-	v60 := reflect.ValueOf(v59)
-	if err := exec_f13a234808b3f643(b, v60, fn, depth+1); err != nil {
-		return err
-	}
-	b.WriteString("\n</main>\n</div>\n</body>\n</html>\n")
-	return nil
-}
-
-// facts_4f24d216269546c6 is what exec_4f24d216269546c6 assumes of the types it reads.
-var facts_4f24d216269546c6 = tmplrt.Facts{
-	Funcs: map[string]reflect.Type{
-		"icon_bd1e407c":      reflect.TypeFor[func(string) template.HTML](),
-		"localizer_634df8c4": reflect.TypeFor[func(any) *ui.Localizer](),
-	},
-	Facts: []tmplrt.Fact{
-		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
-		{Func: "localizer_634df8c4", Path: []string{".Identity() func() string"}, Type: "string"},
-		{Func: "localizer_634df8c4", Path: []string{".Dir() func() string"}, Type: "string"},
-		{Func: "icon_bd1e407c", Type: "html/template.HTML string"},
-	},
-}
-
-// exec_4f24d216269546c6_0a42071c renders "layout" for a dot of type pageData.
-func exec_4f24d216269546c6_0a42071c(b *bytes.Buffer, dot pageData, fn *templateFuncs, depth int) error {
-	root := dot
-	v1 := fn.localizer_634df8c4(root)
-	x1 := v1
-	_ = x1
-	b.WriteString("<!doctype html>\n<html lang=\"")
-	v2 := x1.Identity()
-	tmplrt.WriteAttrEscaped(b, v2)
-	b.WriteString("\" dir=\"")
-	v3 := x1.Dir()
-	tmplrt.WriteAttrEscaped(b, v3)
-	b.WriteString("\"")
-	v4 := dot.Scheme
-	if v4 != "" {
-		dot := v4
-		_ = dot
-		b.WriteString(" data-theme=\"")
-		tmplrt.WriteAttrEscaped(b, dot)
-		b.WriteString("\"")
-	}
-	b.WriteString(">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width\">\n<title>")
-	tmplrt.WriteHTMLEscaped(b, dot.Head.Title)
-	b.WriteString(" · The blog</title>\n<link rel=\"stylesheet\" href=\"")
-	v5 := fn.pageStylesheet_fe1f5563()
-	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v5)))
-	b.WriteString("\">\n<link rel=\"stylesheet\" href=\"")
-	v6 := fn.asset_0e0a6fbe("static/theme.css")
-	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v6)))
-	b.WriteString("\">\n")
-	v7 := fn.pageComponentStylesheets_93929557()
-	for v8 := range v7 {
-		dot := &v7[v8]
-		_ = dot
-		b.WriteString("<link rel=\"stylesheet\" href=\"")
-		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString((*dot))))
-		b.WriteString("\">\n")
-	}
-	b.WriteString("<link rel=\"stylesheet\" href=\"")
-	v9 := fn.asset_0e0a6fbe("static/blog.css")
-	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v9)))
-	b.WriteString("\">\n</head>\n<body>\n<div rst-shell-topbar=\"")
-	v10 := tmplrt.ValueArg(reflect.ValueOf(dot.Chrome.View))
-	if !tmplrt.Truth(v10) {
-		v10 = tmplrt.ValueArg(reflect.ValueOf("page"))
-	}
-	v11 := tmplrt.Unwrap(v10)
-	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v11)))
-	b.WriteString("\">\n<a rst-skip href=\"#main\">")
-	v12, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_skip")
-	if err != nil {
-		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_skip\"", tmplrt.CallError("T", err))
-	}
-	v13 := reflect.ValueOf(v12)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v13)))
-	b.WriteString("</a>\n<header rst-shell-bar>")
-	v14 := tmplrt.ValueArg(reflect.ValueOf(dot.Chrome.UpLabel))
-	if !tmplrt.Truth(v14) {
-		v15, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_menu")
-		if err != nil {
-			return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_menu\"", tmplrt.CallError("T", err))
-		}
-		v16 := reflect.ValueOf(v15)
-		v14 = tmplrt.ValueArg(v16)
-	}
-	v17 := tmplrt.Unwrap(v14)
-	x3 := v17
-	_ = x3
-	b.WriteString("\n<a rst-shell-up href=\"")
-	v18 := tmplrt.ValueArg(reflect.ValueOf(dot.Chrome.Up))
-	if !tmplrt.Truth(v18) {
-		v18 = tmplrt.ValueArg(reflect.ValueOf("/menu"))
-	}
-	v19 := tmplrt.Unwrap(v18)
-	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilter(tmplrt.Arg(v19))))
-	b.WriteString("\" rel=\"up\" aria-label=\"")
-	v20, err := fn.Tf_a3eca208(x1, "rastrillo.ui.shell_up", "name", tmplrt.Arg(x3))
-	if err != nil {
-		return tmplrt.ExecError("layout", "Tf $L \"rastrillo.ui.shell_up\" \"name\" $label", tmplrt.CallError("Tf", err))
-	}
-	v21 := reflect.ValueOf(v20)
-	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v21)))
-	b.WriteString("\">")
-	v22 := fn.icon_bd1e407c("chevron-left")
-	b.WriteString(tmplrt.HTMLEscaper(v22))
-	v23 := tmplrt.Unwrap(x3)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v23)))
-	b.WriteString("</a>\n<h1 rst-shell-title><span><a rst-shell-brand href=\"/\">The blog</a></span><span>")
-	tmplrt.WriteHTMLEscaped(b, dot.Head.Title)
-	b.WriteString("</span></h1>\n<a rst-shell-brand href=\"/\">The blog</a>\n<nav rst-shell-nav><a id=\"nav-blog\" href=\"/\"")
-	v24 := string(dot.Chrome.Section) == string("blog")
-	if v24 {
-		b.WriteString(" aria-current=\"page\"")
-	}
-	b.WriteString(">Blog</a><a id=\"nav-admin\" href=\"/admin/posts\"")
-	v25 := string(dot.Chrome.Section) == string("admin")
-	if v25 {
-		b.WriteString(" aria-current=\"page\"")
-	}
-	b.WriteString(">Posts admin</a></nav>\n<details rst-dropdown rst-shell-account name=\"rst-shell-menu\">\n<summary><span rst-shell-avatar><span rst-person-av=\"empty placeholder\" aria-hidden=\"true\"></span><span rst-person-name>")
-	v26, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
-	if err != nil {
-		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
-	}
-	v27 := reflect.ValueOf(v26)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v27)))
-	b.WriteString("</span></span><span rst-shell-account-label>")
-	v28, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
-	if err != nil {
-		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
-	}
-	v29 := reflect.ValueOf(v28)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v29)))
-	b.WriteString("</span><span rst-caret aria-hidden=\"true\">")
-	v30 := fn.icon_bd1e407c("chevron-down")
-	b.WriteString(tmplrt.HTMLEscaper(v30))
-	b.WriteString("</span></summary>\n<div rst-dropdown-menu>\n<div rst-shell-who><span rst-person-av=\"empty placeholder\" aria-hidden=\"true\"></span><span rst-person-name>")
-	v31, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
-	if err != nil {
-		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
-	}
-	v32 := reflect.ValueOf(v31)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v32)))
-	b.WriteString("</span></div>\n")
-	if depth == tmplrt.MaxExecDepth {
-		return tmplrt.ExecError("layout", "{{template \"scheme-menu\" dict \"L\" $L \"Scheme\" .Scheme \"Return\" .Return \"Card\" true}}", tmplrt.DepthError())
-	}
-	v33, err := fn.dict_72aa8d8f("L", x1, "Scheme", dot.Scheme, "Return", dot.Return, "Card", true)
-	if err != nil {
-		return tmplrt.ExecError("layout", "dict \"L\" $L \"Scheme\" .Scheme \"Return\" .Return \"Card\" true", tmplrt.CallError("dict", err))
-	}
-	if err := exec_d76cb551e53a87b8(b, reflect.ValueOf(v33), fn, depth+1); err != nil {
-		return err
-	}
-	b.WriteString("\n")
-	if depth == tmplrt.MaxExecDepth {
-		return tmplrt.ExecError("layout", "{{template \"locale-menu\" dict \"L\" $L \"Items\" .Locales \"Return\" .Return \"Card\" true}}", tmplrt.DepthError())
-	}
-	v34, err := fn.dict_72aa8d8f("L", x1, "Items", dot.Locales, "Return", dot.Return, "Card", true)
-	if err != nil {
-		return tmplrt.ExecError("layout", "dict \"L\" $L \"Items\" .Locales \"Return\" .Return \"Card\" true", tmplrt.CallError("dict", err))
-	}
-	if err := exec_ef9ecb83020e9024(b, reflect.ValueOf(v34), fn, depth+1); err != nil {
-		return err
-	}
-	b.WriteString("\n</div>\n</details>\n</header>\n<main rst-page id=\"main\">\n")
-	if depth == tmplrt.MaxExecDepth {
-		return tmplrt.ExecError("layout", "{{template \"content\" (withL (.Data) $L)}}", tmplrt.DepthError())
-	}
-	v35 := reflect.ValueOf(dot.Data)
-	v36 := fn.withL_2f8846c9(tmplrt.Arg(v35), x1)
-	v37 := reflect.ValueOf(v36)
-	if err := exec_f13a234808b3f643(b, v37, fn, depth+1); err != nil {
-		return err
-	}
-	b.WriteString("\n</main>\n</div>\n</body>\n</html>\n")
-	return nil
-}
-
-// facts_4f24d216269546c6_0a42071c is what exec_4f24d216269546c6_0a42071c assumes of the types it reads.
-var facts_4f24d216269546c6_0a42071c = tmplrt.Facts{
-	Dot: reflect.TypeFor[pageData](),
-	Funcs: map[string]reflect.Type{
-		"icon_bd1e407c":      reflect.TypeFor[func(string) template.HTML](),
-		"localizer_634df8c4": reflect.TypeFor[func(any) *ui.Localizer](),
-	},
-	Facts: []tmplrt.Fact{
-		{Type: "blog/internal/blog.pageData struct"},
-		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
-		{Func: "localizer_634df8c4", Path: []string{".Identity() func() string"}, Type: "string"},
-		{Func: "localizer_634df8c4", Path: []string{".Dir() func() string"}, Type: "string"},
-		{Path: []string{".Scheme"}, Type: "string"},
-		{Path: []string{".Head"}, Type: "blog/internal/blog.Head struct"},
-		{Path: []string{".Head", ".Title"}, Type: "string"},
-		{Path: []string{".Chrome"}, Type: "blog/internal/blog.Chrome struct"},
-		{Path: []string{".Chrome", ".View"}, Type: "string"},
-		{Path: []string{".Chrome", ".UpLabel"}, Type: "string"},
-		{Path: []string{".Chrome", ".Up"}, Type: "string"},
-		{Func: "icon_bd1e407c", Type: "html/template.HTML string"},
-		{Path: []string{".Chrome", ".Section"}, Type: "string"},
-		{Path: []string{".Return"}, Type: "string"},
-		{Path: []string{".Locales"}, Type: "[]amadan.net/rastrillo/rastrillo.LocaleItem"},
-		{Path: []string{".Data"}, Type: "interface {}"},
-	},
-}
-
-// exec_4f24d216269546c6_b6cf1f3e renders "layout" for a dot of type *pageData.
-func exec_4f24d216269546c6_b6cf1f3e(b *bytes.Buffer, dot *pageData, fn *templateFuncs, depth int) error {
-	root := dot
-	v1 := fn.localizer_634df8c4(root)
-	x1 := v1
-	_ = x1
-	b.WriteString("<!doctype html>\n<html lang=\"")
-	v2 := x1.Identity()
-	tmplrt.WriteAttrEscaped(b, v2)
-	b.WriteString("\" dir=\"")
-	v3 := x1.Dir()
-	tmplrt.WriteAttrEscaped(b, v3)
-	b.WriteString("\"")
-	if dot == nil {
-		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Scheme")
-		return tmplrt.ExecError("layout", ".Scheme", err)
-	}
-	v4 := &dot.Scheme
-	if (*v4) != "" {
-		dot := v4
-		_ = dot
-		b.WriteString(" data-theme=\"")
-		tmplrt.WriteAttrEscaped(b, (*dot))
-		b.WriteString("\"")
-	}
-	b.WriteString(">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width\">\n<title>")
-	if dot == nil {
-		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Head")
-		return tmplrt.ExecError("layout", ".Head.Title", err)
-	}
-	tmplrt.WriteHTMLEscaped(b, dot.Head.Title)
-	b.WriteString(" · The blog</title>\n<link rel=\"stylesheet\" href=\"")
-	v5 := fn.pageStylesheet_fe1f5563()
-	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v5)))
-	b.WriteString("\">\n<link rel=\"stylesheet\" href=\"")
-	v6 := fn.asset_0e0a6fbe("static/theme.css")
-	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v6)))
-	b.WriteString("\">\n")
-	v7 := fn.pageComponentStylesheets_93929557()
-	for v8 := range v7 {
-		dot := &v7[v8]
-		_ = dot
-		b.WriteString("<link rel=\"stylesheet\" href=\"")
-		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString((*dot))))
-		b.WriteString("\">\n")
-	}
-	b.WriteString("<link rel=\"stylesheet\" href=\"")
-	v9 := fn.asset_0e0a6fbe("static/blog.css")
-	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v9)))
-	b.WriteString("\">\n</head>\n<body>\n<div rst-shell-topbar=\"")
-	if dot == nil {
-		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Chrome")
-		return tmplrt.ExecError("layout", ".Chrome.View", err)
-	}
-	v10 := tmplrt.ValueArg(reflect.ValueOf(&dot.Chrome.View).Elem())
-	if !tmplrt.Truth(v10) {
-		v10 = tmplrt.ValueArg(reflect.ValueOf("page"))
-	}
-	v11 := tmplrt.Unwrap(v10)
-	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v11)))
-	b.WriteString("\">\n<a rst-skip href=\"#main\">")
-	v12, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_skip")
-	if err != nil {
-		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_skip\"", tmplrt.CallError("T", err))
-	}
-	v13 := reflect.ValueOf(v12)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v13)))
-	b.WriteString("</a>\n<header rst-shell-bar>")
-	if dot == nil {
-		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Chrome")
-		return tmplrt.ExecError("layout", ".Chrome.UpLabel", err)
-	}
-	v14 := tmplrt.ValueArg(reflect.ValueOf(&dot.Chrome.UpLabel).Elem())
-	if !tmplrt.Truth(v14) {
-		v15, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_menu")
-		if err != nil {
-			return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_menu\"", tmplrt.CallError("T", err))
-		}
-		v16 := reflect.ValueOf(v15)
-		v14 = tmplrt.ValueArg(v16)
-	}
-	v17 := tmplrt.Unwrap(v14)
-	x3 := v17
-	_ = x3
-	b.WriteString("\n<a rst-shell-up href=\"")
-	if dot == nil {
-		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Chrome")
-		return tmplrt.ExecError("layout", ".Chrome.Up", err)
-	}
-	v18 := tmplrt.ValueArg(reflect.ValueOf(&dot.Chrome.Up).Elem())
-	if !tmplrt.Truth(v18) {
-		v18 = tmplrt.ValueArg(reflect.ValueOf("/menu"))
-	}
-	v19 := tmplrt.Unwrap(v18)
-	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilter(tmplrt.Arg(v19))))
-	b.WriteString("\" rel=\"up\" aria-label=\"")
-	v20, err := fn.Tf_a3eca208(x1, "rastrillo.ui.shell_up", "name", tmplrt.Arg(x3))
-	if err != nil {
-		return tmplrt.ExecError("layout", "Tf $L \"rastrillo.ui.shell_up\" \"name\" $label", tmplrt.CallError("Tf", err))
-	}
-	v21 := reflect.ValueOf(v20)
-	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v21)))
-	b.WriteString("\">")
-	v22 := fn.icon_bd1e407c("chevron-left")
-	b.WriteString(tmplrt.HTMLEscaper(v22))
-	v23 := tmplrt.Unwrap(x3)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v23)))
-	b.WriteString("</a>\n<h1 rst-shell-title><span><a rst-shell-brand href=\"/\">The blog</a></span><span>")
-	if dot == nil {
-		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Head")
-		return tmplrt.ExecError("layout", ".Head.Title", err)
-	}
-	tmplrt.WriteHTMLEscaped(b, dot.Head.Title)
-	b.WriteString("</span></h1>\n<a rst-shell-brand href=\"/\">The blog</a>\n<nav rst-shell-nav><a id=\"nav-blog\" href=\"/\"")
-	if dot == nil {
-		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Chrome")
-		return tmplrt.ExecError("layout", ".Chrome.Section", err)
-	}
-	v24 := string(dot.Chrome.Section) == string("blog")
-	if v24 {
-		b.WriteString(" aria-current=\"page\"")
-	}
-	b.WriteString(">Blog</a><a id=\"nav-admin\" href=\"/admin/posts\"")
-	if dot == nil {
-		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Chrome")
-		return tmplrt.ExecError("layout", ".Chrome.Section", err)
-	}
-	v25 := string(dot.Chrome.Section) == string("admin")
-	if v25 {
-		b.WriteString(" aria-current=\"page\"")
-	}
-	b.WriteString(">Posts admin</a></nav>\n<details rst-dropdown rst-shell-account name=\"rst-shell-menu\">\n<summary><span rst-shell-avatar><span rst-person-av=\"empty placeholder\" aria-hidden=\"true\"></span><span rst-person-name>")
-	v26, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
-	if err != nil {
-		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
-	}
-	v27 := reflect.ValueOf(v26)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v27)))
-	b.WriteString("</span></span><span rst-shell-account-label>")
-	v28, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
-	if err != nil {
-		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
-	}
-	v29 := reflect.ValueOf(v28)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v29)))
-	b.WriteString("</span><span rst-caret aria-hidden=\"true\">")
-	v30 := fn.icon_bd1e407c("chevron-down")
-	b.WriteString(tmplrt.HTMLEscaper(v30))
-	b.WriteString("</span></summary>\n<div rst-dropdown-menu>\n<div rst-shell-who><span rst-person-av=\"empty placeholder\" aria-hidden=\"true\"></span><span rst-person-name>")
-	v31, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
-	if err != nil {
-		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
-	}
-	v32 := reflect.ValueOf(v31)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v32)))
-	b.WriteString("</span></div>\n")
-	if depth == tmplrt.MaxExecDepth {
-		return tmplrt.ExecError("layout", "{{template \"scheme-menu\" dict \"L\" $L \"Scheme\" .Scheme \"Return\" .Return \"Card\" true}}", tmplrt.DepthError())
-	}
-	if dot == nil {
-		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Scheme")
-		return tmplrt.ExecError("layout", ".Scheme", err)
-	}
-	if dot == nil {
-		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Return")
-		return tmplrt.ExecError("layout", ".Return", err)
-	}
-	v33, err := fn.dict_72aa8d8f("L", x1, "Scheme", dot.Scheme, "Return", dot.Return, "Card", true)
-	if err != nil {
-		return tmplrt.ExecError("layout", "dict \"L\" $L \"Scheme\" .Scheme \"Return\" .Return \"Card\" true", tmplrt.CallError("dict", err))
-	}
-	if err := exec_d76cb551e53a87b8(b, reflect.ValueOf(v33), fn, depth+1); err != nil {
-		return err
-	}
-	b.WriteString("\n")
-	if depth == tmplrt.MaxExecDepth {
-		return tmplrt.ExecError("layout", "{{template \"locale-menu\" dict \"L\" $L \"Items\" .Locales \"Return\" .Return \"Card\" true}}", tmplrt.DepthError())
-	}
-	if dot == nil {
-		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Locales")
-		return tmplrt.ExecError("layout", ".Locales", err)
-	}
-	if dot == nil {
-		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Return")
-		return tmplrt.ExecError("layout", ".Return", err)
-	}
-	v34, err := fn.dict_72aa8d8f("L", x1, "Items", dot.Locales, "Return", dot.Return, "Card", true)
-	if err != nil {
-		return tmplrt.ExecError("layout", "dict \"L\" $L \"Items\" .Locales \"Return\" .Return \"Card\" true", tmplrt.CallError("dict", err))
-	}
-	if err := exec_ef9ecb83020e9024(b, reflect.ValueOf(v34), fn, depth+1); err != nil {
-		return err
-	}
-	b.WriteString("\n</div>\n</details>\n</header>\n<main rst-page id=\"main\">\n")
-	if depth == tmplrt.MaxExecDepth {
-		return tmplrt.ExecError("layout", "{{template \"content\" (withL (.Data) $L)}}", tmplrt.DepthError())
-	}
-	if dot == nil {
-		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Data")
-		return tmplrt.ExecError("layout", ".Data", err)
-	}
-	v35 := reflect.ValueOf(dot.Data)
-	v36 := fn.withL_2f8846c9(tmplrt.Arg(v35), x1)
-	v37 := reflect.ValueOf(v36)
-	if err := exec_f13a234808b3f643(b, v37, fn, depth+1); err != nil {
-		return err
-	}
-	b.WriteString("\n</main>\n</div>\n</body>\n</html>\n")
-	return nil
-}
-
-// facts_4f24d216269546c6_b6cf1f3e is what exec_4f24d216269546c6_b6cf1f3e assumes of the types it reads.
-var facts_4f24d216269546c6_b6cf1f3e = tmplrt.Facts{
-	Dot: reflect.TypeFor[*pageData](),
-	Funcs: map[string]reflect.Type{
-		"icon_bd1e407c":      reflect.TypeFor[func(string) template.HTML](),
-		"localizer_634df8c4": reflect.TypeFor[func(any) *ui.Localizer](),
-	},
-	Facts: []tmplrt.Fact{
-		{Type: "*blog/internal/blog.pageData"},
-		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
-		{Func: "localizer_634df8c4", Path: []string{".Identity() func() string"}, Type: "string"},
-		{Func: "localizer_634df8c4", Path: []string{".Dir() func() string"}, Type: "string"},
-		{Path: []string{".Scheme"}, Type: "string"},
-		{Path: []string{".Head"}, Type: "blog/internal/blog.Head struct"},
-		{Path: []string{".Head", "&.Title"}, Type: "string"},
-		{Path: []string{".Chrome"}, Type: "blog/internal/blog.Chrome struct"},
-		{Path: []string{".Chrome", "&.View"}, Type: "string"},
-		{Path: []string{".Chrome", "&.UpLabel"}, Type: "string"},
-		{Path: []string{".Chrome", "&.Up"}, Type: "string"},
-		{Func: "icon_bd1e407c", Type: "html/template.HTML string"},
-		{Path: []string{".Chrome", "&.Section"}, Type: "string"},
-		{Path: []string{".Return"}, Type: "string"},
-		{Path: []string{".Locales"}, Type: "[]amadan.net/rastrillo/rastrillo.LocaleItem"},
-		{Path: []string{".Data"}, Type: "interface {}"},
-	},
-}
-
 // exec_517a756b773cf4ee renders "chart-bar.html".
 func exec_517a756b773cf4ee(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
 	b.WriteString("\n\n")
+	return nil
+}
+
+// exec_528aa4df3198ec08 renders "layout.html".
+func exec_528aa4df3198ec08(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
+	b.WriteString("\n\n\n\n")
 	return nil
 }
 
@@ -7276,6 +8929,165 @@ var facts_567ff6bfe00d3ab4 = tmplrt.Facts{
 func exec_581c142266a96d5e(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
 	b.WriteString("\n\n")
 	return nil
+}
+
+// exec_5a462bf3c8da1326 renders "share-title".
+func exec_5a462bf3c8da1326(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
+	v1, err := tmplrt.Field(dot, "Head")
+	if err != nil {
+		return tmplrt.ExecError("share-title", ".Head.Title", err)
+	}
+	v2, err := tmplrt.Field(v1, "Title")
+	if err != nil {
+		return tmplrt.ExecError("share-title", ".Head.Title", err)
+	}
+	v3 := tmplrt.Unwrap(v2)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v3)))
+	return nil
+}
+
+// exec_5a462bf3c8da1326_50e78258 renders "share-title" for a dot of type MenuView.
+func exec_5a462bf3c8da1326_50e78258(b *bytes.Buffer, dot MenuView, fn *templateFuncs, depth int) error {
+	tmplrt.WriteHTMLEscaped(b, dot.Head.Title)
+	return nil
+}
+
+// facts_5a462bf3c8da1326_50e78258 is what exec_5a462bf3c8da1326_50e78258 assumes of the types it reads.
+var facts_5a462bf3c8da1326_50e78258 = tmplrt.Facts{
+	Dot: reflect.TypeFor[MenuView](),
+	Facts: []tmplrt.Fact{
+		{Type: "blog/internal/blog.MenuView struct"},
+		{Path: []string{".Head"}, Type: "blog/internal/blog.Head struct"},
+		{Path: []string{".Head", ".Title"}, Type: "string"},
+	},
+}
+
+// exec_5a462bf3c8da1326_524b6ef7 renders "share-title" for a dot of type AdminFormView.
+func exec_5a462bf3c8da1326_524b6ef7(b *bytes.Buffer, dot AdminFormView, fn *templateFuncs, depth int) error {
+	tmplrt.WriteHTMLEscaped(b, dot.Head.Title)
+	return nil
+}
+
+// facts_5a462bf3c8da1326_524b6ef7 is what exec_5a462bf3c8da1326_524b6ef7 assumes of the types it reads.
+var facts_5a462bf3c8da1326_524b6ef7 = tmplrt.Facts{
+	Dot: reflect.TypeFor[AdminFormView](),
+	Facts: []tmplrt.Fact{
+		{Type: "blog/internal/blog.AdminFormView struct"},
+		{Path: []string{".Head"}, Type: "blog/internal/blog.Head struct"},
+		{Path: []string{".Head", ".Title"}, Type: "string"},
+	},
+}
+
+// exec_5a462bf3c8da1326_6b2b7f6d renders "share-title" for a dot of type *AdminFormView.
+func exec_5a462bf3c8da1326_6b2b7f6d(b *bytes.Buffer, dot *AdminFormView, fn *templateFuncs, depth int) error {
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *blog.AdminFormView.Head")
+		return tmplrt.ExecError("share-title", ".Head.Title", err)
+	}
+	tmplrt.WriteHTMLEscaped(b, dot.Head.Title)
+	return nil
+}
+
+// facts_5a462bf3c8da1326_6b2b7f6d is what exec_5a462bf3c8da1326_6b2b7f6d assumes of the types it reads.
+var facts_5a462bf3c8da1326_6b2b7f6d = tmplrt.Facts{
+	Dot: reflect.TypeFor[*AdminFormView](),
+	Facts: []tmplrt.Fact{
+		{Type: "*blog/internal/blog.AdminFormView"},
+		{Path: []string{".Head"}, Type: "blog/internal/blog.Head struct"},
+		{Path: []string{".Head", "&.Title"}, Type: "string"},
+	},
+}
+
+// exec_5a462bf3c8da1326_8d67b692 renders "share-title" for a dot of type AdminListView.
+func exec_5a462bf3c8da1326_8d67b692(b *bytes.Buffer, dot AdminListView, fn *templateFuncs, depth int) error {
+	tmplrt.WriteHTMLEscaped(b, dot.Head.Title)
+	return nil
+}
+
+// facts_5a462bf3c8da1326_8d67b692 is what exec_5a462bf3c8da1326_8d67b692 assumes of the types it reads.
+var facts_5a462bf3c8da1326_8d67b692 = tmplrt.Facts{
+	Dot: reflect.TypeFor[AdminListView](),
+	Facts: []tmplrt.Fact{
+		{Type: "blog/internal/blog.AdminListView struct"},
+		{Path: []string{".Head"}, Type: "blog/internal/blog.Head struct"},
+		{Path: []string{".Head", ".Title"}, Type: "string"},
+	},
+}
+
+// exec_5a462bf3c8da1326_aea6a17d renders "share-title" for a dot of type HomeView.
+func exec_5a462bf3c8da1326_aea6a17d(b *bytes.Buffer, dot HomeView, fn *templateFuncs, depth int) error {
+	tmplrt.WriteHTMLEscaped(b, dot.Head.Title)
+	return nil
+}
+
+// facts_5a462bf3c8da1326_aea6a17d is what exec_5a462bf3c8da1326_aea6a17d assumes of the types it reads.
+var facts_5a462bf3c8da1326_aea6a17d = tmplrt.Facts{
+	Dot: reflect.TypeFor[HomeView](),
+	Facts: []tmplrt.Fact{
+		{Type: "blog/internal/blog.HomeView struct"},
+		{Path: []string{".Head"}, Type: "blog/internal/blog.Head struct"},
+		{Path: []string{".Head", ".Title"}, Type: "string"},
+	},
+}
+
+// exec_5a462bf3c8da1326_e99571bd renders "share-title" for a dot of type *HomeView.
+func exec_5a462bf3c8da1326_e99571bd(b *bytes.Buffer, dot *HomeView, fn *templateFuncs, depth int) error {
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *blog.HomeView.Head")
+		return tmplrt.ExecError("share-title", ".Head.Title", err)
+	}
+	tmplrt.WriteHTMLEscaped(b, dot.Head.Title)
+	return nil
+}
+
+// facts_5a462bf3c8da1326_e99571bd is what exec_5a462bf3c8da1326_e99571bd assumes of the types it reads.
+var facts_5a462bf3c8da1326_e99571bd = tmplrt.Facts{
+	Dot: reflect.TypeFor[*HomeView](),
+	Facts: []tmplrt.Fact{
+		{Type: "*blog/internal/blog.HomeView"},
+		{Path: []string{".Head"}, Type: "blog/internal/blog.Head struct"},
+		{Path: []string{".Head", "&.Title"}, Type: "string"},
+	},
+}
+
+// exec_5a462bf3c8da1326_f6c12cfe renders "share-title" for a dot of type *AdminListView.
+func exec_5a462bf3c8da1326_f6c12cfe(b *bytes.Buffer, dot *AdminListView, fn *templateFuncs, depth int) error {
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *blog.AdminListView.Head")
+		return tmplrt.ExecError("share-title", ".Head.Title", err)
+	}
+	tmplrt.WriteHTMLEscaped(b, dot.Head.Title)
+	return nil
+}
+
+// facts_5a462bf3c8da1326_f6c12cfe is what exec_5a462bf3c8da1326_f6c12cfe assumes of the types it reads.
+var facts_5a462bf3c8da1326_f6c12cfe = tmplrt.Facts{
+	Dot: reflect.TypeFor[*AdminListView](),
+	Facts: []tmplrt.Fact{
+		{Type: "*blog/internal/blog.AdminListView"},
+		{Path: []string{".Head"}, Type: "blog/internal/blog.Head struct"},
+		{Path: []string{".Head", "&.Title"}, Type: "string"},
+	},
+}
+
+// exec_5a462bf3c8da1326_fb73f741 renders "share-title" for a dot of type *MenuView.
+func exec_5a462bf3c8da1326_fb73f741(b *bytes.Buffer, dot *MenuView, fn *templateFuncs, depth int) error {
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *blog.MenuView.Head")
+		return tmplrt.ExecError("share-title", ".Head.Title", err)
+	}
+	tmplrt.WriteHTMLEscaped(b, dot.Head.Title)
+	return nil
+}
+
+// facts_5a462bf3c8da1326_fb73f741 is what exec_5a462bf3c8da1326_fb73f741 assumes of the types it reads.
+var facts_5a462bf3c8da1326_fb73f741 = tmplrt.Facts{
+	Dot: reflect.TypeFor[*MenuView](),
+	Facts: []tmplrt.Fact{
+		{Type: "*blog/internal/blog.MenuView"},
+		{Path: []string{".Head"}, Type: "blog/internal/blog.Head struct"},
+		{Path: []string{".Head", "&.Title"}, Type: "string"},
+	},
 }
 
 // exec_5bae48b7db798602 renders "choice-field.html".
@@ -7864,6 +9676,714 @@ var facts_61fb3a8afbe66b1c = tmplrt.Facts{
 	},
 }
 
+// exec_621bd1e66268c77c renders "layout".
+func exec_621bd1e66268c77c(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
+	root := dot
+	v1 := fn.localizer_634df8c4(tmplrt.Arg(root))
+	x1 := v1
+	_ = x1
+	b.WriteString("<!doctype html>\n<html lang=\"")
+	v2 := x1.Identity()
+	tmplrt.WriteAttrEscaped(b, v2)
+	b.WriteString("\" dir=\"")
+	v3 := x1.Dir()
+	tmplrt.WriteAttrEscaped(b, v3)
+	b.WriteString("\"")
+	v4, err := tmplrt.Field(dot, "Scheme")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Scheme", err)
+	}
+	v5 := tmplrt.Unwrap(v4)
+	if tmplrt.Truth(v5) {
+		dot := v5
+		_ = dot
+		b.WriteString(" data-theme=\"")
+		v6 := tmplrt.Unwrap(dot)
+		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v6)))
+		b.WriteString("\"")
+	}
+	b.WriteString(">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width\">\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"site-head\" .}}", tmplrt.DepthError())
+	}
+	v7 := tmplrt.Unwrap(dot)
+	if err := exec_ba727156977c229a(b, v7, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n<title>")
+	v8, err := tmplrt.Field(dot, "Head")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Head.Title", err)
+	}
+	v9, err := tmplrt.Field(v8, "Title")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Head.Title", err)
+	}
+	v10 := tmplrt.Unwrap(v9)
+	b.WriteString(tmplrt.RCDATAEscaper(tmplrt.Arg(v10)))
+	b.WriteString(" · The blog</title>\n<link rel=\"stylesheet\" href=\"")
+	v11 := fn.pageStylesheet_fe1f5563()
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v11)))
+	b.WriteString("\">\n<link rel=\"stylesheet\" href=\"")
+	v12 := fn.asset_0e0a6fbe("static/theme.css")
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v12)))
+	b.WriteString("\">\n")
+	v13 := fn.pageComponentStylesheets_93929557()
+	for v14 := range v13 {
+		dot := &v13[v14]
+		_ = dot
+		b.WriteString("<link rel=\"stylesheet\" href=\"")
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString((*dot))))
+		b.WriteString("\">\n")
+	}
+	b.WriteString("<link rel=\"stylesheet\" href=\"")
+	v15 := fn.asset_0e0a6fbe("static/blog.css")
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v15)))
+	b.WriteString("\">\n</head>\n<body>\n<div rst-shell-topbar=\"")
+	v17, err := tmplrt.Field(dot, "Chrome")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Chrome.View", err)
+	}
+	v18, err := tmplrt.Field(v17, "View")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Chrome.View", err)
+	}
+	v16 := tmplrt.ValueArg(v18)
+	if !tmplrt.Truth(v16) {
+		v16 = tmplrt.ValueArg(reflect.ValueOf("page"))
+	}
+	v19 := tmplrt.Unwrap(v16)
+	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v19)))
+	b.WriteString("\">\n<a rst-skip href=\"#main\">")
+	v20, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_skip")
+	if err != nil {
+		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_skip\"", tmplrt.CallError("T", err))
+	}
+	v21 := reflect.ValueOf(v20)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v21)))
+	b.WriteString("</a>\n<header rst-shell-bar>")
+	v23, err := tmplrt.Field(dot, "Chrome")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Chrome.UpLabel", err)
+	}
+	v24, err := tmplrt.Field(v23, "UpLabel")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Chrome.UpLabel", err)
+	}
+	v22 := tmplrt.ValueArg(v24)
+	if !tmplrt.Truth(v22) {
+		v25, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_menu")
+		if err != nil {
+			return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_menu\"", tmplrt.CallError("T", err))
+		}
+		v26 := reflect.ValueOf(v25)
+		v22 = tmplrt.ValueArg(v26)
+	}
+	v27 := tmplrt.Unwrap(v22)
+	x3 := v27
+	_ = x3
+	b.WriteString("\n<a rst-shell-up href=\"")
+	v29, err := tmplrt.Field(dot, "Chrome")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Chrome.Up", err)
+	}
+	v30, err := tmplrt.Field(v29, "Up")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Chrome.Up", err)
+	}
+	v28 := tmplrt.ValueArg(v30)
+	if !tmplrt.Truth(v28) {
+		v28 = tmplrt.ValueArg(reflect.ValueOf("/menu"))
+	}
+	v31 := tmplrt.Unwrap(v28)
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilter(tmplrt.Arg(v31))))
+	b.WriteString("\" rel=\"up\" aria-label=\"")
+	v32, err := fn.Tf_a3eca208(x1, "rastrillo.ui.shell_up", "name", tmplrt.Arg(x3))
+	if err != nil {
+		return tmplrt.ExecError("layout", "Tf $L \"rastrillo.ui.shell_up\" \"name\" $label", tmplrt.CallError("Tf", err))
+	}
+	v33 := reflect.ValueOf(v32)
+	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v33)))
+	b.WriteString("\">")
+	v34 := fn.icon_bd1e407c("chevron-left")
+	b.WriteString(tmplrt.HTMLEscaper(v34))
+	v35 := tmplrt.Unwrap(x3)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v35)))
+	b.WriteString("</a>\n<h1 rst-shell-title><span><a rst-shell-brand href=\"/\">The blog</a></span><span>")
+	v36, err := tmplrt.Field(dot, "Head")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Head.Title", err)
+	}
+	v37, err := tmplrt.Field(v36, "Title")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Head.Title", err)
+	}
+	v38 := tmplrt.Unwrap(v37)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v38)))
+	b.WriteString("</span></h1>\n<a rst-shell-brand href=\"/\">The blog</a>\n<nav rst-shell-nav><a id=\"nav-blog\" href=\"/\"")
+	v39, err := tmplrt.Field(dot, "Chrome")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Chrome.Section", err)
+	}
+	v40, err := tmplrt.Field(v39, "Section")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Chrome.Section", err)
+	}
+	v41, err := tmplrt.Eq(v40, reflect.ValueOf("blog"))
+	if err != nil {
+		return tmplrt.ExecError("layout", "eq .Chrome.Section \"blog\"", tmplrt.CallError("eq", err))
+	}
+	if v41 {
+		b.WriteString(" aria-current=\"page\"")
+	}
+	b.WriteString(">Blog</a><a id=\"nav-admin\" href=\"/admin/posts\"")
+	v42, err := tmplrt.Field(dot, "Chrome")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Chrome.Section", err)
+	}
+	v43, err := tmplrt.Field(v42, "Section")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Chrome.Section", err)
+	}
+	v44, err := tmplrt.Eq(v43, reflect.ValueOf("admin"))
+	if err != nil {
+		return tmplrt.ExecError("layout", "eq .Chrome.Section \"admin\"", tmplrt.CallError("eq", err))
+	}
+	if v44 {
+		b.WriteString(" aria-current=\"page\"")
+	}
+	b.WriteString(">Posts admin</a></nav>\n<details rst-dropdown rst-shell-account name=\"rst-shell-menu\">\n<summary><span rst-shell-avatar><span rst-person-av=\"empty placeholder\" aria-hidden=\"true\"></span><span rst-person-name>")
+	v45, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
+	if err != nil {
+		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
+	}
+	v46 := reflect.ValueOf(v45)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v46)))
+	b.WriteString("</span></span><span rst-shell-account-label>")
+	v47, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
+	if err != nil {
+		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
+	}
+	v48 := reflect.ValueOf(v47)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v48)))
+	b.WriteString("</span><span rst-caret aria-hidden=\"true\">")
+	v49 := fn.icon_bd1e407c("chevron-down")
+	b.WriteString(tmplrt.HTMLEscaper(v49))
+	b.WriteString("</span></summary>\n<div rst-dropdown-menu>\n<div rst-shell-who><span rst-person-av=\"empty placeholder\" aria-hidden=\"true\"></span><span rst-person-name>")
+	v50, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
+	if err != nil {
+		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
+	}
+	v51 := reflect.ValueOf(v50)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v51)))
+	b.WriteString("</span></div>\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"scheme-menu\" dict \"L\" $L \"Scheme\" .Scheme \"Return\" .Return \"Card\" true}}", tmplrt.DepthError())
+	}
+	v52, err := tmplrt.Field(dot, "Scheme")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Scheme", err)
+	}
+	v53, err := tmplrt.Field(dot, "Return")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Return", err)
+	}
+	v54, err := fn.dict_72aa8d8f("L", x1, "Scheme", tmplrt.Arg(v52), "Return", tmplrt.Arg(v53), "Card", true)
+	if err != nil {
+		return tmplrt.ExecError("layout", "dict \"L\" $L \"Scheme\" .Scheme \"Return\" .Return \"Card\" true", tmplrt.CallError("dict", err))
+	}
+	if err := exec_d76cb551e53a87b8(b, reflect.ValueOf(v54), fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"locale-menu\" dict \"L\" $L \"Items\" .Locales \"Return\" .Return \"Card\" true}}", tmplrt.DepthError())
+	}
+	v55, err := tmplrt.Field(dot, "Locales")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Locales", err)
+	}
+	v56, err := tmplrt.Field(dot, "Return")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Return", err)
+	}
+	v57, err := fn.dict_72aa8d8f("L", x1, "Items", tmplrt.Arg(v55), "Return", tmplrt.Arg(v56), "Card", true)
+	if err != nil {
+		return tmplrt.ExecError("layout", "dict \"L\" $L \"Items\" .Locales \"Return\" .Return \"Card\" true", tmplrt.CallError("dict", err))
+	}
+	if err := exec_ef9ecb83020e9024(b, reflect.ValueOf(v57), fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n</div>\n</details>\n</header>\n<main rst-page id=\"main\">\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"content\" (withL (.Data) $L)}}", tmplrt.DepthError())
+	}
+	v58, err := tmplrt.Field(dot, "Data")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Data", err)
+	}
+	v59 := tmplrt.Unwrap(v58)
+	v60 := fn.withL_2f8846c9(tmplrt.Arg(v59), x1)
+	v61 := reflect.ValueOf(v60)
+	if err := exec_b7f7973e31d4f6a3(b, v61, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n</main>\n</div>\n</body>\n</html>\n")
+	return nil
+}
+
+// facts_621bd1e66268c77c is what exec_621bd1e66268c77c assumes of the types it reads.
+var facts_621bd1e66268c77c = tmplrt.Facts{
+	Funcs: map[string]reflect.Type{
+		"icon_bd1e407c":      reflect.TypeFor[func(string) template.HTML](),
+		"localizer_634df8c4": reflect.TypeFor[func(any) *ui.Localizer](),
+	},
+	Facts: []tmplrt.Fact{
+		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
+		{Func: "localizer_634df8c4", Path: []string{".Identity() func() string"}, Type: "string"},
+		{Func: "localizer_634df8c4", Path: []string{".Dir() func() string"}, Type: "string"},
+		{Func: "icon_bd1e407c", Type: "html/template.HTML string"},
+	},
+}
+
+// exec_621bd1e66268c77c_0a42071c renders "layout" for a dot of type pageData.
+func exec_621bd1e66268c77c_0a42071c(b *bytes.Buffer, dot pageData, fn *templateFuncs, depth int) error {
+	root := dot
+	v1 := fn.localizer_634df8c4(root)
+	x1 := v1
+	_ = x1
+	b.WriteString("<!doctype html>\n<html lang=\"")
+	v2 := x1.Identity()
+	tmplrt.WriteAttrEscaped(b, v2)
+	b.WriteString("\" dir=\"")
+	v3 := x1.Dir()
+	tmplrt.WriteAttrEscaped(b, v3)
+	b.WriteString("\"")
+	v4 := dot.Scheme
+	if v4 != "" {
+		dot := v4
+		_ = dot
+		b.WriteString(" data-theme=\"")
+		tmplrt.WriteAttrEscaped(b, dot)
+		b.WriteString("\"")
+	}
+	b.WriteString(">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width\">\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"site-head\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_ba727156977c229a_0a42071c(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n<title>")
+	tmplrt.WriteHTMLEscaped(b, dot.Head.Title)
+	b.WriteString(" · The blog</title>\n<link rel=\"stylesheet\" href=\"")
+	v5 := fn.pageStylesheet_fe1f5563()
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v5)))
+	b.WriteString("\">\n<link rel=\"stylesheet\" href=\"")
+	v6 := fn.asset_0e0a6fbe("static/theme.css")
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v6)))
+	b.WriteString("\">\n")
+	v7 := fn.pageComponentStylesheets_93929557()
+	for v8 := range v7 {
+		dot := &v7[v8]
+		_ = dot
+		b.WriteString("<link rel=\"stylesheet\" href=\"")
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString((*dot))))
+		b.WriteString("\">\n")
+	}
+	b.WriteString("<link rel=\"stylesheet\" href=\"")
+	v9 := fn.asset_0e0a6fbe("static/blog.css")
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v9)))
+	b.WriteString("\">\n</head>\n<body>\n<div rst-shell-topbar=\"")
+	v10 := tmplrt.ValueArg(reflect.ValueOf(dot.Chrome.View))
+	if !tmplrt.Truth(v10) {
+		v10 = tmplrt.ValueArg(reflect.ValueOf("page"))
+	}
+	v11 := tmplrt.Unwrap(v10)
+	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v11)))
+	b.WriteString("\">\n<a rst-skip href=\"#main\">")
+	v12, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_skip")
+	if err != nil {
+		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_skip\"", tmplrt.CallError("T", err))
+	}
+	v13 := reflect.ValueOf(v12)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v13)))
+	b.WriteString("</a>\n<header rst-shell-bar>")
+	v14 := tmplrt.ValueArg(reflect.ValueOf(dot.Chrome.UpLabel))
+	if !tmplrt.Truth(v14) {
+		v15, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_menu")
+		if err != nil {
+			return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_menu\"", tmplrt.CallError("T", err))
+		}
+		v16 := reflect.ValueOf(v15)
+		v14 = tmplrt.ValueArg(v16)
+	}
+	v17 := tmplrt.Unwrap(v14)
+	x3 := v17
+	_ = x3
+	b.WriteString("\n<a rst-shell-up href=\"")
+	v18 := tmplrt.ValueArg(reflect.ValueOf(dot.Chrome.Up))
+	if !tmplrt.Truth(v18) {
+		v18 = tmplrt.ValueArg(reflect.ValueOf("/menu"))
+	}
+	v19 := tmplrt.Unwrap(v18)
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilter(tmplrt.Arg(v19))))
+	b.WriteString("\" rel=\"up\" aria-label=\"")
+	v20, err := fn.Tf_a3eca208(x1, "rastrillo.ui.shell_up", "name", tmplrt.Arg(x3))
+	if err != nil {
+		return tmplrt.ExecError("layout", "Tf $L \"rastrillo.ui.shell_up\" \"name\" $label", tmplrt.CallError("Tf", err))
+	}
+	v21 := reflect.ValueOf(v20)
+	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v21)))
+	b.WriteString("\">")
+	v22 := fn.icon_bd1e407c("chevron-left")
+	b.WriteString(tmplrt.HTMLEscaper(v22))
+	v23 := tmplrt.Unwrap(x3)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v23)))
+	b.WriteString("</a>\n<h1 rst-shell-title><span><a rst-shell-brand href=\"/\">The blog</a></span><span>")
+	tmplrt.WriteHTMLEscaped(b, dot.Head.Title)
+	b.WriteString("</span></h1>\n<a rst-shell-brand href=\"/\">The blog</a>\n<nav rst-shell-nav><a id=\"nav-blog\" href=\"/\"")
+	v24 := string(dot.Chrome.Section) == string("blog")
+	if v24 {
+		b.WriteString(" aria-current=\"page\"")
+	}
+	b.WriteString(">Blog</a><a id=\"nav-admin\" href=\"/admin/posts\"")
+	v25 := string(dot.Chrome.Section) == string("admin")
+	if v25 {
+		b.WriteString(" aria-current=\"page\"")
+	}
+	b.WriteString(">Posts admin</a></nav>\n<details rst-dropdown rst-shell-account name=\"rst-shell-menu\">\n<summary><span rst-shell-avatar><span rst-person-av=\"empty placeholder\" aria-hidden=\"true\"></span><span rst-person-name>")
+	v26, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
+	if err != nil {
+		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
+	}
+	v27 := reflect.ValueOf(v26)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v27)))
+	b.WriteString("</span></span><span rst-shell-account-label>")
+	v28, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
+	if err != nil {
+		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
+	}
+	v29 := reflect.ValueOf(v28)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v29)))
+	b.WriteString("</span><span rst-caret aria-hidden=\"true\">")
+	v30 := fn.icon_bd1e407c("chevron-down")
+	b.WriteString(tmplrt.HTMLEscaper(v30))
+	b.WriteString("</span></summary>\n<div rst-dropdown-menu>\n<div rst-shell-who><span rst-person-av=\"empty placeholder\" aria-hidden=\"true\"></span><span rst-person-name>")
+	v31, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
+	if err != nil {
+		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
+	}
+	v32 := reflect.ValueOf(v31)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v32)))
+	b.WriteString("</span></div>\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"scheme-menu\" dict \"L\" $L \"Scheme\" .Scheme \"Return\" .Return \"Card\" true}}", tmplrt.DepthError())
+	}
+	v33, err := fn.dict_72aa8d8f("L", x1, "Scheme", dot.Scheme, "Return", dot.Return, "Card", true)
+	if err != nil {
+		return tmplrt.ExecError("layout", "dict \"L\" $L \"Scheme\" .Scheme \"Return\" .Return \"Card\" true", tmplrt.CallError("dict", err))
+	}
+	if err := exec_d76cb551e53a87b8(b, reflect.ValueOf(v33), fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"locale-menu\" dict \"L\" $L \"Items\" .Locales \"Return\" .Return \"Card\" true}}", tmplrt.DepthError())
+	}
+	v34, err := fn.dict_72aa8d8f("L", x1, "Items", dot.Locales, "Return", dot.Return, "Card", true)
+	if err != nil {
+		return tmplrt.ExecError("layout", "dict \"L\" $L \"Items\" .Locales \"Return\" .Return \"Card\" true", tmplrt.CallError("dict", err))
+	}
+	if err := exec_ef9ecb83020e9024(b, reflect.ValueOf(v34), fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n</div>\n</details>\n</header>\n<main rst-page id=\"main\">\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"content\" (withL (.Data) $L)}}", tmplrt.DepthError())
+	}
+	v35 := reflect.ValueOf(dot.Data)
+	v36 := fn.withL_2f8846c9(tmplrt.Arg(v35), x1)
+	v37 := reflect.ValueOf(v36)
+	if err := exec_b7f7973e31d4f6a3(b, v37, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n</main>\n</div>\n</body>\n</html>\n")
+	return nil
+}
+
+// facts_621bd1e66268c77c_0a42071c is what exec_621bd1e66268c77c_0a42071c assumes of the types it reads.
+var facts_621bd1e66268c77c_0a42071c = tmplrt.Facts{
+	Dot: reflect.TypeFor[pageData](),
+	Funcs: map[string]reflect.Type{
+		"icon_bd1e407c":      reflect.TypeFor[func(string) template.HTML](),
+		"localizer_634df8c4": reflect.TypeFor[func(any) *ui.Localizer](),
+	},
+	Facts: []tmplrt.Fact{
+		{Type: "blog/internal/blog.pageData struct"},
+		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
+		{Func: "localizer_634df8c4", Path: []string{".Identity() func() string"}, Type: "string"},
+		{Func: "localizer_634df8c4", Path: []string{".Dir() func() string"}, Type: "string"},
+		{Path: []string{".Scheme"}, Type: "string"},
+		{Path: []string{".Head"}, Type: "blog/internal/blog.Head struct"},
+		{Path: []string{".Head", ".Title"}, Type: "string"},
+		{Path: []string{".Chrome"}, Type: "blog/internal/blog.Chrome struct"},
+		{Path: []string{".Chrome", ".View"}, Type: "string"},
+		{Path: []string{".Chrome", ".UpLabel"}, Type: "string"},
+		{Path: []string{".Chrome", ".Up"}, Type: "string"},
+		{Func: "icon_bd1e407c", Type: "html/template.HTML string"},
+		{Path: []string{".Chrome", ".Section"}, Type: "string"},
+		{Path: []string{".Return"}, Type: "string"},
+		{Path: []string{".Locales"}, Type: "[]amadan.net/rastrillo/rastrillo.LocaleItem"},
+		{Path: []string{".Data"}, Type: "interface {}"},
+	},
+}
+
+// exec_621bd1e66268c77c_b6cf1f3e renders "layout" for a dot of type *pageData.
+func exec_621bd1e66268c77c_b6cf1f3e(b *bytes.Buffer, dot *pageData, fn *templateFuncs, depth int) error {
+	root := dot
+	v1 := fn.localizer_634df8c4(root)
+	x1 := v1
+	_ = x1
+	b.WriteString("<!doctype html>\n<html lang=\"")
+	v2 := x1.Identity()
+	tmplrt.WriteAttrEscaped(b, v2)
+	b.WriteString("\" dir=\"")
+	v3 := x1.Dir()
+	tmplrt.WriteAttrEscaped(b, v3)
+	b.WriteString("\"")
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Scheme")
+		return tmplrt.ExecError("layout", ".Scheme", err)
+	}
+	v4 := &dot.Scheme
+	if (*v4) != "" {
+		dot := v4
+		_ = dot
+		b.WriteString(" data-theme=\"")
+		tmplrt.WriteAttrEscaped(b, (*dot))
+		b.WriteString("\"")
+	}
+	b.WriteString(">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width\">\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"site-head\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_ba727156977c229a_b6cf1f3e(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n<title>")
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Head")
+		return tmplrt.ExecError("layout", ".Head.Title", err)
+	}
+	tmplrt.WriteHTMLEscaped(b, dot.Head.Title)
+	b.WriteString(" · The blog</title>\n<link rel=\"stylesheet\" href=\"")
+	v5 := fn.pageStylesheet_fe1f5563()
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v5)))
+	b.WriteString("\">\n<link rel=\"stylesheet\" href=\"")
+	v6 := fn.asset_0e0a6fbe("static/theme.css")
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v6)))
+	b.WriteString("\">\n")
+	v7 := fn.pageComponentStylesheets_93929557()
+	for v8 := range v7 {
+		dot := &v7[v8]
+		_ = dot
+		b.WriteString("<link rel=\"stylesheet\" href=\"")
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString((*dot))))
+		b.WriteString("\">\n")
+	}
+	b.WriteString("<link rel=\"stylesheet\" href=\"")
+	v9 := fn.asset_0e0a6fbe("static/blog.css")
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v9)))
+	b.WriteString("\">\n</head>\n<body>\n<div rst-shell-topbar=\"")
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Chrome")
+		return tmplrt.ExecError("layout", ".Chrome.View", err)
+	}
+	v10 := tmplrt.ValueArg(reflect.ValueOf(&dot.Chrome.View).Elem())
+	if !tmplrt.Truth(v10) {
+		v10 = tmplrt.ValueArg(reflect.ValueOf("page"))
+	}
+	v11 := tmplrt.Unwrap(v10)
+	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v11)))
+	b.WriteString("\">\n<a rst-skip href=\"#main\">")
+	v12, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_skip")
+	if err != nil {
+		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_skip\"", tmplrt.CallError("T", err))
+	}
+	v13 := reflect.ValueOf(v12)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v13)))
+	b.WriteString("</a>\n<header rst-shell-bar>")
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Chrome")
+		return tmplrt.ExecError("layout", ".Chrome.UpLabel", err)
+	}
+	v14 := tmplrt.ValueArg(reflect.ValueOf(&dot.Chrome.UpLabel).Elem())
+	if !tmplrt.Truth(v14) {
+		v15, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_menu")
+		if err != nil {
+			return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_menu\"", tmplrt.CallError("T", err))
+		}
+		v16 := reflect.ValueOf(v15)
+		v14 = tmplrt.ValueArg(v16)
+	}
+	v17 := tmplrt.Unwrap(v14)
+	x3 := v17
+	_ = x3
+	b.WriteString("\n<a rst-shell-up href=\"")
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Chrome")
+		return tmplrt.ExecError("layout", ".Chrome.Up", err)
+	}
+	v18 := tmplrt.ValueArg(reflect.ValueOf(&dot.Chrome.Up).Elem())
+	if !tmplrt.Truth(v18) {
+		v18 = tmplrt.ValueArg(reflect.ValueOf("/menu"))
+	}
+	v19 := tmplrt.Unwrap(v18)
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilter(tmplrt.Arg(v19))))
+	b.WriteString("\" rel=\"up\" aria-label=\"")
+	v20, err := fn.Tf_a3eca208(x1, "rastrillo.ui.shell_up", "name", tmplrt.Arg(x3))
+	if err != nil {
+		return tmplrt.ExecError("layout", "Tf $L \"rastrillo.ui.shell_up\" \"name\" $label", tmplrt.CallError("Tf", err))
+	}
+	v21 := reflect.ValueOf(v20)
+	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v21)))
+	b.WriteString("\">")
+	v22 := fn.icon_bd1e407c("chevron-left")
+	b.WriteString(tmplrt.HTMLEscaper(v22))
+	v23 := tmplrt.Unwrap(x3)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v23)))
+	b.WriteString("</a>\n<h1 rst-shell-title><span><a rst-shell-brand href=\"/\">The blog</a></span><span>")
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Head")
+		return tmplrt.ExecError("layout", ".Head.Title", err)
+	}
+	tmplrt.WriteHTMLEscaped(b, dot.Head.Title)
+	b.WriteString("</span></h1>\n<a rst-shell-brand href=\"/\">The blog</a>\n<nav rst-shell-nav><a id=\"nav-blog\" href=\"/\"")
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Chrome")
+		return tmplrt.ExecError("layout", ".Chrome.Section", err)
+	}
+	v24 := string(dot.Chrome.Section) == string("blog")
+	if v24 {
+		b.WriteString(" aria-current=\"page\"")
+	}
+	b.WriteString(">Blog</a><a id=\"nav-admin\" href=\"/admin/posts\"")
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Chrome")
+		return tmplrt.ExecError("layout", ".Chrome.Section", err)
+	}
+	v25 := string(dot.Chrome.Section) == string("admin")
+	if v25 {
+		b.WriteString(" aria-current=\"page\"")
+	}
+	b.WriteString(">Posts admin</a></nav>\n<details rst-dropdown rst-shell-account name=\"rst-shell-menu\">\n<summary><span rst-shell-avatar><span rst-person-av=\"empty placeholder\" aria-hidden=\"true\"></span><span rst-person-name>")
+	v26, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
+	if err != nil {
+		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
+	}
+	v27 := reflect.ValueOf(v26)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v27)))
+	b.WriteString("</span></span><span rst-shell-account-label>")
+	v28, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
+	if err != nil {
+		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
+	}
+	v29 := reflect.ValueOf(v28)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v29)))
+	b.WriteString("</span><span rst-caret aria-hidden=\"true\">")
+	v30 := fn.icon_bd1e407c("chevron-down")
+	b.WriteString(tmplrt.HTMLEscaper(v30))
+	b.WriteString("</span></summary>\n<div rst-dropdown-menu>\n<div rst-shell-who><span rst-person-av=\"empty placeholder\" aria-hidden=\"true\"></span><span rst-person-name>")
+	v31, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
+	if err != nil {
+		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
+	}
+	v32 := reflect.ValueOf(v31)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v32)))
+	b.WriteString("</span></div>\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"scheme-menu\" dict \"L\" $L \"Scheme\" .Scheme \"Return\" .Return \"Card\" true}}", tmplrt.DepthError())
+	}
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Scheme")
+		return tmplrt.ExecError("layout", ".Scheme", err)
+	}
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Return")
+		return tmplrt.ExecError("layout", ".Return", err)
+	}
+	v33, err := fn.dict_72aa8d8f("L", x1, "Scheme", dot.Scheme, "Return", dot.Return, "Card", true)
+	if err != nil {
+		return tmplrt.ExecError("layout", "dict \"L\" $L \"Scheme\" .Scheme \"Return\" .Return \"Card\" true", tmplrt.CallError("dict", err))
+	}
+	if err := exec_d76cb551e53a87b8(b, reflect.ValueOf(v33), fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"locale-menu\" dict \"L\" $L \"Items\" .Locales \"Return\" .Return \"Card\" true}}", tmplrt.DepthError())
+	}
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Locales")
+		return tmplrt.ExecError("layout", ".Locales", err)
+	}
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Return")
+		return tmplrt.ExecError("layout", ".Return", err)
+	}
+	v34, err := fn.dict_72aa8d8f("L", x1, "Items", dot.Locales, "Return", dot.Return, "Card", true)
+	if err != nil {
+		return tmplrt.ExecError("layout", "dict \"L\" $L \"Items\" .Locales \"Return\" .Return \"Card\" true", tmplrt.CallError("dict", err))
+	}
+	if err := exec_ef9ecb83020e9024(b, reflect.ValueOf(v34), fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n</div>\n</details>\n</header>\n<main rst-page id=\"main\">\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"content\" (withL (.Data) $L)}}", tmplrt.DepthError())
+	}
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Data")
+		return tmplrt.ExecError("layout", ".Data", err)
+	}
+	v35 := reflect.ValueOf(dot.Data)
+	v36 := fn.withL_2f8846c9(tmplrt.Arg(v35), x1)
+	v37 := reflect.ValueOf(v36)
+	if err := exec_b7f7973e31d4f6a3(b, v37, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n</main>\n</div>\n</body>\n</html>\n")
+	return nil
+}
+
+// facts_621bd1e66268c77c_b6cf1f3e is what exec_621bd1e66268c77c_b6cf1f3e assumes of the types it reads.
+var facts_621bd1e66268c77c_b6cf1f3e = tmplrt.Facts{
+	Dot: reflect.TypeFor[*pageData](),
+	Funcs: map[string]reflect.Type{
+		"icon_bd1e407c":      reflect.TypeFor[func(string) template.HTML](),
+		"localizer_634df8c4": reflect.TypeFor[func(any) *ui.Localizer](),
+	},
+	Facts: []tmplrt.Fact{
+		{Type: "*blog/internal/blog.pageData"},
+		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
+		{Func: "localizer_634df8c4", Path: []string{".Identity() func() string"}, Type: "string"},
+		{Func: "localizer_634df8c4", Path: []string{".Dir() func() string"}, Type: "string"},
+		{Path: []string{".Scheme"}, Type: "string"},
+		{Path: []string{".Head"}, Type: "blog/internal/blog.Head struct"},
+		{Path: []string{".Head", "&.Title"}, Type: "string"},
+		{Path: []string{".Chrome"}, Type: "blog/internal/blog.Chrome struct"},
+		{Path: []string{".Chrome", "&.View"}, Type: "string"},
+		{Path: []string{".Chrome", "&.UpLabel"}, Type: "string"},
+		{Path: []string{".Chrome", "&.Up"}, Type: "string"},
+		{Func: "icon_bd1e407c", Type: "html/template.HTML string"},
+		{Path: []string{".Chrome", "&.Section"}, Type: "string"},
+		{Path: []string{".Return"}, Type: "string"},
+		{Path: []string{".Locales"}, Type: "[]amadan.net/rastrillo/rastrillo.LocaleItem"},
+		{Path: []string{".Data"}, Type: "interface {}"},
+	},
+}
+
 // exec_637456694030d26d renders "field.html".
 func exec_637456694030d26d(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
 	b.WriteString("\n\n")
@@ -8241,692 +10761,6 @@ var facts_70b9152c1dc6ad68 = tmplrt.Facts{
 	},
 	Facts: []tmplrt.Fact{
 		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
-	},
-}
-
-// exec_70c446a4dae459f7 renders "layout".
-func exec_70c446a4dae459f7(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
-	root := dot
-	v1 := fn.localizer_634df8c4(tmplrt.Arg(root))
-	x1 := v1
-	_ = x1
-	b.WriteString("<!doctype html>\n<html lang=\"")
-	v2 := x1.Identity()
-	tmplrt.WriteAttrEscaped(b, v2)
-	b.WriteString("\" dir=\"")
-	v3 := x1.Dir()
-	tmplrt.WriteAttrEscaped(b, v3)
-	b.WriteString("\"")
-	v4, err := tmplrt.Field(dot, "Scheme")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Scheme", err)
-	}
-	v5 := tmplrt.Unwrap(v4)
-	if tmplrt.Truth(v5) {
-		dot := v5
-		_ = dot
-		b.WriteString(" data-theme=\"")
-		v6 := tmplrt.Unwrap(dot)
-		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v6)))
-		b.WriteString("\"")
-	}
-	b.WriteString(">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width\">\n<title>")
-	v7, err := tmplrt.Field(dot, "Head")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Head.Title", err)
-	}
-	v8, err := tmplrt.Field(v7, "Title")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Head.Title", err)
-	}
-	v9 := tmplrt.Unwrap(v8)
-	b.WriteString(tmplrt.RCDATAEscaper(tmplrt.Arg(v9)))
-	b.WriteString(" · The blog</title>\n<link rel=\"stylesheet\" href=\"")
-	v10 := fn.pageStylesheet_fe1f5563()
-	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v10)))
-	b.WriteString("\">\n<link rel=\"stylesheet\" href=\"")
-	v11 := fn.asset_0e0a6fbe("static/theme.css")
-	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v11)))
-	b.WriteString("\">\n")
-	v12 := fn.pageComponentStylesheets_93929557()
-	for v13 := range v12 {
-		dot := &v12[v13]
-		_ = dot
-		b.WriteString("<link rel=\"stylesheet\" href=\"")
-		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString((*dot))))
-		b.WriteString("\">\n")
-	}
-	b.WriteString("<link rel=\"stylesheet\" href=\"")
-	v14 := fn.asset_0e0a6fbe("static/blog.css")
-	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v14)))
-	b.WriteString("\">\n</head>\n<body>\n<div rst-shell-topbar=\"")
-	v16, err := tmplrt.Field(dot, "Chrome")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Chrome.View", err)
-	}
-	v17, err := tmplrt.Field(v16, "View")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Chrome.View", err)
-	}
-	v15 := tmplrt.ValueArg(v17)
-	if !tmplrt.Truth(v15) {
-		v15 = tmplrt.ValueArg(reflect.ValueOf("page"))
-	}
-	v18 := tmplrt.Unwrap(v15)
-	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v18)))
-	b.WriteString("\">\n<a rst-skip href=\"#main\">")
-	v19, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_skip")
-	if err != nil {
-		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_skip\"", tmplrt.CallError("T", err))
-	}
-	v20 := reflect.ValueOf(v19)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v20)))
-	b.WriteString("</a>\n<header rst-shell-bar>")
-	v22, err := tmplrt.Field(dot, "Chrome")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Chrome.UpLabel", err)
-	}
-	v23, err := tmplrt.Field(v22, "UpLabel")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Chrome.UpLabel", err)
-	}
-	v21 := tmplrt.ValueArg(v23)
-	if !tmplrt.Truth(v21) {
-		v24, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_menu")
-		if err != nil {
-			return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_menu\"", tmplrt.CallError("T", err))
-		}
-		v25 := reflect.ValueOf(v24)
-		v21 = tmplrt.ValueArg(v25)
-	}
-	v26 := tmplrt.Unwrap(v21)
-	x3 := v26
-	_ = x3
-	b.WriteString("\n<a rst-shell-up href=\"")
-	v28, err := tmplrt.Field(dot, "Chrome")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Chrome.Up", err)
-	}
-	v29, err := tmplrt.Field(v28, "Up")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Chrome.Up", err)
-	}
-	v27 := tmplrt.ValueArg(v29)
-	if !tmplrt.Truth(v27) {
-		v27 = tmplrt.ValueArg(reflect.ValueOf("/menu"))
-	}
-	v30 := tmplrt.Unwrap(v27)
-	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilter(tmplrt.Arg(v30))))
-	b.WriteString("\" rel=\"up\" aria-label=\"")
-	v31, err := fn.Tf_a3eca208(x1, "rastrillo.ui.shell_up", "name", tmplrt.Arg(x3))
-	if err != nil {
-		return tmplrt.ExecError("layout", "Tf $L \"rastrillo.ui.shell_up\" \"name\" $label", tmplrt.CallError("Tf", err))
-	}
-	v32 := reflect.ValueOf(v31)
-	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v32)))
-	b.WriteString("\">")
-	v33 := fn.icon_bd1e407c("chevron-left")
-	b.WriteString(tmplrt.HTMLEscaper(v33))
-	v34 := tmplrt.Unwrap(x3)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v34)))
-	b.WriteString("</a>\n<h1 rst-shell-title><span><a rst-shell-brand href=\"/\">The blog</a></span><span>")
-	v35, err := tmplrt.Field(dot, "Head")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Head.Title", err)
-	}
-	v36, err := tmplrt.Field(v35, "Title")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Head.Title", err)
-	}
-	v37 := tmplrt.Unwrap(v36)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v37)))
-	b.WriteString("</span></h1>\n<a rst-shell-brand href=\"/\">The blog</a>\n<nav rst-shell-nav><a id=\"nav-blog\" href=\"/\"")
-	v38, err := tmplrt.Field(dot, "Chrome")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Chrome.Section", err)
-	}
-	v39, err := tmplrt.Field(v38, "Section")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Chrome.Section", err)
-	}
-	v40, err := tmplrt.Eq(v39, reflect.ValueOf("blog"))
-	if err != nil {
-		return tmplrt.ExecError("layout", "eq .Chrome.Section \"blog\"", tmplrt.CallError("eq", err))
-	}
-	if v40 {
-		b.WriteString(" aria-current=\"page\"")
-	}
-	b.WriteString(">Blog</a><a id=\"nav-admin\" href=\"/admin/posts\"")
-	v41, err := tmplrt.Field(dot, "Chrome")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Chrome.Section", err)
-	}
-	v42, err := tmplrt.Field(v41, "Section")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Chrome.Section", err)
-	}
-	v43, err := tmplrt.Eq(v42, reflect.ValueOf("admin"))
-	if err != nil {
-		return tmplrt.ExecError("layout", "eq .Chrome.Section \"admin\"", tmplrt.CallError("eq", err))
-	}
-	if v43 {
-		b.WriteString(" aria-current=\"page\"")
-	}
-	b.WriteString(">Posts admin</a></nav>\n<details rst-dropdown rst-shell-account name=\"rst-shell-menu\">\n<summary><span rst-shell-avatar><span rst-person-av=\"empty placeholder\" aria-hidden=\"true\"></span><span rst-person-name>")
-	v44, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
-	if err != nil {
-		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
-	}
-	v45 := reflect.ValueOf(v44)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v45)))
-	b.WriteString("</span></span><span rst-shell-account-label>")
-	v46, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
-	if err != nil {
-		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
-	}
-	v47 := reflect.ValueOf(v46)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v47)))
-	b.WriteString("</span><span rst-caret aria-hidden=\"true\">")
-	v48 := fn.icon_bd1e407c("chevron-down")
-	b.WriteString(tmplrt.HTMLEscaper(v48))
-	b.WriteString("</span></summary>\n<div rst-dropdown-menu>\n<div rst-shell-who><span rst-person-av=\"empty placeholder\" aria-hidden=\"true\"></span><span rst-person-name>")
-	v49, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
-	if err != nil {
-		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
-	}
-	v50 := reflect.ValueOf(v49)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v50)))
-	b.WriteString("</span></div>\n")
-	if depth == tmplrt.MaxExecDepth {
-		return tmplrt.ExecError("layout", "{{template \"scheme-menu\" dict \"L\" $L \"Scheme\" .Scheme \"Return\" .Return \"Card\" true}}", tmplrt.DepthError())
-	}
-	v51, err := tmplrt.Field(dot, "Scheme")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Scheme", err)
-	}
-	v52, err := tmplrt.Field(dot, "Return")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Return", err)
-	}
-	v53, err := fn.dict_72aa8d8f("L", x1, "Scheme", tmplrt.Arg(v51), "Return", tmplrt.Arg(v52), "Card", true)
-	if err != nil {
-		return tmplrt.ExecError("layout", "dict \"L\" $L \"Scheme\" .Scheme \"Return\" .Return \"Card\" true", tmplrt.CallError("dict", err))
-	}
-	if err := exec_d76cb551e53a87b8(b, reflect.ValueOf(v53), fn, depth+1); err != nil {
-		return err
-	}
-	b.WriteString("\n")
-	if depth == tmplrt.MaxExecDepth {
-		return tmplrt.ExecError("layout", "{{template \"locale-menu\" dict \"L\" $L \"Items\" .Locales \"Return\" .Return \"Card\" true}}", tmplrt.DepthError())
-	}
-	v54, err := tmplrt.Field(dot, "Locales")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Locales", err)
-	}
-	v55, err := tmplrt.Field(dot, "Return")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Return", err)
-	}
-	v56, err := fn.dict_72aa8d8f("L", x1, "Items", tmplrt.Arg(v54), "Return", tmplrt.Arg(v55), "Card", true)
-	if err != nil {
-		return tmplrt.ExecError("layout", "dict \"L\" $L \"Items\" .Locales \"Return\" .Return \"Card\" true", tmplrt.CallError("dict", err))
-	}
-	if err := exec_ef9ecb83020e9024(b, reflect.ValueOf(v56), fn, depth+1); err != nil {
-		return err
-	}
-	b.WriteString("\n</div>\n</details>\n</header>\n<main rst-page id=\"main\">\n")
-	if depth == tmplrt.MaxExecDepth {
-		return tmplrt.ExecError("layout", "{{template \"content\" (withL (.Data) $L)}}", tmplrt.DepthError())
-	}
-	v57, err := tmplrt.Field(dot, "Data")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Data", err)
-	}
-	v58 := tmplrt.Unwrap(v57)
-	v59 := fn.withL_2f8846c9(tmplrt.Arg(v58), x1)
-	v60 := reflect.ValueOf(v59)
-	if err := exec_9b5039c7cb5e7369(b, v60, fn, depth+1); err != nil {
-		return err
-	}
-	b.WriteString("\n</main>\n</div>\n</body>\n</html>\n")
-	return nil
-}
-
-// facts_70c446a4dae459f7 is what exec_70c446a4dae459f7 assumes of the types it reads.
-var facts_70c446a4dae459f7 = tmplrt.Facts{
-	Funcs: map[string]reflect.Type{
-		"icon_bd1e407c":      reflect.TypeFor[func(string) template.HTML](),
-		"localizer_634df8c4": reflect.TypeFor[func(any) *ui.Localizer](),
-	},
-	Facts: []tmplrt.Fact{
-		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
-		{Func: "localizer_634df8c4", Path: []string{".Identity() func() string"}, Type: "string"},
-		{Func: "localizer_634df8c4", Path: []string{".Dir() func() string"}, Type: "string"},
-		{Func: "icon_bd1e407c", Type: "html/template.HTML string"},
-	},
-}
-
-// exec_70c446a4dae459f7_0a42071c renders "layout" for a dot of type pageData.
-func exec_70c446a4dae459f7_0a42071c(b *bytes.Buffer, dot pageData, fn *templateFuncs, depth int) error {
-	root := dot
-	v1 := fn.localizer_634df8c4(root)
-	x1 := v1
-	_ = x1
-	b.WriteString("<!doctype html>\n<html lang=\"")
-	v2 := x1.Identity()
-	tmplrt.WriteAttrEscaped(b, v2)
-	b.WriteString("\" dir=\"")
-	v3 := x1.Dir()
-	tmplrt.WriteAttrEscaped(b, v3)
-	b.WriteString("\"")
-	v4 := dot.Scheme
-	if v4 != "" {
-		dot := v4
-		_ = dot
-		b.WriteString(" data-theme=\"")
-		tmplrt.WriteAttrEscaped(b, dot)
-		b.WriteString("\"")
-	}
-	b.WriteString(">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width\">\n<title>")
-	tmplrt.WriteHTMLEscaped(b, dot.Head.Title)
-	b.WriteString(" · The blog</title>\n<link rel=\"stylesheet\" href=\"")
-	v5 := fn.pageStylesheet_fe1f5563()
-	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v5)))
-	b.WriteString("\">\n<link rel=\"stylesheet\" href=\"")
-	v6 := fn.asset_0e0a6fbe("static/theme.css")
-	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v6)))
-	b.WriteString("\">\n")
-	v7 := fn.pageComponentStylesheets_93929557()
-	for v8 := range v7 {
-		dot := &v7[v8]
-		_ = dot
-		b.WriteString("<link rel=\"stylesheet\" href=\"")
-		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString((*dot))))
-		b.WriteString("\">\n")
-	}
-	b.WriteString("<link rel=\"stylesheet\" href=\"")
-	v9 := fn.asset_0e0a6fbe("static/blog.css")
-	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v9)))
-	b.WriteString("\">\n</head>\n<body>\n<div rst-shell-topbar=\"")
-	v10 := tmplrt.ValueArg(reflect.ValueOf(dot.Chrome.View))
-	if !tmplrt.Truth(v10) {
-		v10 = tmplrt.ValueArg(reflect.ValueOf("page"))
-	}
-	v11 := tmplrt.Unwrap(v10)
-	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v11)))
-	b.WriteString("\">\n<a rst-skip href=\"#main\">")
-	v12, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_skip")
-	if err != nil {
-		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_skip\"", tmplrt.CallError("T", err))
-	}
-	v13 := reflect.ValueOf(v12)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v13)))
-	b.WriteString("</a>\n<header rst-shell-bar>")
-	v14 := tmplrt.ValueArg(reflect.ValueOf(dot.Chrome.UpLabel))
-	if !tmplrt.Truth(v14) {
-		v15, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_menu")
-		if err != nil {
-			return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_menu\"", tmplrt.CallError("T", err))
-		}
-		v16 := reflect.ValueOf(v15)
-		v14 = tmplrt.ValueArg(v16)
-	}
-	v17 := tmplrt.Unwrap(v14)
-	x3 := v17
-	_ = x3
-	b.WriteString("\n<a rst-shell-up href=\"")
-	v18 := tmplrt.ValueArg(reflect.ValueOf(dot.Chrome.Up))
-	if !tmplrt.Truth(v18) {
-		v18 = tmplrt.ValueArg(reflect.ValueOf("/menu"))
-	}
-	v19 := tmplrt.Unwrap(v18)
-	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilter(tmplrt.Arg(v19))))
-	b.WriteString("\" rel=\"up\" aria-label=\"")
-	v20, err := fn.Tf_a3eca208(x1, "rastrillo.ui.shell_up", "name", tmplrt.Arg(x3))
-	if err != nil {
-		return tmplrt.ExecError("layout", "Tf $L \"rastrillo.ui.shell_up\" \"name\" $label", tmplrt.CallError("Tf", err))
-	}
-	v21 := reflect.ValueOf(v20)
-	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v21)))
-	b.WriteString("\">")
-	v22 := fn.icon_bd1e407c("chevron-left")
-	b.WriteString(tmplrt.HTMLEscaper(v22))
-	v23 := tmplrt.Unwrap(x3)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v23)))
-	b.WriteString("</a>\n<h1 rst-shell-title><span><a rst-shell-brand href=\"/\">The blog</a></span><span>")
-	tmplrt.WriteHTMLEscaped(b, dot.Head.Title)
-	b.WriteString("</span></h1>\n<a rst-shell-brand href=\"/\">The blog</a>\n<nav rst-shell-nav><a id=\"nav-blog\" href=\"/\"")
-	v24 := string(dot.Chrome.Section) == string("blog")
-	if v24 {
-		b.WriteString(" aria-current=\"page\"")
-	}
-	b.WriteString(">Blog</a><a id=\"nav-admin\" href=\"/admin/posts\"")
-	v25 := string(dot.Chrome.Section) == string("admin")
-	if v25 {
-		b.WriteString(" aria-current=\"page\"")
-	}
-	b.WriteString(">Posts admin</a></nav>\n<details rst-dropdown rst-shell-account name=\"rst-shell-menu\">\n<summary><span rst-shell-avatar><span rst-person-av=\"empty placeholder\" aria-hidden=\"true\"></span><span rst-person-name>")
-	v26, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
-	if err != nil {
-		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
-	}
-	v27 := reflect.ValueOf(v26)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v27)))
-	b.WriteString("</span></span><span rst-shell-account-label>")
-	v28, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
-	if err != nil {
-		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
-	}
-	v29 := reflect.ValueOf(v28)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v29)))
-	b.WriteString("</span><span rst-caret aria-hidden=\"true\">")
-	v30 := fn.icon_bd1e407c("chevron-down")
-	b.WriteString(tmplrt.HTMLEscaper(v30))
-	b.WriteString("</span></summary>\n<div rst-dropdown-menu>\n<div rst-shell-who><span rst-person-av=\"empty placeholder\" aria-hidden=\"true\"></span><span rst-person-name>")
-	v31, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
-	if err != nil {
-		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
-	}
-	v32 := reflect.ValueOf(v31)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v32)))
-	b.WriteString("</span></div>\n")
-	if depth == tmplrt.MaxExecDepth {
-		return tmplrt.ExecError("layout", "{{template \"scheme-menu\" dict \"L\" $L \"Scheme\" .Scheme \"Return\" .Return \"Card\" true}}", tmplrt.DepthError())
-	}
-	v33, err := fn.dict_72aa8d8f("L", x1, "Scheme", dot.Scheme, "Return", dot.Return, "Card", true)
-	if err != nil {
-		return tmplrt.ExecError("layout", "dict \"L\" $L \"Scheme\" .Scheme \"Return\" .Return \"Card\" true", tmplrt.CallError("dict", err))
-	}
-	if err := exec_d76cb551e53a87b8(b, reflect.ValueOf(v33), fn, depth+1); err != nil {
-		return err
-	}
-	b.WriteString("\n")
-	if depth == tmplrt.MaxExecDepth {
-		return tmplrt.ExecError("layout", "{{template \"locale-menu\" dict \"L\" $L \"Items\" .Locales \"Return\" .Return \"Card\" true}}", tmplrt.DepthError())
-	}
-	v34, err := fn.dict_72aa8d8f("L", x1, "Items", dot.Locales, "Return", dot.Return, "Card", true)
-	if err != nil {
-		return tmplrt.ExecError("layout", "dict \"L\" $L \"Items\" .Locales \"Return\" .Return \"Card\" true", tmplrt.CallError("dict", err))
-	}
-	if err := exec_ef9ecb83020e9024(b, reflect.ValueOf(v34), fn, depth+1); err != nil {
-		return err
-	}
-	b.WriteString("\n</div>\n</details>\n</header>\n<main rst-page id=\"main\">\n")
-	if depth == tmplrt.MaxExecDepth {
-		return tmplrt.ExecError("layout", "{{template \"content\" (withL (.Data) $L)}}", tmplrt.DepthError())
-	}
-	v35 := reflect.ValueOf(dot.Data)
-	v36 := fn.withL_2f8846c9(tmplrt.Arg(v35), x1)
-	v37 := reflect.ValueOf(v36)
-	if err := exec_9b5039c7cb5e7369(b, v37, fn, depth+1); err != nil {
-		return err
-	}
-	b.WriteString("\n</main>\n</div>\n</body>\n</html>\n")
-	return nil
-}
-
-// facts_70c446a4dae459f7_0a42071c is what exec_70c446a4dae459f7_0a42071c assumes of the types it reads.
-var facts_70c446a4dae459f7_0a42071c = tmplrt.Facts{
-	Dot: reflect.TypeFor[pageData](),
-	Funcs: map[string]reflect.Type{
-		"icon_bd1e407c":      reflect.TypeFor[func(string) template.HTML](),
-		"localizer_634df8c4": reflect.TypeFor[func(any) *ui.Localizer](),
-	},
-	Facts: []tmplrt.Fact{
-		{Type: "blog/internal/blog.pageData struct"},
-		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
-		{Func: "localizer_634df8c4", Path: []string{".Identity() func() string"}, Type: "string"},
-		{Func: "localizer_634df8c4", Path: []string{".Dir() func() string"}, Type: "string"},
-		{Path: []string{".Scheme"}, Type: "string"},
-		{Path: []string{".Head"}, Type: "blog/internal/blog.Head struct"},
-		{Path: []string{".Head", ".Title"}, Type: "string"},
-		{Path: []string{".Chrome"}, Type: "blog/internal/blog.Chrome struct"},
-		{Path: []string{".Chrome", ".View"}, Type: "string"},
-		{Path: []string{".Chrome", ".UpLabel"}, Type: "string"},
-		{Path: []string{".Chrome", ".Up"}, Type: "string"},
-		{Func: "icon_bd1e407c", Type: "html/template.HTML string"},
-		{Path: []string{".Chrome", ".Section"}, Type: "string"},
-		{Path: []string{".Return"}, Type: "string"},
-		{Path: []string{".Locales"}, Type: "[]amadan.net/rastrillo/rastrillo.LocaleItem"},
-		{Path: []string{".Data"}, Type: "interface {}"},
-	},
-}
-
-// exec_70c446a4dae459f7_b6cf1f3e renders "layout" for a dot of type *pageData.
-func exec_70c446a4dae459f7_b6cf1f3e(b *bytes.Buffer, dot *pageData, fn *templateFuncs, depth int) error {
-	root := dot
-	v1 := fn.localizer_634df8c4(root)
-	x1 := v1
-	_ = x1
-	b.WriteString("<!doctype html>\n<html lang=\"")
-	v2 := x1.Identity()
-	tmplrt.WriteAttrEscaped(b, v2)
-	b.WriteString("\" dir=\"")
-	v3 := x1.Dir()
-	tmplrt.WriteAttrEscaped(b, v3)
-	b.WriteString("\"")
-	if dot == nil {
-		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Scheme")
-		return tmplrt.ExecError("layout", ".Scheme", err)
-	}
-	v4 := &dot.Scheme
-	if (*v4) != "" {
-		dot := v4
-		_ = dot
-		b.WriteString(" data-theme=\"")
-		tmplrt.WriteAttrEscaped(b, (*dot))
-		b.WriteString("\"")
-	}
-	b.WriteString(">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width\">\n<title>")
-	if dot == nil {
-		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Head")
-		return tmplrt.ExecError("layout", ".Head.Title", err)
-	}
-	tmplrt.WriteHTMLEscaped(b, dot.Head.Title)
-	b.WriteString(" · The blog</title>\n<link rel=\"stylesheet\" href=\"")
-	v5 := fn.pageStylesheet_fe1f5563()
-	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v5)))
-	b.WriteString("\">\n<link rel=\"stylesheet\" href=\"")
-	v6 := fn.asset_0e0a6fbe("static/theme.css")
-	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v6)))
-	b.WriteString("\">\n")
-	v7 := fn.pageComponentStylesheets_93929557()
-	for v8 := range v7 {
-		dot := &v7[v8]
-		_ = dot
-		b.WriteString("<link rel=\"stylesheet\" href=\"")
-		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString((*dot))))
-		b.WriteString("\">\n")
-	}
-	b.WriteString("<link rel=\"stylesheet\" href=\"")
-	v9 := fn.asset_0e0a6fbe("static/blog.css")
-	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v9)))
-	b.WriteString("\">\n</head>\n<body>\n<div rst-shell-topbar=\"")
-	if dot == nil {
-		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Chrome")
-		return tmplrt.ExecError("layout", ".Chrome.View", err)
-	}
-	v10 := tmplrt.ValueArg(reflect.ValueOf(&dot.Chrome.View).Elem())
-	if !tmplrt.Truth(v10) {
-		v10 = tmplrt.ValueArg(reflect.ValueOf("page"))
-	}
-	v11 := tmplrt.Unwrap(v10)
-	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v11)))
-	b.WriteString("\">\n<a rst-skip href=\"#main\">")
-	v12, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_skip")
-	if err != nil {
-		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_skip\"", tmplrt.CallError("T", err))
-	}
-	v13 := reflect.ValueOf(v12)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v13)))
-	b.WriteString("</a>\n<header rst-shell-bar>")
-	if dot == nil {
-		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Chrome")
-		return tmplrt.ExecError("layout", ".Chrome.UpLabel", err)
-	}
-	v14 := tmplrt.ValueArg(reflect.ValueOf(&dot.Chrome.UpLabel).Elem())
-	if !tmplrt.Truth(v14) {
-		v15, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_menu")
-		if err != nil {
-			return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_menu\"", tmplrt.CallError("T", err))
-		}
-		v16 := reflect.ValueOf(v15)
-		v14 = tmplrt.ValueArg(v16)
-	}
-	v17 := tmplrt.Unwrap(v14)
-	x3 := v17
-	_ = x3
-	b.WriteString("\n<a rst-shell-up href=\"")
-	if dot == nil {
-		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Chrome")
-		return tmplrt.ExecError("layout", ".Chrome.Up", err)
-	}
-	v18 := tmplrt.ValueArg(reflect.ValueOf(&dot.Chrome.Up).Elem())
-	if !tmplrt.Truth(v18) {
-		v18 = tmplrt.ValueArg(reflect.ValueOf("/menu"))
-	}
-	v19 := tmplrt.Unwrap(v18)
-	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilter(tmplrt.Arg(v19))))
-	b.WriteString("\" rel=\"up\" aria-label=\"")
-	v20, err := fn.Tf_a3eca208(x1, "rastrillo.ui.shell_up", "name", tmplrt.Arg(x3))
-	if err != nil {
-		return tmplrt.ExecError("layout", "Tf $L \"rastrillo.ui.shell_up\" \"name\" $label", tmplrt.CallError("Tf", err))
-	}
-	v21 := reflect.ValueOf(v20)
-	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v21)))
-	b.WriteString("\">")
-	v22 := fn.icon_bd1e407c("chevron-left")
-	b.WriteString(tmplrt.HTMLEscaper(v22))
-	v23 := tmplrt.Unwrap(x3)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v23)))
-	b.WriteString("</a>\n<h1 rst-shell-title><span><a rst-shell-brand href=\"/\">The blog</a></span><span>")
-	if dot == nil {
-		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Head")
-		return tmplrt.ExecError("layout", ".Head.Title", err)
-	}
-	tmplrt.WriteHTMLEscaped(b, dot.Head.Title)
-	b.WriteString("</span></h1>\n<a rst-shell-brand href=\"/\">The blog</a>\n<nav rst-shell-nav><a id=\"nav-blog\" href=\"/\"")
-	if dot == nil {
-		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Chrome")
-		return tmplrt.ExecError("layout", ".Chrome.Section", err)
-	}
-	v24 := string(dot.Chrome.Section) == string("blog")
-	if v24 {
-		b.WriteString(" aria-current=\"page\"")
-	}
-	b.WriteString(">Blog</a><a id=\"nav-admin\" href=\"/admin/posts\"")
-	if dot == nil {
-		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Chrome")
-		return tmplrt.ExecError("layout", ".Chrome.Section", err)
-	}
-	v25 := string(dot.Chrome.Section) == string("admin")
-	if v25 {
-		b.WriteString(" aria-current=\"page\"")
-	}
-	b.WriteString(">Posts admin</a></nav>\n<details rst-dropdown rst-shell-account name=\"rst-shell-menu\">\n<summary><span rst-shell-avatar><span rst-person-av=\"empty placeholder\" aria-hidden=\"true\"></span><span rst-person-name>")
-	v26, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
-	if err != nil {
-		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
-	}
-	v27 := reflect.ValueOf(v26)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v27)))
-	b.WriteString("</span></span><span rst-shell-account-label>")
-	v28, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
-	if err != nil {
-		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
-	}
-	v29 := reflect.ValueOf(v28)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v29)))
-	b.WriteString("</span><span rst-caret aria-hidden=\"true\">")
-	v30 := fn.icon_bd1e407c("chevron-down")
-	b.WriteString(tmplrt.HTMLEscaper(v30))
-	b.WriteString("</span></summary>\n<div rst-dropdown-menu>\n<div rst-shell-who><span rst-person-av=\"empty placeholder\" aria-hidden=\"true\"></span><span rst-person-name>")
-	v31, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
-	if err != nil {
-		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
-	}
-	v32 := reflect.ValueOf(v31)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v32)))
-	b.WriteString("</span></div>\n")
-	if depth == tmplrt.MaxExecDepth {
-		return tmplrt.ExecError("layout", "{{template \"scheme-menu\" dict \"L\" $L \"Scheme\" .Scheme \"Return\" .Return \"Card\" true}}", tmplrt.DepthError())
-	}
-	if dot == nil {
-		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Scheme")
-		return tmplrt.ExecError("layout", ".Scheme", err)
-	}
-	if dot == nil {
-		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Return")
-		return tmplrt.ExecError("layout", ".Return", err)
-	}
-	v33, err := fn.dict_72aa8d8f("L", x1, "Scheme", dot.Scheme, "Return", dot.Return, "Card", true)
-	if err != nil {
-		return tmplrt.ExecError("layout", "dict \"L\" $L \"Scheme\" .Scheme \"Return\" .Return \"Card\" true", tmplrt.CallError("dict", err))
-	}
-	if err := exec_d76cb551e53a87b8(b, reflect.ValueOf(v33), fn, depth+1); err != nil {
-		return err
-	}
-	b.WriteString("\n")
-	if depth == tmplrt.MaxExecDepth {
-		return tmplrt.ExecError("layout", "{{template \"locale-menu\" dict \"L\" $L \"Items\" .Locales \"Return\" .Return \"Card\" true}}", tmplrt.DepthError())
-	}
-	if dot == nil {
-		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Locales")
-		return tmplrt.ExecError("layout", ".Locales", err)
-	}
-	if dot == nil {
-		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Return")
-		return tmplrt.ExecError("layout", ".Return", err)
-	}
-	v34, err := fn.dict_72aa8d8f("L", x1, "Items", dot.Locales, "Return", dot.Return, "Card", true)
-	if err != nil {
-		return tmplrt.ExecError("layout", "dict \"L\" $L \"Items\" .Locales \"Return\" .Return \"Card\" true", tmplrt.CallError("dict", err))
-	}
-	if err := exec_ef9ecb83020e9024(b, reflect.ValueOf(v34), fn, depth+1); err != nil {
-		return err
-	}
-	b.WriteString("\n</div>\n</details>\n</header>\n<main rst-page id=\"main\">\n")
-	if depth == tmplrt.MaxExecDepth {
-		return tmplrt.ExecError("layout", "{{template \"content\" (withL (.Data) $L)}}", tmplrt.DepthError())
-	}
-	if dot == nil {
-		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Data")
-		return tmplrt.ExecError("layout", ".Data", err)
-	}
-	v35 := reflect.ValueOf(dot.Data)
-	v36 := fn.withL_2f8846c9(tmplrt.Arg(v35), x1)
-	v37 := reflect.ValueOf(v36)
-	if err := exec_9b5039c7cb5e7369(b, v37, fn, depth+1); err != nil {
-		return err
-	}
-	b.WriteString("\n</main>\n</div>\n</body>\n</html>\n")
-	return nil
-}
-
-// facts_70c446a4dae459f7_b6cf1f3e is what exec_70c446a4dae459f7_b6cf1f3e assumes of the types it reads.
-var facts_70c446a4dae459f7_b6cf1f3e = tmplrt.Facts{
-	Dot: reflect.TypeFor[*pageData](),
-	Funcs: map[string]reflect.Type{
-		"icon_bd1e407c":      reflect.TypeFor[func(string) template.HTML](),
-		"localizer_634df8c4": reflect.TypeFor[func(any) *ui.Localizer](),
-	},
-	Facts: []tmplrt.Fact{
-		{Type: "*blog/internal/blog.pageData"},
-		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
-		{Func: "localizer_634df8c4", Path: []string{".Identity() func() string"}, Type: "string"},
-		{Func: "localizer_634df8c4", Path: []string{".Dir() func() string"}, Type: "string"},
-		{Path: []string{".Scheme"}, Type: "string"},
-		{Path: []string{".Head"}, Type: "blog/internal/blog.Head struct"},
-		{Path: []string{".Head", "&.Title"}, Type: "string"},
-		{Path: []string{".Chrome"}, Type: "blog/internal/blog.Chrome struct"},
-		{Path: []string{".Chrome", "&.View"}, Type: "string"},
-		{Path: []string{".Chrome", "&.UpLabel"}, Type: "string"},
-		{Path: []string{".Chrome", "&.Up"}, Type: "string"},
-		{Func: "icon_bd1e407c", Type: "html/template.HTML string"},
-		{Path: []string{".Chrome", "&.Section"}, Type: "string"},
-		{Path: []string{".Return"}, Type: "string"},
-		{Path: []string{".Locales"}, Type: "[]amadan.net/rastrillo/rastrillo.LocaleItem"},
-		{Path: []string{".Data"}, Type: "interface {}"},
 	},
 }
 
@@ -9845,6 +11679,714 @@ var facts_7679c6c48b0f8258_f6c12cfe = tmplrt.Facts{
 		{Path: []string{".Pagination"}, Type: "blog/internal/blog.Pagination struct"},
 		{Path: []string{".Pagination", "&.Show"}, Type: "bool"},
 		{Path: []string{".Pagination", "&.Items"}, Type: "[]blog/internal/blog.PageItem"},
+	},
+}
+
+// exec_78d5bae95f1b3d56 renders "layout".
+func exec_78d5bae95f1b3d56(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
+	root := dot
+	v1 := fn.localizer_634df8c4(tmplrt.Arg(root))
+	x1 := v1
+	_ = x1
+	b.WriteString("<!doctype html>\n<html lang=\"")
+	v2 := x1.Identity()
+	tmplrt.WriteAttrEscaped(b, v2)
+	b.WriteString("\" dir=\"")
+	v3 := x1.Dir()
+	tmplrt.WriteAttrEscaped(b, v3)
+	b.WriteString("\"")
+	v4, err := tmplrt.Field(dot, "Scheme")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Scheme", err)
+	}
+	v5 := tmplrt.Unwrap(v4)
+	if tmplrt.Truth(v5) {
+		dot := v5
+		_ = dot
+		b.WriteString(" data-theme=\"")
+		v6 := tmplrt.Unwrap(dot)
+		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v6)))
+		b.WriteString("\"")
+	}
+	b.WriteString(">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width\">\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"site-head\" .}}", tmplrt.DepthError())
+	}
+	v7 := tmplrt.Unwrap(dot)
+	if err := exec_ba727156977c229a(b, v7, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n<title>")
+	v8, err := tmplrt.Field(dot, "Head")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Head.Title", err)
+	}
+	v9, err := tmplrt.Field(v8, "Title")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Head.Title", err)
+	}
+	v10 := tmplrt.Unwrap(v9)
+	b.WriteString(tmplrt.RCDATAEscaper(tmplrt.Arg(v10)))
+	b.WriteString(" · The blog</title>\n<link rel=\"stylesheet\" href=\"")
+	v11 := fn.pageStylesheet_fe1f5563()
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v11)))
+	b.WriteString("\">\n<link rel=\"stylesheet\" href=\"")
+	v12 := fn.asset_0e0a6fbe("static/theme.css")
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v12)))
+	b.WriteString("\">\n")
+	v13 := fn.pageComponentStylesheets_93929557()
+	for v14 := range v13 {
+		dot := &v13[v14]
+		_ = dot
+		b.WriteString("<link rel=\"stylesheet\" href=\"")
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString((*dot))))
+		b.WriteString("\">\n")
+	}
+	b.WriteString("<link rel=\"stylesheet\" href=\"")
+	v15 := fn.asset_0e0a6fbe("static/blog.css")
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v15)))
+	b.WriteString("\">\n</head>\n<body>\n<div rst-shell-topbar=\"")
+	v17, err := tmplrt.Field(dot, "Chrome")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Chrome.View", err)
+	}
+	v18, err := tmplrt.Field(v17, "View")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Chrome.View", err)
+	}
+	v16 := tmplrt.ValueArg(v18)
+	if !tmplrt.Truth(v16) {
+		v16 = tmplrt.ValueArg(reflect.ValueOf("page"))
+	}
+	v19 := tmplrt.Unwrap(v16)
+	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v19)))
+	b.WriteString("\">\n<a rst-skip href=\"#main\">")
+	v20, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_skip")
+	if err != nil {
+		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_skip\"", tmplrt.CallError("T", err))
+	}
+	v21 := reflect.ValueOf(v20)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v21)))
+	b.WriteString("</a>\n<header rst-shell-bar>")
+	v23, err := tmplrt.Field(dot, "Chrome")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Chrome.UpLabel", err)
+	}
+	v24, err := tmplrt.Field(v23, "UpLabel")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Chrome.UpLabel", err)
+	}
+	v22 := tmplrt.ValueArg(v24)
+	if !tmplrt.Truth(v22) {
+		v25, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_menu")
+		if err != nil {
+			return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_menu\"", tmplrt.CallError("T", err))
+		}
+		v26 := reflect.ValueOf(v25)
+		v22 = tmplrt.ValueArg(v26)
+	}
+	v27 := tmplrt.Unwrap(v22)
+	x3 := v27
+	_ = x3
+	b.WriteString("\n<a rst-shell-up href=\"")
+	v29, err := tmplrt.Field(dot, "Chrome")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Chrome.Up", err)
+	}
+	v30, err := tmplrt.Field(v29, "Up")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Chrome.Up", err)
+	}
+	v28 := tmplrt.ValueArg(v30)
+	if !tmplrt.Truth(v28) {
+		v28 = tmplrt.ValueArg(reflect.ValueOf("/menu"))
+	}
+	v31 := tmplrt.Unwrap(v28)
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilter(tmplrt.Arg(v31))))
+	b.WriteString("\" rel=\"up\" aria-label=\"")
+	v32, err := fn.Tf_a3eca208(x1, "rastrillo.ui.shell_up", "name", tmplrt.Arg(x3))
+	if err != nil {
+		return tmplrt.ExecError("layout", "Tf $L \"rastrillo.ui.shell_up\" \"name\" $label", tmplrt.CallError("Tf", err))
+	}
+	v33 := reflect.ValueOf(v32)
+	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v33)))
+	b.WriteString("\">")
+	v34 := fn.icon_bd1e407c("chevron-left")
+	b.WriteString(tmplrt.HTMLEscaper(v34))
+	v35 := tmplrt.Unwrap(x3)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v35)))
+	b.WriteString("</a>\n<h1 rst-shell-title><span><a rst-shell-brand href=\"/\">The blog</a></span><span>")
+	v36, err := tmplrt.Field(dot, "Head")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Head.Title", err)
+	}
+	v37, err := tmplrt.Field(v36, "Title")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Head.Title", err)
+	}
+	v38 := tmplrt.Unwrap(v37)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v38)))
+	b.WriteString("</span></h1>\n<a rst-shell-brand href=\"/\">The blog</a>\n<nav rst-shell-nav><a id=\"nav-blog\" href=\"/\"")
+	v39, err := tmplrt.Field(dot, "Chrome")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Chrome.Section", err)
+	}
+	v40, err := tmplrt.Field(v39, "Section")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Chrome.Section", err)
+	}
+	v41, err := tmplrt.Eq(v40, reflect.ValueOf("blog"))
+	if err != nil {
+		return tmplrt.ExecError("layout", "eq .Chrome.Section \"blog\"", tmplrt.CallError("eq", err))
+	}
+	if v41 {
+		b.WriteString(" aria-current=\"page\"")
+	}
+	b.WriteString(">Blog</a><a id=\"nav-admin\" href=\"/admin/posts\"")
+	v42, err := tmplrt.Field(dot, "Chrome")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Chrome.Section", err)
+	}
+	v43, err := tmplrt.Field(v42, "Section")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Chrome.Section", err)
+	}
+	v44, err := tmplrt.Eq(v43, reflect.ValueOf("admin"))
+	if err != nil {
+		return tmplrt.ExecError("layout", "eq .Chrome.Section \"admin\"", tmplrt.CallError("eq", err))
+	}
+	if v44 {
+		b.WriteString(" aria-current=\"page\"")
+	}
+	b.WriteString(">Posts admin</a></nav>\n<details rst-dropdown rst-shell-account name=\"rst-shell-menu\">\n<summary><span rst-shell-avatar><span rst-person-av=\"empty placeholder\" aria-hidden=\"true\"></span><span rst-person-name>")
+	v45, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
+	if err != nil {
+		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
+	}
+	v46 := reflect.ValueOf(v45)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v46)))
+	b.WriteString("</span></span><span rst-shell-account-label>")
+	v47, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
+	if err != nil {
+		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
+	}
+	v48 := reflect.ValueOf(v47)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v48)))
+	b.WriteString("</span><span rst-caret aria-hidden=\"true\">")
+	v49 := fn.icon_bd1e407c("chevron-down")
+	b.WriteString(tmplrt.HTMLEscaper(v49))
+	b.WriteString("</span></summary>\n<div rst-dropdown-menu>\n<div rst-shell-who><span rst-person-av=\"empty placeholder\" aria-hidden=\"true\"></span><span rst-person-name>")
+	v50, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
+	if err != nil {
+		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
+	}
+	v51 := reflect.ValueOf(v50)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v51)))
+	b.WriteString("</span></div>\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"scheme-menu\" dict \"L\" $L \"Scheme\" .Scheme \"Return\" .Return \"Card\" true}}", tmplrt.DepthError())
+	}
+	v52, err := tmplrt.Field(dot, "Scheme")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Scheme", err)
+	}
+	v53, err := tmplrt.Field(dot, "Return")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Return", err)
+	}
+	v54, err := fn.dict_72aa8d8f("L", x1, "Scheme", tmplrt.Arg(v52), "Return", tmplrt.Arg(v53), "Card", true)
+	if err != nil {
+		return tmplrt.ExecError("layout", "dict \"L\" $L \"Scheme\" .Scheme \"Return\" .Return \"Card\" true", tmplrt.CallError("dict", err))
+	}
+	if err := exec_d76cb551e53a87b8(b, reflect.ValueOf(v54), fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"locale-menu\" dict \"L\" $L \"Items\" .Locales \"Return\" .Return \"Card\" true}}", tmplrt.DepthError())
+	}
+	v55, err := tmplrt.Field(dot, "Locales")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Locales", err)
+	}
+	v56, err := tmplrt.Field(dot, "Return")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Return", err)
+	}
+	v57, err := fn.dict_72aa8d8f("L", x1, "Items", tmplrt.Arg(v55), "Return", tmplrt.Arg(v56), "Card", true)
+	if err != nil {
+		return tmplrt.ExecError("layout", "dict \"L\" $L \"Items\" .Locales \"Return\" .Return \"Card\" true", tmplrt.CallError("dict", err))
+	}
+	if err := exec_ef9ecb83020e9024(b, reflect.ValueOf(v57), fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n</div>\n</details>\n</header>\n<main rst-page id=\"main\">\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"content\" (withL (.Data) $L)}}", tmplrt.DepthError())
+	}
+	v58, err := tmplrt.Field(dot, "Data")
+	if err != nil {
+		return tmplrt.ExecError("layout", ".Data", err)
+	}
+	v59 := tmplrt.Unwrap(v58)
+	v60 := fn.withL_2f8846c9(tmplrt.Arg(v59), x1)
+	v61 := reflect.ValueOf(v60)
+	if err := exec_7679c6c48b0f8258(b, v61, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n</main>\n</div>\n</body>\n</html>\n")
+	return nil
+}
+
+// facts_78d5bae95f1b3d56 is what exec_78d5bae95f1b3d56 assumes of the types it reads.
+var facts_78d5bae95f1b3d56 = tmplrt.Facts{
+	Funcs: map[string]reflect.Type{
+		"icon_bd1e407c":      reflect.TypeFor[func(string) template.HTML](),
+		"localizer_634df8c4": reflect.TypeFor[func(any) *ui.Localizer](),
+	},
+	Facts: []tmplrt.Fact{
+		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
+		{Func: "localizer_634df8c4", Path: []string{".Identity() func() string"}, Type: "string"},
+		{Func: "localizer_634df8c4", Path: []string{".Dir() func() string"}, Type: "string"},
+		{Func: "icon_bd1e407c", Type: "html/template.HTML string"},
+	},
+}
+
+// exec_78d5bae95f1b3d56_0a42071c renders "layout" for a dot of type pageData.
+func exec_78d5bae95f1b3d56_0a42071c(b *bytes.Buffer, dot pageData, fn *templateFuncs, depth int) error {
+	root := dot
+	v1 := fn.localizer_634df8c4(root)
+	x1 := v1
+	_ = x1
+	b.WriteString("<!doctype html>\n<html lang=\"")
+	v2 := x1.Identity()
+	tmplrt.WriteAttrEscaped(b, v2)
+	b.WriteString("\" dir=\"")
+	v3 := x1.Dir()
+	tmplrt.WriteAttrEscaped(b, v3)
+	b.WriteString("\"")
+	v4 := dot.Scheme
+	if v4 != "" {
+		dot := v4
+		_ = dot
+		b.WriteString(" data-theme=\"")
+		tmplrt.WriteAttrEscaped(b, dot)
+		b.WriteString("\"")
+	}
+	b.WriteString(">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width\">\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"site-head\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_ba727156977c229a_0a42071c(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n<title>")
+	tmplrt.WriteHTMLEscaped(b, dot.Head.Title)
+	b.WriteString(" · The blog</title>\n<link rel=\"stylesheet\" href=\"")
+	v5 := fn.pageStylesheet_fe1f5563()
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v5)))
+	b.WriteString("\">\n<link rel=\"stylesheet\" href=\"")
+	v6 := fn.asset_0e0a6fbe("static/theme.css")
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v6)))
+	b.WriteString("\">\n")
+	v7 := fn.pageComponentStylesheets_93929557()
+	for v8 := range v7 {
+		dot := &v7[v8]
+		_ = dot
+		b.WriteString("<link rel=\"stylesheet\" href=\"")
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString((*dot))))
+		b.WriteString("\">\n")
+	}
+	b.WriteString("<link rel=\"stylesheet\" href=\"")
+	v9 := fn.asset_0e0a6fbe("static/blog.css")
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v9)))
+	b.WriteString("\">\n</head>\n<body>\n<div rst-shell-topbar=\"")
+	v10 := tmplrt.ValueArg(reflect.ValueOf(dot.Chrome.View))
+	if !tmplrt.Truth(v10) {
+		v10 = tmplrt.ValueArg(reflect.ValueOf("page"))
+	}
+	v11 := tmplrt.Unwrap(v10)
+	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v11)))
+	b.WriteString("\">\n<a rst-skip href=\"#main\">")
+	v12, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_skip")
+	if err != nil {
+		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_skip\"", tmplrt.CallError("T", err))
+	}
+	v13 := reflect.ValueOf(v12)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v13)))
+	b.WriteString("</a>\n<header rst-shell-bar>")
+	v14 := tmplrt.ValueArg(reflect.ValueOf(dot.Chrome.UpLabel))
+	if !tmplrt.Truth(v14) {
+		v15, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_menu")
+		if err != nil {
+			return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_menu\"", tmplrt.CallError("T", err))
+		}
+		v16 := reflect.ValueOf(v15)
+		v14 = tmplrt.ValueArg(v16)
+	}
+	v17 := tmplrt.Unwrap(v14)
+	x3 := v17
+	_ = x3
+	b.WriteString("\n<a rst-shell-up href=\"")
+	v18 := tmplrt.ValueArg(reflect.ValueOf(dot.Chrome.Up))
+	if !tmplrt.Truth(v18) {
+		v18 = tmplrt.ValueArg(reflect.ValueOf("/menu"))
+	}
+	v19 := tmplrt.Unwrap(v18)
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilter(tmplrt.Arg(v19))))
+	b.WriteString("\" rel=\"up\" aria-label=\"")
+	v20, err := fn.Tf_a3eca208(x1, "rastrillo.ui.shell_up", "name", tmplrt.Arg(x3))
+	if err != nil {
+		return tmplrt.ExecError("layout", "Tf $L \"rastrillo.ui.shell_up\" \"name\" $label", tmplrt.CallError("Tf", err))
+	}
+	v21 := reflect.ValueOf(v20)
+	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v21)))
+	b.WriteString("\">")
+	v22 := fn.icon_bd1e407c("chevron-left")
+	b.WriteString(tmplrt.HTMLEscaper(v22))
+	v23 := tmplrt.Unwrap(x3)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v23)))
+	b.WriteString("</a>\n<h1 rst-shell-title><span><a rst-shell-brand href=\"/\">The blog</a></span><span>")
+	tmplrt.WriteHTMLEscaped(b, dot.Head.Title)
+	b.WriteString("</span></h1>\n<a rst-shell-brand href=\"/\">The blog</a>\n<nav rst-shell-nav><a id=\"nav-blog\" href=\"/\"")
+	v24 := string(dot.Chrome.Section) == string("blog")
+	if v24 {
+		b.WriteString(" aria-current=\"page\"")
+	}
+	b.WriteString(">Blog</a><a id=\"nav-admin\" href=\"/admin/posts\"")
+	v25 := string(dot.Chrome.Section) == string("admin")
+	if v25 {
+		b.WriteString(" aria-current=\"page\"")
+	}
+	b.WriteString(">Posts admin</a></nav>\n<details rst-dropdown rst-shell-account name=\"rst-shell-menu\">\n<summary><span rst-shell-avatar><span rst-person-av=\"empty placeholder\" aria-hidden=\"true\"></span><span rst-person-name>")
+	v26, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
+	if err != nil {
+		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
+	}
+	v27 := reflect.ValueOf(v26)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v27)))
+	b.WriteString("</span></span><span rst-shell-account-label>")
+	v28, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
+	if err != nil {
+		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
+	}
+	v29 := reflect.ValueOf(v28)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v29)))
+	b.WriteString("</span><span rst-caret aria-hidden=\"true\">")
+	v30 := fn.icon_bd1e407c("chevron-down")
+	b.WriteString(tmplrt.HTMLEscaper(v30))
+	b.WriteString("</span></summary>\n<div rst-dropdown-menu>\n<div rst-shell-who><span rst-person-av=\"empty placeholder\" aria-hidden=\"true\"></span><span rst-person-name>")
+	v31, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
+	if err != nil {
+		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
+	}
+	v32 := reflect.ValueOf(v31)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v32)))
+	b.WriteString("</span></div>\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"scheme-menu\" dict \"L\" $L \"Scheme\" .Scheme \"Return\" .Return \"Card\" true}}", tmplrt.DepthError())
+	}
+	v33, err := fn.dict_72aa8d8f("L", x1, "Scheme", dot.Scheme, "Return", dot.Return, "Card", true)
+	if err != nil {
+		return tmplrt.ExecError("layout", "dict \"L\" $L \"Scheme\" .Scheme \"Return\" .Return \"Card\" true", tmplrt.CallError("dict", err))
+	}
+	if err := exec_d76cb551e53a87b8(b, reflect.ValueOf(v33), fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"locale-menu\" dict \"L\" $L \"Items\" .Locales \"Return\" .Return \"Card\" true}}", tmplrt.DepthError())
+	}
+	v34, err := fn.dict_72aa8d8f("L", x1, "Items", dot.Locales, "Return", dot.Return, "Card", true)
+	if err != nil {
+		return tmplrt.ExecError("layout", "dict \"L\" $L \"Items\" .Locales \"Return\" .Return \"Card\" true", tmplrt.CallError("dict", err))
+	}
+	if err := exec_ef9ecb83020e9024(b, reflect.ValueOf(v34), fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n</div>\n</details>\n</header>\n<main rst-page id=\"main\">\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"content\" (withL (.Data) $L)}}", tmplrt.DepthError())
+	}
+	v35 := reflect.ValueOf(dot.Data)
+	v36 := fn.withL_2f8846c9(tmplrt.Arg(v35), x1)
+	v37 := reflect.ValueOf(v36)
+	if err := exec_7679c6c48b0f8258(b, v37, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n</main>\n</div>\n</body>\n</html>\n")
+	return nil
+}
+
+// facts_78d5bae95f1b3d56_0a42071c is what exec_78d5bae95f1b3d56_0a42071c assumes of the types it reads.
+var facts_78d5bae95f1b3d56_0a42071c = tmplrt.Facts{
+	Dot: reflect.TypeFor[pageData](),
+	Funcs: map[string]reflect.Type{
+		"icon_bd1e407c":      reflect.TypeFor[func(string) template.HTML](),
+		"localizer_634df8c4": reflect.TypeFor[func(any) *ui.Localizer](),
+	},
+	Facts: []tmplrt.Fact{
+		{Type: "blog/internal/blog.pageData struct"},
+		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
+		{Func: "localizer_634df8c4", Path: []string{".Identity() func() string"}, Type: "string"},
+		{Func: "localizer_634df8c4", Path: []string{".Dir() func() string"}, Type: "string"},
+		{Path: []string{".Scheme"}, Type: "string"},
+		{Path: []string{".Head"}, Type: "blog/internal/blog.Head struct"},
+		{Path: []string{".Head", ".Title"}, Type: "string"},
+		{Path: []string{".Chrome"}, Type: "blog/internal/blog.Chrome struct"},
+		{Path: []string{".Chrome", ".View"}, Type: "string"},
+		{Path: []string{".Chrome", ".UpLabel"}, Type: "string"},
+		{Path: []string{".Chrome", ".Up"}, Type: "string"},
+		{Func: "icon_bd1e407c", Type: "html/template.HTML string"},
+		{Path: []string{".Chrome", ".Section"}, Type: "string"},
+		{Path: []string{".Return"}, Type: "string"},
+		{Path: []string{".Locales"}, Type: "[]amadan.net/rastrillo/rastrillo.LocaleItem"},
+		{Path: []string{".Data"}, Type: "interface {}"},
+	},
+}
+
+// exec_78d5bae95f1b3d56_b6cf1f3e renders "layout" for a dot of type *pageData.
+func exec_78d5bae95f1b3d56_b6cf1f3e(b *bytes.Buffer, dot *pageData, fn *templateFuncs, depth int) error {
+	root := dot
+	v1 := fn.localizer_634df8c4(root)
+	x1 := v1
+	_ = x1
+	b.WriteString("<!doctype html>\n<html lang=\"")
+	v2 := x1.Identity()
+	tmplrt.WriteAttrEscaped(b, v2)
+	b.WriteString("\" dir=\"")
+	v3 := x1.Dir()
+	tmplrt.WriteAttrEscaped(b, v3)
+	b.WriteString("\"")
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Scheme")
+		return tmplrt.ExecError("layout", ".Scheme", err)
+	}
+	v4 := &dot.Scheme
+	if (*v4) != "" {
+		dot := v4
+		_ = dot
+		b.WriteString(" data-theme=\"")
+		tmplrt.WriteAttrEscaped(b, (*dot))
+		b.WriteString("\"")
+	}
+	b.WriteString(">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width\">\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"site-head\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_ba727156977c229a_b6cf1f3e(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n<title>")
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Head")
+		return tmplrt.ExecError("layout", ".Head.Title", err)
+	}
+	tmplrt.WriteHTMLEscaped(b, dot.Head.Title)
+	b.WriteString(" · The blog</title>\n<link rel=\"stylesheet\" href=\"")
+	v5 := fn.pageStylesheet_fe1f5563()
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v5)))
+	b.WriteString("\">\n<link rel=\"stylesheet\" href=\"")
+	v6 := fn.asset_0e0a6fbe("static/theme.css")
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v6)))
+	b.WriteString("\">\n")
+	v7 := fn.pageComponentStylesheets_93929557()
+	for v8 := range v7 {
+		dot := &v7[v8]
+		_ = dot
+		b.WriteString("<link rel=\"stylesheet\" href=\"")
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString((*dot))))
+		b.WriteString("\">\n")
+	}
+	b.WriteString("<link rel=\"stylesheet\" href=\"")
+	v9 := fn.asset_0e0a6fbe("static/blog.css")
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v9)))
+	b.WriteString("\">\n</head>\n<body>\n<div rst-shell-topbar=\"")
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Chrome")
+		return tmplrt.ExecError("layout", ".Chrome.View", err)
+	}
+	v10 := tmplrt.ValueArg(reflect.ValueOf(&dot.Chrome.View).Elem())
+	if !tmplrt.Truth(v10) {
+		v10 = tmplrt.ValueArg(reflect.ValueOf("page"))
+	}
+	v11 := tmplrt.Unwrap(v10)
+	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v11)))
+	b.WriteString("\">\n<a rst-skip href=\"#main\">")
+	v12, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_skip")
+	if err != nil {
+		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_skip\"", tmplrt.CallError("T", err))
+	}
+	v13 := reflect.ValueOf(v12)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v13)))
+	b.WriteString("</a>\n<header rst-shell-bar>")
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Chrome")
+		return tmplrt.ExecError("layout", ".Chrome.UpLabel", err)
+	}
+	v14 := tmplrt.ValueArg(reflect.ValueOf(&dot.Chrome.UpLabel).Elem())
+	if !tmplrt.Truth(v14) {
+		v15, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_menu")
+		if err != nil {
+			return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_menu\"", tmplrt.CallError("T", err))
+		}
+		v16 := reflect.ValueOf(v15)
+		v14 = tmplrt.ValueArg(v16)
+	}
+	v17 := tmplrt.Unwrap(v14)
+	x3 := v17
+	_ = x3
+	b.WriteString("\n<a rst-shell-up href=\"")
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Chrome")
+		return tmplrt.ExecError("layout", ".Chrome.Up", err)
+	}
+	v18 := tmplrt.ValueArg(reflect.ValueOf(&dot.Chrome.Up).Elem())
+	if !tmplrt.Truth(v18) {
+		v18 = tmplrt.ValueArg(reflect.ValueOf("/menu"))
+	}
+	v19 := tmplrt.Unwrap(v18)
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilter(tmplrt.Arg(v19))))
+	b.WriteString("\" rel=\"up\" aria-label=\"")
+	v20, err := fn.Tf_a3eca208(x1, "rastrillo.ui.shell_up", "name", tmplrt.Arg(x3))
+	if err != nil {
+		return tmplrt.ExecError("layout", "Tf $L \"rastrillo.ui.shell_up\" \"name\" $label", tmplrt.CallError("Tf", err))
+	}
+	v21 := reflect.ValueOf(v20)
+	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v21)))
+	b.WriteString("\">")
+	v22 := fn.icon_bd1e407c("chevron-left")
+	b.WriteString(tmplrt.HTMLEscaper(v22))
+	v23 := tmplrt.Unwrap(x3)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v23)))
+	b.WriteString("</a>\n<h1 rst-shell-title><span><a rst-shell-brand href=\"/\">The blog</a></span><span>")
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Head")
+		return tmplrt.ExecError("layout", ".Head.Title", err)
+	}
+	tmplrt.WriteHTMLEscaped(b, dot.Head.Title)
+	b.WriteString("</span></h1>\n<a rst-shell-brand href=\"/\">The blog</a>\n<nav rst-shell-nav><a id=\"nav-blog\" href=\"/\"")
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Chrome")
+		return tmplrt.ExecError("layout", ".Chrome.Section", err)
+	}
+	v24 := string(dot.Chrome.Section) == string("blog")
+	if v24 {
+		b.WriteString(" aria-current=\"page\"")
+	}
+	b.WriteString(">Blog</a><a id=\"nav-admin\" href=\"/admin/posts\"")
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Chrome")
+		return tmplrt.ExecError("layout", ".Chrome.Section", err)
+	}
+	v25 := string(dot.Chrome.Section) == string("admin")
+	if v25 {
+		b.WriteString(" aria-current=\"page\"")
+	}
+	b.WriteString(">Posts admin</a></nav>\n<details rst-dropdown rst-shell-account name=\"rst-shell-menu\">\n<summary><span rst-shell-avatar><span rst-person-av=\"empty placeholder\" aria-hidden=\"true\"></span><span rst-person-name>")
+	v26, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
+	if err != nil {
+		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
+	}
+	v27 := reflect.ValueOf(v26)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v27)))
+	b.WriteString("</span></span><span rst-shell-account-label>")
+	v28, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
+	if err != nil {
+		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
+	}
+	v29 := reflect.ValueOf(v28)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v29)))
+	b.WriteString("</span><span rst-caret aria-hidden=\"true\">")
+	v30 := fn.icon_bd1e407c("chevron-down")
+	b.WriteString(tmplrt.HTMLEscaper(v30))
+	b.WriteString("</span></summary>\n<div rst-dropdown-menu>\n<div rst-shell-who><span rst-person-av=\"empty placeholder\" aria-hidden=\"true\"></span><span rst-person-name>")
+	v31, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
+	if err != nil {
+		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
+	}
+	v32 := reflect.ValueOf(v31)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v32)))
+	b.WriteString("</span></div>\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"scheme-menu\" dict \"L\" $L \"Scheme\" .Scheme \"Return\" .Return \"Card\" true}}", tmplrt.DepthError())
+	}
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Scheme")
+		return tmplrt.ExecError("layout", ".Scheme", err)
+	}
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Return")
+		return tmplrt.ExecError("layout", ".Return", err)
+	}
+	v33, err := fn.dict_72aa8d8f("L", x1, "Scheme", dot.Scheme, "Return", dot.Return, "Card", true)
+	if err != nil {
+		return tmplrt.ExecError("layout", "dict \"L\" $L \"Scheme\" .Scheme \"Return\" .Return \"Card\" true", tmplrt.CallError("dict", err))
+	}
+	if err := exec_d76cb551e53a87b8(b, reflect.ValueOf(v33), fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"locale-menu\" dict \"L\" $L \"Items\" .Locales \"Return\" .Return \"Card\" true}}", tmplrt.DepthError())
+	}
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Locales")
+		return tmplrt.ExecError("layout", ".Locales", err)
+	}
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Return")
+		return tmplrt.ExecError("layout", ".Return", err)
+	}
+	v34, err := fn.dict_72aa8d8f("L", x1, "Items", dot.Locales, "Return", dot.Return, "Card", true)
+	if err != nil {
+		return tmplrt.ExecError("layout", "dict \"L\" $L \"Items\" .Locales \"Return\" .Return \"Card\" true", tmplrt.CallError("dict", err))
+	}
+	if err := exec_ef9ecb83020e9024(b, reflect.ValueOf(v34), fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n</div>\n</details>\n</header>\n<main rst-page id=\"main\">\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"content\" (withL (.Data) $L)}}", tmplrt.DepthError())
+	}
+	if dot == nil {
+		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Data")
+		return tmplrt.ExecError("layout", ".Data", err)
+	}
+	v35 := reflect.ValueOf(dot.Data)
+	v36 := fn.withL_2f8846c9(tmplrt.Arg(v35), x1)
+	v37 := reflect.ValueOf(v36)
+	if err := exec_7679c6c48b0f8258(b, v37, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n</main>\n</div>\n</body>\n</html>\n")
+	return nil
+}
+
+// facts_78d5bae95f1b3d56_b6cf1f3e is what exec_78d5bae95f1b3d56_b6cf1f3e assumes of the types it reads.
+var facts_78d5bae95f1b3d56_b6cf1f3e = tmplrt.Facts{
+	Dot: reflect.TypeFor[*pageData](),
+	Funcs: map[string]reflect.Type{
+		"icon_bd1e407c":      reflect.TypeFor[func(string) template.HTML](),
+		"localizer_634df8c4": reflect.TypeFor[func(any) *ui.Localizer](),
+	},
+	Facts: []tmplrt.Fact{
+		{Type: "*blog/internal/blog.pageData"},
+		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
+		{Func: "localizer_634df8c4", Path: []string{".Identity() func() string"}, Type: "string"},
+		{Func: "localizer_634df8c4", Path: []string{".Dir() func() string"}, Type: "string"},
+		{Path: []string{".Scheme"}, Type: "string"},
+		{Path: []string{".Head"}, Type: "blog/internal/blog.Head struct"},
+		{Path: []string{".Head", "&.Title"}, Type: "string"},
+		{Path: []string{".Chrome"}, Type: "blog/internal/blog.Chrome struct"},
+		{Path: []string{".Chrome", "&.View"}, Type: "string"},
+		{Path: []string{".Chrome", "&.UpLabel"}, Type: "string"},
+		{Path: []string{".Chrome", "&.Up"}, Type: "string"},
+		{Func: "icon_bd1e407c", Type: "html/template.HTML string"},
+		{Path: []string{".Chrome", "&.Section"}, Type: "string"},
+		{Path: []string{".Return"}, Type: "string"},
+		{Path: []string{".Locales"}, Type: "[]amadan.net/rastrillo/rastrillo.LocaleItem"},
+		{Path: []string{".Data"}, Type: "interface {}"},
 	},
 }
 
@@ -12158,689 +14700,21 @@ func exec_a21c07886afc8746(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs
 	return nil
 }
 
-// exec_a4df2410924e1a04 renders "layout".
-func exec_a4df2410924e1a04(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
-	root := dot
-	v1 := fn.localizer_634df8c4(tmplrt.Arg(root))
-	x1 := v1
-	_ = x1
-	b.WriteString("<!doctype html>\n<html lang=\"")
-	v2 := x1.Identity()
-	tmplrt.WriteAttrEscaped(b, v2)
-	b.WriteString("\" dir=\"")
-	v3 := x1.Dir()
-	tmplrt.WriteAttrEscaped(b, v3)
-	b.WriteString("\"")
-	v4, err := tmplrt.Field(dot, "Scheme")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Scheme", err)
-	}
-	v5 := tmplrt.Unwrap(v4)
-	if tmplrt.Truth(v5) {
-		dot := v5
-		_ = dot
-		b.WriteString(" data-theme=\"")
-		v6 := tmplrt.Unwrap(dot)
-		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v6)))
-		b.WriteString("\"")
-	}
-	b.WriteString(">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width\">\n<title>")
-	v7, err := tmplrt.Field(dot, "Head")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Head.Title", err)
-	}
-	v8, err := tmplrt.Field(v7, "Title")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Head.Title", err)
-	}
-	v9 := tmplrt.Unwrap(v8)
-	b.WriteString(tmplrt.RCDATAEscaper(tmplrt.Arg(v9)))
-	b.WriteString(" · The blog</title>\n<link rel=\"stylesheet\" href=\"")
-	v10 := fn.pageStylesheet_fe1f5563()
-	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v10)))
-	b.WriteString("\">\n<link rel=\"stylesheet\" href=\"")
-	v11 := fn.asset_0e0a6fbe("static/theme.css")
-	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v11)))
-	b.WriteString("\">\n")
-	v12 := fn.pageComponentStylesheets_93929557()
-	for v13 := range v12 {
-		dot := &v12[v13]
-		_ = dot
-		b.WriteString("<link rel=\"stylesheet\" href=\"")
-		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString((*dot))))
-		b.WriteString("\">\n")
-	}
-	b.WriteString("<link rel=\"stylesheet\" href=\"")
-	v14 := fn.asset_0e0a6fbe("static/blog.css")
-	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v14)))
-	b.WriteString("\">\n</head>\n<body>\n<div rst-shell-topbar=\"")
-	v16, err := tmplrt.Field(dot, "Chrome")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Chrome.View", err)
-	}
-	v17, err := tmplrt.Field(v16, "View")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Chrome.View", err)
-	}
-	v15 := tmplrt.ValueArg(v17)
-	if !tmplrt.Truth(v15) {
-		v15 = tmplrt.ValueArg(reflect.ValueOf("page"))
-	}
-	v18 := tmplrt.Unwrap(v15)
-	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v18)))
-	b.WriteString("\">\n<a rst-skip href=\"#main\">")
-	v19, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_skip")
-	if err != nil {
-		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_skip\"", tmplrt.CallError("T", err))
-	}
-	v20 := reflect.ValueOf(v19)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v20)))
-	b.WriteString("</a>\n<header rst-shell-bar>")
-	v22, err := tmplrt.Field(dot, "Chrome")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Chrome.UpLabel", err)
-	}
-	v23, err := tmplrt.Field(v22, "UpLabel")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Chrome.UpLabel", err)
-	}
-	v21 := tmplrt.ValueArg(v23)
-	if !tmplrt.Truth(v21) {
-		v24, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_menu")
-		if err != nil {
-			return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_menu\"", tmplrt.CallError("T", err))
-		}
-		v25 := reflect.ValueOf(v24)
-		v21 = tmplrt.ValueArg(v25)
-	}
-	v26 := tmplrt.Unwrap(v21)
-	x3 := v26
-	_ = x3
-	b.WriteString("\n<a rst-shell-up href=\"")
-	v28, err := tmplrt.Field(dot, "Chrome")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Chrome.Up", err)
-	}
-	v29, err := tmplrt.Field(v28, "Up")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Chrome.Up", err)
-	}
-	v27 := tmplrt.ValueArg(v29)
-	if !tmplrt.Truth(v27) {
-		v27 = tmplrt.ValueArg(reflect.ValueOf("/menu"))
-	}
-	v30 := tmplrt.Unwrap(v27)
-	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilter(tmplrt.Arg(v30))))
-	b.WriteString("\" rel=\"up\" aria-label=\"")
-	v31, err := fn.Tf_a3eca208(x1, "rastrillo.ui.shell_up", "name", tmplrt.Arg(x3))
-	if err != nil {
-		return tmplrt.ExecError("layout", "Tf $L \"rastrillo.ui.shell_up\" \"name\" $label", tmplrt.CallError("Tf", err))
-	}
-	v32 := reflect.ValueOf(v31)
-	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v32)))
-	b.WriteString("\">")
-	v33 := fn.icon_bd1e407c("chevron-left")
-	b.WriteString(tmplrt.HTMLEscaper(v33))
-	v34 := tmplrt.Unwrap(x3)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v34)))
-	b.WriteString("</a>\n<h1 rst-shell-title><span><a rst-shell-brand href=\"/\">The blog</a></span><span>")
-	v35, err := tmplrt.Field(dot, "Head")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Head.Title", err)
-	}
-	v36, err := tmplrt.Field(v35, "Title")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Head.Title", err)
-	}
-	v37 := tmplrt.Unwrap(v36)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v37)))
-	b.WriteString("</span></h1>\n<a rst-shell-brand href=\"/\">The blog</a>\n<nav rst-shell-nav><a id=\"nav-blog\" href=\"/\"")
-	v38, err := tmplrt.Field(dot, "Chrome")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Chrome.Section", err)
-	}
-	v39, err := tmplrt.Field(v38, "Section")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Chrome.Section", err)
-	}
-	v40, err := tmplrt.Eq(v39, reflect.ValueOf("blog"))
-	if err != nil {
-		return tmplrt.ExecError("layout", "eq .Chrome.Section \"blog\"", tmplrt.CallError("eq", err))
-	}
-	if v40 {
-		b.WriteString(" aria-current=\"page\"")
-	}
-	b.WriteString(">Blog</a><a id=\"nav-admin\" href=\"/admin/posts\"")
-	v41, err := tmplrt.Field(dot, "Chrome")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Chrome.Section", err)
-	}
-	v42, err := tmplrt.Field(v41, "Section")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Chrome.Section", err)
-	}
-	v43, err := tmplrt.Eq(v42, reflect.ValueOf("admin"))
-	if err != nil {
-		return tmplrt.ExecError("layout", "eq .Chrome.Section \"admin\"", tmplrt.CallError("eq", err))
-	}
-	if v43 {
-		b.WriteString(" aria-current=\"page\"")
-	}
-	b.WriteString(">Posts admin</a></nav>\n<details rst-dropdown rst-shell-account name=\"rst-shell-menu\">\n<summary><span rst-shell-avatar><span rst-person-av=\"empty placeholder\" aria-hidden=\"true\"></span><span rst-person-name>")
-	v44, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
-	if err != nil {
-		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
-	}
-	v45 := reflect.ValueOf(v44)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v45)))
-	b.WriteString("</span></span><span rst-shell-account-label>")
-	v46, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
-	if err != nil {
-		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
-	}
-	v47 := reflect.ValueOf(v46)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v47)))
-	b.WriteString("</span><span rst-caret aria-hidden=\"true\">")
-	v48 := fn.icon_bd1e407c("chevron-down")
-	b.WriteString(tmplrt.HTMLEscaper(v48))
-	b.WriteString("</span></summary>\n<div rst-dropdown-menu>\n<div rst-shell-who><span rst-person-av=\"empty placeholder\" aria-hidden=\"true\"></span><span rst-person-name>")
-	v49, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
-	if err != nil {
-		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
-	}
-	v50 := reflect.ValueOf(v49)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v50)))
-	b.WriteString("</span></div>\n")
-	if depth == tmplrt.MaxExecDepth {
-		return tmplrt.ExecError("layout", "{{template \"scheme-menu\" dict \"L\" $L \"Scheme\" .Scheme \"Return\" .Return \"Card\" true}}", tmplrt.DepthError())
-	}
-	v51, err := tmplrt.Field(dot, "Scheme")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Scheme", err)
-	}
-	v52, err := tmplrt.Field(dot, "Return")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Return", err)
-	}
-	v53, err := fn.dict_72aa8d8f("L", x1, "Scheme", tmplrt.Arg(v51), "Return", tmplrt.Arg(v52), "Card", true)
-	if err != nil {
-		return tmplrt.ExecError("layout", "dict \"L\" $L \"Scheme\" .Scheme \"Return\" .Return \"Card\" true", tmplrt.CallError("dict", err))
-	}
-	if err := exec_d76cb551e53a87b8(b, reflect.ValueOf(v53), fn, depth+1); err != nil {
-		return err
-	}
-	b.WriteString("\n")
-	if depth == tmplrt.MaxExecDepth {
-		return tmplrt.ExecError("layout", "{{template \"locale-menu\" dict \"L\" $L \"Items\" .Locales \"Return\" .Return \"Card\" true}}", tmplrt.DepthError())
-	}
-	v54, err := tmplrt.Field(dot, "Locales")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Locales", err)
-	}
-	v55, err := tmplrt.Field(dot, "Return")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Return", err)
-	}
-	v56, err := fn.dict_72aa8d8f("L", x1, "Items", tmplrt.Arg(v54), "Return", tmplrt.Arg(v55), "Card", true)
-	if err != nil {
-		return tmplrt.ExecError("layout", "dict \"L\" $L \"Items\" .Locales \"Return\" .Return \"Card\" true", tmplrt.CallError("dict", err))
-	}
-	if err := exec_ef9ecb83020e9024(b, reflect.ValueOf(v56), fn, depth+1); err != nil {
-		return err
-	}
-	b.WriteString("\n</div>\n</details>\n</header>\n<main rst-page id=\"main\">\n")
-	if depth == tmplrt.MaxExecDepth {
-		return tmplrt.ExecError("layout", "{{template \"content\" (withL (.Data) $L)}}", tmplrt.DepthError())
-	}
-	v57, err := tmplrt.Field(dot, "Data")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Data", err)
-	}
-	v58 := tmplrt.Unwrap(v57)
-	v59 := fn.withL_2f8846c9(tmplrt.Arg(v58), x1)
-	v60 := reflect.ValueOf(v59)
-	if err := exec_15f98e7ac010dc8a(b, v60, fn, depth+1); err != nil {
-		return err
-	}
-	b.WriteString("\n</main>\n</div>\n</body>\n</html>\n")
+// exec_a57185f6f753072d renders "description".
+func exec_a57185f6f753072d(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
+	v1 := fn.siteHead_ff7d7a0e()
+	tmplrt.WriteHTMLEscaped(b, v1.Description)
 	return nil
 }
 
-// facts_a4df2410924e1a04 is what exec_a4df2410924e1a04 assumes of the types it reads.
-var facts_a4df2410924e1a04 = tmplrt.Facts{
+// facts_a57185f6f753072d is what exec_a57185f6f753072d assumes of the types it reads.
+var facts_a57185f6f753072d = tmplrt.Facts{
 	Funcs: map[string]reflect.Type{
-		"icon_bd1e407c":      reflect.TypeFor[func(string) template.HTML](),
-		"localizer_634df8c4": reflect.TypeFor[func(any) *ui.Localizer](),
+		"siteHead_ff7d7a0e": reflect.TypeFor[func() ui.SiteHead](),
 	},
 	Facts: []tmplrt.Fact{
-		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
-		{Func: "localizer_634df8c4", Path: []string{".Identity() func() string"}, Type: "string"},
-		{Func: "localizer_634df8c4", Path: []string{".Dir() func() string"}, Type: "string"},
-		{Func: "icon_bd1e407c", Type: "html/template.HTML string"},
-	},
-}
-
-// exec_a4df2410924e1a04_0a42071c renders "layout" for a dot of type pageData.
-func exec_a4df2410924e1a04_0a42071c(b *bytes.Buffer, dot pageData, fn *templateFuncs, depth int) error {
-	root := dot
-	v1 := fn.localizer_634df8c4(root)
-	x1 := v1
-	_ = x1
-	b.WriteString("<!doctype html>\n<html lang=\"")
-	v2 := x1.Identity()
-	tmplrt.WriteAttrEscaped(b, v2)
-	b.WriteString("\" dir=\"")
-	v3 := x1.Dir()
-	tmplrt.WriteAttrEscaped(b, v3)
-	b.WriteString("\"")
-	v4 := dot.Scheme
-	if v4 != "" {
-		dot := v4
-		_ = dot
-		b.WriteString(" data-theme=\"")
-		tmplrt.WriteAttrEscaped(b, dot)
-		b.WriteString("\"")
-	}
-	b.WriteString(">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width\">\n<title>")
-	tmplrt.WriteHTMLEscaped(b, dot.Head.Title)
-	b.WriteString(" · The blog</title>\n<link rel=\"stylesheet\" href=\"")
-	v5 := fn.pageStylesheet_fe1f5563()
-	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v5)))
-	b.WriteString("\">\n<link rel=\"stylesheet\" href=\"")
-	v6 := fn.asset_0e0a6fbe("static/theme.css")
-	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v6)))
-	b.WriteString("\">\n")
-	v7 := fn.pageComponentStylesheets_93929557()
-	for v8 := range v7 {
-		dot := &v7[v8]
-		_ = dot
-		b.WriteString("<link rel=\"stylesheet\" href=\"")
-		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString((*dot))))
-		b.WriteString("\">\n")
-	}
-	b.WriteString("<link rel=\"stylesheet\" href=\"")
-	v9 := fn.asset_0e0a6fbe("static/blog.css")
-	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v9)))
-	b.WriteString("\">\n</head>\n<body>\n<div rst-shell-topbar=\"")
-	v10 := tmplrt.ValueArg(reflect.ValueOf(dot.Chrome.View))
-	if !tmplrt.Truth(v10) {
-		v10 = tmplrt.ValueArg(reflect.ValueOf("page"))
-	}
-	v11 := tmplrt.Unwrap(v10)
-	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v11)))
-	b.WriteString("\">\n<a rst-skip href=\"#main\">")
-	v12, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_skip")
-	if err != nil {
-		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_skip\"", tmplrt.CallError("T", err))
-	}
-	v13 := reflect.ValueOf(v12)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v13)))
-	b.WriteString("</a>\n<header rst-shell-bar>")
-	v14 := tmplrt.ValueArg(reflect.ValueOf(dot.Chrome.UpLabel))
-	if !tmplrt.Truth(v14) {
-		v15, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_menu")
-		if err != nil {
-			return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_menu\"", tmplrt.CallError("T", err))
-		}
-		v16 := reflect.ValueOf(v15)
-		v14 = tmplrt.ValueArg(v16)
-	}
-	v17 := tmplrt.Unwrap(v14)
-	x3 := v17
-	_ = x3
-	b.WriteString("\n<a rst-shell-up href=\"")
-	v18 := tmplrt.ValueArg(reflect.ValueOf(dot.Chrome.Up))
-	if !tmplrt.Truth(v18) {
-		v18 = tmplrt.ValueArg(reflect.ValueOf("/menu"))
-	}
-	v19 := tmplrt.Unwrap(v18)
-	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilter(tmplrt.Arg(v19))))
-	b.WriteString("\" rel=\"up\" aria-label=\"")
-	v20, err := fn.Tf_a3eca208(x1, "rastrillo.ui.shell_up", "name", tmplrt.Arg(x3))
-	if err != nil {
-		return tmplrt.ExecError("layout", "Tf $L \"rastrillo.ui.shell_up\" \"name\" $label", tmplrt.CallError("Tf", err))
-	}
-	v21 := reflect.ValueOf(v20)
-	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v21)))
-	b.WriteString("\">")
-	v22 := fn.icon_bd1e407c("chevron-left")
-	b.WriteString(tmplrt.HTMLEscaper(v22))
-	v23 := tmplrt.Unwrap(x3)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v23)))
-	b.WriteString("</a>\n<h1 rst-shell-title><span><a rst-shell-brand href=\"/\">The blog</a></span><span>")
-	tmplrt.WriteHTMLEscaped(b, dot.Head.Title)
-	b.WriteString("</span></h1>\n<a rst-shell-brand href=\"/\">The blog</a>\n<nav rst-shell-nav><a id=\"nav-blog\" href=\"/\"")
-	v24 := string(dot.Chrome.Section) == string("blog")
-	if v24 {
-		b.WriteString(" aria-current=\"page\"")
-	}
-	b.WriteString(">Blog</a><a id=\"nav-admin\" href=\"/admin/posts\"")
-	v25 := string(dot.Chrome.Section) == string("admin")
-	if v25 {
-		b.WriteString(" aria-current=\"page\"")
-	}
-	b.WriteString(">Posts admin</a></nav>\n<details rst-dropdown rst-shell-account name=\"rst-shell-menu\">\n<summary><span rst-shell-avatar><span rst-person-av=\"empty placeholder\" aria-hidden=\"true\"></span><span rst-person-name>")
-	v26, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
-	if err != nil {
-		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
-	}
-	v27 := reflect.ValueOf(v26)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v27)))
-	b.WriteString("</span></span><span rst-shell-account-label>")
-	v28, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
-	if err != nil {
-		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
-	}
-	v29 := reflect.ValueOf(v28)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v29)))
-	b.WriteString("</span><span rst-caret aria-hidden=\"true\">")
-	v30 := fn.icon_bd1e407c("chevron-down")
-	b.WriteString(tmplrt.HTMLEscaper(v30))
-	b.WriteString("</span></summary>\n<div rst-dropdown-menu>\n<div rst-shell-who><span rst-person-av=\"empty placeholder\" aria-hidden=\"true\"></span><span rst-person-name>")
-	v31, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
-	if err != nil {
-		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
-	}
-	v32 := reflect.ValueOf(v31)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v32)))
-	b.WriteString("</span></div>\n")
-	if depth == tmplrt.MaxExecDepth {
-		return tmplrt.ExecError("layout", "{{template \"scheme-menu\" dict \"L\" $L \"Scheme\" .Scheme \"Return\" .Return \"Card\" true}}", tmplrt.DepthError())
-	}
-	v33, err := fn.dict_72aa8d8f("L", x1, "Scheme", dot.Scheme, "Return", dot.Return, "Card", true)
-	if err != nil {
-		return tmplrt.ExecError("layout", "dict \"L\" $L \"Scheme\" .Scheme \"Return\" .Return \"Card\" true", tmplrt.CallError("dict", err))
-	}
-	if err := exec_d76cb551e53a87b8(b, reflect.ValueOf(v33), fn, depth+1); err != nil {
-		return err
-	}
-	b.WriteString("\n")
-	if depth == tmplrt.MaxExecDepth {
-		return tmplrt.ExecError("layout", "{{template \"locale-menu\" dict \"L\" $L \"Items\" .Locales \"Return\" .Return \"Card\" true}}", tmplrt.DepthError())
-	}
-	v34, err := fn.dict_72aa8d8f("L", x1, "Items", dot.Locales, "Return", dot.Return, "Card", true)
-	if err != nil {
-		return tmplrt.ExecError("layout", "dict \"L\" $L \"Items\" .Locales \"Return\" .Return \"Card\" true", tmplrt.CallError("dict", err))
-	}
-	if err := exec_ef9ecb83020e9024(b, reflect.ValueOf(v34), fn, depth+1); err != nil {
-		return err
-	}
-	b.WriteString("\n</div>\n</details>\n</header>\n<main rst-page id=\"main\">\n")
-	if depth == tmplrt.MaxExecDepth {
-		return tmplrt.ExecError("layout", "{{template \"content\" (withL (.Data) $L)}}", tmplrt.DepthError())
-	}
-	v35 := reflect.ValueOf(dot.Data)
-	v36 := fn.withL_2f8846c9(tmplrt.Arg(v35), x1)
-	v37 := reflect.ValueOf(v36)
-	if err := exec_15f98e7ac010dc8a(b, v37, fn, depth+1); err != nil {
-		return err
-	}
-	b.WriteString("\n</main>\n</div>\n</body>\n</html>\n")
-	return nil
-}
-
-// facts_a4df2410924e1a04_0a42071c is what exec_a4df2410924e1a04_0a42071c assumes of the types it reads.
-var facts_a4df2410924e1a04_0a42071c = tmplrt.Facts{
-	Dot: reflect.TypeFor[pageData](),
-	Funcs: map[string]reflect.Type{
-		"icon_bd1e407c":      reflect.TypeFor[func(string) template.HTML](),
-		"localizer_634df8c4": reflect.TypeFor[func(any) *ui.Localizer](),
-	},
-	Facts: []tmplrt.Fact{
-		{Type: "blog/internal/blog.pageData struct"},
-		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
-		{Func: "localizer_634df8c4", Path: []string{".Identity() func() string"}, Type: "string"},
-		{Func: "localizer_634df8c4", Path: []string{".Dir() func() string"}, Type: "string"},
-		{Path: []string{".Scheme"}, Type: "string"},
-		{Path: []string{".Head"}, Type: "blog/internal/blog.Head struct"},
-		{Path: []string{".Head", ".Title"}, Type: "string"},
-		{Path: []string{".Chrome"}, Type: "blog/internal/blog.Chrome struct"},
-		{Path: []string{".Chrome", ".View"}, Type: "string"},
-		{Path: []string{".Chrome", ".UpLabel"}, Type: "string"},
-		{Path: []string{".Chrome", ".Up"}, Type: "string"},
-		{Func: "icon_bd1e407c", Type: "html/template.HTML string"},
-		{Path: []string{".Chrome", ".Section"}, Type: "string"},
-		{Path: []string{".Return"}, Type: "string"},
-		{Path: []string{".Locales"}, Type: "[]amadan.net/rastrillo/rastrillo.LocaleItem"},
-		{Path: []string{".Data"}, Type: "interface {}"},
-	},
-}
-
-// exec_a4df2410924e1a04_b6cf1f3e renders "layout" for a dot of type *pageData.
-func exec_a4df2410924e1a04_b6cf1f3e(b *bytes.Buffer, dot *pageData, fn *templateFuncs, depth int) error {
-	root := dot
-	v1 := fn.localizer_634df8c4(root)
-	x1 := v1
-	_ = x1
-	b.WriteString("<!doctype html>\n<html lang=\"")
-	v2 := x1.Identity()
-	tmplrt.WriteAttrEscaped(b, v2)
-	b.WriteString("\" dir=\"")
-	v3 := x1.Dir()
-	tmplrt.WriteAttrEscaped(b, v3)
-	b.WriteString("\"")
-	if dot == nil {
-		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Scheme")
-		return tmplrt.ExecError("layout", ".Scheme", err)
-	}
-	v4 := &dot.Scheme
-	if (*v4) != "" {
-		dot := v4
-		_ = dot
-		b.WriteString(" data-theme=\"")
-		tmplrt.WriteAttrEscaped(b, (*dot))
-		b.WriteString("\"")
-	}
-	b.WriteString(">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width\">\n<title>")
-	if dot == nil {
-		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Head")
-		return tmplrt.ExecError("layout", ".Head.Title", err)
-	}
-	tmplrt.WriteHTMLEscaped(b, dot.Head.Title)
-	b.WriteString(" · The blog</title>\n<link rel=\"stylesheet\" href=\"")
-	v5 := fn.pageStylesheet_fe1f5563()
-	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v5)))
-	b.WriteString("\">\n<link rel=\"stylesheet\" href=\"")
-	v6 := fn.asset_0e0a6fbe("static/theme.css")
-	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v6)))
-	b.WriteString("\">\n")
-	v7 := fn.pageComponentStylesheets_93929557()
-	for v8 := range v7 {
-		dot := &v7[v8]
-		_ = dot
-		b.WriteString("<link rel=\"stylesheet\" href=\"")
-		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString((*dot))))
-		b.WriteString("\">\n")
-	}
-	b.WriteString("<link rel=\"stylesheet\" href=\"")
-	v9 := fn.asset_0e0a6fbe("static/blog.css")
-	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v9)))
-	b.WriteString("\">\n</head>\n<body>\n<div rst-shell-topbar=\"")
-	if dot == nil {
-		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Chrome")
-		return tmplrt.ExecError("layout", ".Chrome.View", err)
-	}
-	v10 := tmplrt.ValueArg(reflect.ValueOf(&dot.Chrome.View).Elem())
-	if !tmplrt.Truth(v10) {
-		v10 = tmplrt.ValueArg(reflect.ValueOf("page"))
-	}
-	v11 := tmplrt.Unwrap(v10)
-	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v11)))
-	b.WriteString("\">\n<a rst-skip href=\"#main\">")
-	v12, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_skip")
-	if err != nil {
-		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_skip\"", tmplrt.CallError("T", err))
-	}
-	v13 := reflect.ValueOf(v12)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v13)))
-	b.WriteString("</a>\n<header rst-shell-bar>")
-	if dot == nil {
-		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Chrome")
-		return tmplrt.ExecError("layout", ".Chrome.UpLabel", err)
-	}
-	v14 := tmplrt.ValueArg(reflect.ValueOf(&dot.Chrome.UpLabel).Elem())
-	if !tmplrt.Truth(v14) {
-		v15, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_menu")
-		if err != nil {
-			return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_menu\"", tmplrt.CallError("T", err))
-		}
-		v16 := reflect.ValueOf(v15)
-		v14 = tmplrt.ValueArg(v16)
-	}
-	v17 := tmplrt.Unwrap(v14)
-	x3 := v17
-	_ = x3
-	b.WriteString("\n<a rst-shell-up href=\"")
-	if dot == nil {
-		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Chrome")
-		return tmplrt.ExecError("layout", ".Chrome.Up", err)
-	}
-	v18 := tmplrt.ValueArg(reflect.ValueOf(&dot.Chrome.Up).Elem())
-	if !tmplrt.Truth(v18) {
-		v18 = tmplrt.ValueArg(reflect.ValueOf("/menu"))
-	}
-	v19 := tmplrt.Unwrap(v18)
-	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilter(tmplrt.Arg(v19))))
-	b.WriteString("\" rel=\"up\" aria-label=\"")
-	v20, err := fn.Tf_a3eca208(x1, "rastrillo.ui.shell_up", "name", tmplrt.Arg(x3))
-	if err != nil {
-		return tmplrt.ExecError("layout", "Tf $L \"rastrillo.ui.shell_up\" \"name\" $label", tmplrt.CallError("Tf", err))
-	}
-	v21 := reflect.ValueOf(v20)
-	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v21)))
-	b.WriteString("\">")
-	v22 := fn.icon_bd1e407c("chevron-left")
-	b.WriteString(tmplrt.HTMLEscaper(v22))
-	v23 := tmplrt.Unwrap(x3)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v23)))
-	b.WriteString("</a>\n<h1 rst-shell-title><span><a rst-shell-brand href=\"/\">The blog</a></span><span>")
-	if dot == nil {
-		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Head")
-		return tmplrt.ExecError("layout", ".Head.Title", err)
-	}
-	tmplrt.WriteHTMLEscaped(b, dot.Head.Title)
-	b.WriteString("</span></h1>\n<a rst-shell-brand href=\"/\">The blog</a>\n<nav rst-shell-nav><a id=\"nav-blog\" href=\"/\"")
-	if dot == nil {
-		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Chrome")
-		return tmplrt.ExecError("layout", ".Chrome.Section", err)
-	}
-	v24 := string(dot.Chrome.Section) == string("blog")
-	if v24 {
-		b.WriteString(" aria-current=\"page\"")
-	}
-	b.WriteString(">Blog</a><a id=\"nav-admin\" href=\"/admin/posts\"")
-	if dot == nil {
-		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Chrome")
-		return tmplrt.ExecError("layout", ".Chrome.Section", err)
-	}
-	v25 := string(dot.Chrome.Section) == string("admin")
-	if v25 {
-		b.WriteString(" aria-current=\"page\"")
-	}
-	b.WriteString(">Posts admin</a></nav>\n<details rst-dropdown rst-shell-account name=\"rst-shell-menu\">\n<summary><span rst-shell-avatar><span rst-person-av=\"empty placeholder\" aria-hidden=\"true\"></span><span rst-person-name>")
-	v26, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
-	if err != nil {
-		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
-	}
-	v27 := reflect.ValueOf(v26)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v27)))
-	b.WriteString("</span></span><span rst-shell-account-label>")
-	v28, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
-	if err != nil {
-		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
-	}
-	v29 := reflect.ValueOf(v28)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v29)))
-	b.WriteString("</span><span rst-caret aria-hidden=\"true\">")
-	v30 := fn.icon_bd1e407c("chevron-down")
-	b.WriteString(tmplrt.HTMLEscaper(v30))
-	b.WriteString("</span></summary>\n<div rst-dropdown-menu>\n<div rst-shell-who><span rst-person-av=\"empty placeholder\" aria-hidden=\"true\"></span><span rst-person-name>")
-	v31, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
-	if err != nil {
-		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
-	}
-	v32 := reflect.ValueOf(v31)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v32)))
-	b.WriteString("</span></div>\n")
-	if depth == tmplrt.MaxExecDepth {
-		return tmplrt.ExecError("layout", "{{template \"scheme-menu\" dict \"L\" $L \"Scheme\" .Scheme \"Return\" .Return \"Card\" true}}", tmplrt.DepthError())
-	}
-	if dot == nil {
-		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Scheme")
-		return tmplrt.ExecError("layout", ".Scheme", err)
-	}
-	if dot == nil {
-		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Return")
-		return tmplrt.ExecError("layout", ".Return", err)
-	}
-	v33, err := fn.dict_72aa8d8f("L", x1, "Scheme", dot.Scheme, "Return", dot.Return, "Card", true)
-	if err != nil {
-		return tmplrt.ExecError("layout", "dict \"L\" $L \"Scheme\" .Scheme \"Return\" .Return \"Card\" true", tmplrt.CallError("dict", err))
-	}
-	if err := exec_d76cb551e53a87b8(b, reflect.ValueOf(v33), fn, depth+1); err != nil {
-		return err
-	}
-	b.WriteString("\n")
-	if depth == tmplrt.MaxExecDepth {
-		return tmplrt.ExecError("layout", "{{template \"locale-menu\" dict \"L\" $L \"Items\" .Locales \"Return\" .Return \"Card\" true}}", tmplrt.DepthError())
-	}
-	if dot == nil {
-		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Locales")
-		return tmplrt.ExecError("layout", ".Locales", err)
-	}
-	if dot == nil {
-		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Return")
-		return tmplrt.ExecError("layout", ".Return", err)
-	}
-	v34, err := fn.dict_72aa8d8f("L", x1, "Items", dot.Locales, "Return", dot.Return, "Card", true)
-	if err != nil {
-		return tmplrt.ExecError("layout", "dict \"L\" $L \"Items\" .Locales \"Return\" .Return \"Card\" true", tmplrt.CallError("dict", err))
-	}
-	if err := exec_ef9ecb83020e9024(b, reflect.ValueOf(v34), fn, depth+1); err != nil {
-		return err
-	}
-	b.WriteString("\n</div>\n</details>\n</header>\n<main rst-page id=\"main\">\n")
-	if depth == tmplrt.MaxExecDepth {
-		return tmplrt.ExecError("layout", "{{template \"content\" (withL (.Data) $L)}}", tmplrt.DepthError())
-	}
-	if dot == nil {
-		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Data")
-		return tmplrt.ExecError("layout", ".Data", err)
-	}
-	v35 := reflect.ValueOf(dot.Data)
-	v36 := fn.withL_2f8846c9(tmplrt.Arg(v35), x1)
-	v37 := reflect.ValueOf(v36)
-	if err := exec_15f98e7ac010dc8a(b, v37, fn, depth+1); err != nil {
-		return err
-	}
-	b.WriteString("\n</main>\n</div>\n</body>\n</html>\n")
-	return nil
-}
-
-// facts_a4df2410924e1a04_b6cf1f3e is what exec_a4df2410924e1a04_b6cf1f3e assumes of the types it reads.
-var facts_a4df2410924e1a04_b6cf1f3e = tmplrt.Facts{
-	Dot: reflect.TypeFor[*pageData](),
-	Funcs: map[string]reflect.Type{
-		"icon_bd1e407c":      reflect.TypeFor[func(string) template.HTML](),
-		"localizer_634df8c4": reflect.TypeFor[func(any) *ui.Localizer](),
-	},
-	Facts: []tmplrt.Fact{
-		{Type: "*blog/internal/blog.pageData"},
-		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
-		{Func: "localizer_634df8c4", Path: []string{".Identity() func() string"}, Type: "string"},
-		{Func: "localizer_634df8c4", Path: []string{".Dir() func() string"}, Type: "string"},
-		{Path: []string{".Scheme"}, Type: "string"},
-		{Path: []string{".Head"}, Type: "blog/internal/blog.Head struct"},
-		{Path: []string{".Head", "&.Title"}, Type: "string"},
-		{Path: []string{".Chrome"}, Type: "blog/internal/blog.Chrome struct"},
-		{Path: []string{".Chrome", "&.View"}, Type: "string"},
-		{Path: []string{".Chrome", "&.UpLabel"}, Type: "string"},
-		{Path: []string{".Chrome", "&.Up"}, Type: "string"},
-		{Func: "icon_bd1e407c", Type: "html/template.HTML string"},
-		{Path: []string{".Chrome", "&.Section"}, Type: "string"},
-		{Path: []string{".Return"}, Type: "string"},
-		{Path: []string{".Locales"}, Type: "[]amadan.net/rastrillo/rastrillo.LocaleItem"},
-		{Path: []string{".Data"}, Type: "interface {}"},
+		{Func: "siteHead_ff7d7a0e", Type: "amadan.net/rastrillo/rastrillo/ui.SiteHead struct"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Description"}, Type: "string"},
 	},
 }
 
@@ -13162,6 +15036,12 @@ var facts_aa87a6087793992a = tmplrt.Facts{
 	Facts: []tmplrt.Fact{
 		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
 	},
+}
+
+// exec_aaf5ec994f734560 renders "image".
+func exec_aaf5ec994f734560(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
+	b.WriteString("static/og.png")
+	return nil
 }
 
 // exec_ab9cf25a4bf91d21 renders "job-status.html".
@@ -13740,42 +15620,8 @@ func exec_af8609889826d458(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs
 	return nil
 }
 
-// exec_b29f7da01ee7285f renders "signin-forget-way".
-func exec_b29f7da01ee7285f(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
-	b.WriteString("<input type=\"hidden\" name=\"way\" value=\"email\">\n")
-	v2, err := tmplrt.Field(dot, "State")
-	if err != nil {
-		return tmplrt.ExecError("signin-forget-way", ".State.Reauth", err)
-	}
-	v3, err := tmplrt.Field(v2, "Reauth")
-	if err != nil {
-		return tmplrt.ExecError("signin-forget-way", ".State.Reauth", err)
-	}
-	v1 := tmplrt.ValueArg(v3)
-	if !tmplrt.Truth(v1) {
-		v4, err := tmplrt.Field(dot, "State")
-		if err != nil {
-			return tmplrt.ExecError("signin-forget-way", ".State.Problem", err)
-		}
-		v5, err := tmplrt.Field(v4, "Problem")
-		if err != nil {
-			return tmplrt.ExecError("signin-forget-way", ".State.Problem", err)
-		}
-		v6, err := tmplrt.Eq(v5, reflect.ValueOf("reauth"))
-		if err != nil {
-			return tmplrt.ExecError("signin-forget-way", "eq .State.Problem \"reauth\"", tmplrt.CallError("eq", err))
-		}
-		v1 = tmplrt.ValueArg(reflect.ValueOf(v6))
-	}
-	v7 := tmplrt.Unwrap(v1)
-	if tmplrt.Truth(v7) {
-		b.WriteString("<input type=\"hidden\" name=\"reauth\" value=\"1\">\n")
-	}
-	return nil
-}
-
-// exec_b33dfc42f04d8aed renders "layout".
-func exec_b33dfc42f04d8aed(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
+// exec_b0e9b2fe6f701506 renders "layout".
+func exec_b0e9b2fe6f701506(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
 	root := dot
 	v1 := fn.localizer_634df8c4(tmplrt.Arg(root))
 	x1 := v1
@@ -13800,230 +15646,238 @@ func exec_b33dfc42f04d8aed(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs
 		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v6)))
 		b.WriteString("\"")
 	}
-	b.WriteString(">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width\">\n<title>")
-	v7, err := tmplrt.Field(dot, "Head")
+	b.WriteString(">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width\">\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"site-head\" .}}", tmplrt.DepthError())
+	}
+	v7 := tmplrt.Unwrap(dot)
+	if err := exec_ba727156977c229a(b, v7, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n<title>")
+	v8, err := tmplrt.Field(dot, "Head")
 	if err != nil {
 		return tmplrt.ExecError("layout", ".Head.Title", err)
 	}
-	v8, err := tmplrt.Field(v7, "Title")
+	v9, err := tmplrt.Field(v8, "Title")
 	if err != nil {
 		return tmplrt.ExecError("layout", ".Head.Title", err)
 	}
-	v9 := tmplrt.Unwrap(v8)
-	b.WriteString(tmplrt.RCDATAEscaper(tmplrt.Arg(v9)))
+	v10 := tmplrt.Unwrap(v9)
+	b.WriteString(tmplrt.RCDATAEscaper(tmplrt.Arg(v10)))
 	b.WriteString(" · The blog</title>\n<link rel=\"stylesheet\" href=\"")
-	v10 := fn.pageStylesheet_fe1f5563()
-	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v10)))
-	b.WriteString("\">\n<link rel=\"stylesheet\" href=\"")
-	v11 := fn.asset_0e0a6fbe("static/theme.css")
+	v11 := fn.pageStylesheet_fe1f5563()
 	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v11)))
+	b.WriteString("\">\n<link rel=\"stylesheet\" href=\"")
+	v12 := fn.asset_0e0a6fbe("static/theme.css")
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v12)))
 	b.WriteString("\">\n")
-	v12 := fn.pageComponentStylesheets_93929557()
-	for v13 := range v12 {
-		dot := &v12[v13]
+	v13 := fn.pageComponentStylesheets_93929557()
+	for v14 := range v13 {
+		dot := &v13[v14]
 		_ = dot
 		b.WriteString("<link rel=\"stylesheet\" href=\"")
 		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString((*dot))))
 		b.WriteString("\">\n")
 	}
 	b.WriteString("<link rel=\"stylesheet\" href=\"")
-	v14 := fn.asset_0e0a6fbe("static/blog.css")
-	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v14)))
+	v15 := fn.asset_0e0a6fbe("static/blog.css")
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v15)))
 	b.WriteString("\">\n</head>\n<body>\n<div rst-shell-topbar=\"")
-	v16, err := tmplrt.Field(dot, "Chrome")
+	v17, err := tmplrt.Field(dot, "Chrome")
 	if err != nil {
 		return tmplrt.ExecError("layout", ".Chrome.View", err)
 	}
-	v17, err := tmplrt.Field(v16, "View")
+	v18, err := tmplrt.Field(v17, "View")
 	if err != nil {
 		return tmplrt.ExecError("layout", ".Chrome.View", err)
 	}
-	v15 := tmplrt.ValueArg(v17)
-	if !tmplrt.Truth(v15) {
-		v15 = tmplrt.ValueArg(reflect.ValueOf("page"))
+	v16 := tmplrt.ValueArg(v18)
+	if !tmplrt.Truth(v16) {
+		v16 = tmplrt.ValueArg(reflect.ValueOf("page"))
 	}
-	v18 := tmplrt.Unwrap(v15)
-	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v18)))
+	v19 := tmplrt.Unwrap(v16)
+	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v19)))
 	b.WriteString("\">\n<a rst-skip href=\"#main\">")
-	v19, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_skip")
+	v20, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_skip")
 	if err != nil {
 		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_skip\"", tmplrt.CallError("T", err))
 	}
-	v20 := reflect.ValueOf(v19)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v20)))
+	v21 := reflect.ValueOf(v20)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v21)))
 	b.WriteString("</a>\n<header rst-shell-bar>")
-	v22, err := tmplrt.Field(dot, "Chrome")
+	v23, err := tmplrt.Field(dot, "Chrome")
 	if err != nil {
 		return tmplrt.ExecError("layout", ".Chrome.UpLabel", err)
 	}
-	v23, err := tmplrt.Field(v22, "UpLabel")
+	v24, err := tmplrt.Field(v23, "UpLabel")
 	if err != nil {
 		return tmplrt.ExecError("layout", ".Chrome.UpLabel", err)
 	}
-	v21 := tmplrt.ValueArg(v23)
-	if !tmplrt.Truth(v21) {
-		v24, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_menu")
+	v22 := tmplrt.ValueArg(v24)
+	if !tmplrt.Truth(v22) {
+		v25, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_menu")
 		if err != nil {
 			return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_menu\"", tmplrt.CallError("T", err))
 		}
-		v25 := reflect.ValueOf(v24)
-		v21 = tmplrt.ValueArg(v25)
+		v26 := reflect.ValueOf(v25)
+		v22 = tmplrt.ValueArg(v26)
 	}
-	v26 := tmplrt.Unwrap(v21)
-	x3 := v26
+	v27 := tmplrt.Unwrap(v22)
+	x3 := v27
 	_ = x3
 	b.WriteString("\n<a rst-shell-up href=\"")
-	v28, err := tmplrt.Field(dot, "Chrome")
+	v29, err := tmplrt.Field(dot, "Chrome")
 	if err != nil {
 		return tmplrt.ExecError("layout", ".Chrome.Up", err)
 	}
-	v29, err := tmplrt.Field(v28, "Up")
+	v30, err := tmplrt.Field(v29, "Up")
 	if err != nil {
 		return tmplrt.ExecError("layout", ".Chrome.Up", err)
 	}
-	v27 := tmplrt.ValueArg(v29)
-	if !tmplrt.Truth(v27) {
-		v27 = tmplrt.ValueArg(reflect.ValueOf("/menu"))
+	v28 := tmplrt.ValueArg(v30)
+	if !tmplrt.Truth(v28) {
+		v28 = tmplrt.ValueArg(reflect.ValueOf("/menu"))
 	}
-	v30 := tmplrt.Unwrap(v27)
-	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilter(tmplrt.Arg(v30))))
+	v31 := tmplrt.Unwrap(v28)
+	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilter(tmplrt.Arg(v31))))
 	b.WriteString("\" rel=\"up\" aria-label=\"")
-	v31, err := fn.Tf_a3eca208(x1, "rastrillo.ui.shell_up", "name", tmplrt.Arg(x3))
+	v32, err := fn.Tf_a3eca208(x1, "rastrillo.ui.shell_up", "name", tmplrt.Arg(x3))
 	if err != nil {
 		return tmplrt.ExecError("layout", "Tf $L \"rastrillo.ui.shell_up\" \"name\" $label", tmplrt.CallError("Tf", err))
 	}
-	v32 := reflect.ValueOf(v31)
-	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v32)))
+	v33 := reflect.ValueOf(v32)
+	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v33)))
 	b.WriteString("\">")
-	v33 := fn.icon_bd1e407c("chevron-left")
-	b.WriteString(tmplrt.HTMLEscaper(v33))
-	v34 := tmplrt.Unwrap(x3)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v34)))
+	v34 := fn.icon_bd1e407c("chevron-left")
+	b.WriteString(tmplrt.HTMLEscaper(v34))
+	v35 := tmplrt.Unwrap(x3)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v35)))
 	b.WriteString("</a>\n<h1 rst-shell-title><span><a rst-shell-brand href=\"/\">The blog</a></span><span>")
-	v35, err := tmplrt.Field(dot, "Head")
+	v36, err := tmplrt.Field(dot, "Head")
 	if err != nil {
 		return tmplrt.ExecError("layout", ".Head.Title", err)
 	}
-	v36, err := tmplrt.Field(v35, "Title")
+	v37, err := tmplrt.Field(v36, "Title")
 	if err != nil {
 		return tmplrt.ExecError("layout", ".Head.Title", err)
 	}
-	v37 := tmplrt.Unwrap(v36)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v37)))
+	v38 := tmplrt.Unwrap(v37)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v38)))
 	b.WriteString("</span></h1>\n<a rst-shell-brand href=\"/\">The blog</a>\n<nav rst-shell-nav><a id=\"nav-blog\" href=\"/\"")
-	v38, err := tmplrt.Field(dot, "Chrome")
+	v39, err := tmplrt.Field(dot, "Chrome")
 	if err != nil {
 		return tmplrt.ExecError("layout", ".Chrome.Section", err)
 	}
-	v39, err := tmplrt.Field(v38, "Section")
+	v40, err := tmplrt.Field(v39, "Section")
 	if err != nil {
 		return tmplrt.ExecError("layout", ".Chrome.Section", err)
 	}
-	v40, err := tmplrt.Eq(v39, reflect.ValueOf("blog"))
+	v41, err := tmplrt.Eq(v40, reflect.ValueOf("blog"))
 	if err != nil {
 		return tmplrt.ExecError("layout", "eq .Chrome.Section \"blog\"", tmplrt.CallError("eq", err))
 	}
-	if v40 {
+	if v41 {
 		b.WriteString(" aria-current=\"page\"")
 	}
 	b.WriteString(">Blog</a><a id=\"nav-admin\" href=\"/admin/posts\"")
-	v41, err := tmplrt.Field(dot, "Chrome")
+	v42, err := tmplrt.Field(dot, "Chrome")
 	if err != nil {
 		return tmplrt.ExecError("layout", ".Chrome.Section", err)
 	}
-	v42, err := tmplrt.Field(v41, "Section")
+	v43, err := tmplrt.Field(v42, "Section")
 	if err != nil {
 		return tmplrt.ExecError("layout", ".Chrome.Section", err)
 	}
-	v43, err := tmplrt.Eq(v42, reflect.ValueOf("admin"))
+	v44, err := tmplrt.Eq(v43, reflect.ValueOf("admin"))
 	if err != nil {
 		return tmplrt.ExecError("layout", "eq .Chrome.Section \"admin\"", tmplrt.CallError("eq", err))
 	}
-	if v43 {
+	if v44 {
 		b.WriteString(" aria-current=\"page\"")
 	}
 	b.WriteString(">Posts admin</a></nav>\n<details rst-dropdown rst-shell-account name=\"rst-shell-menu\">\n<summary><span rst-shell-avatar><span rst-person-av=\"empty placeholder\" aria-hidden=\"true\"></span><span rst-person-name>")
-	v44, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
+	v45, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
 	if err != nil {
 		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
 	}
-	v45 := reflect.ValueOf(v44)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v45)))
+	v46 := reflect.ValueOf(v45)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v46)))
 	b.WriteString("</span></span><span rst-shell-account-label>")
-	v46, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
+	v47, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
 	if err != nil {
 		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
 	}
-	v47 := reflect.ValueOf(v46)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v47)))
+	v48 := reflect.ValueOf(v47)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v48)))
 	b.WriteString("</span><span rst-caret aria-hidden=\"true\">")
-	v48 := fn.icon_bd1e407c("chevron-down")
-	b.WriteString(tmplrt.HTMLEscaper(v48))
+	v49 := fn.icon_bd1e407c("chevron-down")
+	b.WriteString(tmplrt.HTMLEscaper(v49))
 	b.WriteString("</span></summary>\n<div rst-dropdown-menu>\n<div rst-shell-who><span rst-person-av=\"empty placeholder\" aria-hidden=\"true\"></span><span rst-person-name>")
-	v49, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
+	v50, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
 	if err != nil {
 		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
 	}
-	v50 := reflect.ValueOf(v49)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v50)))
+	v51 := reflect.ValueOf(v50)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v51)))
 	b.WriteString("</span></div>\n")
 	if depth == tmplrt.MaxExecDepth {
 		return tmplrt.ExecError("layout", "{{template \"scheme-menu\" dict \"L\" $L \"Scheme\" .Scheme \"Return\" .Return \"Card\" true}}", tmplrt.DepthError())
 	}
-	v51, err := tmplrt.Field(dot, "Scheme")
+	v52, err := tmplrt.Field(dot, "Scheme")
 	if err != nil {
 		return tmplrt.ExecError("layout", ".Scheme", err)
 	}
-	v52, err := tmplrt.Field(dot, "Return")
+	v53, err := tmplrt.Field(dot, "Return")
 	if err != nil {
 		return tmplrt.ExecError("layout", ".Return", err)
 	}
-	v53, err := fn.dict_72aa8d8f("L", x1, "Scheme", tmplrt.Arg(v51), "Return", tmplrt.Arg(v52), "Card", true)
+	v54, err := fn.dict_72aa8d8f("L", x1, "Scheme", tmplrt.Arg(v52), "Return", tmplrt.Arg(v53), "Card", true)
 	if err != nil {
 		return tmplrt.ExecError("layout", "dict \"L\" $L \"Scheme\" .Scheme \"Return\" .Return \"Card\" true", tmplrt.CallError("dict", err))
 	}
-	if err := exec_d76cb551e53a87b8(b, reflect.ValueOf(v53), fn, depth+1); err != nil {
+	if err := exec_d76cb551e53a87b8(b, reflect.ValueOf(v54), fn, depth+1); err != nil {
 		return err
 	}
 	b.WriteString("\n")
 	if depth == tmplrt.MaxExecDepth {
 		return tmplrt.ExecError("layout", "{{template \"locale-menu\" dict \"L\" $L \"Items\" .Locales \"Return\" .Return \"Card\" true}}", tmplrt.DepthError())
 	}
-	v54, err := tmplrt.Field(dot, "Locales")
+	v55, err := tmplrt.Field(dot, "Locales")
 	if err != nil {
 		return tmplrt.ExecError("layout", ".Locales", err)
 	}
-	v55, err := tmplrt.Field(dot, "Return")
+	v56, err := tmplrt.Field(dot, "Return")
 	if err != nil {
 		return tmplrt.ExecError("layout", ".Return", err)
 	}
-	v56, err := fn.dict_72aa8d8f("L", x1, "Items", tmplrt.Arg(v54), "Return", tmplrt.Arg(v55), "Card", true)
+	v57, err := fn.dict_72aa8d8f("L", x1, "Items", tmplrt.Arg(v55), "Return", tmplrt.Arg(v56), "Card", true)
 	if err != nil {
 		return tmplrt.ExecError("layout", "dict \"L\" $L \"Items\" .Locales \"Return\" .Return \"Card\" true", tmplrt.CallError("dict", err))
 	}
-	if err := exec_ef9ecb83020e9024(b, reflect.ValueOf(v56), fn, depth+1); err != nil {
+	if err := exec_ef9ecb83020e9024(b, reflect.ValueOf(v57), fn, depth+1); err != nil {
 		return err
 	}
 	b.WriteString("\n</div>\n</details>\n</header>\n<main rst-page id=\"main\">\n")
 	if depth == tmplrt.MaxExecDepth {
 		return tmplrt.ExecError("layout", "{{template \"content\" (withL (.Data) $L)}}", tmplrt.DepthError())
 	}
-	v57, err := tmplrt.Field(dot, "Data")
+	v58, err := tmplrt.Field(dot, "Data")
 	if err != nil {
 		return tmplrt.ExecError("layout", ".Data", err)
 	}
-	v58 := tmplrt.Unwrap(v57)
-	v59 := fn.withL_2f8846c9(tmplrt.Arg(v58), x1)
-	v60 := reflect.ValueOf(v59)
-	if err := exec_0ef81ace325a890c(b, v60, fn, depth+1); err != nil {
+	v59 := tmplrt.Unwrap(v58)
+	v60 := fn.withL_2f8846c9(tmplrt.Arg(v59), x1)
+	v61 := reflect.ValueOf(v60)
+	if err := exec_053717be71dd7871(b, v61, fn, depth+1); err != nil {
 		return err
 	}
 	b.WriteString("\n</main>\n</div>\n</body>\n</html>\n")
 	return nil
 }
 
-// facts_b33dfc42f04d8aed is what exec_b33dfc42f04d8aed assumes of the types it reads.
-var facts_b33dfc42f04d8aed = tmplrt.Facts{
+// facts_b0e9b2fe6f701506 is what exec_b0e9b2fe6f701506 assumes of the types it reads.
+var facts_b0e9b2fe6f701506 = tmplrt.Facts{
 	Funcs: map[string]reflect.Type{
 		"icon_bd1e407c":      reflect.TypeFor[func(string) template.HTML](),
 		"localizer_634df8c4": reflect.TypeFor[func(any) *ui.Localizer](),
@@ -14036,8 +15890,8 @@ var facts_b33dfc42f04d8aed = tmplrt.Facts{
 	},
 }
 
-// exec_b33dfc42f04d8aed_0a42071c renders "layout" for a dot of type pageData.
-func exec_b33dfc42f04d8aed_0a42071c(b *bytes.Buffer, dot pageData, fn *templateFuncs, depth int) error {
+// exec_b0e9b2fe6f701506_0a42071c renders "layout" for a dot of type pageData.
+func exec_b0e9b2fe6f701506_0a42071c(b *bytes.Buffer, dot pageData, fn *templateFuncs, depth int) error {
 	root := dot
 	v1 := fn.localizer_634df8c4(root)
 	x1 := v1
@@ -14057,7 +15911,14 @@ func exec_b33dfc42f04d8aed_0a42071c(b *bytes.Buffer, dot pageData, fn *templateF
 		tmplrt.WriteAttrEscaped(b, dot)
 		b.WriteString("\"")
 	}
-	b.WriteString(">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width\">\n<title>")
+	b.WriteString(">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width\">\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"site-head\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_ba727156977c229a_0a42071c(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n<title>")
 	tmplrt.WriteHTMLEscaped(b, dot.Head.Title)
 	b.WriteString(" · The blog</title>\n<link rel=\"stylesheet\" href=\"")
 	v5 := fn.pageStylesheet_fe1f5563()
@@ -14188,15 +16049,15 @@ func exec_b33dfc42f04d8aed_0a42071c(b *bytes.Buffer, dot pageData, fn *templateF
 	v35 := reflect.ValueOf(dot.Data)
 	v36 := fn.withL_2f8846c9(tmplrt.Arg(v35), x1)
 	v37 := reflect.ValueOf(v36)
-	if err := exec_0ef81ace325a890c(b, v37, fn, depth+1); err != nil {
+	if err := exec_053717be71dd7871(b, v37, fn, depth+1); err != nil {
 		return err
 	}
 	b.WriteString("\n</main>\n</div>\n</body>\n</html>\n")
 	return nil
 }
 
-// facts_b33dfc42f04d8aed_0a42071c is what exec_b33dfc42f04d8aed_0a42071c assumes of the types it reads.
-var facts_b33dfc42f04d8aed_0a42071c = tmplrt.Facts{
+// facts_b0e9b2fe6f701506_0a42071c is what exec_b0e9b2fe6f701506_0a42071c assumes of the types it reads.
+var facts_b0e9b2fe6f701506_0a42071c = tmplrt.Facts{
 	Dot: reflect.TypeFor[pageData](),
 	Funcs: map[string]reflect.Type{
 		"icon_bd1e407c":      reflect.TypeFor[func(string) template.HTML](),
@@ -14222,8 +16083,8 @@ var facts_b33dfc42f04d8aed_0a42071c = tmplrt.Facts{
 	},
 }
 
-// exec_b33dfc42f04d8aed_b6cf1f3e renders "layout" for a dot of type *pageData.
-func exec_b33dfc42f04d8aed_b6cf1f3e(b *bytes.Buffer, dot *pageData, fn *templateFuncs, depth int) error {
+// exec_b0e9b2fe6f701506_b6cf1f3e renders "layout" for a dot of type *pageData.
+func exec_b0e9b2fe6f701506_b6cf1f3e(b *bytes.Buffer, dot *pageData, fn *templateFuncs, depth int) error {
 	root := dot
 	v1 := fn.localizer_634df8c4(root)
 	x1 := v1
@@ -14247,7 +16108,14 @@ func exec_b33dfc42f04d8aed_b6cf1f3e(b *bytes.Buffer, dot *pageData, fn *template
 		tmplrt.WriteAttrEscaped(b, (*dot))
 		b.WriteString("\"")
 	}
-	b.WriteString(">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width\">\n<title>")
+	b.WriteString(">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width\">\n")
+	if depth == tmplrt.MaxExecDepth {
+		return tmplrt.ExecError("layout", "{{template \"site-head\" .}}", tmplrt.DepthError())
+	}
+	if err := exec_ba727156977c229a_b6cf1f3e(b, dot, fn, depth+1); err != nil {
+		return err
+	}
+	b.WriteString("\n<title>")
 	if dot == nil {
 		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Head")
 		return tmplrt.ExecError("layout", ".Head.Title", err)
@@ -14426,15 +16294,15 @@ func exec_b33dfc42f04d8aed_b6cf1f3e(b *bytes.Buffer, dot *pageData, fn *template
 	v35 := reflect.ValueOf(dot.Data)
 	v36 := fn.withL_2f8846c9(tmplrt.Arg(v35), x1)
 	v37 := reflect.ValueOf(v36)
-	if err := exec_0ef81ace325a890c(b, v37, fn, depth+1); err != nil {
+	if err := exec_053717be71dd7871(b, v37, fn, depth+1); err != nil {
 		return err
 	}
 	b.WriteString("\n</main>\n</div>\n</body>\n</html>\n")
 	return nil
 }
 
-// facts_b33dfc42f04d8aed_b6cf1f3e is what exec_b33dfc42f04d8aed_b6cf1f3e assumes of the types it reads.
-var facts_b33dfc42f04d8aed_b6cf1f3e = tmplrt.Facts{
+// facts_b0e9b2fe6f701506_b6cf1f3e is what exec_b0e9b2fe6f701506_b6cf1f3e assumes of the types it reads.
+var facts_b0e9b2fe6f701506_b6cf1f3e = tmplrt.Facts{
 	Dot: reflect.TypeFor[*pageData](),
 	Funcs: map[string]reflect.Type{
 		"icon_bd1e407c":      reflect.TypeFor[func(string) template.HTML](),
@@ -14458,6 +16326,40 @@ var facts_b33dfc42f04d8aed_b6cf1f3e = tmplrt.Facts{
 		{Path: []string{".Locales"}, Type: "[]amadan.net/rastrillo/rastrillo.LocaleItem"},
 		{Path: []string{".Data"}, Type: "interface {}"},
 	},
+}
+
+// exec_b29f7da01ee7285f renders "signin-forget-way".
+func exec_b29f7da01ee7285f(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
+	b.WriteString("<input type=\"hidden\" name=\"way\" value=\"email\">\n")
+	v2, err := tmplrt.Field(dot, "State")
+	if err != nil {
+		return tmplrt.ExecError("signin-forget-way", ".State.Reauth", err)
+	}
+	v3, err := tmplrt.Field(v2, "Reauth")
+	if err != nil {
+		return tmplrt.ExecError("signin-forget-way", ".State.Reauth", err)
+	}
+	v1 := tmplrt.ValueArg(v3)
+	if !tmplrt.Truth(v1) {
+		v4, err := tmplrt.Field(dot, "State")
+		if err != nil {
+			return tmplrt.ExecError("signin-forget-way", ".State.Problem", err)
+		}
+		v5, err := tmplrt.Field(v4, "Problem")
+		if err != nil {
+			return tmplrt.ExecError("signin-forget-way", ".State.Problem", err)
+		}
+		v6, err := tmplrt.Eq(v5, reflect.ValueOf("reauth"))
+		if err != nil {
+			return tmplrt.ExecError("signin-forget-way", "eq .State.Problem \"reauth\"", tmplrt.CallError("eq", err))
+		}
+		v1 = tmplrt.ValueArg(reflect.ValueOf(v6))
+	}
+	v7 := tmplrt.Unwrap(v1)
+	if tmplrt.Truth(v7) {
+		b.WriteString("<input type=\"hidden\" name=\"reauth\" value=\"1\">\n")
+	}
+	return nil
 }
 
 // exec_b3bc235c58d91e45 renders "field-url.html".
@@ -14937,692 +16839,6 @@ var facts_b8a1185de3a06193 = tmplrt.Facts{
 	},
 }
 
-// exec_b8e0b5ddb7be03c4 renders "layout".
-func exec_b8e0b5ddb7be03c4(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
-	root := dot
-	v1 := fn.localizer_634df8c4(tmplrt.Arg(root))
-	x1 := v1
-	_ = x1
-	b.WriteString("<!doctype html>\n<html lang=\"")
-	v2 := x1.Identity()
-	tmplrt.WriteAttrEscaped(b, v2)
-	b.WriteString("\" dir=\"")
-	v3 := x1.Dir()
-	tmplrt.WriteAttrEscaped(b, v3)
-	b.WriteString("\"")
-	v4, err := tmplrt.Field(dot, "Scheme")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Scheme", err)
-	}
-	v5 := tmplrt.Unwrap(v4)
-	if tmplrt.Truth(v5) {
-		dot := v5
-		_ = dot
-		b.WriteString(" data-theme=\"")
-		v6 := tmplrt.Unwrap(dot)
-		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v6)))
-		b.WriteString("\"")
-	}
-	b.WriteString(">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width\">\n<title>")
-	v7, err := tmplrt.Field(dot, "Head")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Head.Title", err)
-	}
-	v8, err := tmplrt.Field(v7, "Title")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Head.Title", err)
-	}
-	v9 := tmplrt.Unwrap(v8)
-	b.WriteString(tmplrt.RCDATAEscaper(tmplrt.Arg(v9)))
-	b.WriteString(" · The blog</title>\n<link rel=\"stylesheet\" href=\"")
-	v10 := fn.pageStylesheet_fe1f5563()
-	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v10)))
-	b.WriteString("\">\n<link rel=\"stylesheet\" href=\"")
-	v11 := fn.asset_0e0a6fbe("static/theme.css")
-	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v11)))
-	b.WriteString("\">\n")
-	v12 := fn.pageComponentStylesheets_93929557()
-	for v13 := range v12 {
-		dot := &v12[v13]
-		_ = dot
-		b.WriteString("<link rel=\"stylesheet\" href=\"")
-		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString((*dot))))
-		b.WriteString("\">\n")
-	}
-	b.WriteString("<link rel=\"stylesheet\" href=\"")
-	v14 := fn.asset_0e0a6fbe("static/blog.css")
-	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v14)))
-	b.WriteString("\">\n</head>\n<body>\n<div rst-shell-topbar=\"")
-	v16, err := tmplrt.Field(dot, "Chrome")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Chrome.View", err)
-	}
-	v17, err := tmplrt.Field(v16, "View")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Chrome.View", err)
-	}
-	v15 := tmplrt.ValueArg(v17)
-	if !tmplrt.Truth(v15) {
-		v15 = tmplrt.ValueArg(reflect.ValueOf("page"))
-	}
-	v18 := tmplrt.Unwrap(v15)
-	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v18)))
-	b.WriteString("\">\n<a rst-skip href=\"#main\">")
-	v19, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_skip")
-	if err != nil {
-		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_skip\"", tmplrt.CallError("T", err))
-	}
-	v20 := reflect.ValueOf(v19)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v20)))
-	b.WriteString("</a>\n<header rst-shell-bar>")
-	v22, err := tmplrt.Field(dot, "Chrome")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Chrome.UpLabel", err)
-	}
-	v23, err := tmplrt.Field(v22, "UpLabel")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Chrome.UpLabel", err)
-	}
-	v21 := tmplrt.ValueArg(v23)
-	if !tmplrt.Truth(v21) {
-		v24, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_menu")
-		if err != nil {
-			return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_menu\"", tmplrt.CallError("T", err))
-		}
-		v25 := reflect.ValueOf(v24)
-		v21 = tmplrt.ValueArg(v25)
-	}
-	v26 := tmplrt.Unwrap(v21)
-	x3 := v26
-	_ = x3
-	b.WriteString("\n<a rst-shell-up href=\"")
-	v28, err := tmplrt.Field(dot, "Chrome")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Chrome.Up", err)
-	}
-	v29, err := tmplrt.Field(v28, "Up")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Chrome.Up", err)
-	}
-	v27 := tmplrt.ValueArg(v29)
-	if !tmplrt.Truth(v27) {
-		v27 = tmplrt.ValueArg(reflect.ValueOf("/menu"))
-	}
-	v30 := tmplrt.Unwrap(v27)
-	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilter(tmplrt.Arg(v30))))
-	b.WriteString("\" rel=\"up\" aria-label=\"")
-	v31, err := fn.Tf_a3eca208(x1, "rastrillo.ui.shell_up", "name", tmplrt.Arg(x3))
-	if err != nil {
-		return tmplrt.ExecError("layout", "Tf $L \"rastrillo.ui.shell_up\" \"name\" $label", tmplrt.CallError("Tf", err))
-	}
-	v32 := reflect.ValueOf(v31)
-	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v32)))
-	b.WriteString("\">")
-	v33 := fn.icon_bd1e407c("chevron-left")
-	b.WriteString(tmplrt.HTMLEscaper(v33))
-	v34 := tmplrt.Unwrap(x3)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v34)))
-	b.WriteString("</a>\n<h1 rst-shell-title><span><a rst-shell-brand href=\"/\">The blog</a></span><span>")
-	v35, err := tmplrt.Field(dot, "Head")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Head.Title", err)
-	}
-	v36, err := tmplrt.Field(v35, "Title")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Head.Title", err)
-	}
-	v37 := tmplrt.Unwrap(v36)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v37)))
-	b.WriteString("</span></h1>\n<a rst-shell-brand href=\"/\">The blog</a>\n<nav rst-shell-nav><a id=\"nav-blog\" href=\"/\"")
-	v38, err := tmplrt.Field(dot, "Chrome")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Chrome.Section", err)
-	}
-	v39, err := tmplrt.Field(v38, "Section")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Chrome.Section", err)
-	}
-	v40, err := tmplrt.Eq(v39, reflect.ValueOf("blog"))
-	if err != nil {
-		return tmplrt.ExecError("layout", "eq .Chrome.Section \"blog\"", tmplrt.CallError("eq", err))
-	}
-	if v40 {
-		b.WriteString(" aria-current=\"page\"")
-	}
-	b.WriteString(">Blog</a><a id=\"nav-admin\" href=\"/admin/posts\"")
-	v41, err := tmplrt.Field(dot, "Chrome")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Chrome.Section", err)
-	}
-	v42, err := tmplrt.Field(v41, "Section")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Chrome.Section", err)
-	}
-	v43, err := tmplrt.Eq(v42, reflect.ValueOf("admin"))
-	if err != nil {
-		return tmplrt.ExecError("layout", "eq .Chrome.Section \"admin\"", tmplrt.CallError("eq", err))
-	}
-	if v43 {
-		b.WriteString(" aria-current=\"page\"")
-	}
-	b.WriteString(">Posts admin</a></nav>\n<details rst-dropdown rst-shell-account name=\"rst-shell-menu\">\n<summary><span rst-shell-avatar><span rst-person-av=\"empty placeholder\" aria-hidden=\"true\"></span><span rst-person-name>")
-	v44, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
-	if err != nil {
-		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
-	}
-	v45 := reflect.ValueOf(v44)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v45)))
-	b.WriteString("</span></span><span rst-shell-account-label>")
-	v46, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
-	if err != nil {
-		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
-	}
-	v47 := reflect.ValueOf(v46)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v47)))
-	b.WriteString("</span><span rst-caret aria-hidden=\"true\">")
-	v48 := fn.icon_bd1e407c("chevron-down")
-	b.WriteString(tmplrt.HTMLEscaper(v48))
-	b.WriteString("</span></summary>\n<div rst-dropdown-menu>\n<div rst-shell-who><span rst-person-av=\"empty placeholder\" aria-hidden=\"true\"></span><span rst-person-name>")
-	v49, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
-	if err != nil {
-		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
-	}
-	v50 := reflect.ValueOf(v49)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v50)))
-	b.WriteString("</span></div>\n")
-	if depth == tmplrt.MaxExecDepth {
-		return tmplrt.ExecError("layout", "{{template \"scheme-menu\" dict \"L\" $L \"Scheme\" .Scheme \"Return\" .Return \"Card\" true}}", tmplrt.DepthError())
-	}
-	v51, err := tmplrt.Field(dot, "Scheme")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Scheme", err)
-	}
-	v52, err := tmplrt.Field(dot, "Return")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Return", err)
-	}
-	v53, err := fn.dict_72aa8d8f("L", x1, "Scheme", tmplrt.Arg(v51), "Return", tmplrt.Arg(v52), "Card", true)
-	if err != nil {
-		return tmplrt.ExecError("layout", "dict \"L\" $L \"Scheme\" .Scheme \"Return\" .Return \"Card\" true", tmplrt.CallError("dict", err))
-	}
-	if err := exec_d76cb551e53a87b8(b, reflect.ValueOf(v53), fn, depth+1); err != nil {
-		return err
-	}
-	b.WriteString("\n")
-	if depth == tmplrt.MaxExecDepth {
-		return tmplrt.ExecError("layout", "{{template \"locale-menu\" dict \"L\" $L \"Items\" .Locales \"Return\" .Return \"Card\" true}}", tmplrt.DepthError())
-	}
-	v54, err := tmplrt.Field(dot, "Locales")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Locales", err)
-	}
-	v55, err := tmplrt.Field(dot, "Return")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Return", err)
-	}
-	v56, err := fn.dict_72aa8d8f("L", x1, "Items", tmplrt.Arg(v54), "Return", tmplrt.Arg(v55), "Card", true)
-	if err != nil {
-		return tmplrt.ExecError("layout", "dict \"L\" $L \"Items\" .Locales \"Return\" .Return \"Card\" true", tmplrt.CallError("dict", err))
-	}
-	if err := exec_ef9ecb83020e9024(b, reflect.ValueOf(v56), fn, depth+1); err != nil {
-		return err
-	}
-	b.WriteString("\n</div>\n</details>\n</header>\n<main rst-page id=\"main\">\n")
-	if depth == tmplrt.MaxExecDepth {
-		return tmplrt.ExecError("layout", "{{template \"content\" (withL (.Data) $L)}}", tmplrt.DepthError())
-	}
-	v57, err := tmplrt.Field(dot, "Data")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Data", err)
-	}
-	v58 := tmplrt.Unwrap(v57)
-	v59 := fn.withL_2f8846c9(tmplrt.Arg(v58), x1)
-	v60 := reflect.ValueOf(v59)
-	if err := exec_053717be71dd7871(b, v60, fn, depth+1); err != nil {
-		return err
-	}
-	b.WriteString("\n</main>\n</div>\n</body>\n</html>\n")
-	return nil
-}
-
-// facts_b8e0b5ddb7be03c4 is what exec_b8e0b5ddb7be03c4 assumes of the types it reads.
-var facts_b8e0b5ddb7be03c4 = tmplrt.Facts{
-	Funcs: map[string]reflect.Type{
-		"icon_bd1e407c":      reflect.TypeFor[func(string) template.HTML](),
-		"localizer_634df8c4": reflect.TypeFor[func(any) *ui.Localizer](),
-	},
-	Facts: []tmplrt.Fact{
-		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
-		{Func: "localizer_634df8c4", Path: []string{".Identity() func() string"}, Type: "string"},
-		{Func: "localizer_634df8c4", Path: []string{".Dir() func() string"}, Type: "string"},
-		{Func: "icon_bd1e407c", Type: "html/template.HTML string"},
-	},
-}
-
-// exec_b8e0b5ddb7be03c4_0a42071c renders "layout" for a dot of type pageData.
-func exec_b8e0b5ddb7be03c4_0a42071c(b *bytes.Buffer, dot pageData, fn *templateFuncs, depth int) error {
-	root := dot
-	v1 := fn.localizer_634df8c4(root)
-	x1 := v1
-	_ = x1
-	b.WriteString("<!doctype html>\n<html lang=\"")
-	v2 := x1.Identity()
-	tmplrt.WriteAttrEscaped(b, v2)
-	b.WriteString("\" dir=\"")
-	v3 := x1.Dir()
-	tmplrt.WriteAttrEscaped(b, v3)
-	b.WriteString("\"")
-	v4 := dot.Scheme
-	if v4 != "" {
-		dot := v4
-		_ = dot
-		b.WriteString(" data-theme=\"")
-		tmplrt.WriteAttrEscaped(b, dot)
-		b.WriteString("\"")
-	}
-	b.WriteString(">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width\">\n<title>")
-	tmplrt.WriteHTMLEscaped(b, dot.Head.Title)
-	b.WriteString(" · The blog</title>\n<link rel=\"stylesheet\" href=\"")
-	v5 := fn.pageStylesheet_fe1f5563()
-	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v5)))
-	b.WriteString("\">\n<link rel=\"stylesheet\" href=\"")
-	v6 := fn.asset_0e0a6fbe("static/theme.css")
-	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v6)))
-	b.WriteString("\">\n")
-	v7 := fn.pageComponentStylesheets_93929557()
-	for v8 := range v7 {
-		dot := &v7[v8]
-		_ = dot
-		b.WriteString("<link rel=\"stylesheet\" href=\"")
-		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString((*dot))))
-		b.WriteString("\">\n")
-	}
-	b.WriteString("<link rel=\"stylesheet\" href=\"")
-	v9 := fn.asset_0e0a6fbe("static/blog.css")
-	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v9)))
-	b.WriteString("\">\n</head>\n<body>\n<div rst-shell-topbar=\"")
-	v10 := tmplrt.ValueArg(reflect.ValueOf(dot.Chrome.View))
-	if !tmplrt.Truth(v10) {
-		v10 = tmplrt.ValueArg(reflect.ValueOf("page"))
-	}
-	v11 := tmplrt.Unwrap(v10)
-	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v11)))
-	b.WriteString("\">\n<a rst-skip href=\"#main\">")
-	v12, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_skip")
-	if err != nil {
-		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_skip\"", tmplrt.CallError("T", err))
-	}
-	v13 := reflect.ValueOf(v12)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v13)))
-	b.WriteString("</a>\n<header rst-shell-bar>")
-	v14 := tmplrt.ValueArg(reflect.ValueOf(dot.Chrome.UpLabel))
-	if !tmplrt.Truth(v14) {
-		v15, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_menu")
-		if err != nil {
-			return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_menu\"", tmplrt.CallError("T", err))
-		}
-		v16 := reflect.ValueOf(v15)
-		v14 = tmplrt.ValueArg(v16)
-	}
-	v17 := tmplrt.Unwrap(v14)
-	x3 := v17
-	_ = x3
-	b.WriteString("\n<a rst-shell-up href=\"")
-	v18 := tmplrt.ValueArg(reflect.ValueOf(dot.Chrome.Up))
-	if !tmplrt.Truth(v18) {
-		v18 = tmplrt.ValueArg(reflect.ValueOf("/menu"))
-	}
-	v19 := tmplrt.Unwrap(v18)
-	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilter(tmplrt.Arg(v19))))
-	b.WriteString("\" rel=\"up\" aria-label=\"")
-	v20, err := fn.Tf_a3eca208(x1, "rastrillo.ui.shell_up", "name", tmplrt.Arg(x3))
-	if err != nil {
-		return tmplrt.ExecError("layout", "Tf $L \"rastrillo.ui.shell_up\" \"name\" $label", tmplrt.CallError("Tf", err))
-	}
-	v21 := reflect.ValueOf(v20)
-	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v21)))
-	b.WriteString("\">")
-	v22 := fn.icon_bd1e407c("chevron-left")
-	b.WriteString(tmplrt.HTMLEscaper(v22))
-	v23 := tmplrt.Unwrap(x3)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v23)))
-	b.WriteString("</a>\n<h1 rst-shell-title><span><a rst-shell-brand href=\"/\">The blog</a></span><span>")
-	tmplrt.WriteHTMLEscaped(b, dot.Head.Title)
-	b.WriteString("</span></h1>\n<a rst-shell-brand href=\"/\">The blog</a>\n<nav rst-shell-nav><a id=\"nav-blog\" href=\"/\"")
-	v24 := string(dot.Chrome.Section) == string("blog")
-	if v24 {
-		b.WriteString(" aria-current=\"page\"")
-	}
-	b.WriteString(">Blog</a><a id=\"nav-admin\" href=\"/admin/posts\"")
-	v25 := string(dot.Chrome.Section) == string("admin")
-	if v25 {
-		b.WriteString(" aria-current=\"page\"")
-	}
-	b.WriteString(">Posts admin</a></nav>\n<details rst-dropdown rst-shell-account name=\"rst-shell-menu\">\n<summary><span rst-shell-avatar><span rst-person-av=\"empty placeholder\" aria-hidden=\"true\"></span><span rst-person-name>")
-	v26, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
-	if err != nil {
-		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
-	}
-	v27 := reflect.ValueOf(v26)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v27)))
-	b.WriteString("</span></span><span rst-shell-account-label>")
-	v28, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
-	if err != nil {
-		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
-	}
-	v29 := reflect.ValueOf(v28)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v29)))
-	b.WriteString("</span><span rst-caret aria-hidden=\"true\">")
-	v30 := fn.icon_bd1e407c("chevron-down")
-	b.WriteString(tmplrt.HTMLEscaper(v30))
-	b.WriteString("</span></summary>\n<div rst-dropdown-menu>\n<div rst-shell-who><span rst-person-av=\"empty placeholder\" aria-hidden=\"true\"></span><span rst-person-name>")
-	v31, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
-	if err != nil {
-		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
-	}
-	v32 := reflect.ValueOf(v31)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v32)))
-	b.WriteString("</span></div>\n")
-	if depth == tmplrt.MaxExecDepth {
-		return tmplrt.ExecError("layout", "{{template \"scheme-menu\" dict \"L\" $L \"Scheme\" .Scheme \"Return\" .Return \"Card\" true}}", tmplrt.DepthError())
-	}
-	v33, err := fn.dict_72aa8d8f("L", x1, "Scheme", dot.Scheme, "Return", dot.Return, "Card", true)
-	if err != nil {
-		return tmplrt.ExecError("layout", "dict \"L\" $L \"Scheme\" .Scheme \"Return\" .Return \"Card\" true", tmplrt.CallError("dict", err))
-	}
-	if err := exec_d76cb551e53a87b8(b, reflect.ValueOf(v33), fn, depth+1); err != nil {
-		return err
-	}
-	b.WriteString("\n")
-	if depth == tmplrt.MaxExecDepth {
-		return tmplrt.ExecError("layout", "{{template \"locale-menu\" dict \"L\" $L \"Items\" .Locales \"Return\" .Return \"Card\" true}}", tmplrt.DepthError())
-	}
-	v34, err := fn.dict_72aa8d8f("L", x1, "Items", dot.Locales, "Return", dot.Return, "Card", true)
-	if err != nil {
-		return tmplrt.ExecError("layout", "dict \"L\" $L \"Items\" .Locales \"Return\" .Return \"Card\" true", tmplrt.CallError("dict", err))
-	}
-	if err := exec_ef9ecb83020e9024(b, reflect.ValueOf(v34), fn, depth+1); err != nil {
-		return err
-	}
-	b.WriteString("\n</div>\n</details>\n</header>\n<main rst-page id=\"main\">\n")
-	if depth == tmplrt.MaxExecDepth {
-		return tmplrt.ExecError("layout", "{{template \"content\" (withL (.Data) $L)}}", tmplrt.DepthError())
-	}
-	v35 := reflect.ValueOf(dot.Data)
-	v36 := fn.withL_2f8846c9(tmplrt.Arg(v35), x1)
-	v37 := reflect.ValueOf(v36)
-	if err := exec_053717be71dd7871(b, v37, fn, depth+1); err != nil {
-		return err
-	}
-	b.WriteString("\n</main>\n</div>\n</body>\n</html>\n")
-	return nil
-}
-
-// facts_b8e0b5ddb7be03c4_0a42071c is what exec_b8e0b5ddb7be03c4_0a42071c assumes of the types it reads.
-var facts_b8e0b5ddb7be03c4_0a42071c = tmplrt.Facts{
-	Dot: reflect.TypeFor[pageData](),
-	Funcs: map[string]reflect.Type{
-		"icon_bd1e407c":      reflect.TypeFor[func(string) template.HTML](),
-		"localizer_634df8c4": reflect.TypeFor[func(any) *ui.Localizer](),
-	},
-	Facts: []tmplrt.Fact{
-		{Type: "blog/internal/blog.pageData struct"},
-		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
-		{Func: "localizer_634df8c4", Path: []string{".Identity() func() string"}, Type: "string"},
-		{Func: "localizer_634df8c4", Path: []string{".Dir() func() string"}, Type: "string"},
-		{Path: []string{".Scheme"}, Type: "string"},
-		{Path: []string{".Head"}, Type: "blog/internal/blog.Head struct"},
-		{Path: []string{".Head", ".Title"}, Type: "string"},
-		{Path: []string{".Chrome"}, Type: "blog/internal/blog.Chrome struct"},
-		{Path: []string{".Chrome", ".View"}, Type: "string"},
-		{Path: []string{".Chrome", ".UpLabel"}, Type: "string"},
-		{Path: []string{".Chrome", ".Up"}, Type: "string"},
-		{Func: "icon_bd1e407c", Type: "html/template.HTML string"},
-		{Path: []string{".Chrome", ".Section"}, Type: "string"},
-		{Path: []string{".Return"}, Type: "string"},
-		{Path: []string{".Locales"}, Type: "[]amadan.net/rastrillo/rastrillo.LocaleItem"},
-		{Path: []string{".Data"}, Type: "interface {}"},
-	},
-}
-
-// exec_b8e0b5ddb7be03c4_b6cf1f3e renders "layout" for a dot of type *pageData.
-func exec_b8e0b5ddb7be03c4_b6cf1f3e(b *bytes.Buffer, dot *pageData, fn *templateFuncs, depth int) error {
-	root := dot
-	v1 := fn.localizer_634df8c4(root)
-	x1 := v1
-	_ = x1
-	b.WriteString("<!doctype html>\n<html lang=\"")
-	v2 := x1.Identity()
-	tmplrt.WriteAttrEscaped(b, v2)
-	b.WriteString("\" dir=\"")
-	v3 := x1.Dir()
-	tmplrt.WriteAttrEscaped(b, v3)
-	b.WriteString("\"")
-	if dot == nil {
-		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Scheme")
-		return tmplrt.ExecError("layout", ".Scheme", err)
-	}
-	v4 := &dot.Scheme
-	if (*v4) != "" {
-		dot := v4
-		_ = dot
-		b.WriteString(" data-theme=\"")
-		tmplrt.WriteAttrEscaped(b, (*dot))
-		b.WriteString("\"")
-	}
-	b.WriteString(">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width\">\n<title>")
-	if dot == nil {
-		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Head")
-		return tmplrt.ExecError("layout", ".Head.Title", err)
-	}
-	tmplrt.WriteHTMLEscaped(b, dot.Head.Title)
-	b.WriteString(" · The blog</title>\n<link rel=\"stylesheet\" href=\"")
-	v5 := fn.pageStylesheet_fe1f5563()
-	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v5)))
-	b.WriteString("\">\n<link rel=\"stylesheet\" href=\"")
-	v6 := fn.asset_0e0a6fbe("static/theme.css")
-	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v6)))
-	b.WriteString("\">\n")
-	v7 := fn.pageComponentStylesheets_93929557()
-	for v8 := range v7 {
-		dot := &v7[v8]
-		_ = dot
-		b.WriteString("<link rel=\"stylesheet\" href=\"")
-		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString((*dot))))
-		b.WriteString("\">\n")
-	}
-	b.WriteString("<link rel=\"stylesheet\" href=\"")
-	v9 := fn.asset_0e0a6fbe("static/blog.css")
-	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v9)))
-	b.WriteString("\">\n</head>\n<body>\n<div rst-shell-topbar=\"")
-	if dot == nil {
-		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Chrome")
-		return tmplrt.ExecError("layout", ".Chrome.View", err)
-	}
-	v10 := tmplrt.ValueArg(reflect.ValueOf(&dot.Chrome.View).Elem())
-	if !tmplrt.Truth(v10) {
-		v10 = tmplrt.ValueArg(reflect.ValueOf("page"))
-	}
-	v11 := tmplrt.Unwrap(v10)
-	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v11)))
-	b.WriteString("\">\n<a rst-skip href=\"#main\">")
-	v12, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_skip")
-	if err != nil {
-		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_skip\"", tmplrt.CallError("T", err))
-	}
-	v13 := reflect.ValueOf(v12)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v13)))
-	b.WriteString("</a>\n<header rst-shell-bar>")
-	if dot == nil {
-		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Chrome")
-		return tmplrt.ExecError("layout", ".Chrome.UpLabel", err)
-	}
-	v14 := tmplrt.ValueArg(reflect.ValueOf(&dot.Chrome.UpLabel).Elem())
-	if !tmplrt.Truth(v14) {
-		v15, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_menu")
-		if err != nil {
-			return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_menu\"", tmplrt.CallError("T", err))
-		}
-		v16 := reflect.ValueOf(v15)
-		v14 = tmplrt.ValueArg(v16)
-	}
-	v17 := tmplrt.Unwrap(v14)
-	x3 := v17
-	_ = x3
-	b.WriteString("\n<a rst-shell-up href=\"")
-	if dot == nil {
-		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Chrome")
-		return tmplrt.ExecError("layout", ".Chrome.Up", err)
-	}
-	v18 := tmplrt.ValueArg(reflect.ValueOf(&dot.Chrome.Up).Elem())
-	if !tmplrt.Truth(v18) {
-		v18 = tmplrt.ValueArg(reflect.ValueOf("/menu"))
-	}
-	v19 := tmplrt.Unwrap(v18)
-	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilter(tmplrt.Arg(v19))))
-	b.WriteString("\" rel=\"up\" aria-label=\"")
-	v20, err := fn.Tf_a3eca208(x1, "rastrillo.ui.shell_up", "name", tmplrt.Arg(x3))
-	if err != nil {
-		return tmplrt.ExecError("layout", "Tf $L \"rastrillo.ui.shell_up\" \"name\" $label", tmplrt.CallError("Tf", err))
-	}
-	v21 := reflect.ValueOf(v20)
-	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v21)))
-	b.WriteString("\">")
-	v22 := fn.icon_bd1e407c("chevron-left")
-	b.WriteString(tmplrt.HTMLEscaper(v22))
-	v23 := tmplrt.Unwrap(x3)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v23)))
-	b.WriteString("</a>\n<h1 rst-shell-title><span><a rst-shell-brand href=\"/\">The blog</a></span><span>")
-	if dot == nil {
-		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Head")
-		return tmplrt.ExecError("layout", ".Head.Title", err)
-	}
-	tmplrt.WriteHTMLEscaped(b, dot.Head.Title)
-	b.WriteString("</span></h1>\n<a rst-shell-brand href=\"/\">The blog</a>\n<nav rst-shell-nav><a id=\"nav-blog\" href=\"/\"")
-	if dot == nil {
-		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Chrome")
-		return tmplrt.ExecError("layout", ".Chrome.Section", err)
-	}
-	v24 := string(dot.Chrome.Section) == string("blog")
-	if v24 {
-		b.WriteString(" aria-current=\"page\"")
-	}
-	b.WriteString(">Blog</a><a id=\"nav-admin\" href=\"/admin/posts\"")
-	if dot == nil {
-		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Chrome")
-		return tmplrt.ExecError("layout", ".Chrome.Section", err)
-	}
-	v25 := string(dot.Chrome.Section) == string("admin")
-	if v25 {
-		b.WriteString(" aria-current=\"page\"")
-	}
-	b.WriteString(">Posts admin</a></nav>\n<details rst-dropdown rst-shell-account name=\"rst-shell-menu\">\n<summary><span rst-shell-avatar><span rst-person-av=\"empty placeholder\" aria-hidden=\"true\"></span><span rst-person-name>")
-	v26, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
-	if err != nil {
-		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
-	}
-	v27 := reflect.ValueOf(v26)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v27)))
-	b.WriteString("</span></span><span rst-shell-account-label>")
-	v28, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
-	if err != nil {
-		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
-	}
-	v29 := reflect.ValueOf(v28)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v29)))
-	b.WriteString("</span><span rst-caret aria-hidden=\"true\">")
-	v30 := fn.icon_bd1e407c("chevron-down")
-	b.WriteString(tmplrt.HTMLEscaper(v30))
-	b.WriteString("</span></summary>\n<div rst-dropdown-menu>\n<div rst-shell-who><span rst-person-av=\"empty placeholder\" aria-hidden=\"true\"></span><span rst-person-name>")
-	v31, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
-	if err != nil {
-		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
-	}
-	v32 := reflect.ValueOf(v31)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v32)))
-	b.WriteString("</span></div>\n")
-	if depth == tmplrt.MaxExecDepth {
-		return tmplrt.ExecError("layout", "{{template \"scheme-menu\" dict \"L\" $L \"Scheme\" .Scheme \"Return\" .Return \"Card\" true}}", tmplrt.DepthError())
-	}
-	if dot == nil {
-		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Scheme")
-		return tmplrt.ExecError("layout", ".Scheme", err)
-	}
-	if dot == nil {
-		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Return")
-		return tmplrt.ExecError("layout", ".Return", err)
-	}
-	v33, err := fn.dict_72aa8d8f("L", x1, "Scheme", dot.Scheme, "Return", dot.Return, "Card", true)
-	if err != nil {
-		return tmplrt.ExecError("layout", "dict \"L\" $L \"Scheme\" .Scheme \"Return\" .Return \"Card\" true", tmplrt.CallError("dict", err))
-	}
-	if err := exec_d76cb551e53a87b8(b, reflect.ValueOf(v33), fn, depth+1); err != nil {
-		return err
-	}
-	b.WriteString("\n")
-	if depth == tmplrt.MaxExecDepth {
-		return tmplrt.ExecError("layout", "{{template \"locale-menu\" dict \"L\" $L \"Items\" .Locales \"Return\" .Return \"Card\" true}}", tmplrt.DepthError())
-	}
-	if dot == nil {
-		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Locales")
-		return tmplrt.ExecError("layout", ".Locales", err)
-	}
-	if dot == nil {
-		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Return")
-		return tmplrt.ExecError("layout", ".Return", err)
-	}
-	v34, err := fn.dict_72aa8d8f("L", x1, "Items", dot.Locales, "Return", dot.Return, "Card", true)
-	if err != nil {
-		return tmplrt.ExecError("layout", "dict \"L\" $L \"Items\" .Locales \"Return\" .Return \"Card\" true", tmplrt.CallError("dict", err))
-	}
-	if err := exec_ef9ecb83020e9024(b, reflect.ValueOf(v34), fn, depth+1); err != nil {
-		return err
-	}
-	b.WriteString("\n</div>\n</details>\n</header>\n<main rst-page id=\"main\">\n")
-	if depth == tmplrt.MaxExecDepth {
-		return tmplrt.ExecError("layout", "{{template \"content\" (withL (.Data) $L)}}", tmplrt.DepthError())
-	}
-	if dot == nil {
-		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Data")
-		return tmplrt.ExecError("layout", ".Data", err)
-	}
-	v35 := reflect.ValueOf(dot.Data)
-	v36 := fn.withL_2f8846c9(tmplrt.Arg(v35), x1)
-	v37 := reflect.ValueOf(v36)
-	if err := exec_053717be71dd7871(b, v37, fn, depth+1); err != nil {
-		return err
-	}
-	b.WriteString("\n</main>\n</div>\n</body>\n</html>\n")
-	return nil
-}
-
-// facts_b8e0b5ddb7be03c4_b6cf1f3e is what exec_b8e0b5ddb7be03c4_b6cf1f3e assumes of the types it reads.
-var facts_b8e0b5ddb7be03c4_b6cf1f3e = tmplrt.Facts{
-	Dot: reflect.TypeFor[*pageData](),
-	Funcs: map[string]reflect.Type{
-		"icon_bd1e407c":      reflect.TypeFor[func(string) template.HTML](),
-		"localizer_634df8c4": reflect.TypeFor[func(any) *ui.Localizer](),
-	},
-	Facts: []tmplrt.Fact{
-		{Type: "*blog/internal/blog.pageData"},
-		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
-		{Func: "localizer_634df8c4", Path: []string{".Identity() func() string"}, Type: "string"},
-		{Func: "localizer_634df8c4", Path: []string{".Dir() func() string"}, Type: "string"},
-		{Path: []string{".Scheme"}, Type: "string"},
-		{Path: []string{".Head"}, Type: "blog/internal/blog.Head struct"},
-		{Path: []string{".Head", "&.Title"}, Type: "string"},
-		{Path: []string{".Chrome"}, Type: "blog/internal/blog.Chrome struct"},
-		{Path: []string{".Chrome", "&.View"}, Type: "string"},
-		{Path: []string{".Chrome", "&.UpLabel"}, Type: "string"},
-		{Path: []string{".Chrome", "&.Up"}, Type: "string"},
-		{Func: "icon_bd1e407c", Type: "html/template.HTML string"},
-		{Path: []string{".Chrome", "&.Section"}, Type: "string"},
-		{Path: []string{".Return"}, Type: "string"},
-		{Path: []string{".Locales"}, Type: "[]amadan.net/rastrillo/rastrillo.LocaleItem"},
-		{Path: []string{".Data"}, Type: "interface {}"},
-	},
-}
-
 // exec_b8e843c64bed1b73 renders "field-number.html".
 func exec_b8e843c64bed1b73(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
 	b.WriteString("\n\n")
@@ -15633,6 +16849,615 @@ func exec_b8e843c64bed1b73(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs
 func exec_b98f6fe410f11f64(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
 	b.WriteString("\n\n")
 	return nil
+}
+
+// exec_ba727156977c229a renders "site-head".
+func exec_ba727156977c229a(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
+	root := dot
+	v1 := fn.siteHead_ff7d7a0e()
+	x1 := v1
+	_ = x1
+	x2 := reflect.ValueOf(x1.Description)
+	_ = x2
+	if x1.Name != "" {
+		v2, err := x1.Block("description", tmplrt.Arg(root))
+		if err != nil {
+			return tmplrt.ExecError("site-head", "$site.Block", tmplrt.CallError("Block", err))
+		}
+		x2 = reflect.ValueOf(v2)
+	}
+	v3 := tmplrt.Unwrap(x2)
+	if tmplrt.Truth(v3) {
+		dot := v3
+		_ = dot
+		b.WriteString("<meta name=\"description\" content=\"")
+		v4 := tmplrt.Unwrap(dot)
+		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v4)))
+		b.WriteString("\">\n")
+	}
+	v5 := x1.Icon
+	if v5 != "" {
+		dot := v5
+		_ = dot
+		b.WriteString("<link rel=\"icon\" type=\"image/svg+xml\" href=\"")
+		v6 := fn.path_c02006f6(tmplrt.Arg(root), dot)
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v6)))
+		b.WriteString("\">\n")
+	}
+	v7 := x1.IconICO
+	if v7 != "" {
+		dot := v7
+		_ = dot
+		b.WriteString("<link rel=\"icon\" sizes=\"32x32\" href=\"")
+		v8 := fn.path_c02006f6(tmplrt.Arg(root), dot)
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v8)))
+		b.WriteString("\">\n")
+	}
+	v9 := x1.TouchIcon
+	if v9 != "" {
+		dot := v9
+		_ = dot
+		b.WriteString("<link rel=\"apple-touch-icon\" href=\"")
+		v10 := fn.path_c02006f6(tmplrt.Arg(root), dot)
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v10)))
+		b.WriteString("\">\n")
+	}
+	v11 := x1.Manifest
+	if v11 != "" {
+		dot := v11
+		_ = dot
+		b.WriteString("<link rel=\"manifest\" href=\"")
+		v12 := fn.path_c02006f6(tmplrt.Arg(root), dot)
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v12)))
+		b.WriteString("\">\n")
+	}
+	v13 := x1.ThemeLight
+	if v13 != "" {
+		dot := v13
+		_ = dot
+		b.WriteString("<meta name=\"theme-color\" content=\"")
+		tmplrt.WriteAttrEscaped(b, dot)
+		b.WriteString("\" media=\"(prefers-color-scheme: light)\">\n")
+	}
+	v14 := x1.ThemeDark
+	if v14 != "" {
+		dot := v14
+		_ = dot
+		b.WriteString("<meta name=\"theme-color\" content=\"")
+		tmplrt.WriteAttrEscaped(b, dot)
+		b.WriteString("\" media=\"(prefers-color-scheme: dark)\">\n")
+	}
+	v15 := fn.opt_08785a53(tmplrt.Arg(root), "Scheme")
+	v16 := reflect.ValueOf(v15)
+	v17 := tmplrt.Not(v16)
+	if v17 {
+		b.WriteString("<meta name=\"color-scheme\" content=\"light dark\">\n")
+	}
+	v18 := x1.Name
+	if v18 != "" {
+		dot := v18
+		_ = dot
+		b.WriteString("<meta property=\"og:type\" content=\"website\">\n<meta property=\"og:site_name\" content=\"")
+		tmplrt.WriteAttrEscaped(b, dot)
+		b.WriteString("\">\n")
+		v19, err := x1.Block("share-title", tmplrt.Arg(root))
+		if err != nil {
+			return tmplrt.ExecError("site-head", "$site.Block", tmplrt.CallError("Block", err))
+		}
+		if v19 != "" {
+			dot := v19
+			_ = dot
+			b.WriteString("<meta property=\"og:title\" content=\"")
+			tmplrt.WriteAttrEscaped(b, dot)
+			b.WriteString("\">\n")
+		}
+		v20 := tmplrt.Unwrap(x2)
+		if tmplrt.Truth(v20) {
+			dot := v20
+			_ = dot
+			b.WriteString("<meta property=\"og:description\" content=\"")
+			v21 := tmplrt.Unwrap(dot)
+			b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v21)))
+			b.WriteString("\">\n")
+		}
+		v22, err := x1.Block("share-path", tmplrt.Arg(root))
+		if err != nil {
+			return tmplrt.ExecError("site-head", "$site.Block", tmplrt.CallError("Block", err))
+		}
+		v23 := x1.ShareURL(tmplrt.Arg(root), v22)
+		if v23 != "" {
+			dot := v23
+			_ = dot
+			b.WriteString("<meta property=\"og:url\" content=\"")
+			tmplrt.WriteAttrEscaped(b, dot)
+			b.WriteString("\">\n")
+		}
+		v24, err := x1.Image(tmplrt.Arg(root))
+		if err != nil {
+			return tmplrt.ExecError("site-head", "$site.Image", tmplrt.CallError("Image", err))
+		}
+		if v24 != "" {
+			dot := v24
+			_ = dot
+			b.WriteString("<meta property=\"og:image\" content=\"")
+			tmplrt.WriteAttrEscaped(b, dot)
+			b.WriteString("\">\n")
+			v25 := tmplrt.ValueArg(reflect.ValueOf(x1.CardWidth))
+			if tmplrt.Truth(v25) {
+				v26 := x1.ShareURL(tmplrt.Arg(root), x1.Card)
+				v27 := string(dot) == string(v26)
+				v25 = tmplrt.ValueArg(reflect.ValueOf(v27))
+			}
+			v28 := tmplrt.Unwrap(v25)
+			if tmplrt.Truth(v28) {
+				b.WriteString("<meta property=\"og:image:width\" content=\"")
+				tmplrt.WriteInt(b, int64(x1.CardWidth))
+				b.WriteString("\">\n<meta property=\"og:image:height\" content=\"")
+				tmplrt.WriteInt(b, int64(x1.CardHeight))
+				b.WriteString("\">\n")
+			}
+			v29, err := x1.Block("image-alt", tmplrt.Arg(root))
+			if err != nil {
+				return tmplrt.ExecError("site-head", "$site.Block", tmplrt.CallError("Block", err))
+			}
+			if v29 != "" {
+				dot := v29
+				_ = dot
+				b.WriteString("<meta property=\"og:image:alt\" content=\"")
+				tmplrt.WriteAttrEscaped(b, dot)
+				b.WriteString("\">\n")
+			}
+		}
+		v30 := x1.Locale(tmplrt.Arg(root))
+		if v30 != "" {
+			dot := v30
+			_ = dot
+			b.WriteString("<meta property=\"og:locale\" content=\"")
+			tmplrt.WriteAttrEscaped(b, dot)
+			b.WriteString("\">\n")
+		}
+		b.WriteString("<meta name=\"twitter:card\" content=\"summary_large_image\">\n")
+	}
+	return nil
+}
+
+// facts_ba727156977c229a is what exec_ba727156977c229a assumes of the types it reads.
+var facts_ba727156977c229a = tmplrt.Facts{
+	Funcs: map[string]reflect.Type{
+		"siteHead_ff7d7a0e": reflect.TypeFor[func() ui.SiteHead](),
+	},
+	Facts: []tmplrt.Fact{
+		{Func: "siteHead_ff7d7a0e", Type: "amadan.net/rastrillo/rastrillo/ui.SiteHead struct"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Description"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Name"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Block() func(string, interface {}) (string, error)"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Icon"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".IconICO"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".TouchIcon"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Manifest"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".ThemeLight"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".ThemeDark"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".ShareURL() func(interface {}, string) string"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Image() func(interface {}) (string, error)"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".CardWidth"}, Type: "int"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Card"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".CardHeight"}, Type: "int"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Locale() func(interface {}) string"}, Type: "string"},
+	},
+}
+
+// exec_ba727156977c229a_0a42071c renders "site-head" for a dot of type pageData.
+func exec_ba727156977c229a_0a42071c(b *bytes.Buffer, dot pageData, fn *templateFuncs, depth int) error {
+	root := dot
+	v1 := fn.siteHead_ff7d7a0e()
+	x1 := v1
+	_ = x1
+	x2 := reflect.ValueOf(x1.Description)
+	_ = x2
+	if x1.Name != "" {
+		v2, err := x1.Block("description", root)
+		if err != nil {
+			return tmplrt.ExecError("site-head", "$site.Block", tmplrt.CallError("Block", err))
+		}
+		x2 = reflect.ValueOf(v2)
+	}
+	v3 := tmplrt.Unwrap(x2)
+	if tmplrt.Truth(v3) {
+		dot := v3
+		_ = dot
+		b.WriteString("<meta name=\"description\" content=\"")
+		v4 := tmplrt.Unwrap(dot)
+		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v4)))
+		b.WriteString("\">\n")
+	}
+	v5 := x1.Icon
+	if v5 != "" {
+		dot := v5
+		_ = dot
+		b.WriteString("<link rel=\"icon\" type=\"image/svg+xml\" href=\"")
+		v6 := fn.path_c02006f6(root, dot)
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v6)))
+		b.WriteString("\">\n")
+	}
+	v7 := x1.IconICO
+	if v7 != "" {
+		dot := v7
+		_ = dot
+		b.WriteString("<link rel=\"icon\" sizes=\"32x32\" href=\"")
+		v8 := fn.path_c02006f6(root, dot)
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v8)))
+		b.WriteString("\">\n")
+	}
+	v9 := x1.TouchIcon
+	if v9 != "" {
+		dot := v9
+		_ = dot
+		b.WriteString("<link rel=\"apple-touch-icon\" href=\"")
+		v10 := fn.path_c02006f6(root, dot)
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v10)))
+		b.WriteString("\">\n")
+	}
+	v11 := x1.Manifest
+	if v11 != "" {
+		dot := v11
+		_ = dot
+		b.WriteString("<link rel=\"manifest\" href=\"")
+		v12 := fn.path_c02006f6(root, dot)
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v12)))
+		b.WriteString("\">\n")
+	}
+	v13 := x1.ThemeLight
+	if v13 != "" {
+		dot := v13
+		_ = dot
+		b.WriteString("<meta name=\"theme-color\" content=\"")
+		tmplrt.WriteAttrEscaped(b, dot)
+		b.WriteString("\" media=\"(prefers-color-scheme: light)\">\n")
+	}
+	v14 := x1.ThemeDark
+	if v14 != "" {
+		dot := v14
+		_ = dot
+		b.WriteString("<meta name=\"theme-color\" content=\"")
+		tmplrt.WriteAttrEscaped(b, dot)
+		b.WriteString("\" media=\"(prefers-color-scheme: dark)\">\n")
+	}
+	v15 := fn.opt_08785a53(root, "Scheme")
+	v16 := reflect.ValueOf(v15)
+	v17 := tmplrt.Not(v16)
+	if v17 {
+		b.WriteString("<meta name=\"color-scheme\" content=\"light dark\">\n")
+	}
+	v18 := x1.Name
+	if v18 != "" {
+		dot := v18
+		_ = dot
+		b.WriteString("<meta property=\"og:type\" content=\"website\">\n<meta property=\"og:site_name\" content=\"")
+		tmplrt.WriteAttrEscaped(b, dot)
+		b.WriteString("\">\n")
+		v19, err := x1.Block("share-title", root)
+		if err != nil {
+			return tmplrt.ExecError("site-head", "$site.Block", tmplrt.CallError("Block", err))
+		}
+		if v19 != "" {
+			dot := v19
+			_ = dot
+			b.WriteString("<meta property=\"og:title\" content=\"")
+			tmplrt.WriteAttrEscaped(b, dot)
+			b.WriteString("\">\n")
+		}
+		v20 := tmplrt.Unwrap(x2)
+		if tmplrt.Truth(v20) {
+			dot := v20
+			_ = dot
+			b.WriteString("<meta property=\"og:description\" content=\"")
+			v21 := tmplrt.Unwrap(dot)
+			b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v21)))
+			b.WriteString("\">\n")
+		}
+		v22, err := x1.Block("share-path", root)
+		if err != nil {
+			return tmplrt.ExecError("site-head", "$site.Block", tmplrt.CallError("Block", err))
+		}
+		v23 := x1.ShareURL(root, v22)
+		if v23 != "" {
+			dot := v23
+			_ = dot
+			b.WriteString("<meta property=\"og:url\" content=\"")
+			tmplrt.WriteAttrEscaped(b, dot)
+			b.WriteString("\">\n")
+		}
+		v24, err := x1.Image(root)
+		if err != nil {
+			return tmplrt.ExecError("site-head", "$site.Image", tmplrt.CallError("Image", err))
+		}
+		if v24 != "" {
+			dot := v24
+			_ = dot
+			b.WriteString("<meta property=\"og:image\" content=\"")
+			tmplrt.WriteAttrEscaped(b, dot)
+			b.WriteString("\">\n")
+			v25 := tmplrt.ValueArg(reflect.ValueOf(x1.CardWidth))
+			if tmplrt.Truth(v25) {
+				v26 := x1.ShareURL(root, x1.Card)
+				v27 := string(dot) == string(v26)
+				v25 = tmplrt.ValueArg(reflect.ValueOf(v27))
+			}
+			v28 := tmplrt.Unwrap(v25)
+			if tmplrt.Truth(v28) {
+				b.WriteString("<meta property=\"og:image:width\" content=\"")
+				tmplrt.WriteInt(b, int64(x1.CardWidth))
+				b.WriteString("\">\n<meta property=\"og:image:height\" content=\"")
+				tmplrt.WriteInt(b, int64(x1.CardHeight))
+				b.WriteString("\">\n")
+			}
+			v29, err := x1.Block("image-alt", root)
+			if err != nil {
+				return tmplrt.ExecError("site-head", "$site.Block", tmplrt.CallError("Block", err))
+			}
+			if v29 != "" {
+				dot := v29
+				_ = dot
+				b.WriteString("<meta property=\"og:image:alt\" content=\"")
+				tmplrt.WriteAttrEscaped(b, dot)
+				b.WriteString("\">\n")
+			}
+		}
+		v30 := x1.Locale(root)
+		if v30 != "" {
+			dot := v30
+			_ = dot
+			b.WriteString("<meta property=\"og:locale\" content=\"")
+			tmplrt.WriteAttrEscaped(b, dot)
+			b.WriteString("\">\n")
+		}
+		b.WriteString("<meta name=\"twitter:card\" content=\"summary_large_image\">\n")
+	}
+	return nil
+}
+
+// facts_ba727156977c229a_0a42071c is what exec_ba727156977c229a_0a42071c assumes of the types it reads.
+var facts_ba727156977c229a_0a42071c = tmplrt.Facts{
+	Dot: reflect.TypeFor[pageData](),
+	Funcs: map[string]reflect.Type{
+		"siteHead_ff7d7a0e": reflect.TypeFor[func() ui.SiteHead](),
+	},
+	Facts: []tmplrt.Fact{
+		{Type: "blog/internal/blog.pageData struct"},
+		{Func: "siteHead_ff7d7a0e", Type: "amadan.net/rastrillo/rastrillo/ui.SiteHead struct"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Description"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Name"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Block() func(string, interface {}) (string, error)"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Icon"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".IconICO"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".TouchIcon"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Manifest"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".ThemeLight"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".ThemeDark"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".ShareURL() func(interface {}, string) string"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Image() func(interface {}) (string, error)"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".CardWidth"}, Type: "int"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Card"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".CardHeight"}, Type: "int"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Locale() func(interface {}) string"}, Type: "string"},
+	},
+}
+
+// exec_ba727156977c229a_b6cf1f3e renders "site-head" for a dot of type *pageData.
+func exec_ba727156977c229a_b6cf1f3e(b *bytes.Buffer, dot *pageData, fn *templateFuncs, depth int) error {
+	root := dot
+	v1 := fn.siteHead_ff7d7a0e()
+	x1 := v1
+	_ = x1
+	x2 := reflect.ValueOf(x1.Description)
+	_ = x2
+	if x1.Name != "" {
+		v2, err := x1.Block("description", root)
+		if err != nil {
+			return tmplrt.ExecError("site-head", "$site.Block", tmplrt.CallError("Block", err))
+		}
+		x2 = reflect.ValueOf(v2)
+	}
+	v3 := tmplrt.Unwrap(x2)
+	if tmplrt.Truth(v3) {
+		dot := v3
+		_ = dot
+		b.WriteString("<meta name=\"description\" content=\"")
+		v4 := tmplrt.Unwrap(dot)
+		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v4)))
+		b.WriteString("\">\n")
+	}
+	v5 := x1.Icon
+	if v5 != "" {
+		dot := v5
+		_ = dot
+		b.WriteString("<link rel=\"icon\" type=\"image/svg+xml\" href=\"")
+		v6 := fn.path_c02006f6(root, dot)
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v6)))
+		b.WriteString("\">\n")
+	}
+	v7 := x1.IconICO
+	if v7 != "" {
+		dot := v7
+		_ = dot
+		b.WriteString("<link rel=\"icon\" sizes=\"32x32\" href=\"")
+		v8 := fn.path_c02006f6(root, dot)
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v8)))
+		b.WriteString("\">\n")
+	}
+	v9 := x1.TouchIcon
+	if v9 != "" {
+		dot := v9
+		_ = dot
+		b.WriteString("<link rel=\"apple-touch-icon\" href=\"")
+		v10 := fn.path_c02006f6(root, dot)
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v10)))
+		b.WriteString("\">\n")
+	}
+	v11 := x1.Manifest
+	if v11 != "" {
+		dot := v11
+		_ = dot
+		b.WriteString("<link rel=\"manifest\" href=\"")
+		v12 := fn.path_c02006f6(root, dot)
+		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v12)))
+		b.WriteString("\">\n")
+	}
+	v13 := x1.ThemeLight
+	if v13 != "" {
+		dot := v13
+		_ = dot
+		b.WriteString("<meta name=\"theme-color\" content=\"")
+		tmplrt.WriteAttrEscaped(b, dot)
+		b.WriteString("\" media=\"(prefers-color-scheme: light)\">\n")
+	}
+	v14 := x1.ThemeDark
+	if v14 != "" {
+		dot := v14
+		_ = dot
+		b.WriteString("<meta name=\"theme-color\" content=\"")
+		tmplrt.WriteAttrEscaped(b, dot)
+		b.WriteString("\" media=\"(prefers-color-scheme: dark)\">\n")
+	}
+	v15 := fn.opt_08785a53(root, "Scheme")
+	v16 := reflect.ValueOf(v15)
+	v17 := tmplrt.Not(v16)
+	if v17 {
+		b.WriteString("<meta name=\"color-scheme\" content=\"light dark\">\n")
+	}
+	v18 := x1.Name
+	if v18 != "" {
+		dot := v18
+		_ = dot
+		b.WriteString("<meta property=\"og:type\" content=\"website\">\n<meta property=\"og:site_name\" content=\"")
+		tmplrt.WriteAttrEscaped(b, dot)
+		b.WriteString("\">\n")
+		v19, err := x1.Block("share-title", root)
+		if err != nil {
+			return tmplrt.ExecError("site-head", "$site.Block", tmplrt.CallError("Block", err))
+		}
+		if v19 != "" {
+			dot := v19
+			_ = dot
+			b.WriteString("<meta property=\"og:title\" content=\"")
+			tmplrt.WriteAttrEscaped(b, dot)
+			b.WriteString("\">\n")
+		}
+		v20 := tmplrt.Unwrap(x2)
+		if tmplrt.Truth(v20) {
+			dot := v20
+			_ = dot
+			b.WriteString("<meta property=\"og:description\" content=\"")
+			v21 := tmplrt.Unwrap(dot)
+			b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v21)))
+			b.WriteString("\">\n")
+		}
+		v22, err := x1.Block("share-path", root)
+		if err != nil {
+			return tmplrt.ExecError("site-head", "$site.Block", tmplrt.CallError("Block", err))
+		}
+		v23 := x1.ShareURL(root, v22)
+		if v23 != "" {
+			dot := v23
+			_ = dot
+			b.WriteString("<meta property=\"og:url\" content=\"")
+			tmplrt.WriteAttrEscaped(b, dot)
+			b.WriteString("\">\n")
+		}
+		v24, err := x1.Image(root)
+		if err != nil {
+			return tmplrt.ExecError("site-head", "$site.Image", tmplrt.CallError("Image", err))
+		}
+		if v24 != "" {
+			dot := v24
+			_ = dot
+			b.WriteString("<meta property=\"og:image\" content=\"")
+			tmplrt.WriteAttrEscaped(b, dot)
+			b.WriteString("\">\n")
+			v25 := tmplrt.ValueArg(reflect.ValueOf(x1.CardWidth))
+			if tmplrt.Truth(v25) {
+				v26 := x1.ShareURL(root, x1.Card)
+				v27 := string(dot) == string(v26)
+				v25 = tmplrt.ValueArg(reflect.ValueOf(v27))
+			}
+			v28 := tmplrt.Unwrap(v25)
+			if tmplrt.Truth(v28) {
+				b.WriteString("<meta property=\"og:image:width\" content=\"")
+				tmplrt.WriteInt(b, int64(x1.CardWidth))
+				b.WriteString("\">\n<meta property=\"og:image:height\" content=\"")
+				tmplrt.WriteInt(b, int64(x1.CardHeight))
+				b.WriteString("\">\n")
+			}
+			v29, err := x1.Block("image-alt", root)
+			if err != nil {
+				return tmplrt.ExecError("site-head", "$site.Block", tmplrt.CallError("Block", err))
+			}
+			if v29 != "" {
+				dot := v29
+				_ = dot
+				b.WriteString("<meta property=\"og:image:alt\" content=\"")
+				tmplrt.WriteAttrEscaped(b, dot)
+				b.WriteString("\">\n")
+			}
+		}
+		v30 := x1.Locale(root)
+		if v30 != "" {
+			dot := v30
+			_ = dot
+			b.WriteString("<meta property=\"og:locale\" content=\"")
+			tmplrt.WriteAttrEscaped(b, dot)
+			b.WriteString("\">\n")
+		}
+		b.WriteString("<meta name=\"twitter:card\" content=\"summary_large_image\">\n")
+	}
+	return nil
+}
+
+// facts_ba727156977c229a_b6cf1f3e is what exec_ba727156977c229a_b6cf1f3e assumes of the types it reads.
+var facts_ba727156977c229a_b6cf1f3e = tmplrt.Facts{
+	Dot: reflect.TypeFor[*pageData](),
+	Funcs: map[string]reflect.Type{
+		"siteHead_ff7d7a0e": reflect.TypeFor[func() ui.SiteHead](),
+	},
+	Facts: []tmplrt.Fact{
+		{Type: "*blog/internal/blog.pageData"},
+		{Func: "siteHead_ff7d7a0e", Type: "amadan.net/rastrillo/rastrillo/ui.SiteHead struct"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Description"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Name"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Block() func(string, interface {}) (string, error)"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Icon"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".IconICO"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".TouchIcon"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Manifest"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".ThemeLight"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".ThemeDark"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".ShareURL() func(interface {}, string) string"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Image() func(interface {}) (string, error)"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".CardWidth"}, Type: "int"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Card"}, Type: "string"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".CardHeight"}, Type: "int"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Locale() func(interface {}) string"}, Type: "string"},
+	},
+}
+
+// exec_bc6d3fdd1639011a renders "share-path".
+func exec_bc6d3fdd1639011a(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
+	root := dot
+	v1 := fn.siteHead_ff7d7a0e()
+	v2 := v1.SharePath(tmplrt.Arg(root))
+	tmplrt.WriteHTMLEscaped(b, v2)
+	return nil
+}
+
+// facts_bc6d3fdd1639011a is what exec_bc6d3fdd1639011a assumes of the types it reads.
+var facts_bc6d3fdd1639011a = tmplrt.Facts{
+	Funcs: map[string]reflect.Type{
+		"siteHead_ff7d7a0e": reflect.TypeFor[func() ui.SiteHead](),
+	},
+	Facts: []tmplrt.Fact{
+		{Func: "siteHead_ff7d7a0e", Type: "amadan.net/rastrillo/rastrillo/ui.SiteHead struct"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".SharePath() func(interface {}) string"}, Type: "string"},
+	},
 }
 
 // exec_bdc4404ab629ded7 renders "list-bar".
@@ -15824,6 +17649,24 @@ var facts_cb7841979300ac80 = tmplrt.Facts{
 	},
 	Facts: []tmplrt.Fact{
 		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
+	},
+}
+
+// exec_cf8ec9b697db6c98 renders "image-alt".
+func exec_cf8ec9b697db6c98(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
+	v1 := fn.siteHead_ff7d7a0e()
+	tmplrt.WriteHTMLEscaped(b, v1.Name)
+	return nil
+}
+
+// facts_cf8ec9b697db6c98 is what exec_cf8ec9b697db6c98 assumes of the types it reads.
+var facts_cf8ec9b697db6c98 = tmplrt.Facts{
+	Funcs: map[string]reflect.Type{
+		"siteHead_ff7d7a0e": reflect.TypeFor[func() ui.SiteHead](),
+	},
+	Facts: []tmplrt.Fact{
+		{Func: "siteHead_ff7d7a0e", Type: "amadan.net/rastrillo/rastrillo/ui.SiteHead struct"},
+		{Func: "siteHead_ff7d7a0e", Path: []string{".Name"}, Type: "string"},
 	},
 }
 
@@ -16197,692 +18040,6 @@ var facts_d1285cef9f043c97 = tmplrt.Facts{
 func exec_d14abdef8d485471(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
 	b.WriteString("\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n")
 	return nil
-}
-
-// exec_d23abbb918e5cf95 renders "layout".
-func exec_d23abbb918e5cf95(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
-	root := dot
-	v1 := fn.localizer_634df8c4(tmplrt.Arg(root))
-	x1 := v1
-	_ = x1
-	b.WriteString("<!doctype html>\n<html lang=\"")
-	v2 := x1.Identity()
-	tmplrt.WriteAttrEscaped(b, v2)
-	b.WriteString("\" dir=\"")
-	v3 := x1.Dir()
-	tmplrt.WriteAttrEscaped(b, v3)
-	b.WriteString("\"")
-	v4, err := tmplrt.Field(dot, "Scheme")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Scheme", err)
-	}
-	v5 := tmplrt.Unwrap(v4)
-	if tmplrt.Truth(v5) {
-		dot := v5
-		_ = dot
-		b.WriteString(" data-theme=\"")
-		v6 := tmplrt.Unwrap(dot)
-		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v6)))
-		b.WriteString("\"")
-	}
-	b.WriteString(">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width\">\n<title>")
-	v7, err := tmplrt.Field(dot, "Head")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Head.Title", err)
-	}
-	v8, err := tmplrt.Field(v7, "Title")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Head.Title", err)
-	}
-	v9 := tmplrt.Unwrap(v8)
-	b.WriteString(tmplrt.RCDATAEscaper(tmplrt.Arg(v9)))
-	b.WriteString(" · The blog</title>\n<link rel=\"stylesheet\" href=\"")
-	v10 := fn.pageStylesheet_fe1f5563()
-	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v10)))
-	b.WriteString("\">\n<link rel=\"stylesheet\" href=\"")
-	v11 := fn.asset_0e0a6fbe("static/theme.css")
-	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v11)))
-	b.WriteString("\">\n")
-	v12 := fn.pageComponentStylesheets_93929557()
-	for v13 := range v12 {
-		dot := &v12[v13]
-		_ = dot
-		b.WriteString("<link rel=\"stylesheet\" href=\"")
-		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString((*dot))))
-		b.WriteString("\">\n")
-	}
-	b.WriteString("<link rel=\"stylesheet\" href=\"")
-	v14 := fn.asset_0e0a6fbe("static/blog.css")
-	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v14)))
-	b.WriteString("\">\n</head>\n<body>\n<div rst-shell-topbar=\"")
-	v16, err := tmplrt.Field(dot, "Chrome")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Chrome.View", err)
-	}
-	v17, err := tmplrt.Field(v16, "View")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Chrome.View", err)
-	}
-	v15 := tmplrt.ValueArg(v17)
-	if !tmplrt.Truth(v15) {
-		v15 = tmplrt.ValueArg(reflect.ValueOf("page"))
-	}
-	v18 := tmplrt.Unwrap(v15)
-	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v18)))
-	b.WriteString("\">\n<a rst-skip href=\"#main\">")
-	v19, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_skip")
-	if err != nil {
-		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_skip\"", tmplrt.CallError("T", err))
-	}
-	v20 := reflect.ValueOf(v19)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v20)))
-	b.WriteString("</a>\n<header rst-shell-bar>")
-	v22, err := tmplrt.Field(dot, "Chrome")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Chrome.UpLabel", err)
-	}
-	v23, err := tmplrt.Field(v22, "UpLabel")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Chrome.UpLabel", err)
-	}
-	v21 := tmplrt.ValueArg(v23)
-	if !tmplrt.Truth(v21) {
-		v24, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_menu")
-		if err != nil {
-			return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_menu\"", tmplrt.CallError("T", err))
-		}
-		v25 := reflect.ValueOf(v24)
-		v21 = tmplrt.ValueArg(v25)
-	}
-	v26 := tmplrt.Unwrap(v21)
-	x3 := v26
-	_ = x3
-	b.WriteString("\n<a rst-shell-up href=\"")
-	v28, err := tmplrt.Field(dot, "Chrome")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Chrome.Up", err)
-	}
-	v29, err := tmplrt.Field(v28, "Up")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Chrome.Up", err)
-	}
-	v27 := tmplrt.ValueArg(v29)
-	if !tmplrt.Truth(v27) {
-		v27 = tmplrt.ValueArg(reflect.ValueOf("/menu"))
-	}
-	v30 := tmplrt.Unwrap(v27)
-	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilter(tmplrt.Arg(v30))))
-	b.WriteString("\" rel=\"up\" aria-label=\"")
-	v31, err := fn.Tf_a3eca208(x1, "rastrillo.ui.shell_up", "name", tmplrt.Arg(x3))
-	if err != nil {
-		return tmplrt.ExecError("layout", "Tf $L \"rastrillo.ui.shell_up\" \"name\" $label", tmplrt.CallError("Tf", err))
-	}
-	v32 := reflect.ValueOf(v31)
-	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v32)))
-	b.WriteString("\">")
-	v33 := fn.icon_bd1e407c("chevron-left")
-	b.WriteString(tmplrt.HTMLEscaper(v33))
-	v34 := tmplrt.Unwrap(x3)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v34)))
-	b.WriteString("</a>\n<h1 rst-shell-title><span><a rst-shell-brand href=\"/\">The blog</a></span><span>")
-	v35, err := tmplrt.Field(dot, "Head")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Head.Title", err)
-	}
-	v36, err := tmplrt.Field(v35, "Title")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Head.Title", err)
-	}
-	v37 := tmplrt.Unwrap(v36)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v37)))
-	b.WriteString("</span></h1>\n<a rst-shell-brand href=\"/\">The blog</a>\n<nav rst-shell-nav><a id=\"nav-blog\" href=\"/\"")
-	v38, err := tmplrt.Field(dot, "Chrome")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Chrome.Section", err)
-	}
-	v39, err := tmplrt.Field(v38, "Section")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Chrome.Section", err)
-	}
-	v40, err := tmplrt.Eq(v39, reflect.ValueOf("blog"))
-	if err != nil {
-		return tmplrt.ExecError("layout", "eq .Chrome.Section \"blog\"", tmplrt.CallError("eq", err))
-	}
-	if v40 {
-		b.WriteString(" aria-current=\"page\"")
-	}
-	b.WriteString(">Blog</a><a id=\"nav-admin\" href=\"/admin/posts\"")
-	v41, err := tmplrt.Field(dot, "Chrome")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Chrome.Section", err)
-	}
-	v42, err := tmplrt.Field(v41, "Section")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Chrome.Section", err)
-	}
-	v43, err := tmplrt.Eq(v42, reflect.ValueOf("admin"))
-	if err != nil {
-		return tmplrt.ExecError("layout", "eq .Chrome.Section \"admin\"", tmplrt.CallError("eq", err))
-	}
-	if v43 {
-		b.WriteString(" aria-current=\"page\"")
-	}
-	b.WriteString(">Posts admin</a></nav>\n<details rst-dropdown rst-shell-account name=\"rst-shell-menu\">\n<summary><span rst-shell-avatar><span rst-person-av=\"empty placeholder\" aria-hidden=\"true\"></span><span rst-person-name>")
-	v44, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
-	if err != nil {
-		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
-	}
-	v45 := reflect.ValueOf(v44)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v45)))
-	b.WriteString("</span></span><span rst-shell-account-label>")
-	v46, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
-	if err != nil {
-		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
-	}
-	v47 := reflect.ValueOf(v46)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v47)))
-	b.WriteString("</span><span rst-caret aria-hidden=\"true\">")
-	v48 := fn.icon_bd1e407c("chevron-down")
-	b.WriteString(tmplrt.HTMLEscaper(v48))
-	b.WriteString("</span></summary>\n<div rst-dropdown-menu>\n<div rst-shell-who><span rst-person-av=\"empty placeholder\" aria-hidden=\"true\"></span><span rst-person-name>")
-	v49, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
-	if err != nil {
-		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
-	}
-	v50 := reflect.ValueOf(v49)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v50)))
-	b.WriteString("</span></div>\n")
-	if depth == tmplrt.MaxExecDepth {
-		return tmplrt.ExecError("layout", "{{template \"scheme-menu\" dict \"L\" $L \"Scheme\" .Scheme \"Return\" .Return \"Card\" true}}", tmplrt.DepthError())
-	}
-	v51, err := tmplrt.Field(dot, "Scheme")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Scheme", err)
-	}
-	v52, err := tmplrt.Field(dot, "Return")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Return", err)
-	}
-	v53, err := fn.dict_72aa8d8f("L", x1, "Scheme", tmplrt.Arg(v51), "Return", tmplrt.Arg(v52), "Card", true)
-	if err != nil {
-		return tmplrt.ExecError("layout", "dict \"L\" $L \"Scheme\" .Scheme \"Return\" .Return \"Card\" true", tmplrt.CallError("dict", err))
-	}
-	if err := exec_d76cb551e53a87b8(b, reflect.ValueOf(v53), fn, depth+1); err != nil {
-		return err
-	}
-	b.WriteString("\n")
-	if depth == tmplrt.MaxExecDepth {
-		return tmplrt.ExecError("layout", "{{template \"locale-menu\" dict \"L\" $L \"Items\" .Locales \"Return\" .Return \"Card\" true}}", tmplrt.DepthError())
-	}
-	v54, err := tmplrt.Field(dot, "Locales")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Locales", err)
-	}
-	v55, err := tmplrt.Field(dot, "Return")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Return", err)
-	}
-	v56, err := fn.dict_72aa8d8f("L", x1, "Items", tmplrt.Arg(v54), "Return", tmplrt.Arg(v55), "Card", true)
-	if err != nil {
-		return tmplrt.ExecError("layout", "dict \"L\" $L \"Items\" .Locales \"Return\" .Return \"Card\" true", tmplrt.CallError("dict", err))
-	}
-	if err := exec_ef9ecb83020e9024(b, reflect.ValueOf(v56), fn, depth+1); err != nil {
-		return err
-	}
-	b.WriteString("\n</div>\n</details>\n</header>\n<main rst-page id=\"main\">\n")
-	if depth == tmplrt.MaxExecDepth {
-		return tmplrt.ExecError("layout", "{{template \"content\" (withL (.Data) $L)}}", tmplrt.DepthError())
-	}
-	v57, err := tmplrt.Field(dot, "Data")
-	if err != nil {
-		return tmplrt.ExecError("layout", ".Data", err)
-	}
-	v58 := tmplrt.Unwrap(v57)
-	v59 := fn.withL_2f8846c9(tmplrt.Arg(v58), x1)
-	v60 := reflect.ValueOf(v59)
-	if err := exec_7679c6c48b0f8258(b, v60, fn, depth+1); err != nil {
-		return err
-	}
-	b.WriteString("\n</main>\n</div>\n</body>\n</html>\n")
-	return nil
-}
-
-// facts_d23abbb918e5cf95 is what exec_d23abbb918e5cf95 assumes of the types it reads.
-var facts_d23abbb918e5cf95 = tmplrt.Facts{
-	Funcs: map[string]reflect.Type{
-		"icon_bd1e407c":      reflect.TypeFor[func(string) template.HTML](),
-		"localizer_634df8c4": reflect.TypeFor[func(any) *ui.Localizer](),
-	},
-	Facts: []tmplrt.Fact{
-		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
-		{Func: "localizer_634df8c4", Path: []string{".Identity() func() string"}, Type: "string"},
-		{Func: "localizer_634df8c4", Path: []string{".Dir() func() string"}, Type: "string"},
-		{Func: "icon_bd1e407c", Type: "html/template.HTML string"},
-	},
-}
-
-// exec_d23abbb918e5cf95_0a42071c renders "layout" for a dot of type pageData.
-func exec_d23abbb918e5cf95_0a42071c(b *bytes.Buffer, dot pageData, fn *templateFuncs, depth int) error {
-	root := dot
-	v1 := fn.localizer_634df8c4(root)
-	x1 := v1
-	_ = x1
-	b.WriteString("<!doctype html>\n<html lang=\"")
-	v2 := x1.Identity()
-	tmplrt.WriteAttrEscaped(b, v2)
-	b.WriteString("\" dir=\"")
-	v3 := x1.Dir()
-	tmplrt.WriteAttrEscaped(b, v3)
-	b.WriteString("\"")
-	v4 := dot.Scheme
-	if v4 != "" {
-		dot := v4
-		_ = dot
-		b.WriteString(" data-theme=\"")
-		tmplrt.WriteAttrEscaped(b, dot)
-		b.WriteString("\"")
-	}
-	b.WriteString(">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width\">\n<title>")
-	tmplrt.WriteHTMLEscaped(b, dot.Head.Title)
-	b.WriteString(" · The blog</title>\n<link rel=\"stylesheet\" href=\"")
-	v5 := fn.pageStylesheet_fe1f5563()
-	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v5)))
-	b.WriteString("\">\n<link rel=\"stylesheet\" href=\"")
-	v6 := fn.asset_0e0a6fbe("static/theme.css")
-	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v6)))
-	b.WriteString("\">\n")
-	v7 := fn.pageComponentStylesheets_93929557()
-	for v8 := range v7 {
-		dot := &v7[v8]
-		_ = dot
-		b.WriteString("<link rel=\"stylesheet\" href=\"")
-		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString((*dot))))
-		b.WriteString("\">\n")
-	}
-	b.WriteString("<link rel=\"stylesheet\" href=\"")
-	v9 := fn.asset_0e0a6fbe("static/blog.css")
-	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v9)))
-	b.WriteString("\">\n</head>\n<body>\n<div rst-shell-topbar=\"")
-	v10 := tmplrt.ValueArg(reflect.ValueOf(dot.Chrome.View))
-	if !tmplrt.Truth(v10) {
-		v10 = tmplrt.ValueArg(reflect.ValueOf("page"))
-	}
-	v11 := tmplrt.Unwrap(v10)
-	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v11)))
-	b.WriteString("\">\n<a rst-skip href=\"#main\">")
-	v12, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_skip")
-	if err != nil {
-		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_skip\"", tmplrt.CallError("T", err))
-	}
-	v13 := reflect.ValueOf(v12)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v13)))
-	b.WriteString("</a>\n<header rst-shell-bar>")
-	v14 := tmplrt.ValueArg(reflect.ValueOf(dot.Chrome.UpLabel))
-	if !tmplrt.Truth(v14) {
-		v15, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_menu")
-		if err != nil {
-			return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_menu\"", tmplrt.CallError("T", err))
-		}
-		v16 := reflect.ValueOf(v15)
-		v14 = tmplrt.ValueArg(v16)
-	}
-	v17 := tmplrt.Unwrap(v14)
-	x3 := v17
-	_ = x3
-	b.WriteString("\n<a rst-shell-up href=\"")
-	v18 := tmplrt.ValueArg(reflect.ValueOf(dot.Chrome.Up))
-	if !tmplrt.Truth(v18) {
-		v18 = tmplrt.ValueArg(reflect.ValueOf("/menu"))
-	}
-	v19 := tmplrt.Unwrap(v18)
-	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilter(tmplrt.Arg(v19))))
-	b.WriteString("\" rel=\"up\" aria-label=\"")
-	v20, err := fn.Tf_a3eca208(x1, "rastrillo.ui.shell_up", "name", tmplrt.Arg(x3))
-	if err != nil {
-		return tmplrt.ExecError("layout", "Tf $L \"rastrillo.ui.shell_up\" \"name\" $label", tmplrt.CallError("Tf", err))
-	}
-	v21 := reflect.ValueOf(v20)
-	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v21)))
-	b.WriteString("\">")
-	v22 := fn.icon_bd1e407c("chevron-left")
-	b.WriteString(tmplrt.HTMLEscaper(v22))
-	v23 := tmplrt.Unwrap(x3)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v23)))
-	b.WriteString("</a>\n<h1 rst-shell-title><span><a rst-shell-brand href=\"/\">The blog</a></span><span>")
-	tmplrt.WriteHTMLEscaped(b, dot.Head.Title)
-	b.WriteString("</span></h1>\n<a rst-shell-brand href=\"/\">The blog</a>\n<nav rst-shell-nav><a id=\"nav-blog\" href=\"/\"")
-	v24 := string(dot.Chrome.Section) == string("blog")
-	if v24 {
-		b.WriteString(" aria-current=\"page\"")
-	}
-	b.WriteString(">Blog</a><a id=\"nav-admin\" href=\"/admin/posts\"")
-	v25 := string(dot.Chrome.Section) == string("admin")
-	if v25 {
-		b.WriteString(" aria-current=\"page\"")
-	}
-	b.WriteString(">Posts admin</a></nav>\n<details rst-dropdown rst-shell-account name=\"rst-shell-menu\">\n<summary><span rst-shell-avatar><span rst-person-av=\"empty placeholder\" aria-hidden=\"true\"></span><span rst-person-name>")
-	v26, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
-	if err != nil {
-		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
-	}
-	v27 := reflect.ValueOf(v26)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v27)))
-	b.WriteString("</span></span><span rst-shell-account-label>")
-	v28, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
-	if err != nil {
-		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
-	}
-	v29 := reflect.ValueOf(v28)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v29)))
-	b.WriteString("</span><span rst-caret aria-hidden=\"true\">")
-	v30 := fn.icon_bd1e407c("chevron-down")
-	b.WriteString(tmplrt.HTMLEscaper(v30))
-	b.WriteString("</span></summary>\n<div rst-dropdown-menu>\n<div rst-shell-who><span rst-person-av=\"empty placeholder\" aria-hidden=\"true\"></span><span rst-person-name>")
-	v31, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
-	if err != nil {
-		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
-	}
-	v32 := reflect.ValueOf(v31)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v32)))
-	b.WriteString("</span></div>\n")
-	if depth == tmplrt.MaxExecDepth {
-		return tmplrt.ExecError("layout", "{{template \"scheme-menu\" dict \"L\" $L \"Scheme\" .Scheme \"Return\" .Return \"Card\" true}}", tmplrt.DepthError())
-	}
-	v33, err := fn.dict_72aa8d8f("L", x1, "Scheme", dot.Scheme, "Return", dot.Return, "Card", true)
-	if err != nil {
-		return tmplrt.ExecError("layout", "dict \"L\" $L \"Scheme\" .Scheme \"Return\" .Return \"Card\" true", tmplrt.CallError("dict", err))
-	}
-	if err := exec_d76cb551e53a87b8(b, reflect.ValueOf(v33), fn, depth+1); err != nil {
-		return err
-	}
-	b.WriteString("\n")
-	if depth == tmplrt.MaxExecDepth {
-		return tmplrt.ExecError("layout", "{{template \"locale-menu\" dict \"L\" $L \"Items\" .Locales \"Return\" .Return \"Card\" true}}", tmplrt.DepthError())
-	}
-	v34, err := fn.dict_72aa8d8f("L", x1, "Items", dot.Locales, "Return", dot.Return, "Card", true)
-	if err != nil {
-		return tmplrt.ExecError("layout", "dict \"L\" $L \"Items\" .Locales \"Return\" .Return \"Card\" true", tmplrt.CallError("dict", err))
-	}
-	if err := exec_ef9ecb83020e9024(b, reflect.ValueOf(v34), fn, depth+1); err != nil {
-		return err
-	}
-	b.WriteString("\n</div>\n</details>\n</header>\n<main rst-page id=\"main\">\n")
-	if depth == tmplrt.MaxExecDepth {
-		return tmplrt.ExecError("layout", "{{template \"content\" (withL (.Data) $L)}}", tmplrt.DepthError())
-	}
-	v35 := reflect.ValueOf(dot.Data)
-	v36 := fn.withL_2f8846c9(tmplrt.Arg(v35), x1)
-	v37 := reflect.ValueOf(v36)
-	if err := exec_7679c6c48b0f8258(b, v37, fn, depth+1); err != nil {
-		return err
-	}
-	b.WriteString("\n</main>\n</div>\n</body>\n</html>\n")
-	return nil
-}
-
-// facts_d23abbb918e5cf95_0a42071c is what exec_d23abbb918e5cf95_0a42071c assumes of the types it reads.
-var facts_d23abbb918e5cf95_0a42071c = tmplrt.Facts{
-	Dot: reflect.TypeFor[pageData](),
-	Funcs: map[string]reflect.Type{
-		"icon_bd1e407c":      reflect.TypeFor[func(string) template.HTML](),
-		"localizer_634df8c4": reflect.TypeFor[func(any) *ui.Localizer](),
-	},
-	Facts: []tmplrt.Fact{
-		{Type: "blog/internal/blog.pageData struct"},
-		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
-		{Func: "localizer_634df8c4", Path: []string{".Identity() func() string"}, Type: "string"},
-		{Func: "localizer_634df8c4", Path: []string{".Dir() func() string"}, Type: "string"},
-		{Path: []string{".Scheme"}, Type: "string"},
-		{Path: []string{".Head"}, Type: "blog/internal/blog.Head struct"},
-		{Path: []string{".Head", ".Title"}, Type: "string"},
-		{Path: []string{".Chrome"}, Type: "blog/internal/blog.Chrome struct"},
-		{Path: []string{".Chrome", ".View"}, Type: "string"},
-		{Path: []string{".Chrome", ".UpLabel"}, Type: "string"},
-		{Path: []string{".Chrome", ".Up"}, Type: "string"},
-		{Func: "icon_bd1e407c", Type: "html/template.HTML string"},
-		{Path: []string{".Chrome", ".Section"}, Type: "string"},
-		{Path: []string{".Return"}, Type: "string"},
-		{Path: []string{".Locales"}, Type: "[]amadan.net/rastrillo/rastrillo.LocaleItem"},
-		{Path: []string{".Data"}, Type: "interface {}"},
-	},
-}
-
-// exec_d23abbb918e5cf95_b6cf1f3e renders "layout" for a dot of type *pageData.
-func exec_d23abbb918e5cf95_b6cf1f3e(b *bytes.Buffer, dot *pageData, fn *templateFuncs, depth int) error {
-	root := dot
-	v1 := fn.localizer_634df8c4(root)
-	x1 := v1
-	_ = x1
-	b.WriteString("<!doctype html>\n<html lang=\"")
-	v2 := x1.Identity()
-	tmplrt.WriteAttrEscaped(b, v2)
-	b.WriteString("\" dir=\"")
-	v3 := x1.Dir()
-	tmplrt.WriteAttrEscaped(b, v3)
-	b.WriteString("\"")
-	if dot == nil {
-		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Scheme")
-		return tmplrt.ExecError("layout", ".Scheme", err)
-	}
-	v4 := &dot.Scheme
-	if (*v4) != "" {
-		dot := v4
-		_ = dot
-		b.WriteString(" data-theme=\"")
-		tmplrt.WriteAttrEscaped(b, (*dot))
-		b.WriteString("\"")
-	}
-	b.WriteString(">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width\">\n<title>")
-	if dot == nil {
-		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Head")
-		return tmplrt.ExecError("layout", ".Head.Title", err)
-	}
-	tmplrt.WriteHTMLEscaped(b, dot.Head.Title)
-	b.WriteString(" · The blog</title>\n<link rel=\"stylesheet\" href=\"")
-	v5 := fn.pageStylesheet_fe1f5563()
-	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v5)))
-	b.WriteString("\">\n<link rel=\"stylesheet\" href=\"")
-	v6 := fn.asset_0e0a6fbe("static/theme.css")
-	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v6)))
-	b.WriteString("\">\n")
-	v7 := fn.pageComponentStylesheets_93929557()
-	for v8 := range v7 {
-		dot := &v7[v8]
-		_ = dot
-		b.WriteString("<link rel=\"stylesheet\" href=\"")
-		tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString((*dot))))
-		b.WriteString("\">\n")
-	}
-	b.WriteString("<link rel=\"stylesheet\" href=\"")
-	v9 := fn.asset_0e0a6fbe("static/blog.css")
-	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilterString(v9)))
-	b.WriteString("\">\n</head>\n<body>\n<div rst-shell-topbar=\"")
-	if dot == nil {
-		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Chrome")
-		return tmplrt.ExecError("layout", ".Chrome.View", err)
-	}
-	v10 := tmplrt.ValueArg(reflect.ValueOf(&dot.Chrome.View).Elem())
-	if !tmplrt.Truth(v10) {
-		v10 = tmplrt.ValueArg(reflect.ValueOf("page"))
-	}
-	v11 := tmplrt.Unwrap(v10)
-	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v11)))
-	b.WriteString("\">\n<a rst-skip href=\"#main\">")
-	v12, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_skip")
-	if err != nil {
-		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_skip\"", tmplrt.CallError("T", err))
-	}
-	v13 := reflect.ValueOf(v12)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v13)))
-	b.WriteString("</a>\n<header rst-shell-bar>")
-	if dot == nil {
-		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Chrome")
-		return tmplrt.ExecError("layout", ".Chrome.UpLabel", err)
-	}
-	v14 := tmplrt.ValueArg(reflect.ValueOf(&dot.Chrome.UpLabel).Elem())
-	if !tmplrt.Truth(v14) {
-		v15, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_menu")
-		if err != nil {
-			return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_menu\"", tmplrt.CallError("T", err))
-		}
-		v16 := reflect.ValueOf(v15)
-		v14 = tmplrt.ValueArg(v16)
-	}
-	v17 := tmplrt.Unwrap(v14)
-	x3 := v17
-	_ = x3
-	b.WriteString("\n<a rst-shell-up href=\"")
-	if dot == nil {
-		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Chrome")
-		return tmplrt.ExecError("layout", ".Chrome.Up", err)
-	}
-	v18 := tmplrt.ValueArg(reflect.ValueOf(&dot.Chrome.Up).Elem())
-	if !tmplrt.Truth(v18) {
-		v18 = tmplrt.ValueArg(reflect.ValueOf("/menu"))
-	}
-	v19 := tmplrt.Unwrap(v18)
-	tmplrt.WriteAttrEscaped(b, tmplrt.URLNormalizerString(tmplrt.URLFilter(tmplrt.Arg(v19))))
-	b.WriteString("\" rel=\"up\" aria-label=\"")
-	v20, err := fn.Tf_a3eca208(x1, "rastrillo.ui.shell_up", "name", tmplrt.Arg(x3))
-	if err != nil {
-		return tmplrt.ExecError("layout", "Tf $L \"rastrillo.ui.shell_up\" \"name\" $label", tmplrt.CallError("Tf", err))
-	}
-	v21 := reflect.ValueOf(v20)
-	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v21)))
-	b.WriteString("\">")
-	v22 := fn.icon_bd1e407c("chevron-left")
-	b.WriteString(tmplrt.HTMLEscaper(v22))
-	v23 := tmplrt.Unwrap(x3)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v23)))
-	b.WriteString("</a>\n<h1 rst-shell-title><span><a rst-shell-brand href=\"/\">The blog</a></span><span>")
-	if dot == nil {
-		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Head")
-		return tmplrt.ExecError("layout", ".Head.Title", err)
-	}
-	tmplrt.WriteHTMLEscaped(b, dot.Head.Title)
-	b.WriteString("</span></h1>\n<a rst-shell-brand href=\"/\">The blog</a>\n<nav rst-shell-nav><a id=\"nav-blog\" href=\"/\"")
-	if dot == nil {
-		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Chrome")
-		return tmplrt.ExecError("layout", ".Chrome.Section", err)
-	}
-	v24 := string(dot.Chrome.Section) == string("blog")
-	if v24 {
-		b.WriteString(" aria-current=\"page\"")
-	}
-	b.WriteString(">Blog</a><a id=\"nav-admin\" href=\"/admin/posts\"")
-	if dot == nil {
-		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Chrome")
-		return tmplrt.ExecError("layout", ".Chrome.Section", err)
-	}
-	v25 := string(dot.Chrome.Section) == string("admin")
-	if v25 {
-		b.WriteString(" aria-current=\"page\"")
-	}
-	b.WriteString(">Posts admin</a></nav>\n<details rst-dropdown rst-shell-account name=\"rst-shell-menu\">\n<summary><span rst-shell-avatar><span rst-person-av=\"empty placeholder\" aria-hidden=\"true\"></span><span rst-person-name>")
-	v26, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
-	if err != nil {
-		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
-	}
-	v27 := reflect.ValueOf(v26)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v27)))
-	b.WriteString("</span></span><span rst-shell-account-label>")
-	v28, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
-	if err != nil {
-		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
-	}
-	v29 := reflect.ValueOf(v28)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v29)))
-	b.WriteString("</span><span rst-caret aria-hidden=\"true\">")
-	v30 := fn.icon_bd1e407c("chevron-down")
-	b.WriteString(tmplrt.HTMLEscaper(v30))
-	b.WriteString("</span></summary>\n<div rst-dropdown-menu>\n<div rst-shell-who><span rst-person-av=\"empty placeholder\" aria-hidden=\"true\"></span><span rst-person-name>")
-	v31, err := fn.T_a3eca208(x1, "rastrillo.ui.shell_account")
-	if err != nil {
-		return tmplrt.ExecError("layout", "T $L \"rastrillo.ui.shell_account\"", tmplrt.CallError("T", err))
-	}
-	v32 := reflect.ValueOf(v31)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v32)))
-	b.WriteString("</span></div>\n")
-	if depth == tmplrt.MaxExecDepth {
-		return tmplrt.ExecError("layout", "{{template \"scheme-menu\" dict \"L\" $L \"Scheme\" .Scheme \"Return\" .Return \"Card\" true}}", tmplrt.DepthError())
-	}
-	if dot == nil {
-		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Scheme")
-		return tmplrt.ExecError("layout", ".Scheme", err)
-	}
-	if dot == nil {
-		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Return")
-		return tmplrt.ExecError("layout", ".Return", err)
-	}
-	v33, err := fn.dict_72aa8d8f("L", x1, "Scheme", dot.Scheme, "Return", dot.Return, "Card", true)
-	if err != nil {
-		return tmplrt.ExecError("layout", "dict \"L\" $L \"Scheme\" .Scheme \"Return\" .Return \"Card\" true", tmplrt.CallError("dict", err))
-	}
-	if err := exec_d76cb551e53a87b8(b, reflect.ValueOf(v33), fn, depth+1); err != nil {
-		return err
-	}
-	b.WriteString("\n")
-	if depth == tmplrt.MaxExecDepth {
-		return tmplrt.ExecError("layout", "{{template \"locale-menu\" dict \"L\" $L \"Items\" .Locales \"Return\" .Return \"Card\" true}}", tmplrt.DepthError())
-	}
-	if dot == nil {
-		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Locales")
-		return tmplrt.ExecError("layout", ".Locales", err)
-	}
-	if dot == nil {
-		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Return")
-		return tmplrt.ExecError("layout", ".Return", err)
-	}
-	v34, err := fn.dict_72aa8d8f("L", x1, "Items", dot.Locales, "Return", dot.Return, "Card", true)
-	if err != nil {
-		return tmplrt.ExecError("layout", "dict \"L\" $L \"Items\" .Locales \"Return\" .Return \"Card\" true", tmplrt.CallError("dict", err))
-	}
-	if err := exec_ef9ecb83020e9024(b, reflect.ValueOf(v34), fn, depth+1); err != nil {
-		return err
-	}
-	b.WriteString("\n</div>\n</details>\n</header>\n<main rst-page id=\"main\">\n")
-	if depth == tmplrt.MaxExecDepth {
-		return tmplrt.ExecError("layout", "{{template \"content\" (withL (.Data) $L)}}", tmplrt.DepthError())
-	}
-	if dot == nil {
-		_, err := tmplrt.Fail("nil pointer evaluating *blog.pageData.Data")
-		return tmplrt.ExecError("layout", ".Data", err)
-	}
-	v35 := reflect.ValueOf(dot.Data)
-	v36 := fn.withL_2f8846c9(tmplrt.Arg(v35), x1)
-	v37 := reflect.ValueOf(v36)
-	if err := exec_7679c6c48b0f8258(b, v37, fn, depth+1); err != nil {
-		return err
-	}
-	b.WriteString("\n</main>\n</div>\n</body>\n</html>\n")
-	return nil
-}
-
-// facts_d23abbb918e5cf95_b6cf1f3e is what exec_d23abbb918e5cf95_b6cf1f3e assumes of the types it reads.
-var facts_d23abbb918e5cf95_b6cf1f3e = tmplrt.Facts{
-	Dot: reflect.TypeFor[*pageData](),
-	Funcs: map[string]reflect.Type{
-		"icon_bd1e407c":      reflect.TypeFor[func(string) template.HTML](),
-		"localizer_634df8c4": reflect.TypeFor[func(any) *ui.Localizer](),
-	},
-	Facts: []tmplrt.Fact{
-		{Type: "*blog/internal/blog.pageData"},
-		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
-		{Func: "localizer_634df8c4", Path: []string{".Identity() func() string"}, Type: "string"},
-		{Func: "localizer_634df8c4", Path: []string{".Dir() func() string"}, Type: "string"},
-		{Path: []string{".Scheme"}, Type: "string"},
-		{Path: []string{".Head"}, Type: "blog/internal/blog.Head struct"},
-		{Path: []string{".Head", "&.Title"}, Type: "string"},
-		{Path: []string{".Chrome"}, Type: "blog/internal/blog.Chrome struct"},
-		{Path: []string{".Chrome", "&.View"}, Type: "string"},
-		{Path: []string{".Chrome", "&.UpLabel"}, Type: "string"},
-		{Path: []string{".Chrome", "&.Up"}, Type: "string"},
-		{Func: "icon_bd1e407c", Type: "html/template.HTML string"},
-		{Path: []string{".Chrome", "&.Section"}, Type: "string"},
-		{Path: []string{".Return"}, Type: "string"},
-		{Path: []string{".Locales"}, Type: "[]amadan.net/rastrillo/rastrillo.LocaleItem"},
-		{Path: []string{".Data"}, Type: "interface {}"},
-	},
 }
 
 // exec_d41595844538cd95 renders "page-header.html".

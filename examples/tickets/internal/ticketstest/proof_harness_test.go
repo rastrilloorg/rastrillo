@@ -22,6 +22,7 @@ import (
 	"amadan.net/rastrillo/rastrillo"
 	"amadan.net/rastrillo/rastrillo/action"
 	"amadan.net/rastrillo/rastrillo/locales"
+	"amadan.net/rastrillo/rastrillo/ui"
 	"github.com/go-chi/chi/v5"
 
 	"tickets/gen"
@@ -114,6 +115,7 @@ func newProofAppWith(
 			outer.Handle("/", app.Middleware(gen.Router(booted, factory)))
 			return outer, nil
 		},
+		Wrap: ui.WithOrigin(ticketsOrigin),
 	})
 	if err != nil {
 		t.Fatalf("handler: %v", err)

@@ -87,9 +87,12 @@ func PathRouted(r *http.Request) bool
 func SameHost(received, origin string) bool
 func PlatformCall(r *http.Request) bool
 func ProductURL(r *http.Request) string
+func PublicOrigin(r *http.Request) string
 ```
 
 `OnDirectHost` reports whether a request came in on a host other than the product origin's. `PathRouted` reports whether it is served under a base path or on the direct host. `PlatformCall` reports whether it is the platform's own call, such as a wake check or a health probe. `ProductURL` is the page's full URL on the product origin. `SameHost` reports whether a request's `Host` names an origin, in any case, with a trailing dot, and with the scheme's default port written or left off. It reads `Host`, never `X-Forwarded-Host`.
+
+`PublicOrigin` is the origin to build a page's full addresses on. On the product origin it is `Origin`. On the direct host it is `https://` and the instance's own hostname, from `CARLOS_HOST`. It is `""` outside `Handler`, and on a direct request whose `Host` is not the instance's own: the client sends that header, so it must not choose where a link preview points. [`ui.OriginFrom`](/docs/reference/ui#withorigin-and-originfrom) uses it.
 
 On any host other than the product origin's, `Handler` serves the app at the root, with no base. With `RedirectDirect`, the default, it sends the visitor to the same page on the product path with a 307: `https://acme-x7k2pq.<account>.oncarlos.com/notes?x=1` goes to `https://example.com/acme/notes?x=1`. A 307 keeps the method, and browsers do not cache it, so switching to `ServeDirect` later takes effect at once. With `ServeDirect`, it serves the page there instead.
 

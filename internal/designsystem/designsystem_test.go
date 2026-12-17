@@ -355,6 +355,36 @@ func TestEveryPartialAppearsAcrossThePages(t *testing.T) {
 	}
 }
 
+// A demo's head names the app it shows and the page's title, so a link
+// to one previews as an app's would. Rastrillo's name as the app's would
+// be the framework's mark on somebody's app.
+func TestEveryDemoNamesTheAppItShows(t *testing.T) {
+	pages := render(t)
+	demos := []string{"demo.html", "demo-request.html"}
+	for _, shell := range ui.LayoutNames() {
+		demos = append(demos, "shells/"+shell+".html")
+	}
+	const named = `<meta property="og:site_name" content="Harbour">`
+	brand := regexp.MustCompile(`<a rst-shell-brand [^>]*>([^<]*)</a>`)
+	for _, demo := range demos {
+		page := string(pages[RootTheme()+"/en/"+demo])
+		if !strings.Contains(page, named) {
+			t.Errorf("%s has no %s", demo, named)
+		}
+		_, title, _ := strings.Cut(page, "<title>")
+		title, _, _ = strings.Cut(title, "</title>")
+		titled := `<meta property="og:title" content="` + title + `">`
+		if title == "" || !strings.Contains(page, titled) {
+			t.Errorf("%s has no %s", demo, titled)
+		}
+		for _, shown := range brand.FindAllStringSubmatch(page, -1) {
+			if shown[1] != "Harbour" {
+				t.Errorf("%s shows the brand %q", demo, shown[1])
+			}
+		}
+	}
+}
+
 // The shell demos and the demo application are static documents: a
 // scheme menu there would post to a /_theme nothing serves. Their
 // scheme block is overridden to render nothing — with a NON-empty
@@ -3270,8 +3300,8 @@ var (
 // templateFixtures is every run of English the page templates are
 // allowed to write between their tags: the stand-ins the sample screens
 // keep in every language (a person's name, an email address, the
-// sample app's brand and the product's own name), the type specimen,
-// and the two machine values below. Worth reading as documentation
+// sample app's brand), the type specimen, and the two machine values
+// below. Worth reading as documentation
 // rather than only as an allowlist: it is the inventory of words that
 // stay as written on a Japanese page, as far as these templates go.
 //
@@ -3282,8 +3312,6 @@ var (
 // this list is a claim that a string is a stand-in, and the bar is the
 // one sampleStandIns sets: a name, an address, a brand.
 var templateFixtures = map[string]bool{
-	// The product's name, in the shell demos' brand slot.
-	"rastrillo": true,
 	// The type specimen beside each font-size token.
 	"Ag": true,
 	// The sidebar and console layouts' view block, in the demo and the
@@ -3292,8 +3320,8 @@ var templateFixtures = map[string]bool{
 	// translating it would break the match.
 	"index": true,
 	"page":  true,
-	// The demo application's brand, and the person signed in to it.
-	"Harbour":         true,
+	// The sample app's brand, and the person signed in to it.
+	demoApp:           true,
 	"Ada Lovelace":    true,
 	"ada@example.com": true,
 	"A":               true,

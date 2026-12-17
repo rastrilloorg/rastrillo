@@ -1,0 +1,47 @@
+{{define "layout"}}{{$L := localizer $}}<!doctype html>
+<html lang="{{block "lang" .}}{{$L := localizer $}}{{if $L}}{{$L.Identity}}{{else}}en{{end}}{{end}}" dir="{{block "dir" .}}{{$L := localizer $}}{{if $L}}{{$L.Dir}}{{else}}ltr{{end}}{{end}}"{{with opt $ "Scheme"}} data-theme="{{.}}"{{end}}>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+{{/* The browser rejects a skipped incoming transition before
+     pagereveal; a deferred observer misses it. */}}
+<script src="{{path $ (asset "static/transition.js")}}"></script>
+<title>{{block "title" .}}Hello{{end}}</title>
+{{/* Before the stylesheets, so its scripts never wait for them. */}}
+{{block "head-early" .}}{{end}}
+<link rel="stylesheet" href="{{path $ pageStylesheet}}">
+<link rel="stylesheet" href="{{path $ (asset "static/theme.css")}}">
+{{range pageComponentStylesheets}}<link rel="stylesheet" href="{{path $ .}}">{{end}}
+<script defer src="{{path $ (asset "static/rastrillo.js")}}"></script>
+{{template "live-head" .}}
+{{iconAssets}}
+{{/* stage — one card centred on a full-page backdrop, for a screen that
+     stands alone: the sign-in page above all. It loads only the scripts
+     its card uses, as the other shells do: each is a request in front
+     of the one screen every visitor meets first. transition.js is the
+     deliberate exception because the defer probe showed that a later
+     observer can miss the rejection. Delete static/light.js for the
+     still design; for markup you write by hand, call needs.
+     head is the app's slot, last so its CSS wins the ties it should. */}}
+{{range pageScripts}}<script defer src="{{path $ (asset .)}}"></script>{{end}}
+{{block "head" .}}{{end}}
+</head>
+<body rst-stage>
+<a rst-skip href="#main">{{T $L "rastrillo.ui.shell_skip"}}</a>
+{{/* backdrop is the picture behind the card. The default is drawn
+     from a constant seed, because a block reads nothing from the page's
+     data but its localizer. Redefine it as {{stageArt "your-app"}} for a
+     pattern of your own, or with an image or your own SVG. aria-hidden:
+     it is decoration. */}}
+<div rst-stage-scene aria-hidden="true">{{block "backdrop" .}}{{stageArt "rastrillo"}}{{end}}</div>
+<main rst-page id="main">
+{{template "region:notice" .}}
+{{template "content" .}}
+</main>
+{{/* foot is empty by default. Define it as
+     <footer rst-stage-foot>…</footer> for legal links — the element is
+     yours so an empty default leaves no empty landmark behind. */}}
+{{block "foot" .}}{{end}}
+</body>
+</html>
+{{end}}

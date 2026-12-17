@@ -65,6 +65,9 @@ rastrillo new notes && cd notes && go mod tidy && go test ./...
 never hand-write them. The scaffolded `AGENTS.md` is the source of
 truth for that app's code; this file is the framework's.
 
+If the app is for a real organisation, product or event, ask for its
+logo and a description before it goes public (`skill/tooling.md`).
+
 **Strict CSP:** browsers silently drop `style` attributes,
 `<style>` blocks, inline scripts and `on*` handlers; use classes and
 files in `static/`. `make csp` finds them.
@@ -94,7 +97,8 @@ which registers everything: `/static`,
 `routes.Mount("/api/v1/mcp", app.mcp, "mcp")` and
 `routes.Mount("/api/v1", app.api, "api")` outside the page group (both
 use a bearer token), then every page in a `routes.Group`
-starting `Guard("csrf", csrf.Protect(app.origin))` and
+starting `Guard("csrf", csrf.Protect(app.origin))`,
+`Guard("origin", ui.WithOrigin(app.origin))` and
 `Guard("pages", pages.Middleware)`. Owned pages go in a `Group` within,
 behind the session guard (`app.auth.RequireSession` with
 `--auth=signin`). An action, `func (app *App) home(visit

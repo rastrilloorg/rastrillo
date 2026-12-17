@@ -1,6 +1,8 @@
 package basepath_test
 
 import (
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 
@@ -103,5 +105,37 @@ func TestValidate(t *testing.T) {
 		if !strings.HasPrefix(err.Error(), "rastrillo/basepath: ") {
 			t.Errorf("%+v.Validate() = %q, want it to start with rastrillo/basepath: ", c, err)
 		}
+	}
+}
+
+func TestPublicOrigin(t *testing.T) {
+	t.Setenv("CARLOS_HOST", "acme-abcdef.example.net")
+	config := basepath.Config{
+		Origin:     "https://example.com",
+		Slug:       "acme",
+		DirectHost: basepath.ServeDirect,
+	}
+	var got string
+	record := func(_ http.ResponseWriter, req *http.Request) {
+		got = basepath.PublicOrigin(req)
+	}
+	handler := config.Handler(http.HandlerFunc(record))
+	own := "acme-abcdef.example.net"
+	for _, tc := range []struct{ name, host, path, want string }{
+		{"product path", "example.com", "/acme/", "https://example.com"},
+		{"own direct host", own, "/", "https://" + own},
+		{"spoofed direct host", "evil.example", "/", ""},
+	} {
+		got = "unset"
+		url := "http://" + tc.host + tc.path
+		req := httptest.NewRequest("GET", url, nil)
+		handler.ServeHTTP(httptest.NewRecorder(), req)
+		if got != tc.want {
+			t.Errorf("%s: PublicOrigin = %q, want %q", tc.name, got, tc.want)
+		}
+	}
+	bare := httptest.NewRequest("GET", "/", nil)
+	if got := basepath.PublicOrigin(bare); got != "" {
+		t.Errorf("outside the middleware: %q, want empty", got)
 	}
 }

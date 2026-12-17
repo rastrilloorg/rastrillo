@@ -8,6 +8,47 @@ This file starts at v0.23.0. Earlier releases are in the git history and their
 tags; nothing has been reconstructed for them, because a changelog written
 backwards from commits is a guess wearing a date.
 
+## Unreleased
+
+**Upgrade: give an existing app the new icons and link previews.** New apps have them from the start (below). For an app made by v0.58.0 or earlier, in order:
+
+1. Upgrade the module, then run `go mod tidy` and install the `rastrillo` command at the same version.
+2. Commit your work, then run `rastrillo doctor -fix`. In your layouts it adds a call to the `site-head` partial. In your Go code it adds the app's name, a placeholder description and its origin. In `static/` it draws any of the seven files that are missing. It edits only code it recognises as `rastrillo new`'s, and prints what to add by hand for the rest. A sign-in page that still matches `rastrillo new`'s gains the app's icon.
+3. Read the diff. Write your own description in `Site.Description`, and run `rastrillo brand --logo <file>` if you have a logo.
+4. Run `rastrillo generate`. Until you do, `rastrillo generate --check` fails. In a `bare` app, run `go mod tidy` after it.
+
+Nothing changes in your pages until you run step 2.
+
+**Upgrade: some names now belong to Rastrillo.** If your app uses one of these for something else, rename yours:
+
+- The template function `siteHead`. `ui.NewPages` refuses an app function with that name.
+- The template `site-head`. One of your own replaces Rastrillo's partial.
+- The templates `description`, `image`, `image-alt`, `share-title` and `share-path`. Once your layout calls `site-head` and your `ui.Site` has a `Name`, it reads a template by one of these names as what the page shares, such as its description.
+
+`doctor -fix` does not add `site-head` while your app has one of these.
+
+**Upgrade: check your own link-preview tags.** If a layout or a page already writes an `og:` or `twitter:` tag or a description, `doctor -fix` does not add `site-head`, because a chat app would read its tags before yours. `doctor` lists each tag and the block it becomes. Move them, then add `{{template "site-head" .}}` after the viewport tag yourself.
+
+**Added: every new app has a favicon, icons and link previews.** `rastrillo new` draws a mark from the app's name, in its theme's colours, and writes a favicon, a home-screen icon, a web manifest and a 1200 by 630 preview card to `static/`. Every page's head links them, and has a description, `theme-color` and the Open Graph and Twitter card tags a chat app makes a preview from. The tab shows the app's name instead of "Hello". The name and description are `ui.Site` in `render.go`.
+
+- A page changes what it shares with the blocks `description`, `image`, `image-alt`, `share-title` and `share-path`. [Icons and link previews](/docs/templates#icons-and-link-previews) has examples.
+- A preview picture that is not a static file, such as an upload, needs its full `https://` address. Written as a path, it is left out.
+- `og:url` never carries the query string.
+- `og:locale` is left out when the page's language has no known region, as with plain `en`.
+- Previews need the app's public address. New apps pass it with `ui.WithOrigin`, from `<APP>_ORIGIN`, or from the instance's own hostname on CARLOS.
+- A link to a page behind sign-in previews with the app's name and links to its home page. The sign-in page now shows the app's mark.
+- An app made with `--design-system=false` gets a title, a description and an inline favicon, and no preview.
+
+**Added: `rastrillo brand` puts your logo on your app.** `rastrillo brand --logo <file>` makes every icon and the preview card from an SVG, or from a PNG or JPEG of at least 512 px on its short side. `rastrillo brand --redraw` draws them again from the app's name, after a rename or a change of theme. See [brand](/docs/reference/brand).
+
+**Changed: `rastrillo doctor` reminds you of a drawn icon or a placeholder description.** If the app is for a real organisation or product, ask for its logo and a description. This is advice: it never changes the exit code.
+
+**Changed: `Assets.Handler` serves a `.webmanifest` file as `application/manifest+json`.** Before, a server with no MIME table of its own sent it as plain text.
+
+**Changed: `basepathtest.Leaks` checks `og:url` and `og:image`.** A preview address that starts with a single `/` and is outside the app's base path now counts as a leak. A full `https://` address is not checked.
+
+- New dependency: `github.com/srwiley/oksvg` v0.1.0 and `github.com/srwiley/rasterx`, with `golang.org/x/image` v0.48.0. Only the `rastrillo` command uses them, to draw the icons. They are not built into your app.
+
 ## v0.58.0
 
 **Changed: page weight no longer fails your build unless you ask it to.** `make perf` still weighs the framework CSS and JS each page loads. A page over its limit is now reported, with the files that make it heavy. If any page was reported without failing, one line at the end counts the pages over and names the heaviest. Nothing needs to change when you upgrade.

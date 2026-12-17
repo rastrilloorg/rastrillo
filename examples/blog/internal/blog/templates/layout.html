@@ -29,11 +29,14 @@
      language are. Its name is rst-shell-menu, not rst-menus, because
      the Language row's fallback inside it is in rst-menus and a
      details element's exclusivity by name is document-wide. */}}
+{{/* A preview shows the blog's name beside the title already. */}}
+{{define "share-title"}}{{.Head.Title}}{{end}}
 {{define "layout"}}{{$L := localizer $}}<!doctype html>
 <html lang="{{$L.Identity}}" dir="{{$L.Dir}}"{{with .Scheme}} data-theme="{{.}}"{{end}}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width">
+{{template "site-head" .}}
 <title>{{.Head.Title}} · The blog</title>
 <link rel="stylesheet" href="{{pageStylesheet}}">
 <link rel="stylesheet" href="{{asset "static/theme.css"}}">

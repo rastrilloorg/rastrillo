@@ -5,6 +5,7 @@ import (
 
 	"amadan.net/rastrillo/rastrillo/action"
 	"amadan.net/rastrillo/rastrillo/csrf"
+	"amadan.net/rastrillo/rastrillo/ui"
 )
 
 const homePage action.Path = "/"
@@ -20,6 +21,7 @@ func Routes(routes *action.Routes, app *App) {
 	// Every page and form goes in this group: it is what checks CSRF.
 	routes.Group(func(guarded *action.Routes) {
 		guarded.Guard("csrf", csrf.Protect(app.origin))
+		guarded.Guard("origin", ui.WithOrigin(app.origin))
 		guarded.Guard("pages", pages.Middleware)
 		guarded.Get(homePage, app.home)%[3]s
 		guarded.Handle(http.MethodGet, livePage, app.live.Handler(), "live")

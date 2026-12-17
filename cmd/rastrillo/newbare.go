@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"amadan.net/rastrillo/rastrillo/internal/iconsets"
+	"amadan.net/rastrillo/rastrillo/internal/mark"
 	"amadan.net/rastrillo/rastrillo/locales"
 )
 
@@ -29,7 +30,7 @@ const (
 // writes its own HTML or JSON: the *_plain templates, which call no
 // render, pages or ErrorPage, as the app has none to compile against.
 func writeBare(options newOpts) error {
-	choices, err := resolveChoices(options)
+	choices, err := drawnChoices(options)
 	if err != nil {
 		return err
 	}
@@ -43,7 +44,7 @@ func writeBare(options newOpts) error {
 	files := bareFiles(options, replacer)
 	if options.DesignSystem {
 		pages := pageList(append(design.pages, "errors")...)
-		files[filepath.Join(appDir, "render.go")] = bareRender(name, pkg,
+		files[filepath.Join(appDir, "render.go")] = bareRender(options,
 			pages)
 		maps.Copy(files, design.files)
 	}
@@ -122,6 +123,10 @@ func bareReplacer(
 	}
 	return strings.NewReplacer("__NAME__", options.Name,
 		"__PKG__", options.Pkg, "__CODE__", choices.code,
+		"__ENV__", strings.ToUpper(options.Pkg),
+		"__TITLE__", rawHTML(options.Title),
+		"__DESCRIPTION__", rawHTML(placeholderDescription(options.Title)),
+		"__FAVICON__", faviconConst(choices.static[mark.FaviconSVG]),
 		"__VERSION__", rastrilloVersion(),
 		"__PACKS__\n", imports.String(), "__STRINGS__", testImports,
 		"__ROUTES__", design.routes, "__HANDLERS__\n", design.handlers,
@@ -140,7 +145,7 @@ type bareDesign struct {
 }
 
 // bareDesignSystem is the design system's files for a bare app in
-// appDir: the same layout, pages, icons and vendored files single
+// appDir: the same layout, pages, icons and static files single
 // writes (see the list below writeSingle).
 func bareDesignSystem(
 	options newOpts, choices newChoices, appDir string,
@@ -154,7 +159,7 @@ func bareDesignSystem(
 		inApp("templates", "errors.html"): errorsTemplate,
 		inApp("icons", "icons.go"):        string(choices.rendered.Source),
 	}}
-	pages := pagesFor(options.Shell, html.EscapeString(options.Name))
+	pages := pagesFor(options.Shell, html.EscapeString(options.Title))
 	if pages.file != "" {
 		second := strings.TrimSuffix(pages.file, ".html")
 		design.files[inApp("templates", "index.html")] = pages.index
@@ -171,7 +176,7 @@ func bareDesignSystem(
 			choices.rendered.AttribName)
 		design.files[attribution] = string(choices.rendered.Attribution)
 	}
-	for file, content := range choices.vendored {
+	for file, content := range choices.static {
 		design.files[inApp("static", file)] = string(content)
 	}
 	return design
@@ -196,7 +201,11 @@ func pageList(names ...string) string {
 
 // bareRender is a bare app's render.go: single's is a method set on App
 // with live pages and flash, none of which a bare app has.
-func bareRender(name, pkg, pages string) string {
-	return strings.NewReplacer("__NAME__", name, "__PKG__", pkg,
-		"__PAGES__", pages).Replace(scaffoldFile("bare/render.go.tmpl"))
+func bareRender(options newOpts, pages string) string {
+	description := placeholderDescription(options.Title)
+	return strings.NewReplacer("__NAME__", options.Name,
+		"__PKG__", options.Pkg, "__PAGES__", pages,
+		"__TITLE__", fmt.Sprintf("%q", options.Title),
+		"__DESCRIPTION__", fmt.Sprintf("%q", description),
+	).Replace(scaffoldFile("bare/render.go.tmpl"))
 }

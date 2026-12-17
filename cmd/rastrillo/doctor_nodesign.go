@@ -26,7 +26,8 @@ func withoutDesignSystem(dir string) bool {
 	return layouts == nil && err != nil
 }
 
-func printNoDesign(output io.Writer, module string) {
-	fmt.Fprintf(output, "rastrillo doctor: %s\n  %s\n", module,
+func (findings *report) printNoDesign(output io.Writer) {
+	fmt.Fprintf(output, "rastrillo doctor: %s\n  %s\n", findings.module,
 		doctorNoDesignMsg)
+	findings.printPlainHead(output)
 }

@@ -4,8 +4,11 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
+
+	"amadan.net/rastrillo/rastrillo/internal/mark"
 )
 
 // The reserved shapes are named in the menu so nobody invents them, and
@@ -72,10 +75,19 @@ func sameScaffold(t *testing.T, one, other string) {
 		switch {
 		case !ok:
 			t.Errorf("%s: in %s, not in %s", path, one, other)
-		case otherContent != content:
+		case otherContent != content && !drawnPerName(path):
 			t.Errorf("%s: differs between %s and %s", path, one, other)
 		}
 	}
+}
+
+// drawnPerName is whether path is an icon or card drawn from the app's
+// name, so two apps' copies differ.
+func drawnPerName(path string) bool {
+	file := filepath.Base(path)
+	return filepath.Dir(path) == filepath.Join("internal", "APP", "static") &&
+		slices.Contains([]string{mark.FaviconSVG, mark.FaviconICO,
+			mark.TouchIcon, mark.Icon192, mark.Icon512, mark.Card}, file)
 }
 
 // appFiles is every file in app by its path, with the app's name in

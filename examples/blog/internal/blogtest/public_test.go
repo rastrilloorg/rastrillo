@@ -25,6 +25,21 @@ func TestIndexListsPublishedPostsNewestFirst(t *testing.T) {
 	}
 }
 
+// A chat that gets a link to the blog shows its name and card, and a
+// browser tab shows its icon.
+func TestHomeHasAnIconAndAPreview(t *testing.T) {
+	app, _ := newApp(t)
+	body := get(t, app, "/").Body.String()
+	for _, want := range []string{
+		`<link rel="icon" type="image/svg+xml" href="/static/favicon.`,
+		`<meta property="og:title" content="The blog">`,
+		`<meta property="og:url" content="` + blogOrigin + `/">`,
+		`content="` + blogOrigin + `/static/og.`,
+	} {
+		wantContains(t, body, want)
+	}
+}
+
 func TestIndexEmptyState(t *testing.T) {
 	app, _ := newApp(t)
 

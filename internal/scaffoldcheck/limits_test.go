@@ -98,14 +98,13 @@ func TestNewRefusesANameTooLongForItsImportLines(t *testing.T) {
 
 // Punctuation is kept in the module path and dropped from the package
 // name, so a name's lines are not all as long as one sum says. Each of
-// these is the longest of its kind that fits. The first fills a line
-// that holds the name alone, auth.go's Brand under --auth=magic: only
-// a name this heavily punctuated reaches it before render.go's icons
-// import. The second fills that import, which holds the name and its
-// package name. Each builds and passes budget code, plain and signing
-// people in.
+// these is the longest of its kind that fits. Both fill render.go's
+// icons import, which holds the name and its package name: a name as
+// heavily punctuated as the first no longer reaches a line that holds
+// the name alone before it, since auth.go's Brand reads the site's
+// name. Each builds and passes budget code, plain and signing people in.
 var namesThatJustFit = []string{
-	"a-b-c.d-e-f.g-h-i.j-k-l.m-n-o.p-q-r",
+	"a-b-c.d-e-f.g-h-i.j-k-l.m-n-o.p-q-rst",
 	"warehouseinventory-trackingap",
 }
 
@@ -116,7 +115,7 @@ var namesThatJustFit = []string{
 // name and package name, 58 characters together, fill render.go's
 // import exactly.
 var namesJustTooLong = []variant{
-	{"a-b-c.d-e-f.g-h-i.j-k-l.m-n-o.p-q-rs", []string{"--auth=magic"}},
+	{"a-b-c.d-e-f.g-h-i.j-k-l.m-n-o.p-q-rstu", []string{"--auth=magic"}},
 	{"warehouseinventory-trackingapp", nil},
 }
 

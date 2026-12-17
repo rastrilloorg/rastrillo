@@ -104,8 +104,10 @@ the original finding and its resolution.
 - `internal/blogtest/` — the tests, a directory of `_test.go` files that
   drives the real generated mux through `httptest`.
 - `static/` — `core.css`, `extras.css`, `shell-topbar.css` and `data.css`
-  (shipped by `rastrillo new`, unedited) and
-  `blog.css` (the app's own).
+  (shipped by `rastrillo new`, unedited), `blog.css` (the app's own), and
+  the icons, `og.png` and `site.webmanifest`, drawn from the blog's name
+  by `rastrillo brand --redraw`. Set `BLOG_ORIGIN` to the blog's public
+  address where you deploy it, so that links to it show a preview.
 
 ## The shell
 
@@ -186,14 +188,14 @@ particular ejected file happens to be missing.
 Regenerate after adding, renaming or removing an action:
 
 ```
-go run amadan.net/rastrillo/rastrillo/cmd/rastrillo generate .
+GOFLAGS=-mod=mod go run amadan.net/rastrillo/rastrillo/cmd/rastrillo generate .
 ```
 
 Check a committed `gen/` is fresh (for CI, or before review):
 
 ```
 tmp=$(mktemp -d) && cp -R actions go.mod "$tmp"/
-go run amadan.net/rastrillo/rastrillo/cmd/rastrillo generate "$tmp"
+GOFLAGS=-mod=mod go run amadan.net/rastrillo/rastrillo/cmd/rastrillo generate "$tmp"
 diff -r gen "$tmp/gen"
 ```
 

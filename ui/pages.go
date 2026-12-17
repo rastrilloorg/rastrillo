@@ -61,6 +61,10 @@ type PagesConfig struct {
 	// and pageScripts omits scripts the app has deleted; nil
 	// links the whole stylesheet, as every page did before slicing.
 	Assets *rastrillo.Assets
+	// Site is the app's name and description, for the title, icon and
+	// preview tags every shell writes. Without a Name there is no
+	// preview, and a page with no title of its own says Hello.
+	Site Site
 	// Compat renders legacy-form calls and missing localizers with the
 	// default identity's localizer instead of failing. For apps
 	// mid-migration only; it is logged at NewPages and on each
@@ -106,6 +110,7 @@ type PageFile struct {
 type Pages struct {
 	pages      map[string]*tmpl.Template
 	localizers map[string]*Localizer // fixed at NewPages
+	site       SiteHead
 	def        *Localizer
 	locales    *rastrillo.Locales
 	entry      string

@@ -50,7 +50,8 @@ type PageRun struct {
 
 // PagesCases returns every ui case.
 func PagesCases() []PagesCase {
-	return []PagesCase{fixturePages(false), fixturePages(true), scaffoldPages()}
+	return []PagesCase{fixturePages(false), fixturePages(true),
+		scaffoldPages(), siteHeadPages()}
 }
 
 // quiet is the logger the cases give ui: compat mode logs on purpose.

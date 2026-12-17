@@ -212,7 +212,7 @@ func newSigninPages() (*ui.Pages, error) {
 	return ui.NewPages(ui.PagesConfig{
 		App: appFS, Layout: "templates/stage.html",
 		Pages: map[string]ui.PageFile{"signin": screen}, Locale: config,
-		Assets: assets,
+		Assets: assets, Site: site,
 		Funcs: template.FuncMap{"icon": icons.Icon, "iconAssets": icons.Assets,
 			"asset": assets.Path},
 	})
@@ -232,11 +232,12 @@ func (app *App) signinScreen(
 func (app *App) renderSignin(
 	response http.ResponseWriter, request *http.Request, view signin.View,
 ) {
+	localized := ui.ForRequest(request)
 	data := map[string]any{
 		"L":      signinPages.LocalizerFor(request),
-		"Scheme": rastrillo.SchemeFrom(request),
-		"View":   view,
-		"Brand":  map[string]any{"Name": "__NAME__"},
+		"Scheme": localized.Scheme, "Base": localized.Base,
+		"Origin": localized.Origin, "View": view,
+		"Brand": brand(localized.Base),
 	}
 	err := signinPages.Render(response, request, view.Status, "signin",
 		func(bool) (any, error) { return data, nil })
@@ -244,6 +245,18 @@ func (app *App) renderSignin(
 		http.Error(response, "Something went wrong.",
 			http.StatusInternalServerError)
 	}
+}
+
+// brand is the app's name and icon beside the sign-in card. An <img>,
+// because the page's CSP would drop an inline SVG's own styles.
+func brand(base string) map[string]any {
+	values := map[string]any{"Name": site.Name}
+	if icon := signinPages.Site().Icon; icon != "" {
+		values["Mark"] = template.HTML(`<img src="` +
+			template.HTMLEscapeString(base+icon) +
+			`" alt="" width="48" height="48">`)
+	}
+	return values
 }
 
 type signedInKey struct{}

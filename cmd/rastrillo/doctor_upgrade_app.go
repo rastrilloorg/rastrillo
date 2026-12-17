@@ -58,7 +58,8 @@ func upgradeAppTests(src string) (string, bool) {
 
 // adviseOnAppFiles reads the files the scaffold wrote that an upgrade
 // changes: for Fiesta 2 the layout, the other templates and the tests,
-// and the tests' signed-in session.
+// and the tests' signed-in session. diagnose comes to the head last, which
+// is added to whatever these made of a layout, in the theme -fix leaves.
 func (findings *report) adviseOnAppFiles(dir, layout string) {
 	findings.adviseOnLayout(dir, layout)
 	findings.adviseOnTemplates(dir, layout)
@@ -91,6 +92,7 @@ func (findings *report) adviseOnTemplates(dir, layout string) {
 			findings.cannotRead(dir, path, err)
 			return nil
 		}
+		findings.noteTemplate(path, string(body))
 		if linksShellCSS(string(body)) {
 			findings.upgradesLayout(dir, path, string(body))
 		} else {
@@ -98,6 +100,15 @@ func (findings *report) adviseOnTemplates(dir, layout string) {
 		}
 		return nil
 	})
+}
+
+// noteTemplate keeps a template's text for adviseOnHead, which looks in
+// every one for the names site-head uses.
+func (findings *report) noteTemplate(path, src string) {
+	if findings.templates == nil {
+		findings.templates = map[string]string{}
+	}
+	findings.templates[path] = src
 }
 
 // templateExtensions are the extensions an app's templates may have,
@@ -122,6 +133,7 @@ func linksShellCSS(src string) bool {
 // cannot tell whether the template links one.
 func (findings *report) cannotRead(dir, path string, err error) {
 	findings.unread = true
+	findings.unreadable = append(findings.unreadable, path)
 	findings.advice = append(findings.advice, rel(dir, path)+": "+
 		fmt.Sprintf(doctorTemplateUnread, err))
 }

@@ -55,6 +55,8 @@ func dispatch(command string, args []string) error {
 		return runVectors(args)
 	case "doctor":
 		return runDoctor(args)
+	case "brand":
+		return runBrand(args)
 	case "migrate-templates":
 		if code := tmplmigrate.Run(args, os.Stdout, os.Stderr); code != 0 {
 			return exitError{code: code}
@@ -112,6 +114,9 @@ Usage:
                                                 7  the app's locale configuration would stop it starting
                                                 A convenience and an upgrade tool: the vendored_test.go the scaffold
                                                 writes is what catches drift on every commit without being run.
+  rastrillo brand (--logo <file> | --redraw) [--dir <app root>]
+       replace the app's icons and preview card with its logo,
+       or draw them again
   rastrillo migrate-templates [-write] PATH...    move templates to the localizer-first syntax; exits 1 while anything is left to do
   rastrillo markup [--fix] [dir]                rewrite the rst- class spelling as the rst- attribute spelling (default dir: .)
        --fix                                    write it; without the flag it reports and exits 3 if there is work

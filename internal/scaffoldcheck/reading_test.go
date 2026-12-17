@@ -124,19 +124,35 @@ import (
 // Paul chose to raise the limit rather than leave the sentence out
 // (2026-11-24). plainapp was 4 bytes under its limit and magicapp 12,
 // so 159 and 151 went over. AGENTS.md's own limit gets the same.
+//
+// siteHead is the fourteenth: every shell writes the app's icon,
+// description and link-preview tags through the site-head partial
+// (app-head design), and an untitled page says the app's name. A layout
+// copy gains the call (27) and the name (25), and layout.html's comment
+// on its head slot no longer offers it for a favicon (11 back). The tags
+// and their why are in the partial, which no app holds. plainapp has one
+// copy and magicapp two, with stage.html, both at their limits: 41 and
+// 93. The rest is what fills the tags: render.go's ui.Site and Origin
+// (193), the origin guard in routes.go (90), AGENTS.md on when to ask
+// for a logo (368), and a browser test that fetches every icon, the
+// manifest and the card, each by its tag's role, at the root and under a
+// base path (2,066), as a missing one shows only in someone else's chat:
+// 2,717. magicapp's sign-in page previews as the app and shows its mark,
+// in auth.go (494) and signin.html (164), and a test holds it to leaving
+// out where the visitor was going (980): 4,355.
 var before = map[string]struct {
 	total, agents, cutPercent, migrationCheck, defaultSignin,
 	lintGate, auditCheck, headEarly, connectors, dataSheets,
 	releaseCheck, proxyHops, freshMint, adminCheck,
-	advisoryWeight int
+	advisoryWeight, siteHead int
 }{
 	// plainapp was 41 bytes under its limit, so 508 of the 549 went over.
 	"plainapp": {73438, 6536, 25, 508, 0, 1244, 409, 94, 234, 85, 425, 0,
-		28, 1118, 159},
+		28, 1118, 159, 2758},
 	// magicapp was already 495 bytes under its limit, so only 54 of the
 	// 549 went over.
 	"magicapp": {91400, 7360, 19, 54, 5151, 1284, 485, 202, 147, 170,
-		425, 1762, 28, 707, 151},
+		425, 1762, 28, 707, 151, 4448},
 }
 
 // securityLog and securityPrompt are the eighth allowance, for the
@@ -154,6 +170,10 @@ const (
 	securityLog    = 459
 	securityPrompt = 640
 )
+
+// siteHeadPrompt is siteHead's part of AGENTS.md's own limit: its section
+// on the name and logo is 368 bytes, and plainapp had 34 to spare.
+const siteHeadPrompt = 334
 
 // weightGrammar is the rest of the thirteenth: .rastrillo/budgets.txt's
 // header lists the records it takes, and left out weight, the one a
@@ -180,7 +200,8 @@ func TestNewAppsReadInFewerBytes(t *testing.T) {
 			was.migrationCheck + was.defaultSignin + was.lintGate +
 			was.auditCheck + was.headEarly + was.connectors +
 			was.dataSheets + was.releaseCheck + was.proxyHops +
-			was.freshMint + was.adminCheck + was.advisoryWeight
+			was.freshMint + was.adminCheck + was.advisoryWeight +
+			was.siteHead
 		if total > limit {
 			t.Errorf("%s: %d bytes outside gen/ and static/, over %d, "+
 				"%d%% less than %d, %d for the migration check, %d "+
@@ -188,15 +209,18 @@ func TestNewAppsReadInFewerBytes(t *testing.T) {
 				"for the audit check, %d for head-early, %d for "+
 				"connectors, %d for data.css, %d for the release "+
 				"check, %d for proxy hops, %d for the fresh mint, "+
-				"%d for the admin check and %d for advisory weight",
+				"%d for the admin check, %d for advisory weight and "+
+				"%d for the site head",
 				variant.name, total, limit, was.cutPercent, was.total,
 				was.migrationCheck, was.defaultSignin, was.lintGate,
 				was.auditCheck, was.headEarly, was.connectors,
 				was.dataSheets, was.releaseCheck, was.proxyHops,
-				was.freshMint, was.adminCheck, was.advisoryWeight)
+				was.freshMint, was.adminCheck, was.advisoryWeight,
+				was.siteHead)
 		}
 		agents := len(readFile(t, filepath.Join(directory, "AGENTS.md")))
-		limit = was.agents + 1000 + securityPrompt + was.advisoryWeight
+		limit = was.agents + 1000 + securityPrompt + was.advisoryWeight +
+			siteHeadPrompt
 		if agents > limit {
 			t.Errorf("%s: AGENTS.md is %d bytes, over %d", variant.name,
 				agents, limit)

@@ -1,3 +1,6 @@
 {{define "title"}}{{$L := localizer $}}{{template "signin-view-title" (dict "L" $L "View" .View "Brand" .Brand)}}{{end}}
 {{define "head-early"}}{{$L := localizer $}}{{template "signin-view-head" (dict "L" $L "View" .View)}}{{end}}
 {{define "content"}}{{$L := localizer $}}{{template "signin-view" (dict "L" $L "View" .View "Brand" .Brand)}}{{end}}
+{{/* A protected page's link previews as this screen, so it shares the app. */}}
+{{define "share-title"}}{{(siteHead).Name}}{{end}}
+{{define "share-path"}}/{{end}}

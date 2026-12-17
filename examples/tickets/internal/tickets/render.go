@@ -29,6 +29,16 @@ import (
 //go:embed templates/layout.html
 var layoutFS embed.FS
 
+// Assets fingerprints the embedded static files. The layout's icons and
+// main.go's /static/ mount share it, so every URL a page links is served.
+var Assets = rastrillo.NewAssets(ticketsassets.StaticFS)
+
+// site names the app in link previews and on a home screen.
+var site = ui.Site{
+	Name:        "Tickets",
+	Description: "Ticket types and announcements for an event.",
+}
+
 // App is this app's one template set and its render seam: a single
 // ui.Pages built once at NewApp, in every locale cfg offers. Unlike
 // the hand-rolled map[string]*template.Template this replaces, there
@@ -105,6 +115,8 @@ func NewApp(cfg locales.Config) (*App, error) {
 		Pages:   pages,
 		Locale:  cfg,
 		Catalog: genlocales.BaseCatalog,
+		Assets:  Assets,
+		Site:    site,
 	})
 	if err != nil {
 		return nil, err

@@ -1,12 +1,12 @@
 # 🤖 The CLI
 
-One binary, eleven commands. Install it with:
+One binary, fifteen commands. Install it with:
 
 ```sh
 go install amadan.net/rastrillo/rastrillo/cmd/rastrillo@latest
 ```
 
-Every command except `session-key` takes an optional directory as its last argument and defaults to `.`. `session-key` takes a key id instead. Flags come before the directory. `rastrillo help`, `-h` and `--help` all print usage.
+Every command except `session-key` and `brand` takes an optional directory as its last argument and defaults to `.`. `session-key` takes a key id instead, and `brand` takes `--dir`. Flags come before the directory. `rastrillo help`, `-h` and `--help` all print usage.
 
 ## rastrillo new
 
@@ -73,6 +73,12 @@ The shells with navigation start with two pages, because on a phone
 their sections are an index page. `sidebar` and `console` write an
 index and an Overview section. `topbar` writes a home page and its Menu
 page at `/menu`, with the route and action that serve it.
+
+Every shape starts with its own icon, drawn from the app's name. Apps
+with a design system also get a home-screen icon, a link-preview card
+and a web manifest in `static/`, and a name and placeholder description
+in `render.go`. Replace the pictures with your logo with
+[`rastrillo brand`](#rastrillo-brand).
 
 `--icons=font-awesome` also writes the CC BY 4.0 attribution the licence
 requires, because that obligation is the app's and has to travel with
@@ -449,6 +455,65 @@ them, then delete them. An app with compiled templates must run
 `rastrillo generate` afterwards. The changelog's v0.53.0 entry lists
 the steps in order.
 
+### Icons and link previews
+
+A new app has icons, a description and link-preview tags in every page's
+head. An app made by v0.58.0 or earlier has none of them, and `--fix`
+adds them. Do it in this order:
+
+1. Upgrade the app to a release that has the `site-head` partial. Any
+   release after v0.58.0 has it. Until then, `doctor` prints one line
+   saying so and changes nothing in the head. If a `go.work` is active,
+   the module it selects is the one that counts.
+2. Commit your work, then run `rastrillo doctor --fix`.
+3. Read the diff.
+4. Run `rastrillo generate`. It compiles the templates again, and
+   `generate --check` fails until you do. In a `bare` app, run
+   `go mod tidy` after it.
+
+`--fix` makes these changes:
+
+- It calls `site-head` in each `layout.html` and `stage.html` that your
+  code passes to `ui.NewPages`, after the viewport tag. A title that
+  still defaults to `Hello` becomes the app's name.
+- It adds a `ui.Site` with the app's name and a placeholder description
+  to `render.go`, and the app's origin to `routes.go` and the page data.
+  In a `bare` app the origin goes in `main.go`.
+- In an app with sign-in, it gives the sign-in page the same name and
+  the app's icon, so a link to a page behind sign-in previews as your
+  app.
+- It draws any of the seven files that `static/` lacks, in the colours
+  of the `theme.css` the app has once `--fix` is done. It never
+  replaces one that is there. If you deleted one on purpose, it comes
+  back.
+
+It changes a file only where it recognises the code `rastrillo new`
+wrote. For anything else, `doctor` prints the file and what to add by
+hand.
+
+It never changes these, but tells you about them:
+
+- **A name that is already taken.** If your app has a template called
+  `site-head`, `description`, `image`, `image-alt`, `share-title` or
+  `share-path`, or a template function called `siteHead`, rename it and
+  run `--fix` again.
+- **Link-preview tags of your own.** If a layout or a page writes an
+  `og:` or `twitter:` tag or a description, `--fix` does not add
+  `site-head`, because a chat app would read its tags before yours.
+  `doctor` names the block each tag becomes. Move them, then add
+  `{{template "site-head" .}}` after the viewport tag yourself.
+- **An icon your layout or a page already links.** The page would have
+  two.
+- **A sign-in page you have changed.** `doctor` names the two blocks that
+  make a link to a page behind sign-in preview as your app.
+- **A drawn icon.** If the app is for a real organisation or product, ask
+  for its logo and run [`rastrillo brand --logo`](#rastrillo-brand).
+- **A placeholder description.** Write your own in `Site.Description`.
+- **An app made with `--design-system=false`.** Its favicon is in
+  `app.go`, for you to change by hand.
+
+This advice never changes the exit code.
+
 ### A test session with no sign-in time
 
 A session with no `AuthTime` no longer counts as recently signed in,
@@ -697,6 +762,19 @@ to attribute selectors — `.rst-lrow` becomes `[rst-lrow]` — which weigh
 exactly the same, so nothing in your cascade moves.
 
 <!-- markup-spelling: old-spelling end -->
+
+## rastrillo brand
+
+```sh
+rastrillo brand --logo <file> [--dir <app root>]
+rastrillo brand --redraw [--dir <app root>]
+```
+
+Replaces the favicon, icons, preview card and web manifest in the app's
+`static/` directory. `--logo` makes them from your own logo, and
+`--redraw` draws them again from the app's name and theme. Give one of
+the two. `--dir` is the app's root, `.` by default. See
+[brand](/docs/reference/brand).
 
 ## rastrillo migrate-templates
 

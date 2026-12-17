@@ -6,10 +6,14 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
+	"amadan.net/rastrillo/rastrillo/internal/codelimits"
+	"amadan.net/rastrillo/rastrillo/internal/mark"
 	"amadan.net/rastrillo/rastrillo/locales"
 )
 
@@ -61,6 +65,7 @@ func TestBareWritesOnlyItsFiles(t *testing.T) {
 		"internal/dash/locale.go",
 		"internal/dash/render.go",
 		"internal/dash/static/anchor.js",
+		"internal/dash/static/apple-touch-icon.png",
 		"internal/dash/static/busy.js",
 		"internal/dash/static/calendar.js",
 		"internal/dash/static/copy.js",
@@ -68,15 +73,21 @@ func TestBareWritesOnlyItsFiles(t *testing.T) {
 		"internal/dash/static/data.css",
 		"internal/dash/static/datetime.js",
 		"internal/dash/static/extras.css",
+		"internal/dash/static/favicon.ico",
+		"internal/dash/static/favicon.svg",
 		"internal/dash/static/fiesta.js",
+		"internal/dash/static/icon-192.png",
+		"internal/dash/static/icon-512.png",
 		"internal/dash/static/light.js",
 		"internal/dash/static/live.js",
+		"internal/dash/static/og.png",
 		"internal/dash/static/rastrillo.js",
 		"internal/dash/static/select.js",
 		"internal/dash/static/shell-console.css",
 		"internal/dash/static/shell-sidebar.css",
 		"internal/dash/static/shell-topbar.css",
 		"internal/dash/static/shell.js",
+		"internal/dash/static/site.webmanifest",
 		"internal/dash/static/theme.css",
 		"internal/dash/static/transition.js",
 		"internal/dash/templates/errors.html",
@@ -373,6 +384,88 @@ func TestBarePlainWritesNoDesignSystem(t *testing.T) {
 	if strings.Contains(readme, "templates/") {
 		t.Errorf("README.md points at a templates/ the app does not "+
 			"have:\n%s", readme)
+	}
+}
+
+// With no static/ to keep an icon in, the plain page carries its drawn
+// mark inline. It has nothing to link a preview card to, so it writes no
+// preview tags at all.
+func TestNewPlainBareHasAnInlineFavicon(t *testing.T) {
+	t.Chdir(t.TempDir())
+	err := runNew([]string{"--scaffold", "bare", "--design-system=false",
+		"dash"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	src := readScaffold(t, "dash", "internal", "dash", "app.go")
+	for _, want := range []string{
+		`<link rel="icon" href="data:image/svg+xml,`,
+		`<meta name="description" content="` +
+			placeholderDescription("dash") + `">`,
+		"<title>dash</title>",
+	} {
+		if !strings.Contains(src, want) {
+			t.Errorf("app.go has no %s:\n%s", want, src)
+		}
+	}
+	if strings.Contains(src, "og:") {
+		t.Errorf("app.go writes preview tags:\n%s", src)
+	}
+	offences, err := codelimits.ColumnOffences("app.go", []byte(src))
+	if err != nil || len(offences) > 0 {
+		t.Errorf("app.go is too wide: %v %v", offences, err)
+	}
+}
+
+// The page is a Go raw string of HTML, which a backtick would end.
+func TestRawHTMLEscapesForHTMLAndForTheRawString(t *testing.T) {
+	const want = "a&amp;b&lt;c&gt;&#34;&#96;"
+	if got := rawHTML("a&b<c>\"`"); got != want {
+		t.Errorf("rawHTML = %s, want %s", got, want)
+	}
+}
+
+// The favicon constant is the mark's data again once Go joins its lines.
+func TestFaviconConstKeepsTheMark(t *testing.T) {
+	svg := []byte("<svg>" + strings.Repeat("<!-- \"a\\b`%\" -->", 9))
+	src := faviconConst(svg)
+	var data strings.Builder
+	data.WriteString("data:image/svg+xml,")
+	literals := strings.TrimPrefix(src, "const favicon = ")
+	for _, literal := range strings.Split(literals, " +\n\t") {
+		part, err := strconv.Unquote(literal)
+		if err != nil {
+			t.Fatalf("%s: %v", literal, err)
+		}
+		data.WriteString(part)
+	}
+	if got, want := data.String(), mark.DataURI(svg); got != want {
+		t.Errorf("favicon is %s, want %s", got, want)
+	}
+}
+
+// A bare app takes its public address from the environment, as single
+// does, so a link to it previews with an address and its card.
+func TestBarePreviewsWithItsOrigin(t *testing.T) {
+	if testing.Short() {
+		t.Skip("scaffolds and builds a whole app")
+	}
+	app := scaffoldApp(t, "dash", "--scaffold", "bare")
+	out, err := goIn(app, "build", "-buildvcs=false", "-o", "dash.bin",
+		"./cmd/dash")
+	if err != nil {
+		t.Fatalf("go build:\n%s", out)
+	}
+	t.Setenv("DASH_ORIGIN", "https://dash.example")
+	page := getFromBinary(t, filepath.Join(app, "dash.bin"), app, "/")
+	for _, want := range []string{
+		`<meta property="og:url" content="https://dash\.example/">`,
+		`<meta property="og:image" content="https://dash\.example/` +
+			`static/og\.[0-9a-f]{16}\.png">`,
+	} {
+		if !regexp.MustCompile(want).MatchString(page) {
+			t.Errorf("GET /: no %s:\n%s", want, page)
+		}
 	}
 }
 

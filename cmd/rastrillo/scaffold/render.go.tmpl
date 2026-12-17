@@ -23,6 +23,12 @@ var appFS embed.FS
 // with the content's hash in it, so it is cached for a year.
 var assets = rastrillo.NewAssets(appFS)
 
+// site names the app in browser tabs and link previews.
+var site = ui.Site{
+	Name:        %[4]q,
+	Description: %[5]q,
+}
+
 var pages, pagesErr = newPages()
 
 func newPages() (*ui.Pages, error) {
@@ -37,7 +43,7 @@ func newPages() (*ui.Pages, error) {
 	}
 	return ui.NewPages(ui.PagesConfig{
 		App: appFS, Layout: "templates/layout.html",
-		Pages: files, Locale: config, Assets: assets,
+		Pages: files, Locale: config, Assets: assets, Site: site,
 		// Both icon seams, always: icon alone breaks cdn and js icons.
 		Funcs: template.FuncMap{"icon": icons.Icon, "iconAssets": icons.Assets,
 			"asset": assets.Path},
@@ -94,6 +100,7 @@ func withRequest(request *http.Request, data map[string]any) map[string]any {
 	values["L"] = pages.LocalizerFor(request)
 	values["Locales"], values["Return"] = localized.Locales, localized.Return
 	values["Scheme"], values["Base"] = localized.Scheme, localized.Base
+	values["Origin"] = localized.Origin
 	return values
 }
 

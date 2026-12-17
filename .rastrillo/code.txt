@@ -2720,7 +2720,6 @@ columns basepath/basepath.go 10eef0946839 1
 columns basepath/basepath.go 1a3cae37ec5d 1
 columns basepath/basepath.go 36dbd5f4effb 1
 columns basepath/basepath.go 3f353fdb14b3 1
-columns basepath/basepath.go 51a134cdf490 1
 columns basepath/basepath.go 59024a123c91 1
 columns basepath/basepath.go 67dffddce254 1
 columns basepath/basepath.go 936f6e1e439a 1
@@ -3688,6 +3687,7 @@ columns cmd/rastrillo/main.go e675e10f5c0e 1
 columns cmd/rastrillo/main.go f74aa454abb0 1 the usage table's security lines; the table's lines are all wider than 80
 columns cmd/rastrillo/main.go fa00bb11c6c3 1
 columns cmd/rastrillo/main.go fd28fc33ba18 1
+func cmd/rastrillo/main.go dispatch 41 one case per command; a command is one case, and brand is the fifteenth
 columns cmd/rastrillo/markup.go 0fcd0e222862 1
 columns cmd/rastrillo/markup.go 1723722aa60c 1
 columns cmd/rastrillo/markup.go 17e8f891ebe9 1
@@ -3934,7 +3934,6 @@ columns cmd/rastrillo/new_scaffold_test.go 544e177d4737 1
 columns cmd/rastrillo/new_scaffold_test.go 55a6c852a631 1
 columns cmd/rastrillo/new_scaffold_test.go 5619d48319a3 1
 columns cmd/rastrillo/new_scaffold_test.go 57490136247b 1
-columns cmd/rastrillo/new_scaffold_test.go 59c6e29e10ec 1
 columns cmd/rastrillo/new_scaffold_test.go 5b43dbb0af9a 1
 columns cmd/rastrillo/new_scaffold_test.go 6355b65cb1d8 1
 columns cmd/rastrillo/new_scaffold_test.go 66348c8a4f43 1
@@ -4027,7 +4026,6 @@ names cmd/rastrillo/new_scaffold_test.go TestScaffoldMigratesAndPassesCheck/p 1
 names cmd/rastrillo/new_scaffold_test.go TestScaffoldServesItsLocales/c 1
 names cmd/rastrillo/new_scaffold_test.go TestScaffoldWholeGatePassesOffline/n 1
 names cmd/rastrillo/new_scaffold_test.go TestScaffoldedReleaseStampsAVersionTheBinaryReports/f 1
-names cmd/rastrillo/new_scaffold_test.go apiVersion/l 1
 names cmd/rastrillo/new_scaffold_test.go scaffoldGate/f 1
 columns cmd/rastrillo/new_security.go bd5a3a9a7b50 1 the log header line a new app gets, as written; wrapping the Go source would wrap the file
 columns cmd/rastrillo/new_test.go 03168e8c03ef 1
@@ -8390,7 +8388,7 @@ columns internal/designsystem/page.go fa7c5352e30d 1
 columns internal/designsystem/page.go fdc97acb2e04 1 the rail template line, edited in place for Fiesta's links (rastrillo-components Task 1); a template line is written whole like its neighbours
 columns internal/designsystem/page.go fe44bdea88a0 1
 columns internal/designsystem/page.go ffcdcfbc1ea4 1
-file internal/designsystem/page.go - 2958 galleryTitle, one call for the gallery's name in every document title, and the Russian topbar shell's Mobile height for its longer back-link (rastrillo-components Task 2); the five preview heights of the signin package's pages on the Screens page (default-signin Task 10); their measured Desktop, Mobile and per-language Mobile heights, with the four secret-door screens' (default-signin Task 14); raised from 2953 to 2958 by data-partials: each preview links the data.css its body shows (componentStylesheetLinks), and the four data partials' preview heights
+file internal/designsystem/page.go - 2959 galleryTitle, one call for the gallery's name in every document title, and the Russian topbar shell's Mobile height for its longer back-link (rastrillo-components Task 2); the five preview heights of the signin package's pages on the Screens page (default-signin Task 10); their measured Desktop, Mobile and per-language Mobile heights, with the four secret-door screens' (default-signin Task 14); raised from 2953 to 2958 by data-partials: each preview links the data.css its body shows (componentStylesheetLinks), and the four data partials' preview heights; raised from 2958 to 2959 by the app head: the shell demos' brand reads demoApp, which wraps its line
 func internal/designsystem/page.go buildFamilies 97 the stat band stays on Display as four stat calls, a sample of its own (rastrillo-components Task 1, review fix)
 func internal/designsystem/page.go previewDocStyled 50 raised from 49 by data-partials: the line that links the component stylesheets a preview shows
 func internal/designsystem/page.go renderDemo 53
@@ -24221,9 +24219,6 @@ names ui/sizing_test.go withoutTouchQueries/i 1
 columns ui/stageart.go 0f681cd3d23b 1
 columns ui/stageart.go a41f87cf6a59 1
 columns ui/stageart.go a851ad4db6bb 1
-names ui/stageart.go splitmix.between/m 1
-names ui/stageart.go splitmix.next/m 1
-names ui/stageart.go splitmix.next/z 1
 names ui/stageart.go stageArt/b 1
 names ui/stageart.go stageArt/i 2
 names ui/stageart.go stageArt/r 1

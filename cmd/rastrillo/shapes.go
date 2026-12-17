@@ -132,6 +132,10 @@ const defaultShape = "single"
 // before any choice is checked, so every shape resolves the same flags
 // the same way.
 type newOpts struct {
+	// Title is what the app calls itself: the last element of Name,
+	// which may be a module path.
+	Title string
+
 	Name, Pkg, Locale, IconSet, IconDelivery, UX, Theme, Shell, Auth string
 	DesignSystem                                                     bool
 	// Set is the flags the user passed rather than left at their

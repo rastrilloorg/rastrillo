@@ -90,7 +90,7 @@ func runNew(args []string) error {
 		Name: name, Pkg: packageName(name), Locale: *locale,
 		IconSet: *iconSet, IconDelivery: *iconDelivery, UX: *uxProfile,
 		Theme: *theme, Shell: *shell, Auth: *authKind,
-		DesignSystem: *designOn, Set: set,
+		DesignSystem: *designOn, Set: set, Title: filepath.Base(name),
 	}
 	if err := checkShape(chosen.Name, options); err != nil {
 		return err
@@ -117,12 +117,12 @@ func runNew(args []string) error {
 // golden deployment target, not a requirement: Resolve/Serve speak the
 // activation contract, and `./app -addr :8080` works anywhere.
 func writeSingle(options newOpts) error {
-	choices, err := resolveChoices(options)
+	choices, err := drawnChoices(options)
 	if err != nil {
 		return err
 	}
 	rendered, conventions := choices.rendered, choices.conventions
-	vendored, layoutHTML, code := choices.vendored, choices.layout,
+	static, layoutHTML, code := choices.static, choices.layout,
 		choices.code
 
 	name, pkg := options.Name, options.Pkg
@@ -136,7 +136,7 @@ func writeSingle(options newOpts) error {
 	env, prefix := strings.ToUpper(pkg), apitoken.DerivePrefix(name)
 
 	// The shells with a phone index start with a second page.
-	pages := pagesFor(options.Shell, html.EscapeString(name))
+	pages := pagesFor(options.Shell, html.EscapeString(options.Title))
 
 	files := map[string]string{}
 	files[atRoot("go.mod")] = fmt.Sprintf(goModTemplate,
@@ -151,7 +151,7 @@ func writeSingle(options newOpts) error {
 	files[inApp("handlers.go")] = fmt.Sprintf(handlersTemplate, pkg,
 		pages.action)
 	files[inApp("render.go")] = fmt.Sprintf(renderTemplate, name, pkg,
-		pages.names)
+		pages.names, options.Title, placeholderDescription(options.Title))
 	files[inApp("api.go")] = fmt.Sprintf(apiTemplate, pkg, name, prefix, env)
 	files[inApp("tokens.go")] = fmt.Sprintf(tokensTemplate, pkg)
 	files[inApp("templates", "tokens.html")] = scaffoldFile("tokens.html")
@@ -198,7 +198,7 @@ func writeSingle(options newOpts) error {
 		files[inApp("templates", pages.file)] = pages.second
 	}
 
-	for name, content := range vendored {
+	for name, content := range static {
 		files[filepath.Join(appDir, "static", name)] = string(content)
 	}
 

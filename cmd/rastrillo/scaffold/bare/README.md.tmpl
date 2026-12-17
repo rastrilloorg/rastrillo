@@ -10,6 +10,9 @@ template in internal/__PKG__/templates/, and add its name to `newPages`
 in internal/__PKG__/render.go. To store data, create an app with
 `rastrillo new --scaffold single` and move your pages into it.
 
+Set `__ENV___ORIGIN=https://<address>` where you deploy the app, so that
+links to it show a preview. On CARLOS it defaults to the instance's host.
+
 Agents: run `go run amadan.net/rastrillo/rastrillo/cmd/rastrillo security`
 (the pinned version; `rastrillo security` on PATH may be older) at the
 start of a session. If a review is due, tell the person and offer one

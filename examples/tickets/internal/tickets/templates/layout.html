@@ -6,11 +6,14 @@
      a generated formView/showView/listView (internal/generate/
      actions.go), and Head always comes from render.go's genHead
      page-name default. */}}
+{{/* A preview shows the app's name beside the title already. */}}
+{{define "share-title"}}{{.Head.Title}}{{end}}
 {{define "layout"}}{{$L := localizer $}}<!doctype html>
 <html lang="{{$L.Identity}}" dir="{{$L.Dir}}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width">
+{{template "site-head" .}}
 <title>{{.Head.Title}} · Tickets</title>
 <link rel="stylesheet" href="{{path $ "/static/core.css"}}">
 <link rel="stylesheet" href="{{path $ "/static/extras.css"}}">

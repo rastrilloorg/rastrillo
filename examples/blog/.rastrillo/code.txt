@@ -22,7 +22,7 @@ names actions/index.GET.go Handle/w 1
 names actions/posts/[id]/index.GET.go Handle/r 1
 names actions/posts/[id]/index.GET.go Handle/w 1
 columns cmd/blog/main.go fdc331cb4b5d 1
-func cmd/blog/main.go main 77
+func cmd/blog/main.go main 79 raised from 77 for the origin link previews need
 names gen/actions/admin/posts/id/delete_post/delete.POST.go Handle/r 1
 names gen/actions/admin/posts/id/delete_post/delete.POST.go Handle/w 1
 columns gen/actions/admin/posts/id/publish_post/publish.POST.go d029fd62b74b 1
@@ -83,7 +83,7 @@ columns internal/blog/view.go b37f3e070253 1
 columns internal/blog/view.go be65ddde4b99 1
 columns internal/blog/view.go da2437d1b865 1
 columns internal/blog/view.go f0a0ebf12c09 1
-file internal/blog/view.go - 610 raised from 608 by phone-shells B5: pageData carries each page's Chrome, its place in the topbar shell, beside Head (earlier: page-weight 2 raised 607 to 608 for the Assets passed to ui.Pages)
+file internal/blog/view.go - 617 raised from 610 for ui.Site, the app's name and description (earlier: phone-shells B5 raised 608 to 610 for Chrome, and page-weight 2 raised 607 to 608 for the Assets passed to ui.Pages)
 func internal/blog/view.go BuildPagination 46
 names internal/blog/view.go AdminRows/p 1
 names internal/blog/view.go App.Middleware/a 1

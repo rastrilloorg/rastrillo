@@ -14,6 +14,7 @@ Call one as `{{template "name" dict "L" $L "Key" value ...}}`; `L` is the locali
 - **choice-field**: Option cards, the preferred radio/checkbox group: whole-card hit target, native input visible (it signals pick-one vs pick-any), selection ring via :has(). Keys: `LegendHidden`, `Legend`, `Name`, `Options[]` (Checked, Desc, Title, Value), `Type`.
 - **confirm-form**: The destructive-action POST, plus its page companions. Keys: `Action`, `CancelHref`, `CancelLabel`, `Danger`, `Hidden[]`, `Label`.
 - **data-table**: Figures in a card that scrolls sideways: ID, Title, Columns[] (Label, Num, Href, Sort), Rows (one value per column, the first the row's header); optional Foot, Empty, Dense, Bounded; or Chart, a chart.Table.
+- **description**: One sentence about the page, the app's own by default.
 - **detail-list**: A record's labelled facts as a definition list — the Show state's body. Keys: `Items[]` (DateTime, Label, Mono, Value).
 - **dropdown**: A zero-JS disclosure: a summary button that opens a panel of plain links. Keys: `Aria`, `Items[]` (Current, Href, Label), `Label`.
 - **empty-state**: The blank-state card: a heading, one specific sentence, and at most one call to action. Keys: `ActionHref`, `ActionLabel`, `Body`, `Hidden[]`, `PostAction`, `Title`.
@@ -32,6 +33,8 @@ Call one as `{{template "name" dict "L" $L "Key" value ...}}`; `L` is the locali
 - **field-url**: One labelled web-address input that does not care whether the scheme was typed. Keys: `Autocomplete`, `Error`, `Hint`, `Label`, `Name`, `Required`, `Value`.
 - **form-error**: A one-line validation failure; renders nothing when empty. Takes a value, not a dict: `{{template "form-error" .Message}}`.
 - **form-foot**: A form's closing action row: one primary submit and an optional cancel link. Keys: `CancelHref`, `CancelLabel`, `Proof`, `Submit`.
+- **image**: The preview's picture, static/og.png by default: a file's name, such as static/launch.png, or an https address.
+- **image-alt**: The picture in words, the app's name by default.
 - **job-status**: A background job's polled fragment: spinner and progress while running, the outcome once it isn't. Keys: `Err`, `Name`, `Percent`, `PollSeconds`, `PollURL`, `Progress`, `PushURL`, `Status`.
 - **list-bar**: The toolbar strip at the top of a list card: the search form, and an optional filter dropdown in the space to its right (the search field is capped at 20rem in core.css precisely so that room stays free). Keys: `Filter`, `Hidden`, `Placeholder`, `Query`, `SearchAction`.
 - **list-bar-search**: The search form: a magnifying glass, one <input type="search">, any hidden pairs the list needs carried across the GET, and the submit control above. Keys: `Action`, `Hidden[]`, `Placeholder`, `Query`.
@@ -49,6 +52,8 @@ Call one as `{{template "name" dict "L" $L "Key" value ...}}`; `L` is the locali
 - **row-menu**: A row's secondary actions behind a kebab, in a native <details> in the shared menu group, so opening one closes any other menu, with no script. Keys: `Name`.
 - **scheme-menu**: The colour-scheme control: three icon buttons, Light (sun), Dark (moon) and System (monitor), each a one-field POST form to /_theme that stores the choice in a cookie and returns to the same page. Keys: `Action`, `Card`, `Return`, `Scheme`.
 - **seg-tabs**: A segmented control of server-rendered links: edit-form Basics/Advanced (each tab its own form, so one tab's save can never clobber the other's fields) and list scope-switching. Keys: `Items[]` (Current, Href, Label), `Label`.
+- **share-path**: The path the preview links, the page's own by default.
+- **share-title**: The preview's title, the page's title block by default.
 - **signin**: The shipped sign-in screen: one card, brand at the start and the way in at the end. Keys: `Brand`, `HideBrand`, `Preview`, `State`.
 - **signin-add**: Part of signin-view. Keys: `Add`, `Brand`, `HideBrand`, `Preview`.
 - **signin-app-problem**: Part of signin. Keys: `Focus`, `State`.
@@ -65,6 +70,7 @@ Call one as `{{template "name" dict "L" $L "Key" value ...}}`; `L` is the locali
 - **signin-view**: Every page of the signin package, from its View. Keys: `Brand`, `HideBrand`, `Preview`, `View`.
 - **signin-view-head**: Signin-head for signin-view. Keys: `View`.
 - **signin-view-title**: The title for the same page. Keys: `Brand`, `View`.
+- **site-head**: The icon, colour and link-preview tags every shell writes. Keys: `Scheme`.
 - **sparkline**: A small line beside its caption: Period, Desc, Points[] (Label, Value, Missing); or Chart, a chart.Spark.
 - **stat**: One reading in a stat band: a label over a number, with an optional change under it. Keys: `Delta`, `Exact`, `Label`, `Lead`, `Note`, `Tone`, `Value`.
 - **status-pill**: A status as a tinted pill. Keys: `Label`, `Tone`.

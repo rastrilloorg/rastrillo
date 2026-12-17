@@ -8,17 +8,21 @@ import (
 	"os"
 
 	"amadan.net/rastrillo/rastrillo"
+	"amadan.net/rastrillo/rastrillo/ui"
 
 	__PKG__ "__NAME__/internal/__PKG__"
 )
 
 func main() {
 	logger := slog.New(slog.NewTextHandler(os.Stderr, nil))
+	// Link previews need the app's public address.
+	origin := rastrillo.Origin("__ENV___ORIGIN", logger)
 	// ErrorPage is what a panic gets, so it looks like the app's own
 	// pages. Boot refuses DefaultLocale when its pack is not linked,
 	// which locale.go does.
 	err := rastrillo.Run(rastrillo.Options{
 		Mux:           __PKG__.Mux(),
+		Wrap:          ui.WithOrigin(origin),
 		Logger:        logger,
 		ErrorPage:     __PKG__.ErrorPage,
 		DefaultLocale: __PKG__.Locale,

@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width">
-<title>{{block "title" .}}Hello{{end}}</title>
+{{template "site-head" .}}
+<title>{{block "title" .}}{{or (siteHead).Name "Hello"}}{{end}}</title>
 {{/* Before the stylesheets, so its scripts never wait for them. */}}
 {{block "head-early" .}}{{end}}
 <link rel="stylesheet" href="{{path $ pageStylesheet}}">
@@ -23,8 +24,8 @@
      the still design. For markup you write by hand, call needs; see
      SKILL.md. */}}
 {{range pageScripts}}<script defer src="{{path $ (asset .)}}"></script>{{end}}
-{{/* head is the app's own slot in <head>: a favicon, a meta tag, one
-     more stylesheet. Empty by default, last in the head so an app's
+{{/* head is the app's own slot in <head>: a meta tag, one more
+     stylesheet. Empty by default, last in the head so an app's
      own CSS wins over the framework's, and the only block in the
      shells that is not chrome. */}}
 {{block "head" .}}{{end}}

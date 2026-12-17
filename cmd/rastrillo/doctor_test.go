@@ -33,6 +33,10 @@ func doctorApp(t *testing.T, version, theme string) string {
 	for name, body := range assets {
 		mustWrite(t, filepath.Join(dir, "internal", "demoapp", "static", name), string(body))
 	}
+	for _, name := range headFiles { // the app's own, so -fix draws none
+		mustWrite(t, filepath.Join(dir, "internal", "demoapp", "static",
+			name), "ours")
+	}
 	mustWrite(t, demoPin(dir), fmt.Sprintf(`package demoapp_test
 
 func TestVendoredAssetsMatchTheLibrary(t *testing.T) {}

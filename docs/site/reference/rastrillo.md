@@ -371,6 +371,7 @@ func (a *Assets) Path(name string) string
 func (a *Assets) Stylesheet(name string, hooks []string) string
 func (a *Assets) StylesheetWith(name string, also, hooks []string) string
 func (a *Assets) Has(name string) bool
+func (a *Assets) ReadFile(name string) ([]byte, error)
 func (a *Assets) Handler() http.Handler
 ```
 
@@ -399,7 +400,9 @@ under the same URL: `ui.Pages` passes a page's shell file,
 `core.css`'s download. Only the shell files join `core.css`; any other
 name in `also` is left out. `Has` reports
 whether the app has the file. `ui.Pages` calls both when
-`PagesConfig.Assets` is set.
+`PagesConfig.Assets` is set. `ReadFile` returns a file as it is in your
+app, before `Handler` minifies it. `Handler` serves a `.webmanifest`
+file as `application/manifest+json`.
 
 ## Icons
 

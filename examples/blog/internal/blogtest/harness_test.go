@@ -15,12 +15,16 @@ import (
 
 	"amadan.net/rastrillo/rastrillo"
 	"amadan.net/rastrillo/rastrillo/locales"
+	"amadan.net/rastrillo/rastrillo/ui"
 
 	"blog/gen"
 	genlocales "blog/gen/locales"
 	postsstore "blog/gen/store/posts"
 	"blog/internal/blog"
 )
+
+// blogOrigin is the public address link previews name.
+const blogOrigin = "https://blog.example"
 
 // newApp builds a whole app per test in the manifest's declared locale
 // configuration — genlocales.DefaultLocale and genlocales.Locales,
@@ -85,6 +89,7 @@ func newAppWith(t *testing.T, def string, offered []string) (http.Handler, *sql.
 			outer.Handle("/", app.Middleware(mux))
 			return outer, nil
 		},
+		Wrap: ui.WithOrigin(blogOrigin),
 	})
 	if err != nil {
 		t.Fatalf("handler: %v", err)

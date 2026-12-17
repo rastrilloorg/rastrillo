@@ -16,9 +16,10 @@ import (
 type newChoices struct {
 	rendered    iconsets.Rendered
 	conventions []byte
-	vendored    map[string][]byte
-	layout      []byte
-	code        string
+	// static is the vendored files, and in drawnChoices the mark's.
+	static map[string][]byte
+	layout []byte
+	code   string
 }
 
 // checkChoices refuses a bad icon, delivery, profile, theme, shell or
@@ -28,6 +29,16 @@ type newChoices struct {
 func checkChoices(options newOpts) error {
 	_, err := resolveChoices(options)
 	return err
+}
+
+// drawnChoices is resolveChoices with the app's mark drawn into static.
+// Only a shape's Write calls it: drawing takes longer than every check.
+func drawnChoices(options newOpts) (newChoices, error) {
+	choices, err := resolveChoices(options)
+	if err != nil {
+		return newChoices{}, err
+	}
+	return choices, addMark(choices.static, options.Title)
 }
 
 func resolveChoices(options newOpts) (newChoices, error) {

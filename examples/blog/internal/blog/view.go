@@ -35,6 +35,12 @@ const PageSize = 10
 // immutable.
 var Assets = rastrillo.NewAssets(blogassets.StaticFS)
 
+// site names the blog in link previews and on a home screen.
+var site = ui.Site{
+	Name:        "The blog",
+	Description: "The latest posts, newest first.",
+}
+
 // App is this app's one template set and its render seam: a single
 // ui.Pages built once at NewApp, in every locale cfg offers (tickets'
 // internal/tickets/render.go pattern, task 23). Unlike the hand-rolled
@@ -150,6 +156,7 @@ func NewApp(cfg locales.Config) (*App, error) {
 		Catalog: genlocales.BaseCatalog,
 		Funcs:   template.FuncMap{"asset": Assets.Path},
 		Assets:  Assets,
+		Site:    site,
 	})
 	if err != nil {
 		return nil, err

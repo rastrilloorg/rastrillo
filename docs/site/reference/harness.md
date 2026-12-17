@@ -185,10 +185,12 @@ Some probes are expected. A signed-out boot asking `/api/me` and being
 told 401 is how your app finds out to show the sign-in screen.
 `Allow(method, path, status)` excuses exactly that response, matched by
 path, and its console-error mirror along with it — matched by path
-alone, since the mirror carries no method or status. `New` calls
-`Allow(http.MethodGet, "/favicon.ico", http.StatusNotFound)` itself,
-so the browser's own favicon probe never needs rediscovering by every
-app that uses the rig.
+alone, since the mirror carries no method or status. On a page that
+links no icon, the browser asks for `/favicon.ico` by itself. `New` calls
+`Allow(http.MethodGet, "/favicon.ico", http.StatusNotFound)` so that a
+404 there never fails your test, even on a page that links that address.
+An icon linked at any other address, such as the hashed ones a new app
+links, fails `Screen` when the browser requests it and gets a 404.
 
 ## The junk scan
 

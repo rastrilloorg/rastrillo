@@ -89,6 +89,7 @@ type upgrade struct {
 	componentAdvice string
 	advice          []string
 	signedIn        []string // tests whose session -fix gives a time
+	headUpgrade
 }
 
 // layoutOutcome is what upgradeLayout made of a layout.
@@ -158,13 +159,12 @@ func upgradeLayout(src string) (string, layoutOutcome) {
 		}
 	}
 	if !strings.Contains(rest, "pageComponentStylesheets") {
-		theme := themeLinkAt(lines, outside)
+		theme := topLevelLine(lines, outside, themeLink)
 		if theme < 0 {
 			return src, layoutUnrecognised
 		}
-		ending := strings.TrimPrefix(lines[theme], strings.TrimRight(
-			lines[theme], "\r"))
-		lines = slices.Insert(lines, theme+1, componentLine+ending)
+		lines = slices.Insert(lines, theme+1,
+			componentLine+lineEnding(lines[theme]))
 	}
 	if edited := strings.Join(lines, "\n"); edited != src {
 		return edited, layoutEdited
@@ -217,14 +217,21 @@ func without(lines []string, drop map[int]bool) []string {
 	return kept
 }
 
-// themeLinkAt finds the layout's one theme link, on a line of its own
-// and in the layout's own text rather than inside an if, with, range
-// or block, or -1: a line added after a link inside a branch would be
-// linked only on that branch.
-func themeLinkAt(lines, outside []string) int {
+// lineEnding is the carriage return a line ends in, or "".
+func lineEnding(line string) string {
+	return strings.TrimPrefix(line, strings.TrimRight(line, "\r"))
+}
+
+// topLevelLine finds a layout's one line that pattern matches, outside
+// comments and in the layout's own text rather than inside an if, with,
+// range or block, or -1: a line added after one inside a branch would be
+// there only on that branch.
+func topLevelLine(
+	lines, outside []string, pattern *regexp.Regexp,
+) int {
 	found := -1
 	for index, line := range lines {
-		if line != outside[index] || !themeLink.MatchString(line) {
+		if line != outside[index] || !pattern.MatchString(line) {
 			continue
 		}
 		if found >= 0 {
@@ -232,31 +239,43 @@ func themeLinkAt(lines, outside []string) int {
 		}
 		found = index
 	}
-	if found < 0 {
-		return -1
-	}
-	offset := len(strings.Join(lines[:found], "\n")) + 1
-	if found == 0 {
-		offset = 0
-	}
-	offset += strings.Index(lines[found], "<link")
-	if !atTopLevel(strings.Join(lines, "\n"), offset) {
+	if found < 0 || !textIn(strings.Join(lines, "\n"),
+		offsetIn(lines, found, "<"), "", "layout") {
 		return -1
 	}
 	return found
 }
 
-// atTopLevel parses src as html/template would and reports whether
-// the byte at offset is text directly in the file or in its layout
-// define. A layout that does not parse is never at top level.
-func atTopLevel(src string, offset int) bool {
-	file := parse.New("layout.html")
+// offsetIn is the byte offset of text in the file lines came from, where
+// text is on the line at index.
+func offsetIn(lines []string, index int, text string) int {
+	offset := strings.Index(lines[index], text)
+	for _, line := range lines[:index] {
+		offset += len(line) + 1
+	}
+	return offset
+}
+
+// parseTemplate reads src as html/template would: the file itself, as
+// "", and each template it defines, by name.
+func parseTemplate(src string) (map[string]*parse.Tree, error) {
+	file := parse.New("")
 	file.Mode = parse.SkipFuncCheck | parse.ParseComments
 	trees := map[string]*parse.Tree{}
-	if _, err := file.Parse(src, "", "", trees); err != nil {
+	_, err := file.Parse(src, "", "", trees)
+	trees[""] = file
+	return trees, err
+}
+
+// textIn reports whether the byte at offset is text directly in one of
+// the named defines of src. A file that does not parse has none.
+func textIn(src string, offset int, defines ...string) bool {
+	trees, err := parseTemplate(src)
+	if err != nil {
 		return false
 	}
-	for _, tree := range []*parse.Tree{file, trees["layout"]} {
+	for _, name := range defines {
+		tree := trees[name]
 		if tree == nil || tree.Root == nil {
 			continue
 		}
@@ -342,6 +361,7 @@ func (findings *report) upgradeChanges() []vendoredFile {
 // printUpgradeAdvice says which files -fix edits, and which lines it
 // leaves.
 func (findings *report) printUpgradeAdvice(output io.Writer) {
+	findings.printIcons(output)
 	for _, file := range findings.edits {
 		fmt.Fprintf(output, "%s: %s\n\n", rel(findings.dir, file.path),
 			findings.upgradeNote(file))

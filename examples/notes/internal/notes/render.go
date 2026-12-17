@@ -7,6 +7,7 @@ import (
 
 	genlocales "notes/gen/locales"
 
+	"amadan.net/rastrillo/rastrillo"
 	"amadan.net/rastrillo/rastrillo/apitoken"
 	"amadan.net/rastrillo/rastrillo/flash"
 	"amadan.net/rastrillo/rastrillo/form"
@@ -20,6 +21,20 @@ import (
 
 //go:embed templates
 var templatesFS embed.FS
+
+// static/ holds the theme and what `rastrillo brand` writes from it: the
+// icons, the preview card and the web manifest.
+//
+//go:embed static
+var staticFS embed.FS
+
+var assets = rastrillo.NewAssets(staticFS)
+
+// site names the app in browser tabs and link previews.
+var site = ui.Site{
+	Name:        "Notes",
+	Description: "Your notes and bookmarks, in one place.",
+}
 
 // handPageFiles is one ui.PageFile per hand screen this app serves,
 // each combining layout.html with that page's own file — kept
@@ -66,6 +81,8 @@ func newPages(cfg locales.Config) (*ui.Pages, error) {
 		Pages:   handPageFiles(),
 		Locale:  cfg,
 		Catalog: genlocales.BaseCatalog,
+		Assets:  assets,
+		Site:    site,
 	})
 }
 

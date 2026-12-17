@@ -344,3 +344,9 @@ func (assets *Assets) Has(name string) bool {
 	info, err := fs.Stat(assets.fsys, name)
 	return err == nil && !info.IsDir()
 }
+
+// ReadFile is name's bytes as the app has them, before a vendored file
+// is minified.
+func (assets *Assets) ReadFile(name string) ([]byte, error) {
+	return fs.ReadFile(assets.fsys, name)
+}

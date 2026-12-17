@@ -57,6 +57,7 @@ func (rep *report) adviseOnLayout(dir, layout string) {
 		return
 	}
 	src, where := string(body), rel(dir, layout)
+	rep.noteTemplate(layout, src)
 	pages := pagesBeside(layout)
 	if !rep.upgradesLayout(dir, layout, src) && lacksComponentLine(src) {
 		if leavesDataUnstyled(src, pages) {

@@ -169,6 +169,31 @@ func TestSignInByEmailedLink(t *testing.T) {
 	}
 }
 
+var (
+	metaPattern  = regexp.MustCompile(`<meta [^>]*>`)
+	namePattern  = regexp.MustCompile(`"og:site_name" content="([^"]+)"`)
+	brandPattern = regexp.MustCompile(`<div rst-signin-mark>` +
+		`<img src="/static/favicon\.[0-9a-f]{16}\.svg" alt=""`)
+)
+
+// A link to a page behind sign-in previews as /signin, so its tags show
+// the app, and never where the visitor was going.
+func TestSigninPreviewsTheApp(t *testing.T) {
+	t.Parallel()
+	page := get(t, newApp(t), "/signin?return_to=%2Fx").Body.String()
+	body := strings.Join(metaPattern.FindAllString(page, -1), "\n")
+	name := namePattern.FindStringSubmatch(body)
+	if name == nil ||
+		!strings.Contains(body, `"og:title" content="`+name[1]+`"`) ||
+		!strings.Contains(body, `"og:url" content="`+testOrigin+`/"`) ||
+		strings.Contains(body, "return_to") {
+		t.Errorf("/signin does not preview as the app's home:\n%s", body)
+	}
+	if !brandPattern.MatchString(page) {
+		t.Errorf("/signin does not show the app's mark:\n%s", page)
+	}
+}
+
 // navigateAs is getAs as a page navigation, which the gate may redirect.
 func navigateAs(
 	t *testing.T, handler http.Handler, target string, cookie *http.Cookie,

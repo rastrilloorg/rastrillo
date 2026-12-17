@@ -111,6 +111,9 @@ the meantime. This list is their union. **Built:**
   [Inclusive Components](https://inclusive-components.design/) are all
   worth your time — offered as reading, not as anything this framework
   endorses or claims to implement.
+- **`rastrillo brand`**: puts a real logo into an app's icons, home-screen
+  icon and link-preview card (`--logo <file>`), or draws them again from
+  the app's name (`--redraw`). `rastrillo new` draws the first ones.
 - **`rastrillo generate [dir]`** — the filesystem-routing generator
   (design doc §4): walks `actions/`, emits `gen/router.go` on a Go 1.22
   `http.ServeMux`. Fails loudly on route collisions. Action files carry

@@ -13,6 +13,19 @@ passes its tests and serves before you write a line; never hand-write
 any of it.
 docs/site/templates.md
 
+**Name and logo.** A new app starts with icons and a link-preview card
+drawn from its name, and a placeholder description. If it is for a real
+organisation, product or event, ask the person for its logo and a
+description before it goes public, then run `rastrillo brand --logo
+<file>` and edit `Site.Description` in `render.go`. For a prototype or a
+personal tool, keep the mark and don't ask. `rastrillo brand --redraw`
+draws it again after a rename or a new theme.
+docs/site/reference/brand.md
+
+An app made by v0.58.0 or earlier has no icons or link previews. Upgrade
+the module, run `rastrillo doctor --fix`, read the diff, then run
+`rastrillo generate`. docs/site/cli.md
+
 `rastrillo generate` writes `gen/` and `api/v1.json` from `manifest/`:
 commit both, never hand-edit; `make ci` runs `generate --check`
 (an app made before it: add a `generate-check` target to `ci`). `make ci` also runs

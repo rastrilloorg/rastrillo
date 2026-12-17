@@ -207,6 +207,7 @@ func App(d *db.DB, origin, instanceKey string, bg *background.Group, logger *slo
 	// the page fetches once more rather than missing it.
 	r.Use(hub.Middleware)
 	r.Use(csrf.Protect(origin))
+	r.Use(ui.WithOrigin(origin))
 	// App-wide, not just the Require group: the signin/signup pages
 	// render the shared layout too, and its nav reads sessions.Current
 	// — without the resolve here a signed-in visitor loading /signin
@@ -290,19 +291,23 @@ func App(d *db.DB, origin, instanceKey string, bg *background.Group, logger *slo
 		})
 	}
 
+	// The icons, preview card and manifest, which are this app's own.
+	r.Handle("/static/*", assets.Handler())
+
 	// The stylesheet, served the same way and for the same reason. It
 	// is one response rather than three files because core.css styles
 	// nothing without a theme to supply the colours: an example that
 	// served only it would render as bare HTML and look like the design
-	// system had failed. day is the default and the reference theme.
+	// system had failed. The theme is this app's own copy of day, the
+	// default, because the icons are drawn in its colours.
 	//
 	// Fiesta's files first, theme second — the order a scaffolded app's
 	// <head> is required to use (cmd/rastrillo/new_test.go gates it), so
 	// the theme has the last word on any property both declare.
 	r.Get("/static/app.css", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "text/css; charset=utf-8")
-		theme, ok := ui.ThemeCSS("day")
-		if !ok {
+		theme, err := assets.ReadFile("static/theme.css")
+		if err != nil {
 			http.Error(w, "theme missing", http.StatusInternalServerError)
 			return
 		}

@@ -31,15 +31,16 @@ const (
 // parses every scaffold and fails on a name missing here.
 var taken = strings.Fields(`
 	action address answer append askForLink assets audit background base
-	basepath body bool boot box budget bytes catalog chi chromedp client
+	basepath body bool boot box brandPattern budget bytes catalog chi
+	chromedp client
 	closeAll code confirm confirmPattern context cookie csrf ctx database
 	db dbtest err error everyWay exitOnError filepath form formPattern
 	genlocales
-	get getAs got group handler harness hashedStylesheet href html http
-	hub
+	get getAs got group handler harness hashedStylesheet headFiles href
+	html http hub
 	httptest index io json len library link linkPattern logger mail
-	mailer main method migrate modeldiff mux name navigateAs newApp
-	newAppWithMail
+	mailer main metaPattern method migrate modeldiff mux name namePattern
+	navigateAs newApp newAppWithMail newRig
 	nil ok opener
 	options origin originFrom os outbox page panic path perftest post postOver
 	powtest rastrillo recorder regexp request response rig router routes
@@ -49,11 +50,13 @@ var taken = strings.Fields(`
 	TestBareAssetNameStaysFresh TestBehindAProxyEachVisitorHasTheirOwnBudget
 	TestBrowserWalk
 	TestErrorPageRendersFrameworkPartial TestFirstLinkSignInShowsTheOffer
+	TestHeadServesItsFiles
 	TestIndexLinksFingerprintedStylesheet TestIndexRenders testing
 	TestMain TestMenuRenders TestModelsMatchMigrations
 	TestNoInstanceKeyLeavesTheAuthenticatorOff testOrigin
 	TestOverviewRenders TestPerfBoot TestPerfScreens
-	TestSignInByEmailedLink TestSigninOffersEveryWay TestTablesAreDeclared
+	TestSignInByEmailedLink TestSigninOffersEveryWay
+	TestSigninPreviewsTheApp TestTablesAreDeclared
 	TestTokenPageShowsANewTokenOnce
 	TestUnknownPathIs404 TestVendoredAssetsMatchTheLibrary time title
 	token tokenPattern ui url variable vendored vendoredIsMine

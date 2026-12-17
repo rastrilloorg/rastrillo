@@ -100,6 +100,11 @@ to edit from that moment.
 Take the defaults your first time through. [Icons](/docs/icons) and
 [Templates](/docs/templates) explain what each one costs when you care.
 
+The app starts with a favicon, icons and a link-preview card drawn from
+its name, and a placeholder description. When you have a logo, run
+[`rastrillo brand --logo`](/docs/reference/brand). Write your own
+description in `render.go`, in `Site.Description`.
+
 The templates include an `errors.html`, wired to `Options.ErrorPage`, so
 a panicking handler lands on a styled page inside your shell rather than
 a blank 500. Wire the same function to `Ctx.ErrorPage` and your own

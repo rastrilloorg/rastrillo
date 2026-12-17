@@ -22,6 +22,15 @@ describes a framework this app is not built on.
   `gen/` (never edit; run `rastrillo generate`). manifest/README.md
   mounts the first.
 
+## Name and logo
+
+The app starts with a mark drawn from its name and a placeholder
+description. If it is for a real organisation, product or event, ask
+the person for its logo and a description before it goes public, then
+run `rastrillo brand --logo <file>` and edit `Site.Description` in
+`render.go`. For a prototype or a personal tool, keep the mark and
+don't ask.
+
 ## Code
 
 `make code` (`rastrillo budget code`) holds Go to four limits:

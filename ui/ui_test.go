@@ -2471,12 +2471,14 @@ func detailsOpenTags(src string) []string {
 func TestTheShellsKeepTheirOverridableBlockNames(t *testing.T) {
 	// live-head (the stream's meta tag) and region:notice (the flash, and
 	// the live notice) are in every shell; an app may redefine either.
+	// site-head is the icon and preview tags, with blocks of its own.
 	want := map[string][]string{
 		// locale-menu is the locale block's default body, the switcher
 		// partial; column has a locale block too, in the footer row after
 		// its content. scheme-menu is the scheme block's default body,
 		// beside the locale block in every shell that has one.
-		"column": {"lang", "dir", "title", "head-early", "live-head", "head",
+		"column": {"lang", "dir", "site-head", "title", "head-early",
+			"live-head", "head",
 			"region:notice", "content",
 			"locale", "locale-menu", "scheme", "scheme-menu"},
 		// The three shells with chrome offer one SET, so a screen moves
@@ -2495,24 +2497,28 @@ func TestTheShellsKeepTheirOverridableBlockNames(t *testing.T) {
 		// moving it into the bar, which is the rail deleted and this
 		// shell with it. Order is irrelevant to the contract anyway: a
 		// block is found by name.
-		"topbar": {"lang", "dir", "title", "head-early", "live-head", "head",
+		"topbar": {"lang", "dir", "site-head", "title", "head-early",
+			"live-head", "head",
 			"view", "up", "upLabel", "upLabel", "brand", "title", "brand",
 			"nav", "profile", "profile", "scheme", "scheme-menu",
 			"locale", "locale-menu", "account",
 			"region:notice", "content", "foot"},
-		"sidebar": {"lang", "dir", "title", "head-early", "live-head", "head",
+		"sidebar": {"lang", "dir", "site-head", "title", "head-early",
+			"live-head", "head",
 			"view", "up", "upLabel", "upLabel", "brand", "title", "brand",
 			"nav", "profile", "profile", "scheme", "scheme-menu",
 			"locale", "locale-menu", "account",
 			"region:notice", "content"},
-		"console": {"lang", "dir", "title", "head-early", "live-head", "head",
+		"console": {"lang", "dir", "site-head", "title", "head-early",
+			"live-head", "head",
 			"view", "up", "upLabel", "upLabel", "brand", "title", "brand",
 			"profile", "profile", "scheme", "scheme-menu",
 			"locale", "locale-menu", "account", "nav",
 			"region:notice", "content", "foot"},
 		// stage has no chrome to override. backdrop is the picture
 		// behind the card, foot an optional line under it.
-		"stage": {"lang", "dir", "title", "head-early", "live-head",
+		"stage": {"lang", "dir", "site-head", "title", "head-early",
+			"live-head",
 			"head", "backdrop", "region:notice", "content", "foot"},
 	}
 	blockName := regexp.MustCompile(`{{block "([^"]+)"|{{template "([^"]+)"`)

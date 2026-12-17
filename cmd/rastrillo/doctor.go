@@ -401,7 +401,6 @@ func diagnose(dir, themeFlag string) (*report, error) {
 		return r, nil
 	}
 	r.staticDir = rel(dir, staticDir)
-
 	layout := filepath.Join(filepath.Dir(staticDir), "templates", "layout.html")
 	r.fiestaAdvice = layoutsWithoutFiestaJS(dir, filepath.Dir(layout))
 	r.adviseOnAppFiles(dir, layout)
@@ -460,6 +459,7 @@ func diagnose(dir, themeFlag string) (*report, error) {
 		}
 		r.files = append(r.files, f)
 	}
+	r.adviseOnHead(staticDir)
 	return r, nil
 }
 
@@ -663,7 +663,7 @@ func (r *report) print(w io.Writer, fixing bool) {
 		return
 	}
 	if r.noDesign {
-		printNoDesign(w, r.module)
+		r.printNoDesign(w)
 		return
 	}
 	fmt.Fprintf(w, "rastrillo doctor: %s (%s)\n", r.module, r.staticDir)

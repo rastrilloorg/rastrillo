@@ -15,6 +15,7 @@ import (
 
 	"amadan.net/rastrillo/rastrillo"
 	"amadan.net/rastrillo/rastrillo/locales"
+	"amadan.net/rastrillo/rastrillo/ui"
 
 	"blog/gen"
 	genlocales "blog/gen/locales"
@@ -94,6 +95,8 @@ func main() {
 			outer.Handle("/", app.Middleware(mux))
 			return outer, nil
 		},
+		// Link previews need the app's public address.
+		Wrap: ui.WithOrigin(rastrillo.Origin("BLOG_ORIGIN", logger)),
 	})
 	if err != nil {
 		logger.Error("serve failed", "err", err)

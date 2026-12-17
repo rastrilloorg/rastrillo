@@ -2339,7 +2339,7 @@ const demoTemplate = `
 {{define "title"}}{{.Title}}{{end}}
 {{define "view"}}{{if eq .View "index"}}index{{else}}page{{end}}{{end}}
 {{define "up"}}{{.Up}}{{end}}
-{{define "brand"}}<a rst-shell-brand href="{{.Home}}">Harbour</a>{{end}}
+{{define "brand"}}<a rst-shell-brand href="{{.Home}}">` + demoApp + `</a>{{end}}
 {{define "nav"}}<a id="nav-dashboard" href="{{.Dashboard}}"{{if or (eq .View "index") (eq .View "dashboard")}} aria-current="page"{{end}}>{{P "Dashboard"}}</a><a id="nav-requests" href="{{.Requests}}"{{if or (eq .View "requests") (eq .View "request")}} aria-current="page"{{end}}>{{P "Requests"}}</a>{{end}}
 {{define "locale"}}` + languageRow + noScheme + `{{end}}
 {{define "profile"}}<span rst-person-av aria-hidden="true">A</span><span rst-person-name>Ada Lovelace</span><span rst-person-email>ada@example.com</span>{{end}}
@@ -2864,7 +2864,8 @@ const backLinkStyle = `align-items: center; display: inline-flex; min-block-size
 const shellTemplate = `
 {{define "view"}}{{if eq .View "index"}}index{{else}}page{{end}}{{end}}
 {{define "up"}}{{with .Up}}{{.}}{{else}}{{$.Index}}{{end}}{{end}}
-{{define "brand"}}<a rst-shell-brand href="{{.Index}}">rastrillo</a>{{end}}
+{{define "brand"}}<a rst-shell-brand href="{{.Index}}">` + demoApp +
+	`</a>{{end}}
 {{define "nav"}}<a id="nav-posts" href="{{.PageHref}}"{{if not (and (eq .Name "topbar") (eq .View "index"))}} aria-current="page"{{end}}>{{P "Posts"}}</a><a id="nav-comments" href="{{.PageHref}}">{{P "Comments"}}</a><a id="nav-settings" href="{{.PageHref}}">{{P "Settings"}}</a>{{end}}
 {{define "account"}}{{.Account}}{{end}}
 {{define "profile"}}{{.Profile}}{{end}}

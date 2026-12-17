@@ -179,6 +179,26 @@ func rollsBackAtMoveOf(t *testing.T,
 // nothing.
 func TestFixTwiceIsClean(t *testing.T) {
 	dir, _ := fiesta1App(t)
+	// A module and code that give site-head all it reads, so nothing is
+	// left to say.
+	mod := filepath.Join(dir, "go.mod")
+	mustWrite(t, mod, readScaffold(t, mod)+"\nreplace "+rastrilloModule+
+		" => "+repoRoot(t)+"\n")
+	mustWrite(t, filepath.Join(dir, "internal", "demoapp", "render.go"),
+		`package demoapp
+
+import (
+	"embed"
+
+	"amadan.net/rastrillo/rastrillo/ui"
+)
+
+//go:embed templates
+var appFS embed.FS
+var pages, _ = ui.NewPages(ui.PagesConfig{App: appFS,
+	Layout: "templates/layout.html", Site: ui.Site{Name: "demo"}})
+var guard = ui.WithOrigin("https://demo.example")
+`)
 	fixed(t, dir, false)
 	report, err := diagnose(dir, "")
 	if err != nil {

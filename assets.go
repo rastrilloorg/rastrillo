@@ -253,6 +253,10 @@ func (assets *Assets) serveFile(
 	hash := fingerprint(body)
 	writer.Header().Set("Cache-Control", cachePolicy(hash, hashInURL))
 	writer.Header().Set("ETag", `"`+hash+`"`)
+	// Go's own table lacks it, and a server may have no mime.types.
+	if path.Ext(name) == ".webmanifest" {
+		writer.Header().Set("Content-Type", "application/manifest+json")
+	}
 	http.ServeContent(
 		writer, request, name, info.ModTime(), bytes.NewReader(body),
 	)

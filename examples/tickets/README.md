@@ -43,6 +43,9 @@ go build ./cmd/tickets
 ./tickets -addr :8080
 ```
 
+Set `TICKETS_ORIGIN` to the app's public address where you deploy it, so
+that links to it show a preview.
+
 Then visit <http://localhost:8080/admin/ticket_types>. There is no
 public side — this app has nothing to prove there.
 
@@ -94,6 +97,8 @@ even applies — there is no generator input to trip over.
   `generatecheck_test.go`'s own doc comment for the one thing it
   deliberately doesn't cover: sqlc's own compiled store output).
 - `static/core.css`, `extras.css` and `data.css` — copied from `ui`, unedited.
+  The icons, `og.png` and `site.webmanifest` are drawn from the app's
+  name by `rastrillo brand --redraw`.
 
 ## Development
 

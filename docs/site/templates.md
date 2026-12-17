@@ -15,6 +15,12 @@ decides the language.
 This is the `render.go` that `rastrillo new` writes:
 
 ```go
+// site names the app in browser tabs and link previews.
+var site = ui.Site{
+	Name:        "notes",
+	Description: "Welcome to notes.",
+}
+
 func newPages() (*ui.Pages, error) {
 	cfg, err := locales.CheckConfig(genlocales.DefaultLocale, genlocales.Locales)
 	if err != nil {
@@ -29,6 +35,8 @@ func newPages() (*ui.Pages, error) {
 		Layout: "templates/layout.html",
 		Pages:  files,
 		Locale: cfg,
+		Assets: assets,
+		Site:   site,
 		Funcs:  template.FuncMap{"icon": icons.Icon, "iconAssets": icons.Assets, "asset": assets.Path},
 	})
 }
@@ -42,14 +50,16 @@ func render(w http.ResponseWriter, r *http.Request, name string, data map[string
 	page := map[string]any{}
 	maps.Copy(page, data)
 	page["L"], page["Locales"], page["Return"] = req.L, req.Locales, req.Return
+	page["Scheme"], page["Base"], page["Origin"] = req.Scheme, req.Base, req.Origin
 	if err := pages.Execute(w, name, page); err != nil {
 		http.Error(w, "something went wrong", http.StatusInternalServerError)
 	}
 }
 ```
 
-`ui.ForRequest` gives the request's localizer and the language
-switcher's items and return path. It finds the localizer that
+`ui.ForRequest` gives the request's localizer, the language switcher's
+items and return path, the colour scheme, the base path and the app's
+public address. It finds the localizer that
 `pages.Middleware` put on the request, so wrap your routes in it.
 `Execute` renders into a buffer and writes nothing unless the whole page
 rendered, so a template error is a clean 500, not half a page.
@@ -62,7 +72,8 @@ layout can show a notice. See [Forms](/docs/forms).
 `ui.Pages` registers the template functions `dict`, `list`, `menuGroup`,
 `searchClear`, `icon`, `iconAssets`, `opt`, `optTime`, `stageArt`, `displayURL`,
 `safeHref`, `rowMenuItems`, `paginationItems`, `localizer`, `withL`,
-`path`, `needs`, `pageStylesheet`, `pageScripts` and `neededScripts`.
+`path`, `needs`, `pageStylesheet`, `pageScripts`, `neededScripts` and
+`siteHead`.
 It also registers the locale functions `T`, `Tf`, `Tbdi`, `Taround`,
 `number`, `displayValue`, `dateWords`, `money`, `actor` and `date`.
 
@@ -243,12 +254,12 @@ dropdown      form-error
 empty-state
 error-page                                      signin-app-problem
               form-error                        signin-forget-way
-                                                signin-glyph
-                                                signin-passkey-note
-                                                signin-one-way
-                                                signin-secret-door
-                                                signin-view
-                                                signin-view-title
+site-head                                       signin-glyph
+description                                     signin-passkey-note
+image                                           signin-one-way
+image-alt                                       signin-secret-door
+share-title                                     signin-view
+share-path                                      signin-view-title
                                                 signin-view-head
                                                 signin-offer
                                                 signin-add
@@ -271,6 +282,11 @@ package calls those three and none of the others:
 [Localization](/docs/localization). `scheme-menu` is the colour-scheme
 switch beside it: three icon buttons, Light, Dark and System; see
 [Themes](/docs/reference/ui#themes).
+
+`site-head` writes a page's icon and link-preview tags, and every shell
+calls it. `description`, `image`, `image-alt`, `share-title` and
+`share-path` are blocks a page defines to change them. See
+[Icons and link previews](#icons-and-link-previews).
 
 Each partial's file carries its data contract in a comment above the
 `{{define}}`, and `ui_test.go`'s `TestAllPartialsAreDefined` is the
@@ -1323,8 +1339,8 @@ block:
 {{define "content"}}<h1>Your notes</h1>{{end}}
 ```
 
-The blocks are `title`, `lang`, `dir`, `head-early` and `head` in all
-five shells;
+The blocks are `title`, `lang`, `dir`, `head-early`, `head` and the
+[link-preview blocks](#icons-and-link-previews) in all five shells;
 `brand`, `nav`, `account`, `profile`, `locale`, `scheme`, `view`, `up`
 and `upLabel` in `topbar`, `sidebar` and `console`; `locale` and
 `scheme` in `column`; `foot` in `topbar`, `console` and `stage`; and
@@ -1333,13 +1349,19 @@ and `upLabel` in `topbar`, `sidebar` and `console`; `locale` and
 A shell reads three things from the page's data: `L`, the localizer,
 and `Locales` and `Return` for the language switcher. `L` is required.
 The other two are optional, so a shell renders whether your handler
-passes a struct or a `dict`-built map, as long as it carries `L`.
+passes a struct or a `dict`-built map, as long as it carries `L`. If
+the data has `Scheme`, `Base` and `Origin`, the shell uses them too:
+the chosen colour scheme, the base path, and the app's public address
+for link previews.
+
+`title` is the app's name until a page defines it.
 
 `head` is the odd one out: it is not chrome, it is your slot in
-`<head>`. A favicon, an Open Graph tag, one more stylesheet, a script
-that has to run before the body — override it and they go in, last in
-the head, so your own CSS wins the ties it should win against
-Fiesta's stylesheets and the theme.
+`<head>`. Use it for one more stylesheet, a script that has to run
+before the body, or a meta tag Rastrillo doesn't write. It goes in last,
+so your own CSS wins the ties it should win against Fiesta's stylesheets
+and the theme. Don't put a favicon or an Open Graph tag there: the shell
+already writes those, and the page would have two.
 
 `head-early` is your slot before the stylesheets. Use it for scripts
 that must run before the page is styled. Put `signin-head` and
@@ -1392,6 +1414,83 @@ draws a pattern of your own from any word, and an `<img>` or your own
 SVG replaces it outright. Its attributes are `rst-stage`,
 `rst-stage-scene`, `rst-stage-art` and `rst-stage-foot`, and it carries
 `rst-skip` like the others.
+
+### Icons and link previews
+
+Every shell calls `site-head` near the top of `<head>`. It writes the
+tags that a browser tab, a home screen and a chat app read:
+
+- links to the icons and the web manifest
+- `theme-color` for light and dark, from your `theme.css`, and
+  `color-scheme`
+- the page's description
+- the Open Graph and Twitter card tags that a link preview is made from
+
+They come from three places.
+
+**The pictures are files in `static/`.** `rastrillo new` draws the icons
+and the preview card from your app's name. When you have a real logo,
+run [`rastrillo brand --logo`](/docs/reference/brand) to replace them.
+
+**The name and description are in `render.go`.** Change the description
+before your app goes public:
+
+```go
+var site = ui.Site{
+	Name:        "Notes",
+	Description: "Shared notes for the whole team.",
+}
+```
+
+**The app's address comes from the request.** `routes.go` sets it with
+`guarded.Guard("origin", ui.WithOrigin(app.origin))`, and `render.go`
+copies it into each page's data as `Origin`.
+
+If a file or setting is missing, its tag is left out. With no `Name`
+there is no preview, and the blocks below are not read. With no `Origin`
+the preview has no address and no picture from `static/`, because chat
+apps need full addresses.
+
+To change what one page shares, define any of these blocks in its file:
+
+| Block | What it sets | Default |
+|---|---|---|
+| `title` | The tab's title, and the preview's | `Site.Name` |
+| `description` | One sentence about the page | `Site.Description` |
+| `image` | The preview's picture | `static/og.png` |
+| `image-alt` | The picture in words | `Site.Name` |
+| `share-title` | The preview's title, when it should differ from the tab's | The `title` block |
+| `share-path` | The path the preview links to | The page's own path |
+
+```html
+{{define "title"}}Spring launch{{end}}
+{{define "description"}}Everything that is new this spring.{{end}}
+{{define "image"}}static/launch.png{{end}}
+{{define "image-alt"}}A seedling in a clay pot{{end}}
+```
+
+`image` takes a file in `static/` or a full `https://` address. Give the
+full address for any picture that is not a static file, such as an
+upload your app serves at `/media/12`. Written as a path, that one is
+left out.
+
+`og:url`, the address a preview links to, never carries the query
+string. A search or a token after the `?` stays out of the preview. Keep
+tokens out of the path too.
+
+A chat app is not signed in, so a link to a page behind sign-in previews
+as the sign-in page. In an app made with sign-in, `signin.html` defines
+`share-title` and `share-path`, so that preview shows your app's name
+and links to its home page.
+
+These names belong to Rastrillo: the template function `siteHead`, and the
+templates `site-head`, `description`, `image`, `image-alt`,
+`share-title` and `share-path`. If your app already uses one for
+something else, rename yours. `ui.NewPages` refuses an app function
+called `siteHead`.
+
+An app made by v0.58.0 or earlier has none of this yet.
+[`rastrillo doctor -fix`](/docs/cli#icons-and-link-previews) adds it.
 
 ### On a phone: an index and a way back
 

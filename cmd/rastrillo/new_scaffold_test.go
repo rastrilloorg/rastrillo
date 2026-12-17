@@ -21,6 +21,8 @@ import (
 	"amadan.net/rastrillo/rastrillo"
 	"amadan.net/rastrillo/rastrillo/internal/generate/packs"
 	"amadan.net/rastrillo/rastrillo/internal/manifest"
+	"amadan.net/rastrillo/rastrillo/internal/mark"
+	"amadan.net/rastrillo/rastrillo/internal/themecolour"
 	"amadan.net/rastrillo/rastrillo/internal/tmplmigrate"
 	"amadan.net/rastrillo/rastrillo/migrate"
 	"amadan.net/rastrillo/rastrillo/ui"
@@ -129,6 +131,70 @@ func TestNewScaffoldsCIAndManifest(t *testing.T) {
 	claude, _ := os.ReadFile(filepath.Join("demoapp", "CLAUDE.md"))
 	if !strings.Contains(string(claude), "@AGENTS.md") {
 		t.Fatalf("CLAUDE.md must import AGENTS.md:\n%s", claude)
+	}
+}
+
+// Every app with static files starts with its own icons and card, drawn
+// from its name, and with the settings the head tags read. A name may be
+// a module path, and then the app is called by its last element.
+func TestNewWritesTheIcons(t *testing.T) {
+	for shape, flags := range map[string][]string{
+		"single": nil, "accounts": {"--scaffold", "accounts"},
+		"bare": {"--scaffold", "bare"},
+	} {
+		for name, title := range map[string]string{
+			"my-club": "my-club", "team/club": "club",
+		} {
+			t.Run(shape+" "+title, func(t *testing.T) {
+				t.Chdir(t.TempDir())
+				if err := runNew(append(flags, name)); err != nil {
+					t.Fatal(err)
+				}
+				app := filepath.Join(name, "internal", packageName(name))
+				checkIcons(t, filepath.Join(app, "static"), title)
+				checkSite(t, readScaffold(t, app, "render.go"), title)
+			})
+		}
+	}
+}
+
+// checkSite checks render.go for its one ui.Site, named title.
+func checkSite(t *testing.T, render, title string) {
+	t.Helper()
+	for _, want := range []string{
+		fmt.Sprintf("Name:        %q,", title),
+		fmt.Sprintf("Description: %q,", placeholderDescription(title)),
+	} {
+		if !strings.Contains(render, want) {
+			t.Errorf("render.go has no %s:\n%s", want, render)
+		}
+	}
+	if count := strings.Count(render, "ui.Site{"); count != 1 {
+		t.Errorf("render.go has %d ui.Site values, want 1", count)
+	}
+}
+
+// checkIcons checks an app's static directory for the seven files, drawn
+// from title.
+func checkIcons(t *testing.T, static, title string) {
+	t.Helper()
+	css, _ := ui.ThemeCSS("day")
+	theme, ok := themecolour.Parse(css)
+	if !ok {
+		t.Fatal("the day theme does not parse")
+	}
+	want, err := mark.Drawn(title, theme)
+	if err != nil || len(want) != 7 {
+		t.Fatalf("drew %d files, want 7: %v", len(want), err)
+	}
+	for file, content := range want {
+		if readScaffold(t, static, file) != string(content) {
+			t.Errorf("static/%s is not drawn for %s", file, title)
+		}
+	}
+	favicon := readScaffold(t, static, mark.FaviconSVG)
+	if !mark.IsDrawn([]byte(favicon)) {
+		t.Errorf("favicon.svg is not marked as drawn:\n%s", favicon)
 	}
 }
 
@@ -585,31 +651,37 @@ func TestScaffoldedReleaseStampsAVersionTheBinaryReports(t *testing.T) {
 	}
 }
 
-// apiVersion starts a built app on a listener handed to it as fd 3 —
-// the platform's own socket activation, and the only way to reach a
-// scaffolded binary without guessing a port — and returns what it says
-// at GET /api/version.
+// apiVersion is what a built app says at GET /api/version.
 func apiVersion(t *testing.T, bin, dir string) string {
+	t.Helper()
+	return getFromBinary(t, bin, dir, "/api/version")
+}
+
+// getFromBinary starts a built app on a listener handed to it as fd 3,
+// the platform's own socket activation and the only way to reach a
+// scaffolded binary without guessing a port, and returns what it answers
+// at path.
+func getFromBinary(t *testing.T, bin, dir, path string) string {
 	t.Helper()
 	abs, err := filepath.Abs(bin)
 	if err != nil {
 		t.Fatal(err)
 	}
-	l, err := net.Listen("tcp", "127.0.0.1:0")
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer l.Close()
-	lf, err := l.(*net.TCPListener).File()
+	defer listener.Close()
+	file, err := listener.(*net.TCPListener).File()
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer lf.Close()
+	defer file.Close()
 
 	cmd := exec.Command(abs)
 	cmd.Dir = dir
 	cmd.Env = append(os.Environ(), "LISTEN_FDS=1")
-	cmd.ExtraFiles = []*os.File{lf}
+	cmd.ExtraFiles = []*os.File{file}
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 	if err := cmd.Start(); err != nil {
@@ -620,7 +692,7 @@ func apiVersion(t *testing.T, bin, dir string) string {
 		_ = cmd.Wait()
 	}()
 
-	url := "http://" + l.Addr().String() + "/api/version"
+	url := "http://" + listener.Addr().String() + path
 	deadline := time.Now().Add(30 * time.Second)
 	for {
 		resp, err := http.Get(url)
@@ -630,7 +702,8 @@ func apiVersion(t *testing.T, bin, dir string) string {
 			return strings.TrimSpace(string(body))
 		}
 		if time.Now().After(deadline) {
-			t.Fatalf("%s never answered %s: %v\napp stderr:\n%s", abs, url, err, stderr.String())
+			t.Fatalf("%s never answered %s: %v\napp stderr:\n%s", abs, url,
+				err, stderr.String())
 		}
 		time.Sleep(50 * time.Millisecond)
 	}

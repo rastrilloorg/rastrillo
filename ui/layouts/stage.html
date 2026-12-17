@@ -3,10 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width">
+{{template "site-head" .}}
 {{/* The browser rejects a skipped incoming transition before
      pagereveal; a deferred observer misses it. */}}
 <script src="{{path $ (asset "static/transition.js")}}"></script>
-<title>{{block "title" .}}Hello{{end}}</title>
+<title>{{block "title" .}}{{or (siteHead).Name "Hello"}}{{end}}</title>
 {{/* Before the stylesheets, so its scripts never wait for them. */}}
 {{block "head-early" .}}{{end}}
 <link rel="stylesheet" href="{{path $ pageStylesheet}}">

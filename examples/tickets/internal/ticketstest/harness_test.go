@@ -23,12 +23,16 @@ import (
 	"amadan.net/rastrillo/rastrillo"
 	"amadan.net/rastrillo/rastrillo/basepath"
 	"amadan.net/rastrillo/rastrillo/locales"
+	"amadan.net/rastrillo/rastrillo/ui"
 
 	"tickets/gen"
 	genlocales "tickets/gen/locales"
 	ticket_typesstore "tickets/gen/store/ticket_types"
 	"tickets/internal/tickets"
 )
+
+// ticketsOrigin is the public address link previews name.
+const ticketsOrigin = "https://tickets.example"
 
 // newApp builds a whole app per test in the manifest's declared
 // locale configuration — genlocales.DefaultLocale and genlocales.
@@ -103,10 +107,12 @@ func newAppWithAt(t *testing.T, path, def string, offered []string, base basepat
 				return &rastrillo.Ctx{DB: d, Logger: logger,
 					Authorize: tickets.OpenToEveryone, Render: app.Render}
 			})
+			mux.Handle("GET /static/", tickets.Assets.Handler())
 			outer := http.NewServeMux()
 			outer.Handle("/", app.Middleware(mux))
 			return outer, nil
 		},
+		Wrap: ui.WithOrigin(ticketsOrigin),
 	})
 	if err != nil {
 		t.Fatalf("handler: %v", err)

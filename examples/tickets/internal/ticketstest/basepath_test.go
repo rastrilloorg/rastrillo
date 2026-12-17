@@ -81,6 +81,32 @@ func TestTicketsUnderABasePath(t *testing.T) {
 	}
 }
 
+// This app has no page at /, so its ticket list stands for its home. The
+// icon and preview follow the app under a hub's path.
+func TestHomeHasAnIconAndAPreview(t *testing.T) {
+	const list = "/admin/ticket_types"
+	root, _ := newApp(t)
+	wantPreview(t, get(t, root, list).Body.String(), "", ticketsOrigin)
+	tenant, _ := newAppWithAt(t, filepath.Join(t.TempDir(), "t.db"),
+		genlocales.DefaultLocale, genlocales.Locales, acme)
+	wantPreview(t, page(t, tenant, "/acme"+list), "/acme",
+		"https://example.com")
+}
+
+func wantPreview(t *testing.T, body, base, origin string) {
+	t.Helper()
+	for _, want := range []string{
+		`<link rel="icon" type="image/svg+xml" href="` + base +
+			`/static/favicon.`,
+		`<meta property="og:title" content="Ticket types">`,
+		`<meta property="og:url" content="` + origin + base +
+			`/admin/ticket_types">`,
+		`content="` + origin + base + `/static/og.`,
+	} {
+		wantContains(t, body, want)
+	}
+}
+
 // With a second locale the layout draws the switcher, which posts to
 // /acme/_locale: /_locale is the hub's own switch.
 func TestTicketsLocaleSwitchUnderABasePath(t *testing.T) {

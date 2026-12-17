@@ -42,7 +42,7 @@ checkbox and kebab a list row carries. See
 func Funcs(opts ...Option) template.FuncMap
 ```
 
-The function map the partials need, for an app that renders through its own template tree instead of [`ui.Pages`](#pages). It holds thirty-six: `dict`, `list`, `menuGroup`, `searchClear`, `icon`, `iconAssets`, `opt`, `optTime`, `stageArt`, `displayURL`, `safeHref`, `rowMenuItems`, `paginationItems`, `localizer`, `withL`, `strong`, `path`, `needs`, `neededScripts`, `pageStylesheet`, `pageComponentStylesheets`, `pageScripts`, the data partials' `dataTable`, `chartBar`, `chartLine` and `chartSpark`, and the locale functions `T`, `Tf`, `Tbdi`, `Taround`, `number`, `displayValue`, `dateWords`, `money`, `actor` and `date`. Add your own on top; do not drop any. `rowMenuItems` checks `row-menu`'s items and stops the render on one it cannot show. Outside `ui.Pages`, `pageStylesheet` links the whole `core.css` at `/static/core.css`, without a hash. `pageComponentStylesheets` links the whole `/static/extras.css` and `/static/data.css`, with no shell file. `pageScripts` gives every optional script, and `neededScripts` gives the three component scripts. Bind your own `pageStylesheet` to link the hashed file or a slice from `Assets.Stylesheet`. A topbar, sidebar or console layout rendered this way must also bind its own `pageComponentStylesheets` to link `extras.css`, `static/shell-<kind>.css` and `data.css`, in that order. Without it, the shell is unstyled.
+The function map the partials need, for an app that renders through its own template tree instead of [`ui.Pages`](#pages). It holds thirty-seven: `dict`, `list`, `menuGroup`, `searchClear`, `icon`, `iconAssets`, `opt`, `optTime`, `stageArt`, `displayURL`, `safeHref`, `rowMenuItems`, `paginationItems`, `localizer`, `withL`, `strong`, `path`, `needs`, `neededScripts`, `pageStylesheet`, `pageComponentStylesheets`, `pageScripts`, the data partials' `dataTable`, `chartBar`, `chartLine` and `chartSpark`, the head's `siteHead`, and the locale functions `T`, `Tf`, `Tbdi`, `Taround`, `number`, `displayValue`, `dateWords`, `money`, `actor` and `date`. Add your own on top; do not drop any. `rowMenuItems` checks `row-menu`'s items and stops the render on one it cannot show. Outside `ui.Pages`, `pageStylesheet` links the whole `core.css` at `/static/core.css`, without a hash. `pageComponentStylesheets` links the whole `/static/extras.css` and `/static/data.css`, with no shell file. `pageScripts` gives every optional script, and `neededScripts` gives the three component scripts. Bind your own `pageStylesheet` to link the hashed file or a slice from `Assets.Stylesheet`. A topbar, sidebar or console layout rendered this way must also bind its own `pageComponentStylesheets` to link `extras.css`, `static/shell-<kind>.css` and `data.css`, in that order. Without it, the shell is unstyled.
 
 `opt` reads an optional key off a partial's data, whether it is a map or
 a struct, and gives nil when it is missing. `optTime` reads a date the
@@ -53,6 +53,8 @@ escaped and wrapped in `<bdi>`. `stageArt` draws the stage shell's
 backdrop from a word; the same word always draws the same picture.
 
 `path` puts the page's base path in front of a root-absolute URL, as `basepath.Join` does: `{{path $ (asset "static/theme.css")}}`, `{{path $ "/"}}`. It reads the base from the data's `Base`, which `Localized` carries, and returns the URL unchanged when there is none. The shells send every URL they write through it.
+
+`siteHead` gives the app's name, description and icons, as a [`SiteHead`](#site-and-sitehead). Outside `ui.Pages` it is empty, so `site-head` writes only `color-scheme`. Bind your own to fill it.
 
 `displayURL` and `safeHref` are `form.DisplayURL` and `form.SafeHref`,
 for showing an address that `field-url` collected. `displayURL` is the
@@ -84,6 +86,7 @@ func (p *Pages) HasRegions(page string, names []string) bool
 func (p *Pages) Middleware(next http.Handler) http.Handler
 func (p *Pages) Localizer(identity string) *Localizer
 func (p *Pages) LocalizerFor(r *http.Request) *Localizer
+func (p *Pages) Site() SiteHead
 
 type PagesConfig struct {
 	App      fs.FS               // the app's templates
@@ -96,6 +99,7 @@ type PagesConfig struct {
 	LocaleFS fs.FS               // Options.LocaleFS: locales/<code>.toml
 	Funcs    template.FuncMap    // the app's request-independent functions (icon, iconAssets, asset)
 	Assets   *rastrillo.Assets   // the app's static files; nil links the whole core.css
+	Site     Site                // the app's name and description
 	Compat   bool
 	Logger   *slog.Logger // nil means slog.Default()
 }
@@ -120,7 +124,7 @@ until then, or when a template has changed since, they render through
 
 `Funcs` adds your own functions, such as your icon set's `icon` and
 `iconAssets` and your `asset`. A function named after a locale function,
-`localizer` or `withL` is refused:
+`localizer`, `withL` or `site` is refused:
 `ui: app function "T" would replace a framework function`.
 
 `Assets` is the app's `rastrillo.Assets`. With it, each page links a
@@ -128,7 +132,12 @@ slice of `static/core.css` for its hooks, carrying `extras.css` and the
 page's shell file too, and `pageScripts` does not list an optional
 script the app has deleted. Without it, every page links the files
 whole. See
-[Templates](/docs/templates#the-page-s-stylesheet-and-scripts).
+[Templates](/docs/templates#the-page-s-stylesheet-and-scripts). The
+page's head links an icon only if `Assets` has it.
+
+`Site` is your app's name and description. Every shell writes them into
+the tab's title and the link-preview tags. See
+[Site and SiteHead](#site-and-sitehead).
 
 `Execute` renders a page. Its data must carry a non-nil localizer as
 `L`. It renders into a buffer and writes nothing unless the whole page
@@ -200,6 +209,7 @@ type Localized struct {
 	Return  string
 	Scheme  string
 	Base    string
+	Origin  string
 }
 
 func ForRequest(r *http.Request) Localized
@@ -217,9 +227,11 @@ app offers (`zh-TW`), `Format` the locale that formats it (`zh-Hant`),
 and `Dir` the page's `dir`, `rtl` or `ltr`. `Pages` makes one for each
 language you offer; `NewLocalizer` is for a test or your own rendering.
 
-A page's data carries its localizer as `L`. `ForRequest` gives the request's localizer, the language switcher's items, the path to come back to (locale prefix included), the colour scheme the cookie chose (`light`, `dark` or `""` for System) and the base path. Put them in a map as `L`, `Locales`, `Return`, `Scheme` and `Base`, or embed `Localized` in a view struct. `Localized.Request` is promoted to every struct that embeds it, so a render function can read those values off any generated view. `WithLocalizer` and `LocalizerFrom` put a localizer on a request and read it back; `Pages.Middleware` uses them.
+A page's data carries its localizer as `L`. `ForRequest` gives the request's localizer, the language switcher's items, the path to come back to (locale prefix included), the colour scheme the cookie chose (`light`, `dark` or `""` for System), the base path and the app's public origin. Put them in a map as `L`, `Locales`, `Return`, `Scheme`, `Base` and `Origin`, or embed `Localized` in a view struct. `Localized.Request` is promoted to every struct that embeds it, so a render function can read those values off any generated view. `WithLocalizer` and `LocalizerFrom` put a localizer on a request and read it back; `Pages.Middleware` uses them.
 
 `Base` is the base path the request was served under, such as `/acme`, or `""` at the root, from `basepath.Base`. The `path` function reads it. `Return` stays the app's path, without the base.
+
+`Origin` is the request's public origin, such as `https://example.com`, from [`OriginFrom`](#withorigin-and-originfrom), or `""` when it is not known. Link previews need it.
 
 In a template, `{{$L := localizer $}}` finds `L` in the data, and
 `withL` adds it to a map passed to a partial. `LocaleFuncs` are the
@@ -240,6 +252,88 @@ functions that take `$L` first:
 `ErrNoLocalizer` is a locale call whose `$L` is nil, or page data with
 no `L`. `ErrLegacyCall` is a locale call without `$L`. Under `ui.Pages`
 both stop the page, unless `Compat` is on.
+
+## Site and SiteHead
+
+```go
+type Site struct{ Name, Description string }
+
+type SiteHead struct {
+	Name, Description                        string
+	Icon, IconICO, TouchIcon, Manifest, Card string
+	CardWidth, CardHeight                    int
+	ThemeLight, ThemeDark                    string
+}
+
+func (head SiteHead) Block(name string, data any) (string, error)
+func (head SiteHead) Image(data any) (string, error)
+func (head SiteHead) Locale(data any) string
+func (head SiteHead) ShareURL(data any, path string) string
+func (head SiteHead) SharePath(data any) string
+```
+
+`Site` is what your app calls itself. Pass it as `PagesConfig.Site`.
+
+`SiteHead` is what the `site-head` partial writes a page's icon, colour
+and link-preview tags from. In a template, `{{(siteHead).Name}}` reads it. In
+Go, `Pages.Site` returns it, for code that needs the icon's address:
+`pages.Site().Icon` is a path such as
+`/static/favicon.d1e8a70b5ccab1dc.svg`. The paths carry no base path, so
+in a page wrap them in `path`, and in Go use `basepath.Path`.
+
+`NewPages` fills it once, from `Site` and the files in `Assets`:
+
+| Field | Comes from |
+|---|---|
+| `Icon` | `static/favicon.svg` |
+| `IconICO` | `static/favicon.ico` |
+| `TouchIcon` | `static/apple-touch-icon.png` |
+| `Manifest` | `static/site.webmanifest` |
+| `Card` | `static/og.png` |
+| `CardWidth`, `CardHeight` | the size of `static/og.png` in pixels, or 0 if it is not a PNG that can be read |
+| `ThemeLight`, `ThemeDark` | the page background in `static/theme.css`, for each scheme |
+
+A field is empty when the app has no such file or setting, and its tag
+is left out.
+
+The methods are for `site-head` itself. `Block` is the text of one of the
+page's blocks. `Image` is the full address of the picture its `image`
+block names: an `https://` address as written, or a static file's. It is
+`""` for a path that is not a static file, and for a static file when
+the data has no `Origin`. `Locale` is the page's language as `og:locale`
+spells it, `en_GB` for `en-GB`, and `""` when its region is not known.
+`ShareURL` is the full address of a path, from the data's `Origin` and `Base`, without the query string:
+`{{(siteHead).ShareURL $ "/orders"}}`. It is `""` without an `Origin`.
+`SharePath` is the page's own path, from the data's `Return`.
+
+[Icons and link previews](/docs/templates#icons-and-link-previews) shows
+how a page changes its own preview.
+
+## WithOrigin and OriginFrom
+
+```go
+func WithOrigin(origin string) func(http.Handler) http.Handler
+func OriginFrom(r *http.Request) string
+```
+
+`WithOrigin` is middleware that records your app's public origin, so
+pages can write the full addresses link previews need. A new app guards
+its pages with it:
+
+```go
+guarded.Guard("origin", ui.WithOrigin(app.origin))
+```
+
+An app with no route table passes it as `rastrillo.Options.Wrap`.
+
+The origin is a scheme and a host, such as `https://example.com`. A
+slash at the end is dropped. Anything else after the host, or a scheme
+other than `http` or `https`, makes it unusable, and link previews then
+leave out their address and picture.
+
+`OriginFrom` reads the origin back, or gives `""`. `ForRequest` calls it
+for you. Under a [base path](/docs/reference/basepath) it gives
+`basepath.PublicOrigin` instead, so you need no `WithOrigin` there.
 
 ## money
 
@@ -646,7 +740,8 @@ header row; see
 
 `stage` is one card centred over a full-page backdrop, for a page that
 stands alone, such as the sign-in screen. Its blocks are `title`,
-`lang`, `dir`, `head-early`, `head`, `backdrop` and `foot`.
+`lang`, `dir`, `head-early`, `head`, the five link-preview blocks,
+`backdrop` and `foot`.
 
 A shell executes `{{template "content" .}}` for the page body and wraps
 it in chrome made of blocks with working defaults: `title`, `lang`,
@@ -659,10 +754,18 @@ reads `L` from the data, and the chrome shells read `Locales` and
 whether a handler passes a struct or a `dict`-built map, as long as it
 carries `L`.
 
+Every shell calls the `site-head` partial right after the viewport tag.
+It writes the icon, colour and link-preview tags. A page changes its
+preview with the blocks `description`, `image`, `image-alt`,
+`share-title` and `share-path`; see
+[Icons and link previews](/docs/templates#icons-and-link-previews).
+`title` is `Site.Name` by default, or "Hello" in an app with no name.
+
 `head` is the one that is not chrome: it is an empty slot at the foot of
-`<head>`, for a favicon, a meta tag, an extra stylesheet or a script
-that must run before the body. Being last means an app's own CSS wins
-the ties it should against Fiesta's stylesheets and the theme.
+`<head>`, for an extra stylesheet, a script that must run before the
+body, or a meta tag `site-head` does not write. It is still last, so an
+app's own CSS wins the ties it should against Fiesta's stylesheets and
+the theme.
 
 `head-early` comes before the stylesheets. Use it for scripts that must
 run before the page is styled, such as the passkey probe in

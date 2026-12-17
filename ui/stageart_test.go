@@ -70,7 +70,8 @@ func TestStageShellCarriesTheBackdropSlot(t *testing.T) {
 		"asset": func(p string) string { return "/" + p },
 	}).Parse(string(src)))
 	template.Must(tmpl.Parse(`{{define "content"}}CONTENT-SENTINEL{{end}}` +
-		`{{define "region:notice"}}{{end}}{{define "live-head"}}{{end}}`))
+		`{{define "region:notice"}}{{end}}{{define "live-head"}}{{end}}` +
+		`{{define "site-head"}}{{end}}`))
 	var b strings.Builder
 	if err := tmpl.ExecuteTemplate(&b, "layout", nil); err != nil {
 		t.Fatal(err)

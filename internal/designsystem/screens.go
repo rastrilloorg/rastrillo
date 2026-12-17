@@ -75,14 +75,16 @@ type screenDoc struct {
 // this is that claim. live-head is here too: every shell calls it in its
 // head, and a meta tag has nothing a preview could show; so are
 // signin-head and signin-view-head, whose script tag has nothing to show
-// either. The other signin- helpers are the screen's parts, which only
-// signin calls.
+// either. So are site-head, the head's icon and preview tags, and the
+// blocks a page fills them with. The other signin- helpers are the
+// screen's parts, which only signin calls.
 var screenPartials = []string{"signin", "signin-title", "live-head",
 	"signin-one-way", "signin-secret-door", "signin-app-problem",
 	"signin-forget-way", "signin-glyph", "signin-view",
 	"signin-view-title", "signin-offer", "signin-add", "signin-options",
 	"signin-brand", "signin-head", "signin-view-head",
-	"signin-passkey-note"}
+	"signin-passkey-note", "site-head", "description", "image",
+	"image-alt", "share-title", "share-path"}
 
 // screenPartialView is one of screenPartials as the page shows it: its
 // name under the page's lead, carrying the marker the coverage gates
@@ -116,7 +118,7 @@ var galleryPasskey = &auth.PasskeyDoor{BeginPath: "/passkey/discover/begin", Fin
 // currentColor with no colours of its own, so the card's CSS gives it
 // the theme's accent, as it would an app's own mark drawn the same way.
 var galleryBrand = map[string]any{
-	"Name":  "Harbour",
+	"Name":  demoApp,
 	"Pitch": "Moorings and berths, booked in a minute.",
 	"Mark": template.HTML(`<svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">` +
 		`<circle cx="24" cy="24" r="21" fill="none" stroke="currentColor" stroke-width="3"/>` +

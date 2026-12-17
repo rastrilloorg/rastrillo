@@ -6,15 +6,20 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 )
 
-// refresh writes files and Fiesta 2's removals and edits as one
+// refresh writes files, the icons and doctor's removals and edits as one
 // change: a write that fails part way must leave the app as it was,
 // never the new calendar.js beside the old datetime.js, or tokens.css
 // removed before core.css is there.
 func (findings *report) refresh(output io.Writer, files []vendoredFile) error {
-	files = append(files, findings.upgradeChanges()...)
+	// --force copies a theme.css that diagnose took to be staying.
+	if err := findings.drawIcons(files); err != nil {
+		return err
+	}
+	files = slices.Concat(files, findings.icons, findings.upgradeChanges())
 	err := findings.replaceTogether(files)
 	if err == nil {
 		for _, file := range files {

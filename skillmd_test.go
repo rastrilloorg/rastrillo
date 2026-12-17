@@ -299,7 +299,11 @@ const (
 	// bytes) with room for the index to grow by a few topics. Raising
 	// it means moving something into a topic, which is almost always
 	// the right answer, so raise it only for a rule every task needs.
-	skillCoreBudget = 9_900
+	// Raised on 2026-12-17 for the origin guard, which a page group
+	// without it gives no link previews, and for asking whose logo an
+	// app should carry: a bare app has no AGENTS.md to say so. That
+	// took it to 10,083.
+	skillCoreBudget = 10_100
 	// skillTopicBudget is per topic file. A topic that outgrows it
 	// splits in two, each with its own index line.
 	skillTopicBudget = 9_000
@@ -323,8 +327,11 @@ const (
 	// line charts and the sparkline, whose keys a Go reader takes and
 	// so are in each summary, which took it to 11,075. Raised on
 	// 2026-12-13 for list-row-action's Date and DateLabel, the row's
-	// relative <time>, which took it to 11,106.
-	skillPartialsBudget = 11_200
+	// relative <time>, which took it to 11,106. Raised on 2026-12-16 for
+	// site-head and the five blocks a page fills its tags with (the
+	// description, image, image-alt, share-title and share-path), which
+	// took it to 11,622.
+	skillPartialsBudget = 11_700
 	// skillSecurityBudget is skill/security.md's own. Most of the topic
 	// is the brief, one fenced block handed to a reviewer verbatim, so
 	// it cannot split as other topics do: half a brief is a review that

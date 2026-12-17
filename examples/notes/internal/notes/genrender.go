@@ -88,6 +88,8 @@ func newGenPages(cfg locales.Config) (*ui.Pages, error) {
 		Pages:   files,
 		Locale:  cfg,
 		Catalog: genlocales.BaseCatalog,
+		Assets:  assets,
+		Site:    site,
 	})
 }
 
