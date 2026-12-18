@@ -17,9 +17,11 @@ backwards from commits is a guess wearing a date.
 even when it passed. Now any test or subtest named in full counts. A
 required test must pass every time it ran in the stream: one that
 failed or skipped in any of its runs is refused, even with a pass
-beside it. Its parent's result no longer stands in for it, so a parent
-that passes while the named subtest skipped is refused too. Time
-records are unchanged: one per top-level test.
+beside it. Require the full name, for example
+`TestHeadless/4c_rebase`. If that subtest skips, the requirement fails
+even when `TestHeadless` passes. Requiring only `TestHeadless` still
+checks only the parent. Timing records still cover only top-level
+tests.
 
 ## v0.45.1
 
