@@ -185,6 +185,7 @@ func TestRequireSubtest(t *testing.T) {
 		"failed":                          {"fail"},
 		"failed, then passed":             {"fail", "pass"},
 		"passed, then skipped":            {"pass", "skip"},
+		"skipped, then passed":            {"skip", "pass"},
 	} {
 		verdict = judge(t, subRun(pkg, ends...), "", need)
 		problems := verdict.Problems

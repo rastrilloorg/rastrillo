@@ -17,11 +17,13 @@ backwards from commits is a guess wearing a date.
 even when it passed. Now any test or subtest named in full counts. A
 required test must pass every time it ran in the stream: one that
 failed or skipped in any of its runs is refused, even with a pass
-beside it. Require the full name, for example
-`TestHeadless/4c_rebase`. If that subtest skips, the requirement fails
-even when `TestHeadless` passes. Requiring only `TestHeadless` still
-checks only the parent. Timing records still cover only top-level
-tests.
+beside it. This changes top-level names too: under v0.45.1 one pass
+anywhere in the run was enough, and now a required top-level test that
+failed or skipped in any of its runs is refused. Require the full
+name, for example `TestHeadless/4c_rebase`. If that subtest skips, the
+requirement fails even when `TestHeadless` passes. Requiring only
+`TestHeadless` still checks only the parent. Timing records still
+cover only top-level tests.
 
 ## v0.45.1
 
