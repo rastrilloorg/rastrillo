@@ -10,6 +10,27 @@ backwards from commits is a guess wearing a date.
 
 ## Unreleased
 
+## v0.45.2
+
+This release is v0.45.1 with the `budget test -require` fix and the
+security update below. It is for apps pinned to v0.45.1.
+
+### Security: Go 1.26.12 and `golang.org/x/net` v0.64.0
+
+Go 1.26.12 fixes GO-2026-7052, GO-2026-7051, GO-2026-7049, GO-2026-7039
+and GO-2026-7037 in `net/http` and `mime/multipart`. `golang.org/x/net`
+v0.64.0 fixes GO-2026-7052 and GO-2026-7051. Rastrillo's gate now runs on
+Go 1.26.12, and `rastrillo new` writes it into a new app's Makefile.
+On v0.45.1 with Go 1.26.11, Rastrillo's gate reported all five.
+
+For an app pinned to v0.45.1, set `export GOTOOLCHAIN = go1.26.12` in
+the Makefile. From the app directory, run
+`go get amadan.net/rastrillo/rastrillo@v0.45.2`, then `go mod tidy` and
+`make ci`. Commit the updated Makefile, go.mod and go.sum.
+
+The `bench/agent` module now uses `github.com/gobwas/ws` v1.5.0, so
+GO-2026-6940, which v0.45.1 still reported there, is gone too.
+
 ### Fixed: `budget test -require` judges subtests
 
 `-require` only ever saw top-level tests pass, so a required subtest
