@@ -689,7 +689,9 @@ none), and exits with `go test`'s own status. It holds each package to its
 time budget using the line `budget.Main` prints, fails a package that ran
 tests without printing it, and ends with a receipt. `-no-time` turns the
 time budget off, for the perf lane. `-require` names tests that must pass
-in the run, so a lane cannot go green having run nothing.
+in the run, so a lane cannot go green having run nothing. Name a
+subtest in full (`TestA/b`). A test that failed or skipped in any of
+its runs does not count.
 
 The scaffold's `make budget`, `make test` and `make perf` call `budget size`
 and `budget test`.

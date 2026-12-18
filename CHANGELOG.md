@@ -10,6 +10,17 @@ backwards from commits is a guess wearing a date.
 
 ## Unreleased
 
+### Fixed: `budget test -require` judges subtests
+
+`-require` only ever saw top-level tests pass, so a required subtest
+(`TestHeadless/4c_rebase`) always read as "did not pass in this run",
+even when it passed. Now any test or subtest named in full counts. A
+required test must pass every time it ran in the stream: one that
+failed or skipped in any of its runs is refused, even with a pass
+beside it. Its parent's result no longer stands in for it, so a parent
+that passes while the named subtest skipped is refused too. Time
+records are unchanged: one per top-level test.
+
 ## v0.45.1
 
 This release is v0.45.0 with the `push` package below, and nothing else.
