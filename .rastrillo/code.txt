@@ -2650,7 +2650,6 @@ names background/background.go Group.Go/g 1
 names background/background.go Group.Loop/g 1
 names background/background.go Group.Loop/t 1
 names background/background.go Group.Stop/g 1
-names background/background.go Group.Stop/t 1
 names background/background.go Group.doneLocked/g 1
 names background/background.go Timer.Stop/t 1
 columns background/background_test.go 24125a782c2b 1

@@ -421,7 +421,7 @@ gorm-free:
 # languages at once; and tmpl, whose sets are prepared by whichever of
 # many concurrent first executions gets there first.
 race:
-	CGO_ENABLED=1 go test -race -count=1 ./jobs/ ./live/ ./sessions/ ./assertion/ ./locales/ ./provision/ ./tmpl/
+	CGO_ENABLED=1 go test -race -count=1 ./background/ ./jobs/ ./live/ ./sessions/ ./assertion/ ./locales/ ./provision/ ./tmpl/
 	CGO_ENABLED=1 go test -race -count=1 -run '^TestPages' ./ui/
 
 # The examples are separate modules with a replace back to this

@@ -8,6 +8,10 @@ This file starts at v0.23.0. Earlier releases are in the git history and their
 tags; nothing has been reconstructed for them, because a changelog written
 backwards from commits is a guess wearing a date.
 
+## Unreleased
+
+**Added: stop background work by a deadline.** `Group.Shutdown(ctx)` stops a `background.Group` as `Stop` does, but waits only until `ctx` ends, and returns `ctx.Err()` if work is still running. Only the wait has a deadline; the work carries on until it returns or the process exits. `Group.Running()` names the work running now, so you can log what held a shutdown up. Use them when a deploy is waiting for your process to exit: `Stop` waits as long as the work takes, which kept one app's socket closed for 71 seconds. `Stop` still waits that long, and `Serve` still calls it, so an app on `Options.Background` waits as long as before; giving `Serve` a deadline is #699. One change to `Stop`: a `Loop` no longer starts another pass once its group is stopping. See [background](/docs/reference/background#stopping).
+
 ## v0.61.0
 
 **Changed: a Rastrillo upgrade makes a security review due only when the newly required release has a security advisory the reviewed version does not cover.** Before, every minor upgrade did. `rastrillo security` now names that release when it says a review is due. The other times a review is due have not changed. In an app made earlier, change "on each Rastrillo minor upgrade" to "on a Rastrillo security upgrade" in `AGENTS.md`, or in `README.md` for a bare app.
