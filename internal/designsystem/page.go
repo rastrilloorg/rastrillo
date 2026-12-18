@@ -54,6 +54,7 @@ type partialView struct {
 	Name   string
 	ID     string
 	Marker template.HTML
+	Parts  template.HTML // the parts only it calls
 	Blurb  string
 	Wrap   wrapper
 	States []stateView
@@ -407,7 +408,7 @@ func familyNav(key string) func(mount, theme, locale string, view pageView) []na
 				continue
 			}
 			for _, p := range fam.Partials {
-				items = append(items, navItem{Label: p.Name, Href: anchorHrefIn(mount, theme, locale, file, p.ID), Code: true})
+				items = append(items, navOf(mount, theme, locale, file, p)...)
 			}
 		}
 		return items
@@ -994,8 +995,9 @@ func buildFamilies(mount string, tmpl *template.Template, theme, locale string, 
 			if tmpl.Lookup(doc.Name) == nil {
 				return nil, fmt.Errorf("samples.go documents %q, which ui does not define", doc.Name)
 			}
-			claimed[doc.Name] = true
+			claim(claimed, doc)
 			pv := partialView{Name: doc.Name, ID: anchorID("partial", doc.Name), Marker: marker("partial", doc.Name), Blurb: proseIn(locale, doc.Blurb), Wrap: doc.Wrap}
+			pv.Parts = partsHTML(doc.Name)
 			if doc.Row {
 				preview, file, err := groupedPreview(mount, theme, locale, fam.Key, tmpl, doc, pv.ID)
 				if err != nil {
@@ -2797,7 +2799,7 @@ const familyBody = `{{define "ds-family"}}{{with .Family}}
 {{range .Family.Partials}}
 {{.Marker}}
 <article class="ds-partial" id="{{.ID}}" data-ds-anchor>
-<h2 class="ds-partial__name rst-mono">{{.Name}}</h2>
+<h2 class="ds-partial__name rst-mono">{{.Name}}</h2>{{.Parts}}
 {{if .Blurb}}<p class="ds-lead">{{.Blurb}}</p>{{end}}
 {{range .States}}
 <div class="ds-sample">

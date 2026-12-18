@@ -602,7 +602,7 @@ func families() []family {
 						}},
 					},
 				},
-				fieldNumberDoc(),
+				fieldNumberDoc(), fieldNameDoc(),
 				{
 					Name:  "field-textarea",
 					Blurb: "field-text's wrapper around a textarea.",

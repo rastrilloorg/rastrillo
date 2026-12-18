@@ -166,6 +166,7 @@ under one fingerprinted URL. `theme.css` is never sliced.
   `rst-card`, `rst-stats` or `rst-list`.
 - `anchor.js` with a menu.
 - `copy.js` with `rst-snippet`, for its Copy button.
+- `name.js` with `field-name`.
 - `select.js` with `field-select`, and `datetime.js` and `calendar.js`
   with the date and time fields.
 
@@ -209,7 +210,7 @@ Ask for what it needs in the template that shows it:
 
 `needs` takes a script or a hook, in quotes, and renders nothing. The
 scripts are `busy.js`, `live.js`, `light.js`, `anchor.js`, `copy.js`,
-`select.js`, `calendar.js` and `datetime.js`. A hook is `rst-` and a
+`name.js`, `select.js`, `calendar.js` and `datetime.js`. A hook is `rst-` and a
 component's name. Any other name makes `NewPages` return an error
 naming the page. Don't add a `<script>` tag for these scripts yourself.
 
@@ -223,8 +224,8 @@ apply to it, and names the hook to ask for. See
 [Testing](/docs/testing#the-perf-lane).
 
 A layout written before `pageScripts` may load the component scripts
-with `neededScripts`, which lists only `copy.js`, `select.js`,
-`calendar.js` and `datetime.js`. It still works, but it needs a line
+with `neededScripts`, which lists only `copy.js`, `name.js`,
+`select.js`, `calendar.js` and `datetime.js`. It still works, but it needs a line
 for `fiesta.js` right after its `rastrillo.js` tag:
 
 ```html
@@ -244,15 +245,15 @@ back-nav      field-date       list-bar            region:notice
 badge         field-daterange  list-bar-search     row-menu
 bulk-bar      field-datetime   list-row-action     scheme-menu
 callout       field-money      list-search-submit  seg-tabs
-chart-bar     field-number     live-head           signin
-chart-line    field-select     locale-menu         signin-title
-choice-field  field-text       media-grid          signin-head
-confirm-form  field-textarea   meter               sparkline
-data-table    field-time       notice              stat
-detail-list   field-url        page-header         status-pill
-dropdown      form-error
-empty-state
-error-page                                      signin-app-problem
+chart-bar     field-name       live-head           signin
+chart-line    field-name-more  locale-menu         signin-title
+choice-field  field-name-part  media-grid          signin-head
+confirm-form  field-number     meter               sparkline
+data-table    field-select     notice              stat
+detail-list   field-text       page-header         status-pill
+dropdown      field-textarea
+empty-state   field-time
+error-page    field-url                         signin-app-problem
               form-error                        signin-forget-way
 site-head                                       signin-glyph
 description                                     signin-passkey-note

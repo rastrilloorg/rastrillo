@@ -85,6 +85,7 @@ var referencePages = map[string]string{
 	"paritytest":    "reference/paritytest",
 	"currency":      "reference/currency",
 	"number":        "reference/number",
+	"names":         "reference/names",
 	"dates":         "reference/dates",
 	"locales":       "reference/locales",
 	"handoff":       "reference/handoff",

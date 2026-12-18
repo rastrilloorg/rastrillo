@@ -8226,7 +8226,6 @@ columns internal/designsystem/page.go 020a7511a3b6 1
 columns internal/designsystem/page.go 03ac001bf97b 1
 columns internal/designsystem/page.go 0795c514a31d 1
 columns internal/designsystem/page.go 0ac98ed1ad9b 1
-columns internal/designsystem/page.go 0b0ad6c3fbcb 1
 columns internal/designsystem/page.go 0b180f435ac9 1
 columns internal/designsystem/page.go 0baa2d0715d9 1
 columns internal/designsystem/page.go 0bede890d733 1 Getting started's scaffold paragraph, reworded in place (rastrillo-components Task 1, copy review); a prose key is one string the template writes whole
@@ -8388,8 +8387,8 @@ columns internal/designsystem/page.go fa7c5352e30d 1
 columns internal/designsystem/page.go fdc97acb2e04 1 the rail template line, edited in place for Fiesta's links (rastrillo-components Task 1); a template line is written whole like its neighbours
 columns internal/designsystem/page.go fe44bdea88a0 1
 columns internal/designsystem/page.go ffcdcfbc1ea4 1
-file internal/designsystem/page.go - 2959 galleryTitle, one call for the gallery's name in every document title, and the Russian topbar shell's Mobile height for its longer back-link (rastrillo-components Task 2); the five preview heights of the signin package's pages on the Screens page (default-signin Task 10); their measured Desktop, Mobile and per-language Mobile heights, with the four secret-door screens' (default-signin Task 14); raised from 2953 to 2958 by data-partials: each preview links the data.css its body shows (componentStylesheetLinks), and the four data partials' preview heights; raised from 2958 to 2959 by the app head: the shell demos' brand reads demoApp, which wraps its line
-func internal/designsystem/page.go buildFamilies 97 the stat band stays on Display as four stat calls, a sample of its own (rastrillo-components Task 1, review fix)
+file internal/designsystem/page.go - 2961 galleryTitle, one call for the gallery's name in every document title, and the Russian topbar shell's Mobile height for its longer back-link (rastrillo-components Task 2); the five preview heights of the signin package's pages on the Screens page (default-signin Task 10); their measured Desktop, Mobile and per-language Mobile heights, with the four secret-door screens' (default-signin Task 14); raised from 2953 to 2958 by data-partials: each preview links the data.css its body shows (componentStylesheetLinks), and the four data partials' preview heights; raised from 2958 to 2959 by the app head: the shell demos' brand reads demoApp, which wraps its line; raised from 2959 to 2961 by the name field: a partial lists the parts only it calls under its heading (partialView.Parts), which the rail and the coverage gates read
+func internal/designsystem/page.go buildFamilies 98 the stat band stays on Display as four stat calls, a sample of its own (rastrillo-components Task 1, review fix); raised from 97 to 98 by the name field: the line that gives a partial the parts only it calls
 func internal/designsystem/page.go previewDocStyled 50 raised from 49 by data-partials: the line that links the component stylesheets a preview shows
 func internal/designsystem/page.go renderDemo 53
 func internal/designsystem/page.go renderGallery 101

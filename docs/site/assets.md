@@ -25,10 +25,10 @@ directory from `rastrillo new` rather than from an import:
 `core.css` and `extras.css`
 ([the design tokens and components](/docs/templates)), `theme.css`, a
 stylesheet per shell (`shell-console.css`, `shell-sidebar.css`,
-`shell-topbar.css`), `data.css`, Rastrillo's own `rastrillo.js`
+`shell-topbar.css`), `data.css`, `name.css`, Rastrillo's own `rastrillo.js`
 ([the fragment shim](/docs/jobs)) and `live.js`, and Fiesta's
 scripts: `fiesta.js`, `busy.js`, `light.js`, `anchor.js`, `shell.js`,
-`transition.js`, `copy.js`, `select.js`, `datetime.js` and
+`transition.js`, `copy.js`, `name.js`, `select.js`, `datetime.js` and
 `calendar.js`. The stylesheets and Fiesta's scripts are the bytes of
 the [Fiesta](https://fiesta.rastrillo.org) release Rastrillo pins. The
 scaffolded icons package works the same way.

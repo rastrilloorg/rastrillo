@@ -60,7 +60,7 @@ var sampleCodeKeys = map[string]bool{
 	"Rel": true, "Kind": true, "Seed": true, "ActionIcon": true, "Lead": true,
 	"LeadInitial": true, "Initial": true, "Email": true, "DateTime": true,
 	"Min": true, "Max": true, "Ref": true, "Exact": true, "Err": true,
-	"Currency": true,
+	"Currency": true, "Parts": true,
 	// Scheme is "light" or "dark", the cookie's value the server
 	// writes back as data-theme; translated it would post a scheme the
 	// handler refuses.
@@ -84,7 +84,7 @@ var sampleWordKeys = map[string]bool{"Query": true}
 var sampleStandIns = []string{
 	// People.
 	"Grace Hopper", "Ada Lovelace", "Alan Turing", "Fiona Reid", "Otto Neurath",
-	"Hedy Lamarr", "Mary Sherman",
+	"Hedy Lamarr", "Mary Sherman", "Antonia Alzamora Silmon",
 	// Brands and products: the gallery's own sample apps, the framework,
 	// and the companies whose buttons the sign-in screen draws.
 	"Harbour", "rastrillo", "Google", "Apple", "WCAG",

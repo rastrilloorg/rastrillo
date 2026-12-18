@@ -3108,6 +3108,19 @@ var sampleProse = map[string]map[string]string{
 		`vi`:      `Dải ở đầu cửa hàng vào tháng Ba.`,
 		`ar`:      `الشريط أعلى المتجر في مارس.`,
 	},
+	`Your name`: {
+		`ga`:      `D'ainm`,
+		`zh-Hans`: `你的姓名`,
+		`es`:      `Tu nombre`,
+		`hi`:      `आपका नाम`,
+		`pt-PT`:   `O seu nome`,
+		`bn`:      `আপনার নাম`,
+		`ru`:      `Ваше имя`,
+		`ja`:      `お名前`,
+		`yue`:     `你嘅名`,
+		`vi`:      `Tên của bạn`,
+		`ar`:      `اسمك`,
+	},
 }
 
 // The merge refuses a key prose.go already has. Two entries for one

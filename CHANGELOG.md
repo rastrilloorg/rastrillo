@@ -10,6 +10,14 @@ backwards from commits is a guess wearing a date.
 
 ## Unreleased
 
+**Added: a field for a person's name.** `field-name` asks for a whole name in one box and shows how it was read, with the other likely reading a tap away when it was a guess. Package `names` reads the post, stores the parts and says what to call somebody. [Names](/docs/forms#names) shows how to use it.
+
+- `"Plain" true` draws First name and Last name boxes, for an admin typing somebody else's name.
+- `static/` has two new files, `name.css` and `name.js`. An app made before this release gets them from `rastrillo doctor -fix`. Until then the field works, without its styles or the live reading.
+- A page loads them only when it shows the field. A live page loads every component script, so it now loads `name.js` too: 5.7 kB gzipped.
+- The template function `nameField` now belongs to Rastrillo. Rename yours if you have one.
+- No native speaker has checked the longer Chinese, Cantonese, Korean, Vietnamese and Hungarian readings yet, so they may change.
+
 **Upgrade: give an existing app the new icons and link previews.** New apps have them from the start (below). For an app made by v0.58.0 or earlier, in order:
 
 1. Upgrade the module, then run `go mod tidy` and install the `rastrillo` command at the same version.
