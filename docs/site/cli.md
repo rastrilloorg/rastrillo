@@ -850,13 +850,14 @@ over a limit and 2 when `code.txt` cannot be read or `--init` finds one
 already there.
 
 `budget test` runs `go test -json` with your arguments (`./...` if you give
-none), and exits with `go test`'s own status. It holds each package to its
+none). It holds each package to its
 time budget using the line `budget.Main` prints, fails a package that ran
 tests without printing it, and ends with a receipt. `-no-time` turns the
 time budget off, for the perf lane. `-require` names tests that must pass
 in the run, so a lane cannot go green having run nothing. Name a
 subtest in full (`TestA/b`). A test that failed or skipped in any of
-its runs does not count.
+its runs does not count. A failed Go run fails the command. An unmet
+budget or requirement also fails it.
 
 The scaffold's `make budget`, `make test` and `make perf` call `budget size`
 and `budget test`.
