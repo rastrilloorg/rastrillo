@@ -857,7 +857,9 @@ time budget off, for the perf lane. `-require` names tests that must pass
 in the run, so a lane cannot go green having run nothing. Name a
 subtest in full (`TestA/b`). A test that failed or skipped in any of
 its runs does not count. A failed Go run fails the command. An unmet
-budget or requirement also fails it.
+budget or requirement also fails it. Go rewrites subtest names (a
+space becomes `_`, and a repeat gets `#01`), so require the name as
+`go test -v` prints it; a name with a comma in it can't be required.
 
 The scaffold's `make budget`, `make test` and `make perf` call `budget size`
 and `budget test`.
