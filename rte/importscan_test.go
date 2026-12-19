@@ -177,7 +177,8 @@ from "prosemirror-model";`,
 		},
 		{
 			name: "a // inside a quoted string is not a comment",
-			src:  `const url = "https://example.com/from/here"; import "prosemirror-model";`,
+			src: `const url = "https://example.com/from/here"; import ` +
+				`"prosemirror-model";`,
 			want: []string{"prosemirror-model"},
 		},
 		{
@@ -202,7 +203,8 @@ import { EditorState } from "prosemirror-state";`,
 			t.Parallel()
 			got := importSpecifiers([]byte(tc.src))
 			if !reflect.DeepEqual(got, tc.want) {
-				t.Errorf("importSpecifiers(%q) = %v, want %v", tc.src, got, tc.want)
+				t.Errorf("importSpecifiers(%q) = %v, want %v", tc.src, got,
+					tc.want)
 			}
 		})
 	}

@@ -42,7 +42,8 @@ func TestClipboardNode(t *testing.T) {
 		t.Fatalf("harness returned unparseable results: %v\n%s", err, raw)
 	}
 	for name, stack := range got.Errors {
-		t.Errorf("case (%s) threw, so its assertions below read empty results:\n%s", name, stack)
+		t.Errorf("case (%s) threw, so its assertions below read empty "+
+			"results:\n%s", name, stack)
 	}
 
 	// Lines between blank lines are one paragraph joined by <br>; a blank line
@@ -50,10 +51,14 @@ func TestClipboardNode(t *testing.T) {
 	// a paste back can restore it; chips say their label.
 	const wantMessage = `<p data-rte-lines="">one</p>` +
 		`<p data-rte-lines="" data-rte-after-blank="">two<br>three</p>` +
-		`<p data-rte-lines="" data-rte-after-blank="">This is so much <strong>better</strong><br><span data-tag="person">Label person</span></p>` +
-		`<p data-rte-lines="" data-rte-after-blank=""><span data-tag="ticket">Label ticket</span></p>`
+		`<p data-rte-lines="" data-rte-after-blank="">This is so much ` +
+		`<strong>better</strong><br><span data-tag="person">Label ` +
+		`person</span></p>` +
+		`<p data-rte-lines="" data-rte-after-blank=""><span ` +
+		`data-tag="ticket">Label ticket</span></p>`
 	if got.Message != wantMessage {
-		t.Errorf("the message copied as\n%s\nwant\n%s", got.Message, wantMessage)
+		t.Errorf("the message copied as\n%s\nwant\n%s", got.Message,
+			wantMessage)
 	}
 
 	// A blank line with no paragraph on both sides to divide is a line of its
@@ -78,7 +83,8 @@ func TestClipboardNode(t *testing.T) {
 		`<p data-rte-lines="">w</p>` +
 		`<p data-rte-blank=""><br></p>`
 	if got.Kinds != wantKinds {
-		t.Errorf("every kind of line copied as\n%s\nwant\n%s", got.Kinds, wantKinds)
+		t.Errorf("every kind of line copied as\n%s\nwant\n%s", got.Kinds,
+			wantKinds)
 	}
 
 	// A block drawn as an inline element (a <span>) standing for a whole line
@@ -86,24 +92,33 @@ func TestClipboardNode(t *testing.T) {
 	// beside it: two spans with only a marker between them run together.
 	const wantBlocks = `<p data-rte-lines="">Your ticket</p>` +
 		`<p data-rte-blank=""><br></p>` +
-		`<div data-rte-block=""><span data-block="code">Block code</span></div>` +
+		`<div data-rte-block=""><span data-block="code">Block code</span>` +
+		`</div>` +
 		`<p data-rte-blank=""><br></p>` +
-		`<div data-rte-block=""><span data-block="button">Block button</span></div>` +
+		`<div data-rte-block=""><span data-block="button">Block button</span>` +
+		`</div>` +
 		`<p data-rte-blank=""><br></p>` +
 		`<p data-rte-lines="">See you</p>` +
-		`<div data-rte-block=""><span data-block="code">Block code</span></div>` +
-		`<div data-rte-block=""><span data-block="button">Block button</span></div>`
+		`<div data-rte-block=""><span data-block="code">Block code</span>` +
+		`</div>` +
+		`<div data-rte-block=""><span data-block="button">Block button</span>` +
+		`</div>`
 	if got.Blocks != wantBlocks {
-		t.Errorf("blocks with blank lines around them copied as\n%s\nwant\n%s", got.Blocks, wantBlocks)
+		t.Errorf("blocks with blank lines around them copied as\n%s\nwant\n%s",
+			got.Blocks, wantBlocks)
 	}
 
 	// Words with a chip between them are one line: no block wrapper, no
 	// paragraph break, in a one-line field and in a line of a body.
-	if want := `Hello <span data-tag="person">Label person</span> welcome`; got.Subject != want {
-		t.Errorf("a subject with a chip in it copied as\n%s\nwant\n%s", got.Subject, want)
+	if want := `Hello <span data-tag="person">Label person</span> ` +
+		`welcome`; got.Subject != want {
+		t.Errorf("a subject with a chip in it copied as\n%s\nwant\n%s",
+			got.Subject, want)
 	}
-	if want := `<p data-rte-lines="">Hello <span data-tag="person">Label person</span> welcome</p>`; got.ChipLine != want {
-		t.Errorf("a line with a chip in the middle copied as\n%s\nwant\n%s", got.ChipLine, want)
+	if want := `<p data-rte-lines="">Hello <span data-tag="person">Label ` +
+		`person</span> welcome</p>`; got.ChipLine != want {
+		t.Errorf("a line with a chip in the middle copied as\n%s\nwant\n%s",
+			got.ChipLine, want)
 	}
 
 	if len(got.RoundTrip) != 9 {
@@ -111,11 +126,13 @@ func TestClipboardNode(t *testing.T) {
 	}
 	for _, rt := range got.RoundTrip {
 		if rt.Got != rt.Want {
-			t.Errorf("round trip (%s): unfolding the copy gave\n%s\nwant ProseMirror's own\n%s", rt.Name, rt.Got, rt.Want)
+			t.Errorf("round trip (%s): unfolding the copy gave\n%s\nwant "+
+				"ProseMirror's own\n%s", rt.Name, rt.Got, rt.Want)
 		}
 	}
 
 	if got.Foreign.Before != got.Foreign.After || got.Foreign.Before == "" {
-		t.Errorf("unfolding markup the editor did not write changed it: %s → %s", got.Foreign.Before, got.Foreign.After)
+		t.Errorf("unfolding markup the editor did not write changed it: "+
+			"%s → %s", got.Foreign.Before, got.Foreign.After)
 	}
 }

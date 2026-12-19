@@ -42,17 +42,22 @@ func TestPostBodyIsNormalisedOnSave(t *testing.T) {
 
 	// The editor's mark claims the value is the editor's HTML, which a
 	// hand-made POST can forge; it is normalised all the same.
-	rec := post(t, app, "/admin/posts", url.Values{"Title": {"T"}, "Body": {hostile}, "Body.rte": {"1"}})
+	rec := post(t, app, "/admin/posts", url.Values{"Title": {"T"},
+		"Body": {hostile}, "Body.rte": {"1"}})
 	wantStatus(t, rec, http.StatusSeeOther)
 	var id int64
-	if _, err := fmt.Sscanf(rec.Header().Get("Location"), "/admin/posts/%d", &id); err != nil {
+	if _, err := fmt.Sscanf(rec.Header().Get("Location"), "/admin/posts/%d",
+		&id); err != nil {
 		t.Fatalf("Location %q: %v", rec.Header().Get("Location"), err)
 	}
 	if got := storedBody(t, db, id); got != "<p>Hi</p>" {
 		t.Errorf("create stored %q, want %q", got, "<p>Hi</p>")
 	}
 
-	rec = post(t, app, fmt.Sprintf("/admin/posts/%d/edit-basics", id), url.Values{"Title": {"T"}, "Body": {`<h2 style="color:red">Again</h2><iframe src="/"></iframe>`}, "Body.rte": {"1"}})
+	rec = post(t, app, fmt.Sprintf("/admin/posts/%d/edit-basics", id),
+		url.Values{"Title": {"T"},
+			"Body": {`<h2 style="color:red">Again</h2><iframe src="/">` +
+				`</iframe>`}, "Body.rte": {"1"}})
 	wantStatus(t, rec, http.StatusSeeOther)
 	if got := storedBody(t, db, id); got != "<h2>Again</h2>" {
 		t.Errorf("update stored %q, want %q", got, "<h2>Again</h2>")
@@ -63,10 +68,12 @@ func TestPostBodyIsNormalisedOnSave(t *testing.T) {
 // what was posted.
 func TestARefusedSaveEchoesTheNormalisedBody(t *testing.T) {
 	app, _ := newApp(t)
-	rec := post(t, app, "/admin/posts", url.Values{"Title": {""}, "Body": {`<p onclick="x()">Kept</p>`}, "Body.rte": {"1"}})
+	rec := post(t, app, "/admin/posts", url.Values{"Title": {""},
+		"Body": {`<p onclick="x()">Kept</p>`}, "Body.rte": {"1"}})
 	wantStatus(t, rec, http.StatusBadRequest)
 	body := rec.Body.String()
-	wantContains(t, body, `data-rst-rte-value="&lt;p&gt;Kept&lt;/p&gt;">Kept</textarea>`)
+	wantContains(t, body,
+		`data-rst-rte-value="&lt;p&gt;Kept&lt;/p&gt;">Kept</textarea>`)
 	wantNotContains(t, body, "onclick")
 }
 
@@ -76,11 +83,13 @@ func TestARefusedSaveEchoesTheNormalisedBody(t *testing.T) {
 // character, each line a paragraph.
 func TestScriptlessCreateKeepsEveryWord(t *testing.T) {
 	app, db := newApp(t)
-	rec := post(t, app, "/admin/posts", url.Values{"Title": {"T"}, "Body": {"x<y\r\nuse <b> for bold"}})
+	rec := post(t, app, "/admin/posts", url.Values{"Title": {"T"},
+		"Body": {"x<y\r\nuse <b> for bold"}})
 	wantStatus(t, rec, http.StatusSeeOther)
 	var id int64
 	fmt.Sscanf(rec.Header().Get("Location"), "/admin/posts/%d", &id)
-	if got, want := storedBody(t, db, id), "<p>x&lt;y</p>\n<p>use &lt;b&gt; for bold</p>"; got != want {
+	if got, want := storedBody(t, db, id),
+		"<p>x&lt;y</p>\n<p>use &lt;b&gt; for bold</p>"; got != want {
 		t.Errorf("stored %q, want %q", got, want)
 	}
 }
@@ -91,10 +100,12 @@ func TestScriptlessCreateKeepsEveryWord(t *testing.T) {
 // scriptless save: plain text has none.
 func TestScriptlessEditKeepsEveryWord(t *testing.T) {
 	app, db := newApp(t)
-	id := seed(t, db, "T", "<p>x&lt;y</p>\n<p>use &lt;b&gt; for <strong>bold</strong></p>", false)
+	id := seed(t, db, "T",
+		"<p>x&lt;y</p>\n<p>use &lt;b&gt; for <strong>bold</strong></p>", false)
 
 	body := get(t, app, fmt.Sprintf("/admin/posts/%d/edit", id)).Body.String()
-	match := regexp.MustCompile(`(?s)<textarea[^>]*name="Body"[^>]*>(.*?)</textarea>`).FindStringSubmatch(body)
+	match := regexp.MustCompile(`(?s)<textarea[^>]*name="Body"[^>]*>(.*?)` +
+		`</textarea>`).FindStringSubmatch(body)
 	if match == nil {
 		t.Fatalf("no Body textarea:\n%s", body)
 	}
@@ -103,9 +114,12 @@ func TestScriptlessEditKeepsEveryWord(t *testing.T) {
 		t.Fatalf("the textarea shows %q", shown)
 	}
 	for index := 0; index < 2; index++ {
-		rec := post(t, app, fmt.Sprintf("/admin/posts/%d/edit-basics", id), url.Values{"Title": {"T"}, "Body": {strings.ReplaceAll(shown, "\n", "\r\n")}})
+		rec := post(t, app, fmt.Sprintf("/admin/posts/%d/edit-basics", id),
+			url.Values{"Title": {"T"}, "Body": {strings.ReplaceAll(shown,
+				"\n", "\r\n")}})
 		wantStatus(t, rec, http.StatusSeeOther)
-		if got, want := storedBody(t, db, id), "<p>x&lt;y</p>\n<p>use &lt;b&gt; for bold</p>"; got != want {
+		if got, want := storedBody(t, db, id),
+			"<p>x&lt;y</p>\n<p>use &lt;b&gt; for bold</p>"; got != want {
 			t.Errorf("save %d stored %q, want %q", index+1, got, want)
 		}
 	}
@@ -115,11 +129,14 @@ func TestScriptlessEditKeepsEveryWord(t *testing.T) {
 // HTML and its formatting is kept.
 func TestEditorSubmissionKeepsFormatting(t *testing.T) {
 	app, db := newApp(t)
-	rec := post(t, app, "/admin/posts", url.Values{"Title": {"T"}, "Body": {"<h2>Intro</h2><p>x&lt;y and <strong>bold</strong></p>"}, "Body.rte": {"1"}})
+	rec := post(t, app, "/admin/posts", url.Values{"Title": {"T"},
+		"Body":     {"<h2>Intro</h2><p>x&lt;y and <strong>bold</strong></p>"},
+		"Body.rte": {"1"}})
 	wantStatus(t, rec, http.StatusSeeOther)
 	var id int64
 	fmt.Sscanf(rec.Header().Get("Location"), "/admin/posts/%d", &id)
-	if got, want := storedBody(t, db, id), "<h2>Intro</h2>\n<p>x&lt;y and <strong>bold</strong></p>"; got != want {
+	if got, want := storedBody(t, db, id),
+		"<h2>Intro</h2>\n<p>x&lt;y and <strong>bold</strong></p>"; got != want {
 		t.Errorf("stored %q, want %q", got, want)
 	}
 }
@@ -148,11 +165,14 @@ func TestPostPageRendersFormatting(t *testing.T) {
 // still cannot put its own markup on the page.
 func TestPostPageNeverEmitsStoredMarkup(t *testing.T) {
 	app, db := newApp(t)
-	id := seed(t, db, "Direct", `<p style="color:red" onclick="x()">Hi <a href="javascript:alert(1)">there</a></p><img src=x onerror=alert(1)>`, true)
+	id := seed(t, db, "Direct", `<p style="color:red" onclick="x()">Hi `+
+		`<a href="javascript:alert(1)">there</a></p><img src=x `+
+		`onerror=alert(1)>`, true)
 
 	body := get(t, app, fmt.Sprintf("/posts/%d", id)).Body.String()
 	wantContains(t, body, "<p>Hi there</p>")
-	for _, bad := range []string{"style=", "onclick", "javascript:", "<img", "onerror"} {
+	for _, bad := range []string{"style=", "onclick", "javascript:", "<img",
+		"onerror"} {
 		wantNotContains(t, body, bad)
 	}
 }
@@ -162,10 +182,12 @@ func TestPostPageNeverEmitsStoredMarkup(t *testing.T) {
 // inside the editor, where the CSP refuses it.
 func TestEditFormGetsTheNormalisedBody(t *testing.T) {
 	app, db := newApp(t)
-	id := seed(t, db, "Styled", `<p style="color:red" onclick="x()">Hi</p>`, false)
+	id := seed(t, db, "Styled", `<p style="color:red" onclick="x()">Hi</p>`,
+		false)
 
 	body := get(t, app, fmt.Sprintf("/admin/posts/%d/edit", id)).Body.String()
-	wantContains(t, body, `data-rst-rte-value="&lt;p&gt;Hi&lt;/p&gt;">Hi</textarea>`)
+	wantContains(t, body,
+		`data-rst-rte-value="&lt;p&gt;Hi&lt;/p&gt;">Hi</textarea>`)
 	wantNotContains(t, body, "color:red")
 	wantNotContains(t, body, "onclick")
 }
@@ -173,7 +195,8 @@ func TestEditFormGetsTheNormalisedBody(t *testing.T) {
 // The admin show page lists the body as words, not tags.
 func TestShowPageListsTheBodyAsText(t *testing.T) {
 	app, db := newApp(t)
-	id := seed(t, db, "Shown", "<h2>Intro</h2><p>Some <strong>bold</strong> words</p>", false)
+	id := seed(t, db, "Shown",
+		"<h2>Intro</h2><p>Some <strong>bold</strong> words</p>", false)
 
 	body := get(t, app, fmt.Sprintf("/admin/posts/%d", id)).Body.String()
 	wantContains(t, body, "Some bold words")
@@ -187,9 +210,12 @@ func TestFormScreensLoadTheEditor(t *testing.T) {
 	app, db := newApp(t)
 	id := seed(t, db, "Edit me", "<p>x</p>", false)
 
-	cssRe := regexp.MustCompile(`<link rel="stylesheet" href="(/rte/rte\.[0-9a-f]{16}\.css)">`)
-	jsRe := regexp.MustCompile(`<script type="module" src="(/rte/rte-field\.[0-9a-f]{16}\.js)"></script>`)
-	for _, target := range []string{"/admin/posts/new", fmt.Sprintf("/admin/posts/%d/edit", id)} {
+	cssRe := regexp.MustCompile(`<link rel="stylesheet" href="(/rte/rte\.` +
+		`[0-9a-f]{16}\.css)">`)
+	jsRe := regexp.MustCompile(`<script type="module" src="(/rte/rte-` +
+		`field\.[0-9a-f]{16}\.js)"></script>`)
+	for _, target := range []string{"/admin/posts/new",
+		fmt.Sprintf("/admin/posts/%d/edit", id)} {
 		body := get(t, app, target).Body.String()
 		wantContains(t, body, `data-rst-rte data-rst-rte-format="html"`)
 		wantContains(t, body, `name="Body"`)
@@ -197,11 +223,14 @@ func TestFormScreensLoadTheEditor(t *testing.T) {
 		if css == nil || js == nil {
 			t.Fatalf("%s does not link the editor's assets:\n%s", target, body)
 		}
-		for _, asset := range []struct{ path, typ string }{{css[1], "text/css"}, {js[1], "text/javascript"}} {
+		for _, asset := range []struct{ path, typ string }{{css[1], "text/css"},
+			{js[1], "text/javascript"}} {
 			rec := get(t, app, asset.path)
 			wantStatus(t, rec, http.StatusOK)
-			if ct := rec.Header().Get("Content-Type"); !strings.HasPrefix(ct, asset.typ) {
-				t.Errorf("%s: Content-Type %q, want %s", asset.path, ct, asset.typ)
+			if ct := rec.Header().Get("Content-Type"); !strings.HasPrefix(ct,
+				asset.typ) {
+				t.Errorf("%s: Content-Type %q, want %s", asset.path, ct,
+					asset.typ)
 			}
 		}
 	}
@@ -216,7 +245,8 @@ func TestTheEditorLoadsUnderTheDefaultCSP(t *testing.T) {
 	app, _ := newApp(t)
 	rec := get(t, app, "/admin/posts/new")
 	csp := rec.Header().Get("Content-Security-Policy")
-	if !strings.Contains(csp, "default-src 'self'") || strings.Contains(csp, "unsafe-inline") {
+	if !strings.Contains(csp, "default-src 'self'") || strings.Contains(csp,
+		"unsafe-inline") {
 		t.Fatalf("CSP %q is not the default the editor is written for", csp)
 	}
 	body := rec.Body.String()
@@ -241,7 +271,8 @@ func bootAt(t *testing.T, path string) (http.Handler, *sql.DB, func()) {
 		DefaultLocale: genlocales.DefaultLocale,
 		Router: func(database *sql.DB) (*http.ServeMux, error) {
 			db = database
-			return appRouter(database, logger, genlocales.DefaultLocale, genlocales.Locales)
+			return appRouter(database, logger, genlocales.DefaultLocale,
+				genlocales.Locales)
 		},
 	})
 	if err != nil {
@@ -262,15 +293,18 @@ func TestPlainTextBodiesFromBeforeTheEditorKeepEveryWord(t *testing.T) {
 		t.Fatal(err)
 	}
 	bodies := map[string]string{
-		"x<y":                       "<p>x&lt;y</p>",
-		"use <b> for bold":          "<p>use &lt;b&gt; for bold</p>",
-		"one\n\ntwo":                "<p>one</p>\n<p>two</p>",
-		"a &amp; b\r\nsecond line":  "<p>a &amp;amp; b</p>\n<p>second line</p>",
-		"<script>alert(1)</script>": "<p>&lt;script&gt;alert(1)&lt;/script&gt;</p>",
+		"x<y":                      "<p>x&lt;y</p>",
+		"use <b> for bold":         "<p>use &lt;b&gt; for bold</p>",
+		"one\n\ntwo":               "<p>one</p>\n<p>two</p>",
+		"a &amp; b\r\nsecond line": "<p>a &amp;amp; b</p>\n<p>second line</p>",
+		"<script>alert(1)</script>": "<p>&lt;script&gt;alert(1)&lt;/" +
+			"script&gt;</p>",
 	}
 	ids := map[string]int64{}
 	for text := range bodies {
-		res, err := old.Exec(`INSERT INTO posts (title, body, published, created_at, updated_at) VALUES ('Old', ?, 1, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z')`, text)
+		res, err := old.Exec(`INSERT INTO posts (title, body, published, `+
+			`created_at, updated_at) VALUES ('Old', ?, 1, `+
+			`'2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z')`, text)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -282,12 +316,15 @@ func TestPlainTextBodiesFromBeforeTheEditorKeepEveryWord(t *testing.T) {
 		handler, db, closeApp := bootAt(t, path)
 		for text, want := range bodies {
 			if got := storedBody(t, db, ids[text]); got != want {
-				t.Errorf("start %d: %q stored as %q, want %q", start, text, got, want)
+				t.Errorf("start %d: %q stored as %q, want %q", start, text,
+					got, want)
 			}
 		}
-		page := get(t, handler, fmt.Sprintf("/posts/%d", ids["x<y"])).Body.String()
+		page := get(t, handler, fmt.Sprintf("/posts/%d",
+			ids["x<y"])).Body.String()
 		wantContains(t, page, "<p>x&lt;y</p>")
-		page = get(t, handler, fmt.Sprintf("/posts/%d", ids["use <b> for bold"])).Body.String()
+		page = get(t, handler, fmt.Sprintf("/posts/%d",
+			ids["use <b> for bold"])).Body.String()
 		wantContains(t, page, "<p>use &lt;b&gt; for bold</p>")
 		closeApp()
 	}
@@ -295,12 +332,15 @@ func TestPlainTextBodiesFromBeforeTheEditorKeepEveryWord(t *testing.T) {
 	// A body saved through the editor after the upgrade is HTML
 	// already, and a later start leaves it alone.
 	handler, _, closeApp := bootAt(t, path)
-	rec := post(t, handler, fmt.Sprintf("/admin/posts/%d/edit-basics", ids["x<y"]), url.Values{"Title": {"Old"}, "Body": {"<p>a &lt; b</p>"}, "Body.rte": {"1"}})
+	rec := post(t, handler, fmt.Sprintf("/admin/posts/%d/edit-basics",
+		ids["x<y"]), url.Values{"Title": {"Old"}, "Body": {"<p>a &lt; b</p>"},
+		"Body.rte": {"1"}})
 	wantStatus(t, rec, http.StatusSeeOther)
 	closeApp()
 	_, db, closeApp := bootAt(t, path)
 	defer closeApp()
 	if got := storedBody(t, db, ids["x<y"]); got != "<p>a &lt; b</p>" {
-		t.Errorf("a body saved after the upgrade became %q on the next start", got)
+		t.Errorf("a body saved after the upgrade became %q on the next start",
+			got)
 	}
 }

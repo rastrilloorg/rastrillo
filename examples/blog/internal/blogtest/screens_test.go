@@ -95,8 +95,9 @@ func TestAllStockPartialsAppearAcrossTheApp(t *testing.T) {
 		"pagination":         `<nav rst-pagination`,
 		"rst-form":           `<form rst-form`,
 		"field-text":         `<input rst-input`,
-		"rte-field":          `<textarea rst-textarea id="Body" name="Body" data-rst-rte`,
-		"form-foot":          `<div rst-form-foot>`,
+		"rte-field": `<textarea rst-textarea id="Body" name="Body" ` +
+			`data-rst-rte`,
+		"form-foot": `<div rst-form-foot>`,
 	}
 	for name, marker := range markers {
 		if !strings.Contains(out, marker) {
@@ -142,12 +143,14 @@ func TestAdminListScreenCarriesItsStockComponents(t *testing.T) {
 // editorScript is the one script the app has: the rich-text editor's
 // module, from the app's own /rte/ mount, on the two screens with a
 // post form.
-var editorScript = regexp.MustCompile(`<script type="module" src="/rte/rte-field\.[0-9a-f]{16}\.js"></script>`)
+var editorScript = regexp.MustCompile(`<script type="module" ` +
+	`src="/rte/rte-field\.[0-9a-f]{16}\.js"></script>`)
 
 // linkInvalidWords is rte-field's message for an address it refuses,
 // which names the schemes it takes; it is words on a data attribute,
 // not a reference.
-const linkInvalidWords = `data-rst-rte-link-invalid="Start the address with https://, http:// or mailto:"`
+const linkInvalidWords = `data-rst-rte-link-invalid="Start the address ` +
+	`with https://, http:// or mailto:"`
 
 // No JavaScript but the editor's own module, on the form screens only,
 // and nothing the browser fetches from another origin. The layout's
@@ -157,8 +160,10 @@ const linkInvalidWords = `data-rst-rte-link-invalid="Start the address with http
 // whole, so only those tags are taken out first.
 func TestNoScreenContainsScriptOrAnOffOriginReference(t *testing.T) {
 	for name, html := range allScreens(t) {
-		form := strings.HasSuffix(name, "/new") || strings.HasSuffix(name, "/edit")
-		if got := len(editorScript.FindAllString(html, -1)); form && got != 1 || !form && got != 0 {
+		form := strings.HasSuffix(name, "/new") || strings.HasSuffix(name,
+			"/edit")
+		if got := len(editorScript.FindAllString(html, -1)); form && got != 1 ||
+			!form && got != 0 {
 			t.Errorf("%s loads the editor's script %d times", name, got)
 		}
 		html = editorScript.ReplaceAllString(html, "")

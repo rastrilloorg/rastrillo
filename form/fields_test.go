@@ -77,26 +77,33 @@ func TestParseAppliesNormalize(t *testing.T) {
 		if !parsed.OK() {
 			t.Fatalf("%q: a body with words refused: %v", kind, parsed.Errors())
 		}
-		if parsed.String("Body") != "<p>hello</p>" || parsed.Echo()["Body"] != "<p>hello</p>" {
-			t.Errorf("%q: value %q echo %q, want both normalised", kind, parsed.String("Body"), parsed.Echo()["Body"])
+		if parsed.String("Body") != "<p>hello</p>" ||
+			parsed.Echo()["Body"] != "<p>hello</p>" {
+			t.Errorf("%q: value %q echo %q, want both normalised", kind,
+				parsed.String("Body"), parsed.Echo()["Body"])
 		}
 
 		for _, empty := range []string{"<p></p>", "   "} {
 			parsed = parseForm(t, url.Values{"Body": {empty}},
-				Field{Name: "Body", Kind: kind, Required: true, Normalize: norm})
+				Field{Name: "Body", Kind: kind, Required: true,
+					Normalize: norm})
 			if parsed.OK() {
-				t.Errorf("%q: %q normalises to nothing and passed Required", kind, empty)
+				t.Errorf("%q: %q normalises to nothing and passed Required",
+					kind, empty)
 			}
 			if parsed.String("Body") != "" || parsed.Echo()["Body"] != "" {
-				t.Errorf("%q: %q stored %q echoed %q, want both empty", kind, empty, parsed.String("Body"), parsed.Echo()["Body"])
+				t.Errorf("%q: %q stored %q echoed %q, want both empty", kind,
+					empty, parsed.String("Body"), parsed.Echo()["Body"])
 			}
 		}
 	}
 
 	// Without Normalize nothing changes.
-	parsed := parseForm(t, url.Values{"Body": {"<p></p>"}}, Field{Name: "Body", Kind: Textarea, Required: true})
+	parsed := parseForm(t, url.Values{"Body": {"<p></p>"}}, Field{Name: "Body",
+		Kind: Textarea, Required: true})
 	if !parsed.OK() || parsed.String("Body") != "<p></p>" {
-		t.Errorf("no Normalize: ok %v value %q", parsed.OK(), parsed.String("Body"))
+		t.Errorf("no Normalize: ok %v value %q", parsed.OK(),
+			parsed.String("Body"))
 	}
 }
 

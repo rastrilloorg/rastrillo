@@ -25,16 +25,22 @@ func TestRTEFieldFullToolbar(t *testing.T) {
 		"Name": "body", "Label": "Body", "Editor": rte.Field{},
 		"Value": `<p>5 < 6 & "ok"</p></textarea><script>`,
 	})
-	want := []string{"bold", "italic", "link", "heading", "subheading", "insertUnorderedList", "insertOrderedList"}
-	if buttons := cmds(got); strings.Join(buttons, ",") != strings.Join(want, ",") {
+	want := []string{"bold", "italic", "link", "heading", "subheading",
+		"insertUnorderedList", "insertOrderedList"}
+	if buttons := cmds(got); strings.Join(buttons, ",") != strings.Join(want,
+		",") {
 		t.Errorf("toolbar buttons = %v, want %v\n%s", buttons, want, got)
 	}
 	for _, want := range []string{
-		`<textarea rst-textarea id="body" name="body" data-rst-rte data-rst-rte-format="html" data-rst-rte-off="" data-rst-rte-atoms=""`,
-		`<div role="toolbar" data-rst-rte-toolbar="body" aria-label="Formatting" hidden inert>`,
+		`<textarea rst-textarea id="body" name="body" data-rst-rte ` +
+			`data-rst-rte-format="html" data-rst-rte-off="" ` +
+			`data-rst-rte-atoms=""`,
+		`<div role="toolbar" data-rst-rte-toolbar="body" ` +
+			`aria-label="Formatting" hidden inert>`,
 		`<div data-rst-rte-popover="body" data-rte-owned hidden></div>`,
 		`data-cmd="bold" aria-label="Bold" title="Bold" aria-pressed="false"`,
-		`data-cmd="italic" aria-label="Italic" title="Italic" aria-pressed="false"`,
+		`data-cmd="italic" aria-label="Italic" title="Italic" ` +
+			`aria-pressed="false"`,
 		`data-cmd="insertOrderedList" aria-label="Numbered list"`,
 		`<label rst-field-label for="body">Body`,
 	} {
@@ -43,7 +49,8 @@ func TestRTEFieldFullToolbar(t *testing.T) {
 		}
 	}
 	// A value is text inside a textarea: it must not end the element.
-	if strings.Contains(got, `</textarea><script>`) || strings.Contains(got, "<script") {
+	if strings.Contains(got, `</textarea><script>`) || strings.Contains(got,
+		"<script") {
 		t.Errorf("value escaped out of the textarea:\n%s", got)
 	}
 	// An HTML field's textarea holds the value's words, which is what a
@@ -52,19 +59,22 @@ func TestRTEFieldFullToolbar(t *testing.T) {
 	if !strings.Contains(got, `>5 &lt; 6 &amp; &#34;ok&#34;</textarea>`) {
 		t.Errorf("value's text not escaped inside the textarea:\n%s", got)
 	}
-	if !strings.Contains(got, `data-rst-rte-value="&lt;p&gt;5 &lt; 6 &amp; &#34;ok&#34;&lt;/p&gt;&lt;/textarea&gt;&lt;script&gt;"`) {
+	if !strings.Contains(got, `data-rst-rte-value="&lt;p&gt;5 &lt; 6 &amp; `+
+		`&#34;ok&#34;&lt;/p&gt;&lt;/textarea&gt;&lt;script&gt;"`) {
 		t.Errorf("value not escaped in data-rst-rte-value:\n%s", got)
 	}
 	// Only bold and italic are toggles.
 	if count := strings.Count(got, `aria-pressed`); count != 2 {
-		t.Errorf("%d aria-pressed attributes, want 2 (bold, italic):\n%s", count, got)
+		t.Errorf("%d aria-pressed attributes, want 2 (bold, italic):\n%s",
+			count, got)
 	}
 	// The toolbar comes before the textarea, which the script relies on.
 	if strings.Index(got, `role="toolbar"`) > strings.Index(got, `<textarea`) {
 		t.Errorf("toolbar must precede the textarea:\n%s", got)
 	}
 	// Every button is a real, named button with its icon.
-	if count := strings.Count(got, `<button type="button" data-cmd=`); count != 7 {
+	if count := strings.Count(got,
+		`<button type="button" data-cmd=`); count != 7 {
 		t.Errorf("%d buttons, want 7:\n%s", count, got)
 	}
 	if count := strings.Count(got, `<svg`); count != 7 {
@@ -81,21 +91,26 @@ func TestRTEFieldFullToolbar(t *testing.T) {
 func TestRTEFieldHTMLValue(t *testing.T) {
 	got := render(t, "rte-field", map[string]any{
 		"Name": "body", "Label": "Body", "Editor": rte.Field{},
-		"Value": "<h2>Intro</h2>\n<p>use &lt;b&gt; for <strong>bold</strong></p>",
+		"Value": "<h2>Intro</h2>\n<p>use &lt;b&gt; for <strong>bold</strong>" +
+			"</p>",
 	})
 	if !strings.Contains(got, `>Intro
 use &lt;b&gt; for bold</textarea>`) {
 		t.Errorf("textarea does not hold the value's words:\n%s", got)
 	}
 	if !strings.Contains(got, `data-rst-rte-value="&lt;h2&gt;Intro&lt;/h2&gt;
-&lt;p&gt;use &amp;lt;b&amp;gt; for &lt;strong&gt;bold&lt;/strong&gt;&lt;/p&gt;"`) {
+&lt;p&gt;use &amp;lt;b&amp;gt; for `+
+		`&lt;strong&gt;bold&lt;/strong&gt;&lt;/p&gt;"`) {
 		t.Errorf("data-rst-rte-value does not hold the value:\n%s", got)
 	}
-	empty := render(t, "rte-field", map[string]any{"Name": "body", "Label": "Body", "Editor": rte.Field{}})
-	if !strings.Contains(empty, `data-rst-rte-value=""`) || !strings.Contains(empty, `></textarea>`) {
+	empty := render(t, "rte-field", map[string]any{"Name": "body",
+		"Label": "Body", "Editor": rte.Field{}})
+	if !strings.Contains(empty, `data-rst-rte-value=""`) ||
+		!strings.Contains(empty, `></textarea>`) {
 		t.Errorf("an empty HTML field lacks its empty value:\n%s", empty)
 	}
-	md := render(t, "rte-field", map[string]any{"Name": "body", "Label": "Body", "Editor": rte.Field{Format: rte.Markdown}, "Value": "**hi**"})
+	md := render(t, "rte-field", map[string]any{"Name": "body", "Label": "Body",
+		"Editor": rte.Field{Format: rte.Markdown}, "Value": "**hi**"})
 	if strings.Contains(md, "data-rst-rte-value") {
 		t.Errorf("a Markdown field carries data-rst-rte-value:\n%s", md)
 	}
@@ -103,10 +118,13 @@ use &lt;b&gt; for bold</textarea>`) {
 
 func TestRTEFieldRespectsOff(t *testing.T) {
 	got := render(t, "rte-field", map[string]any{
-		"Name": "body", "Label": "Body", "Editor": rte.Field{Off: rte.Heading | rte.Numbers},
+		"Name": "body", "Label": "Body",
+		"Editor": rte.Field{Off: rte.Heading | rte.Numbers},
 	})
-	want := []string{"bold", "italic", "link", "subheading", "insertUnorderedList"}
-	if buttons := cmds(got); strings.Join(buttons, ",") != strings.Join(want, ",") {
+	want := []string{"bold", "italic", "link", "subheading",
+		"insertUnorderedList"}
+	if buttons := cmds(got); strings.Join(buttons, ",") != strings.Join(want,
+		",") {
 		t.Errorf("toolbar buttons = %v, want %v", buttons, want)
 	}
 	if !strings.Contains(got, `data-rst-rte-off="heading numbers"`) {
@@ -117,15 +135,18 @@ func TestRTEFieldRespectsOff(t *testing.T) {
 	single := render(t, "rte-field", map[string]any{
 		"Name": "title", "Label": "Title", "Editor": rte.Field{Single: true},
 	})
-	if buttons := cmds(single); strings.Join(buttons, ",") != "bold,italic,link" {
+	if buttons := cmds(single); strings.Join(buttons,
+		",") != "bold,italic,link" {
 		t.Errorf("single toolbar = %v, want bold,italic,link", buttons)
 	}
-	if !strings.Contains(single, `data-rst-rte-off="heading subheading bullets numbers"`) {
+	if !strings.Contains(single, `data-rst-rte-off="heading subheading `+
+		`bullets numbers"`) {
 		t.Errorf("single off not listed:\n%s", single)
 	}
 	// The script mounts a one-line editor only where the page says so: a
 	// field refusing every line kind still has lines.
-	if !strings.Contains(single, `data-rst-rte-format="html" data-rst-rte-single data-rst-rte-off=`) {
+	if !strings.Contains(single,
+		`data-rst-rte-format="html" data-rst-rte-single data-rst-rte-off=`) {
 		t.Errorf("single not marked:\n%s", single)
 	}
 	if strings.Contains(got, "data-rst-rte-single") {
@@ -135,7 +156,8 @@ func TestRTEFieldRespectsOff(t *testing.T) {
 
 func TestRTEFieldMarkdown(t *testing.T) {
 	got := render(t, "rte-field", map[string]any{
-		"Name": "body", "Label": "Body", "Editor": rte.Field{Format: rte.Markdown}, "Value": "**hi**",
+		"Name": "body", "Label": "Body",
+		"Editor": rte.Field{Format: rte.Markdown}, "Value": "**hi**",
 	})
 	if !strings.Contains(got, `data-rst-rte-format="markdown"`) {
 		t.Errorf("format not markdown:\n%s", got)
@@ -147,8 +169,9 @@ func TestRTEFieldMarkdown(t *testing.T) {
 
 func TestRTEFieldErrorAndHint(t *testing.T) {
 	got := render(t, "rte-field", map[string]any{
-		"Name": "body", "Label": "Body", "Editor": rte.Field{}, "Rows": 12, "Required": true,
-		"Hint": "Shown on the post.", "Error": "Too long.",
+		"Name": "body", "Label": "Body", "Editor": rte.Field{}, "Rows": 12,
+		"Required": true,
+		"Hint":     "Shown on the post.", "Error": "Too long.",
 	})
 	for _, want := range []string{
 		`required aria-invalid="true" aria-describedby="body-hint body-error"`,
@@ -162,12 +185,15 @@ func TestRTEFieldErrorAndHint(t *testing.T) {
 		}
 	}
 
-	errOnly := render(t, "rte-field", map[string]any{"Name": "a", "Label": "A", "Editor": rte.Field{}, "Error": "e"})
+	errOnly := render(t, "rte-field", map[string]any{"Name": "a", "Label": "A",
+		"Editor": rte.Field{}, "Error": "e"})
 	if !strings.Contains(errOnly, `aria-describedby="a-error"`) {
 		t.Errorf("error-only describedby wrong:\n%s", errOnly)
 	}
-	bare := render(t, "rte-field", map[string]any{"Name": "a", "Label": "A", "Editor": rte.Field{}})
-	for _, bad := range []string{"aria-describedby", "aria-invalid", "rows=", " required"} {
+	bare := render(t, "rte-field", map[string]any{"Name": "a", "Label": "A",
+		"Editor": rte.Field{}})
+	for _, bad := range []string{"aria-describedby", "aria-invalid", "rows=",
+		" required"} {
 		if strings.Contains(bare, bad) {
 			t.Errorf("bare field carries %q:\n%s", bad, bare)
 		}
@@ -176,23 +202,38 @@ func TestRTEFieldErrorAndHint(t *testing.T) {
 
 func TestRTEFieldWordsTranslate(t *testing.T) {
 	es := map[string]string{
-		"rastrillo.ui.rte_toolbar": "Formato", "rastrillo.ui.rte_bold": "Negrita",
-		"rastrillo.ui.rte_italic": "Cursiva", "rastrillo.ui.rte_link": "Enlace",
-		"rastrillo.ui.rte_heading": "Encabezado", "rastrillo.ui.rte_subheading": "Subencabezado",
-		"rastrillo.ui.rte_bullets": "Lista con viñetas", "rastrillo.ui.rte_numbers": "Lista numerada",
-		"rastrillo.ui.rte_link_label": "Dirección del enlace", "rastrillo.ui.rte_link_hint": "Pega o escribe una dirección web o de correo",
-		"rastrillo.ui.rte_link_add": "Añadir enlace", "rastrillo.ui.rte_link_cancel": "Cancelar",
-		"rastrillo.ui.rte_link_remove": "Quitar enlace", "rastrillo.ui.rte_link_invalid": "Empieza la dirección con <b>x",
+		"rastrillo.ui.rte_toolbar":    "Formato",
+		"rastrillo.ui.rte_bold":       "Negrita",
+		"rastrillo.ui.rte_italic":     "Cursiva",
+		"rastrillo.ui.rte_link":       "Enlace",
+		"rastrillo.ui.rte_heading":    "Encabezado",
+		"rastrillo.ui.rte_subheading": "Subencabezado",
+		"rastrillo.ui.rte_bullets":    "Lista con viñetas",
+		"rastrillo.ui.rte_numbers":    "Lista numerada",
+		"rastrillo.ui.rte_link_label": "Dirección del enlace",
+		"rastrillo.ui.rte_link_hint": "Pega o escribe una dirección " +
+			"web o de correo",
+		"rastrillo.ui.rte_link_add":     "Añadir enlace",
+		"rastrillo.ui.rte_link_cancel":  "Cancelar",
+		"rastrillo.ui.rte_link_remove":  "Quitar enlace",
+		"rastrillo.ui.rte_link_invalid": "Empieza la dirección con <b>x",
 	}
-	localizer := NewLocalizer("es", "es", func(key string, _ ...any) string { return es[key] })
-	got := render(t, "rte-field", map[string]any{"L": localizer, "Name": "body", "Label": "Cuerpo", "Editor": rte.Field{}})
+	localizer := NewLocalizer("es", "es", func(key string,
+		_ ...any) string {
+		return es[key]
+	})
+	got := render(t, "rte-field", map[string]any{"L": localizer, "Name": "body",
+		"Label": "Cuerpo", "Editor": rte.Field{}})
 	for _, want := range []string{
-		`aria-label="Formato"`, `aria-label="Negrita" title="Negrita"`, `aria-label="Cursiva"`,
-		`aria-label="Enlace"`, `aria-label="Encabezado"`, `aria-label="Subencabezado"`,
+		`aria-label="Formato"`, `aria-label="Negrita" title="Negrita"`,
+		`aria-label="Cursiva"`,
+		`aria-label="Enlace"`, `aria-label="Encabezado"`,
+		`aria-label="Subencabezado"`,
 		`aria-label="Lista con viñetas"`, `aria-label="Lista numerada"`,
 		`data-rst-rte-link-label="Dirección del enlace"`,
 		`data-rst-rte-link-hint="Pega o escribe una dirección web o de correo"`,
-		`data-rst-rte-link-add="Añadir enlace"`, `data-rst-rte-link-cancel="Cancelar"`,
+		`data-rst-rte-link-add="Añadir enlace"`,
+		`data-rst-rte-link-cancel="Cancelar"`,
 		`data-rst-rte-link-remove="Quitar enlace"`,
 		// An attribute value is escaped, so a word with markup in it
 		// stays a word.
@@ -202,9 +243,11 @@ func TestRTEFieldWordsTranslate(t *testing.T) {
 			t.Errorf("missing %q:\n%s", want, got)
 		}
 	}
-	for _, english := range []string{"Bold", "Italic", "Formatting", "Add link"} {
+	for _, english := range []string{"Bold", "Italic", "Formatting",
+		"Add link"} {
 		if strings.Contains(got, english) {
-			t.Errorf("English %q survived the Spanish localizer:\n%s", english, got)
+			t.Errorf("English %q survived the Spanish localizer:\n%s", english,
+				got)
 		}
 	}
 }
@@ -214,14 +257,16 @@ func TestRTEFieldWordsTranslate(t *testing.T) {
 // the three schemes a link may start with) reaches the page as an
 // attribute value, not as a URL the page could fetch.
 func TestRTEFieldSaysTheCatalogWords(t *testing.T) {
-	got := render(t, "rte-field", map[string]any{"Name": "body", "Label": "Body", "Editor": rte.Field{}})
+	got := render(t, "rte-field", map[string]any{"Name": "body",
+		"Label": "Body", "Editor": rte.Field{}})
 	for _, want := range []string{
 		`data-rst-rte-link-label="Link address"`,
 		`data-rst-rte-link-hint="Paste or type a web or email address"`,
 		`data-rst-rte-link-add="Add link"`,
 		`data-rst-rte-link-cancel="Cancel"`,
 		`data-rst-rte-link-remove="Remove link"`,
-		`data-rst-rte-link-invalid="Start the address with https://, http:// or mailto:"`,
+		`data-rst-rte-link-invalid="Start the address with https://, ` +
+			`http:// or mailto:"`,
 	} {
 		if !strings.Contains(got, want) {
 			t.Errorf("missing %q:\n%s", want, got)
@@ -247,16 +292,19 @@ func TestRTEFieldRefusesAMissingEditor(t *testing.T) {
 		var buf strings.Builder
 		err := parseAll(t).ExecuteTemplate(&buf, "rte-field", data)
 		if err == nil {
-			t.Errorf("%s Editor: rendered without error:\n%s", name, buf.String())
+			t.Errorf("%s Editor: rendered without error:\n%s", name,
+				buf.String())
 			continue
 		}
 		if !strings.Contains(err.Error(), "rte-field wants Editor") {
-			t.Errorf("%s Editor: error does not say what is wrong: %v", name, err)
+			t.Errorf("%s Editor: error does not say what is wrong: %v", name,
+				err)
 		}
 	}
 
 	// A pointer to a Field is as good as the Field.
-	got := render(t, "rte-field", map[string]any{"Name": "body", "Label": "Body", "Editor": &rte.Field{Format: rte.Markdown}})
+	got := render(t, "rte-field", map[string]any{"Name": "body",
+		"Label": "Body", "Editor": &rte.Field{Format: rte.Markdown}})
 	if !strings.Contains(got, `data-rst-rte-format="markdown"`) {
 		t.Errorf("*rte.Field not read:\n%s", got)
 	}
@@ -267,14 +315,19 @@ func TestRTEFieldRefusesAMissingEditor(t *testing.T) {
 // declaration the stored form cannot carry is an Execute error, not a field
 // that quietly stores its atoms as words.
 func TestRTEFieldNamesItsAtoms(t *testing.T) {
-	ed := rte.Field{Atoms: []rte.Atom{{Name: "mention", Attrs: []string{"id"}}, {Name: "card", Block: true}}}
-	got := render(t, "rte-field", map[string]any{"Name": "body", "Label": "Body", "Editor": ed})
+	ed := rte.Field{Atoms: []rte.Atom{{Name: "mention", Attrs: []string{"id"}},
+		{Name: "card", Block: true}}}
+	got := render(t, "rte-field", map[string]any{"Name": "body",
+		"Label": "Body", "Editor": ed})
 	if !strings.Contains(got, `data-rst-rte-atoms="mention card"`) {
 		t.Errorf("atoms not named:\n%s", got)
 	}
-	for _, bad := range []rte.Atom{{Name: "Mention"}, {Name: "x", Attrs: []string{"text"}}} {
+	for _, bad := range []rte.Atom{{Name: "Mention"}, {Name: "x",
+		Attrs: []string{"text"}}} {
 		var buf strings.Builder
-		err := parseAll(t).ExecuteTemplate(&buf, "rte-field", map[string]any{"Name": "body", "Label": "Body", "Editor": rte.Field{Atoms: []rte.Atom{bad}}})
+		err := parseAll(t).ExecuteTemplate(&buf, "rte-field",
+			map[string]any{"Name": "body", "Label": "Body",
+				"Editor": rte.Field{Atoms: []rte.Atom{bad}}})
 		if err == nil {
 			t.Errorf("atom %+v: rendered without error:\n%s", bad, buf.String())
 		}
@@ -295,7 +348,8 @@ func TestRTEStylesUseRealTokens(t *testing.T) {
 	}
 	defined := func(src []byte) map[string]bool {
 		out := map[string]bool{}
-		for _, match := range regexp.MustCompile(`(--[a-z0-9-]+)\s*:`).FindAllSubmatch(src, -1) {
+		for _, match := range regexp.MustCompile(`(--[a-z0-9-]+)\s*:`).
+			FindAllSubmatch(src, -1) {
 			out[string(match[1])] = true
 		}
 		return out
@@ -306,14 +360,16 @@ func TestRTEStylesUseRealTokens(t *testing.T) {
 		css, _ := ThemeCSS(name)
 		themes = append(themes, defined(css))
 	}
-	for _, match := range regexp.MustCompile(`var\((--rst-[a-z0-9-]+)`).FindAllSubmatch(css, -1) {
+	for _, match := range regexp.MustCompile(`var\((--rst-[a-z0-9-]+)`).
+		FindAllSubmatch(css, -1) {
 		name := string(match[1])
 		if inTokens[name] {
 			continue
 		}
 		for index, th := range themes {
 			if !th[name] {
-				t.Errorf("rastrillo.css reads %s, which neither tokens.css nor the %s theme defines", name, ThemeNames()[index])
+				t.Errorf("rastrillo.css reads %s, which neither tokens.css "+
+					"nor the %s theme defines", name, ThemeNames()[index])
 			}
 		}
 	}
@@ -324,7 +380,8 @@ func TestRTEStylesUseRealTokens(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		for _, match := range regexp.MustCompile(`var\((--rte-[a-z0-9-]+)`).FindAllSubmatch(css, -1) {
+		for _, match := range regexp.MustCompile(`var\((--rte-[a-z0-9-]+)`).
+			FindAllSubmatch(css, -1) {
 			read[string(match[1])] = true
 		}
 	}

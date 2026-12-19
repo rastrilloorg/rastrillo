@@ -27,7 +27,8 @@ func TestTheRichTextFieldIsEnhancedInItsPreview(t *testing.T) {
 	files := render(t)
 	var srcs []string
 	for _, pk := range componentPages() {
-		for _, fd := range frameDocs(t, files, galleryPage(t, files, RootTheme(), "en", pk.Kind)) {
+		for _, fd := range frameDocs(t, files, galleryPage(t, files,
+			RootTheme(), "en", pk.Kind)) {
 			if strings.Contains(fd.Doc, "data-rst-rte") {
 				srcs = append(srcs, fd.Src)
 			}
@@ -35,7 +36,8 @@ func TestTheRichTextFieldIsEnhancedInItsPreview(t *testing.T) {
 	}
 	// One preview per state in samples.go: Bare, then Markdown.
 	if len(srcs) != 2 {
-		t.Fatalf("found %d rte-field previews on the component pages, want 2 (Bare, Markdown)", len(srcs))
+		t.Fatalf("found %d rte-field previews on the component pages, want "+
+			"2 (Bare, Markdown)", len(srcs))
 	}
 
 	rig := harness.New(t, func(string) http.Handler { return treeHandler(t) })
@@ -43,7 +45,8 @@ func TestTheRichTextFieldIsEnhancedInItsPreview(t *testing.T) {
 	defer cancel()
 
 	want := [][]string{
-		{"bold", "italic", "link", "heading", "subheading", "insertUnorderedList", "insertOrderedList"},
+		{"bold", "italic", "link", "heading", "subheading",
+			"insertUnorderedList", "insertOrderedList"},
 		{"bold", "italic", "link", "insertUnorderedList", "insertOrderedList"},
 	}
 	for index, src := range srcs {
@@ -54,27 +57,35 @@ func TestTheRichTextFieldIsEnhancedInItsPreview(t *testing.T) {
 		); err != nil {
 			t.Fatalf("%s: loading: %v", where, err)
 		}
-		until(t, ctx, where+": the editor mounts", `!!document.querySelector(".rte-editor")`)
+		until(t, ctx, where+": the editor mounts",
+			`!!document.querySelector(".rte-editor")`)
 		type preview struct {
 			ToolbarHidden, TextareaShown bool
 			Cmds                         []string
 		}
-		got, err := chromedp.Run(ctx, chromedp.Evaluate[preview](`({
-            ToolbarHidden: document.querySelector("[data-rst-rte-toolbar]").hidden,
-            TextareaShown: document.querySelector("textarea[data-rst-rte]").checkVisibility(),
-            Cmds: [...document.querySelectorAll("[data-rst-rte-toolbar] button")].map(b => b.dataset.cmd),
-        })`))
+		got, err := chromedp.Run(ctx, chromedp.Evaluate[preview](`(() => {
+        const bar = document.querySelector("[data-rst-rte-toolbar]");
+        const field = document.querySelector("textarea[data-rst-rte]");
+        return {
+            ToolbarHidden: bar.hidden,
+            TextareaShown: field.checkVisibility(),
+            Cmds: [...bar.querySelectorAll("button")].map(b => b.dataset.cmd),
+        };
+    })()`))
 		if err != nil {
 			t.Fatalf("%s: reading the field: %v", where, err)
 		}
 		if got.ToolbarHidden {
-			t.Errorf("%s: the editor mounted and left its toolbar hidden", where)
+			t.Errorf("%s: the editor mounted and left its toolbar hidden",
+				where)
 		}
 		if got.TextareaShown {
-			t.Errorf("%s: the editor mounted and the textarea still shows beside it", where)
+			t.Errorf("%s: the editor mounted and the textarea still shows "+
+				"beside it", where)
 		}
 		if !slices.Equal(got.Cmds, want[index]) {
-			t.Errorf("%s: toolbar offers %q, want %q", where, got.Cmds, want[index])
+			t.Errorf("%s: toolbar offers %q, want %q", where, got.Cmds,
+				want[index])
 		}
 	}
 }

@@ -52,11 +52,13 @@ func (fx mdFixture) doc(t testing.TB) []line {
 	for _, block := range fx.Doc {
 		lineType, ok := fxKinds[block.Kind]
 		if !ok {
-			t.Fatalf("fixture %q names unknown line kind %q", fx.Name, block.Kind)
+			t.Fatalf("fixture %q names unknown line kind %q", fx.Name,
+				block.Kind)
 		}
 		var runs []run
 		for _, part := range block.Runs {
-			runs = append(runs, run{text: part.Text, bold: part.Bold, italic: part.Italic, href: part.Href})
+			runs = append(runs, run{text: part.Text, bold: part.Bold,
+				italic: part.Italic, href: part.Href})
 		}
 		doc = append(doc, line{kind: lineType, runs: runs})
 	}
@@ -80,7 +82,8 @@ func TestMarkdownFixtures(t *testing.T) {
 	fxs, _ := loadMarkdownFixtures(t)
 	for _, fx := range fxs {
 		t.Run(fx.Name, func(t *testing.T) {
-			field := Field{Format: Markdown, Off: parseOff(t, fx.Off), Single: fx.Single}
+			field := Field{Format: Markdown, Off: parseOff(t, fx.Off),
+				Single: fx.Single}
 			if fx.Doc != nil {
 				if got := field.write(lower(fx.doc(t), field)); got != fx.Out {
 					t.Errorf("write(doc)\n got %q\nwant %q", got, fx.Out)
@@ -89,7 +92,8 @@ func TestMarkdownFixtures(t *testing.T) {
 				t.Errorf("codec(%q)\n got %q\nwant %q", fx.In, got, fx.Out)
 			}
 			if fx.Text != nil {
-				for label, value := range map[string]string{"in": fx.In, "out": fx.Out} {
+				for label, value := range map[string]string{"in": fx.In,
+					"out": fx.Out} {
 					if got := field.Text(value); got != *fx.Text {
 						t.Errorf("Text(%s) = %q, want %q", label, got, *fx.Text)
 					}
@@ -106,24 +110,31 @@ func TestMarkdownFixtures(t *testing.T) {
 func TestMarkdownRendersHTML(t *testing.T) {
 	md := Field{Format: Markdown}
 	for in, want := range map[string]string{
-		"**a**":                                 "<p><strong>a</strong></p>",
-		"## T\n\n- a\n- b\n\n1. c":              "<h2>T</h2>\n<ul>\n<li>a</li>\n<li>b</li>\n</ul>\n<ol>\n<li>c</li>\n</ol>",
-		"[a](https://example.com)":              `<p><a href="https://example.com">a</a></p>`,
-		"<script>alert(1)</script>":             "<p>&lt;script&gt;alert(1)&lt;/script&gt;</p>",
-		"[a](javascript:alert(1))":              "<p>a</p>",
-		`[a](https://x/"onmouseover="alert(1))`: `<p><a href="https://x/&quot;onmouseover=&quot;alert(1)">a</a></p>`,
+		"**a**": "<p><strong>a</strong></p>",
+		"## T\n\n- a\n- " +
+			"b\n\n1. c": "<h2>T</h2>\n<ul>\n<li>a</li>\n<li>b</li>\n</ul>\n" +
+			"<ol>\n<li>c</li>\n</ol>",
+		"[a](https://example.com)": `<p><a href="https://` +
+			`example.com">a</a></p>`,
+		"<script>alert(1)</script>": "<p>&lt;script&gt;alert(1)" +
+			"&lt;/script&gt;</p>",
+		"[a](javascript:alert(1))": "<p>a</p>",
+		`[a](https://x/"onmouseover="alert(1))`: `<p><a href="https://x/` +
+			`&quot;onmouseover=&quot;alert(1)">a</a></p>`,
 	} {
 		if got := string(md.Render(in)); got != want {
 			t.Errorf("Render(%q)\n got %q\nwant %q", in, got, want)
 		}
 	}
-	if got := string(Field{Format: Markdown, Single: true}.Render("**a**\nb")); got != "<strong>a</strong> b" {
+	if got := string(Field{Format: Markdown,
+		Single: true}.Render("**a**\nb")); got != "<strong>a</strong> b" {
 		t.Errorf("single Render = %q", got)
 	}
 }
 
 func TestMarkdownText(t *testing.T) {
-	got := Field{Format: Markdown}.Text("## T\n\n**a** [b](https://example.com)\n\n- \\*c")
+	got := Field{Format: Markdown}.Text("## T\n\n**a** [b](https://example." +
+		"com)\n\n- \\*c")
 	if want := "T\na b\n*c"; got != want {
 		t.Errorf("Text = %q, want %q", got, want)
 	}
@@ -139,25 +150,35 @@ func TestMarkdownNormalizeIsLinear(t *testing.T) {
 	}
 	field := Field{Format: Markdown}
 	for name, in := range map[string]string{
-		"openers":           strings.Repeat("*a ", 100000),
-		"closers":           strings.Repeat("a* ", 100000),
-		"underscores":       strings.Repeat("_a ", 100000),
-		"mixed runs":        strings.Repeat("**a* ", 60000),
-		"brackets":          strings.Repeat("[", 100000) + strings.Repeat("]", 100000),
-		"links after stars": strings.Repeat("*", 50000) + strings.Repeat("[a](https://x) ", 20000),
-		"unclosed dests":    strings.Repeat("[a](x(", 50000),
-		"angle dests":       strings.Repeat("[a](<x ", 50000),
-		"links under [":     strings.Repeat("[", 200000) + strings.Repeat("[a](https://x)", 100000),
+		"openers":     strings.Repeat("*a ", 100000),
+		"closers":     strings.Repeat("a* ", 100000),
+		"underscores": strings.Repeat("_a ", 100000),
+		"mixed runs":  strings.Repeat("**a* ", 60000),
+		"brackets": strings.Repeat("[", 100000) + strings.Repeat("]",
+			100000),
+		"links after stars": strings.Repeat("*", 50000) +
+			strings.Repeat("[a](https://x) ", 20000),
+		"unclosed dests": strings.Repeat("[a](x(", 50000),
+		"angle dests":    strings.Repeat("[a](<x ", 50000),
+		"links under [": strings.Repeat("[", 200000) +
+			strings.Repeat("[a](https://x)", 100000),
 		"unclosed comments": strings.Repeat("<!-- a ", 100000),
-		"unclosed quotes":   strings.Repeat(`<a b="x `, 50000) + strings.Repeat(`<a b='x `, 50000),
-		"backtick runs":     strings.Repeat("`a ``b ", 100000),
-		"autolink starts":   strings.Repeat("<https:x ", 50000) + strings.Repeat("<a.b@c ", 50000),
-		"attributes":        strings.Repeat("<a b c d e f g ", 50000),
-		"images under [":    strings.Repeat("![", 100000) + strings.Repeat("![*a*](https://x)", 50000),
-		"links in images":   strings.Repeat("![[a](https://x)", 50000) + strings.Repeat("](u)", 50000),
-		"unclosed tails":    strings.Repeat("![*a*](x ", 50000) + strings.Repeat("[*a*](b c ", 50000),
-		"titles":            strings.Repeat(`![a](x "t `, 50000) + strings.Repeat(`[a](x 't (`, 50000),
-		"closed tails":      strings.Repeat(`![a](x "t)") `, 50000) + strings.Repeat("[*a*](b (c)) ", 50000),
+		"unclosed quotes": strings.Repeat(`<a b="x `, 50000) +
+			strings.Repeat(`<a b='x `, 50000),
+		"backtick runs": strings.Repeat("`a ``b ", 100000),
+		"autolink starts": strings.Repeat("<https:x ", 50000) +
+			strings.Repeat("<a.b@c ", 50000),
+		"attributes": strings.Repeat("<a b c d e f g ", 50000),
+		"images under [": strings.Repeat("![", 100000) +
+			strings.Repeat("![*a*](https://x)", 50000),
+		"links in images": strings.Repeat("![[a](https://x)", 50000) +
+			strings.Repeat("](u)", 50000),
+		"unclosed tails": strings.Repeat("![*a*](x ", 50000) +
+			strings.Repeat("[*a*](b c ", 50000),
+		"titles": strings.Repeat(`![a](x "t `, 50000) +
+			strings.Repeat(`[a](x 't (`, 50000),
+		"closed tails": strings.Repeat(`![a](x "t)") `, 50000) +
+			strings.Repeat("[*a*](b (c)) ", 50000),
 	} {
 		done := make(chan struct{})
 		go func() { field.Normalize(in); close(done) }()
@@ -189,7 +210,8 @@ func FuzzNormalizeMarkdown(f *testing.F) {
 		once := fd.Normalize(in)
 		twice := fd.Normalize(once)
 		if twice != once {
-			t.Fatalf("not idempotent for %q (off=%b single=%v)\n once %q\ntwice %q", in, off, single, once, twice)
+			t.Fatalf("not idempotent for %q (off=%b single=%v)\n once "+
+				"%q\ntwice %q", in, off, single, once, twice)
 		}
 		if before, after := fd.Text(once), fd.Text(twice); before != after {
 			t.Fatalf("Text drifted for %q: %q then %q", in, before, after)
@@ -200,13 +222,17 @@ func FuzzNormalizeMarkdown(f *testing.F) {
 		// even the invisible characters that rule drops.
 		kept := fd.codec(in)
 		if once != kept && !(once == "" && wordless(fd.read(in))) {
-			t.Fatalf("Normalize(%q) = %q, but the codec wrote %q and the document shows something", in, once, kept)
+			t.Fatalf("Normalize(%q) = %q, but the codec wrote %q and the "+
+				"document shows something", in, once, kept)
 		}
 		// The writer may move a mark off a space or drop an empty line,
 		// never change a word: what the value said before the save, it
 		// says after.
-		if before, after := wordLines(fd.Text(in)), wordLines(fd.Text(kept)); before != after {
-			t.Fatalf("a save changed the words of %q (off=%b single=%v)\nbefore %q\n after %q\nstored %q", in, off, single, before, after, kept)
+		if before, after := wordLines(fd.Text(in)),
+			wordLines(fd.Text(kept)); before != after {
+			t.Fatalf("a save changed the words of %q (off=%b "+
+				"single=%v)\nbefore %q\n after %q\nstored %q", in, off, single,
+				before, after, kept)
 		}
 		// That check reads both sides through the same reader, so a
 		// misreading on the first pass passes it. This one does not use
@@ -246,7 +272,9 @@ func checkKeepsCharacters(t *testing.T, in, stored string, texts ...string) {
 		got := keptChars(text)
 		if !strings.Contains(clean, "](") {
 			if string(got) != string(want) {
-				t.Fatalf("characters lost or invented reading %q\n text %q\n kept %q\n want %q\nstored %q", in, text, string(got), string(want), stored)
+				t.Fatalf("characters lost or invented reading %q\n text "+
+					"%q\n kept %q\n want %q\nstored %q", in, text, string(got),
+					string(want), stored)
 			}
 			continue
 		}
@@ -256,7 +284,8 @@ func checkKeepsCharacters(t *testing.T, in, stored string, texts ...string) {
 				pos++
 			}
 			if pos == len(want) {
-				t.Fatalf("text %q of %q holds characters not in the input, or out of order\nstored %q", text, in, stored)
+				t.Fatalf("text %q of %q holds characters not in the input, "+
+					"or out of order\nstored %q", text, in, stored)
 			}
 			pos++
 		}
@@ -281,7 +310,8 @@ func wordLines(text string) string {
 // mark the writer promised must come back; the only marks it may drop are
 // on spaces, and on a line whose marks it could not spell (spellInline).
 func FuzzMarkdownWriter(f *testing.F) {
-	for _, seed := range []string{"", "\x01a\x81b\xc1c", "\x40*\x41a\x82_\x03[\x04]", "\x10x\x91 y\x52 z"} {
+	for _, seed := range []string{"", "\x01a\x81b\xc1c",
+		"\x40*\x41a\x82_\x03[\x04]", "\x10x\x91 y\x52 z"} {
 		f.Add([]byte(seed))
 	}
 	f.Fuzz(func(t *testing.T, data []byte) {
@@ -308,7 +338,8 @@ func TestMarkdownWriterRoundTrip(t *testing.T) {
 			return
 		}
 	}
-	t.Logf("%d of %d random lines lost marks the writer could not spell", degraded, lines)
+	t.Logf("%d of %d random lines lost marks the writer could not spell",
+		degraded, lines)
 	if degraded*100 > lines {
 		t.Errorf("%d of %d lines lost marks: more than 1%%", degraded, lines)
 	}
@@ -325,7 +356,8 @@ func checkWriterRoundTrip(t *testing.T, doc []line) (lines, degraded int) {
 	back := parseMarkdown(stored, fd)
 	want := mdLines(doc)
 	if len(back) != len(want) {
-		t.Fatalf("doc %s\nwrote %q\nread back %d lines, want %d: %s", showDoc(doc), stored, len(back), len(want), showDoc(back))
+		t.Fatalf("doc %s\nwrote %q\nread back %d lines, want %d: %s",
+			showDoc(doc), stored, len(back), len(want), showDoc(back))
 	}
 	for index, expected := range want {
 		shaped := mdShape(expected.runs)
@@ -333,13 +365,19 @@ func checkWriterRoundTrip(t *testing.T, doc []line) (lines, degraded int) {
 		readBack := back[index]
 		switch {
 		case readBack.kind != expected.kind:
-			t.Fatalf("line %d: kind %d, want %d\ndoc %s\nwrote %q", index, readBack.kind, expected.kind, showDoc(doc), stored)
+			t.Fatalf("line %d: kind %d, want %d\ndoc %s\nwrote %q", index,
+				readBack.kind, expected.kind, showDoc(doc), stored)
 		case runsText(readBack.runs) != runsText(expected.runs):
-			t.Fatalf("line %d: words %q, want %q\ndoc %s\nwrote %q", index, runsText(readBack.runs), runsText(expected.runs), showDoc(doc), stored)
+			t.Fatalf("line %d: words %q, want %q\ndoc %s\nwrote %q", index,
+				runsText(readBack.runs), runsText(expected.runs), showDoc(doc),
+				stored)
 		case !runsEqual(readBack.runs, promised):
-			t.Fatalf("line %d: read back %s, writer promised %s\ndoc %s\nwrote %q", index, showRuns(readBack.runs), showRuns(promised), showDoc(doc), stored)
+			t.Fatalf("line %d: read back %s, writer promised %s\ndoc "+
+				"%s\nwrote %q", index, showRuns(readBack.runs),
+				showRuns(promised), showDoc(doc), stored)
 		case !marksWithin(promised, shaped):
-			t.Fatalf("line %d: writer promised %s, which adds marks to %s", index, showRuns(promised), showRuns(shaped))
+			t.Fatalf("line %d: writer promised %s, which adds marks to %s",
+				index, showRuns(promised), showRuns(shaped))
 		}
 		lines++
 		if !runsEqual(promised, shaped) {
@@ -378,7 +416,9 @@ func marksWithin(left, right []run) bool {
 		return false
 	}
 	for index := range pa {
-		if pa[index].bold && !pb[index].bold || pa[index].italic && !pb[index].italic || pa[index].href != "" && pa[index].href != pb[index].href {
+		if pa[index].bold && !pb[index].bold || pa[index].italic &&
+			!pb[index].italic || pa[index].href != "" &&
+			pa[index].href != pb[index].href {
 			return false
 		}
 	}
@@ -415,13 +455,16 @@ func showDoc(doc []line) string {
 // documents keep landing on the cases an escaper or a delimiter can get
 // wrong.
 var mdAlphabet = []string{
-	"a", "b", "z", "1", "9", " ", " ", "\t", "*", "*", "_", "_", "[", "]", "(", ")",
-	"\\", "#", "-", "+", ".", "<", ">", "`", "!", "é", " ", "\n", "\r", "&", ":", " ",
+	"a", "b", "z", "1", "9", " ", " ", "\t", "*", "*", "_", "_", "[", "]",
+	"(", ")",
+	"\\", "#", "-", "+", ".", "<", ">", "`", "!", "é", " ", "\n", "\r", "&",
+	":", " ",
 }
 
 var mdHrefs = []string{
 	"https://example.com", "http://example.com/a b", "mailto:a@example.com",
-	"https://example.com/(a)", `https://example.com/<\>`, "https://example.com/*_[]`",
+	"https://example.com/(a)", `https://example.com/<\>`,
+	"https://example.com/*_[]`",
 }
 
 // docFromBytes turns fuzz bytes into a document. Each byte's top two bits

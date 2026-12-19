@@ -78,7 +78,8 @@ func TestEachPageRendersItsOwnContent(t *testing.T) {
 		Head:      blog.Head{Title: "Release notes"}, Title: "Release notes",
 		Date: "Published 2 August 2026", Body: "<p>One.</p>",
 	})
-	form := renderPage(t, app, "posts/form", newFormView{Localized: loc, IsNew: true, Fields: map[string]string{"Title": "", "Body": ""}})
+	form := renderPage(t, app, "posts/form", newFormView{Localized: loc,
+		IsNew: true, Fields: map[string]string{"Title": "", "Body": ""}})
 
 	wantContains(t, index, "Notes, in the order they were written.")
 	wantContains(t, post, `<article class="blog-article">`)
@@ -111,7 +112,8 @@ func TestAFormViewWithoutAnEditorIsARenderError(t *testing.T) {
 		ui.Localized
 		IsNew  bool
 		Fields map[string]string
-	}{Localized: testLocalized(t), IsNew: true, Fields: map[string]string{"Title": "", "Body": ""}})
+	}{Localized: testLocalized(t), IsNew: true,
+		Fields: map[string]string{"Title": "", "Body": ""}})
 	if rec.Code != 500 {
 		t.Errorf("status = %d, want 500", rec.Code)
 	}

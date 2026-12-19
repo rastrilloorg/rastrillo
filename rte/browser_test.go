@@ -41,12 +41,16 @@ import (
 func serveTestPage(t *testing.T) *httptest.Server {
 	t.Helper()
 	mux := http.NewServeMux()
-	mux.Handle("/static/", http.StripPrefix("/static/", http.FileServer(http.FS(Files()))))
-	mux.Handle("/styles/", http.StripPrefix("/styles/", http.FileServer(http.FS(Styles()))))
-	mux.Handle("/testdata/", http.StripPrefix("/testdata/", http.FileServer(http.Dir("testdata"))))
+	mux.Handle("/static/", http.StripPrefix("/static/",
+		http.FileServer(http.FS(Files()))))
+	mux.Handle("/styles/", http.StripPrefix("/styles/",
+		http.FileServer(http.FS(Styles()))))
+	mux.Handle("/testdata/", http.StripPrefix("/testdata/",
+		http.FileServer(http.Dir("testdata"))))
 	// A stand-in upload endpoint for rte-upload.js's postFile: it reads the
 	// multipart form and says what arrived, or answers 500 when asked to.
-	mux.HandleFunc("POST /upload", func(response http.ResponseWriter, request *http.Request) {
+	mux.HandleFunc("POST /upload", func(response http.ResponseWriter,
+		request *http.Request) {
 		response.Header().Set("Content-Type", "application/json")
 		if err := request.ParseMultipartForm(1 << 20); err != nil {
 			http.Error(response, `{}`, http.StatusBadRequest)
@@ -62,7 +66,9 @@ func serveTestPage(t *testing.T) *httptest.Server {
 			return
 		}
 		_ = file.Close()
-		_ = json.NewEncoder(response).Encode(map[string]any{"name": header.Filename, "field": request.FormValue("x"), "size": header.Size})
+		_ = json.NewEncoder(response).
+			Encode(map[string]any{"name": header.Filename,
+				"field": request.FormValue("x"), "size": header.Size})
 	})
 	ts := httptest.NewServer(mux)
 	t.Cleanup(ts.Close)
@@ -79,17 +85,20 @@ func serveTestPage(t *testing.T) *httptest.Server {
 // endpoint answers 500, and mountAll logs a console.error for a bad mount).
 func newRTEBrowser(t *testing.T) context.Context {
 	t.Helper()
-	opts := append(chromedp.DefaultExecAllocatorOptions[:], chromedp.ExecPath(harness.ChromePath(t)))
+	opts := append(chromedp.DefaultExecAllocatorOptions[:],
+		chromedp.ExecPath(harness.ChromePath(t)))
 	// On a Mac, Linux's editing behaviour: Blink's Mac behaviour leaves
 	// Home, End, the arrows and Backspace doing nothing when they arrive
 	// over the protocol, and the gate runs on Linux.
 	if runtime.GOOS == "darwin" {
-		opts = append(opts, chromedp.Flag("blink-settings", "editingBehaviorType=2"))
+		opts = append(opts, chromedp.Flag("blink-settings",
+			"editingBehaviorType=2"))
 	}
 	// Three attempts, each torn down before the next: a Chrome that never
 	// started asserted nothing, so one slow boot should not fail the run.
 	for attempt := 1; ; attempt++ {
-		allocCtx, cancelAlloc := chromedp.NewExecAllocator(context.Background(), opts...)
+		allocCtx, cancelAlloc := chromedp.NewExecAllocator(context.Background(),
+			opts...)
 		ctx, cancelCtx := chromedp.NewContext(allocCtx)
 		err := chromedp.Do(ctx)
 		if err == nil {
@@ -99,7 +108,8 @@ func newRTEBrowser(t *testing.T) context.Context {
 		cancelCtx()
 		cancelAlloc()
 		if attempt < 3 {
-			t.Logf("chrome did not start on attempt %d of 3, asking again: %v", attempt, err)
+			t.Logf("chrome did not start on attempt %d of 3, asking again: %v",
+				attempt, err)
 			continue
 		}
 		t.Fatalf("chrome would not start: %v", err)
@@ -126,7 +136,8 @@ type rtePage struct {
 
 // openTestPage loads testdata/page.html with query and waits for its module
 // to have mounted every editor.
-func openTestPage(t *testing.T, ctx context.Context, base, query string) *rtePage {
+func openTestPage(t *testing.T, ctx context.Context, base,
+	query string) *rtePage {
 	t.Helper()
 	page := &rtePage{t: t, ctx: ctx}
 	var mod string
@@ -152,7 +163,8 @@ func openTestPage(t *testing.T, ctx context.Context, base, query string) *rtePag
 
 // do runs actions and fails the test outright when the browser refuses one:
 // every later step depends on the input having arrived.
-func (page *rtePage) do(what string, actions ...chromedp.Action[chromedp.Void]) {
+func (page *rtePage) do(what string,
+	actions ...chromedp.Action[chromedp.Void]) {
 	page.t.Helper()
 	if err := chromedp.Do(page.ctx, actions...); err != nil {
 		page.t.Fatalf("%s: %v", what, err)
@@ -237,7 +249,8 @@ func (page *rtePage) awaitSelection(after string) {
 		harness.Into(&delivered, chromedp.Evaluate[bool](selectionDelivered,
 			chromedp.EvalAwaitPromise)))
 	if !delivered {
-		page.t.Fatalf("%s: the browser moved the selection and never delivered its selectionchange", after)
+		page.t.Fatalf("%s: the browser moved the selection and never "+
+			"delivered its selectionchange", after)
 	}
 }
 
@@ -253,12 +266,18 @@ const watchSelection = `(() => {
 	// Every call marks where this action begins: a re-rendered node only
 	// counts as delivered for an event that came after the mark.
 	if (window.__selWatch) { window.__selMark = window.__selN; return true; }
-	const now = () => { const s = getSelection(); return [s.anchorNode, s.anchorOffset, s.focusNode, s.focusOffset]; };
+	const now = () => {
+        const s = getSelection();
+        return [s.anchorNode, s.anchorOffset, s.focusNode, s.focusOffset];
+    };
 	window.__selWatch = now;
 	window.__selSeen = now();
 	window.__selN = 0;
 	window.__selMark = 0;
-	document.addEventListener("selectionchange", () => { window.__selSeen = now(); window.__selN++; });
+	document.addEventListener("selectionchange", () => {
+        window.__selSeen = now();
+        window.__selN++;
+    });
 	return true;
 })()`
 
@@ -304,7 +323,8 @@ const selectionDelivered = `new Promise((resolve) => {
 // was handled — so Enter, which ProseMirror handles on keydown, broke the line
 // twice. A keyDown with text is suppressed with its keydown, as a real one is.
 // With Ctrl or Meta held a key types nothing, so it carries no text at all.
-func pressOf(char rune, modifiers chromedp.Modifier) []*input.DispatchKeyEventParams {
+func pressOf(char rune,
+	modifiers chromedp.Modifier) []*input.DispatchKeyEventParams {
 	var down, up *input.DispatchKeyEventParams
 	var text string
 	for _, ev := range kb.Encode(char) {
@@ -319,12 +339,14 @@ func pressOf(char rune, modifiers chromedp.Modifier) []*input.DispatchKeyEventPa
 	}
 	down.Modifiers |= int64(modifiers)
 	up.Modifiers |= int64(modifiers)
-	if modifiers&(chromedp.ModifierCtrl|chromedp.ModifierMeta) == 0 && text != "" {
+	if modifiers&(chromedp.ModifierCtrl|chromedp.ModifierMeta) == 0 &&
+		text != "" {
 		down.Text = text
 		down.UnmodifiedText = text
 	}
 	if modifiers&chromedp.ModifierMeta != 0 {
-		down.Commands = macEditCommands(char, modifiers&chromedp.ModifierShift != 0)
+		down.Commands = macEditCommands(char,
+			modifiers&chromedp.ModifierShift != 0)
 	}
 	return []*input.DispatchKeyEventParams{down, up}
 }
@@ -363,7 +385,8 @@ func (page *rtePage) nativeUndo() {
 	page.t.Helper()
 	page.do("native undo",
 		send(input.DispatchKeyEvent, input.DispatchKeyEventParams{
-			Type: kb.KeyRawDown, Key: "Unidentified", Commands: []string{"undo"},
+			Type: kb.KeyRawDown, Key: "Unidentified",
+			Commands: []string{"undo"},
 		}),
 		send(input.DispatchKeyEvent, input.DispatchKeyEventParams{
 			Type: kb.KeyUp, Key: "Unidentified",
@@ -438,7 +461,7 @@ func (page *rtePage) attrs(sel string, names ...string) map[string]*string {
 	js := fmt.Sprintf(`(() => {
 		const el = document.querySelector(%s);
 		const out = {};
-		for (const n of %s) out[n] = el && el.hasAttribute(n) ? el.getAttribute(n) : null;
+		for (const n of %s) out[n] = el?.getAttribute(n) ?? null;
 		return out;
 	})()`, jsString(sel), mustJSON(names))
 	page.eval(js, &out)
@@ -491,12 +514,14 @@ func (page *rtePage) sleep(duration time.Duration) {
 
 // dragOnce sends one drag event type after another at (x, y), all carrying
 // data.
-func (page *rtePage) dragOnce(what string, clientX, clientY float64, data *input.DragData, types ...input.DispatchDragEventType) {
+func (page *rtePage) dragOnce(what string, clientX, clientY float64,
+	data *input.DragData, types ...input.DispatchDragEventType) {
 	page.t.Helper()
 	drag := func(ctx context.Context, target *chromedp.Target) error {
 		for _, ty := range types {
 			_, err := cdp.Call(ctx, target, input.DispatchDragEvent,
-				input.DispatchDragEventParams{Type: ty, X: clientX, Y: clientY, Data: data})
+				input.DispatchDragEventParams{Type: ty, X: clientX, Y: clientY,
+					Data: data})
 			if err != nil {
 				return fmt.Errorf("%s: %w", ty, err)
 			}
@@ -517,13 +542,15 @@ var dragPath = []input.DispatchDragEventType{
 // dropFiles drags files from outside the page to (x, y) and lets go.
 func (page *rtePage) dropFiles(clientX, clientY float64, paths ...string) {
 	page.t.Helper()
-	page.dragOnce(fmt.Sprintf("drop %v", paths), clientX, clientY, &input.DragData{Files: paths, DragOperationsMask: 1},
+	page.dragOnce(fmt.Sprintf("drop %v", paths), clientX, clientY,
+		&input.DragData{Files: paths, DragOperationsMask: 1},
 		dragPath...)
 }
 
 // dropItems drags data (mime type → content) from outside the page to (x, y)
 // and lets go.
-func (page *rtePage) dropItems(clientX, clientY float64, items map[string]string) {
+func (page *rtePage) dropItems(clientX, clientY float64,
+	items map[string]string) {
 	page.t.Helper()
 	page.dragOnce("drop items", clientX, clientY, dragItems(items), dragPath...)
 }
@@ -536,7 +563,8 @@ func dragItems(items map[string]string) *input.DragData {
 	sort.Strings(types)
 	data := &input.DragData{DragOperationsMask: 1}
 	for _, mime := range types {
-		data.Items = append(data.Items, &input.DragDataItem{MimeType: mime, Data: items[mime]})
+		data.Items = append(data.Items, &input.DragDataItem{MimeType: mime,
+			Data: items[mime]})
 	}
 	return data
 }
@@ -545,7 +573,8 @@ func dragItems(items map[string]string) *input.DragData {
 // draws mid-drag can be read. cancelDrag ends it.
 func (page *rtePage) hoverFiles(clientX, clientY float64, paths ...string) {
 	page.t.Helper()
-	page.dragOnce("hover files", clientX, clientY, &input.DragData{Files: paths, DragOperationsMask: 1}, dragPath[:3]...)
+	page.dragOnce("hover files", clientX, clientY, &input.DragData{Files: paths,
+		DragOperationsMask: 1}, dragPath[:3]...)
 }
 
 // Input's dragCancel on its own dispatches no DOM event at all in headless
@@ -556,8 +585,11 @@ func (page *rtePage) hoverFiles(clientX, clientY float64, paths ...string) {
 // cancelled.
 func (page *rtePage) cancelDrag() {
 	page.t.Helper()
-	page.dragOnce("move the drag off", 1, 1, &input.DragData{DragOperationsMask: 1}, input.DispatchDragEventTypeDragOver)
-	page.dragOnce("cancel the drag", 1, 1, &input.DragData{}, input.DispatchDragEventTypeDragCancel)
+	page.dragOnce("move the drag off", 1, 1,
+		&input.DragData{DragOperationsMask: 1},
+		input.DispatchDragEventTypeDragOver)
+	page.dragOnce("cancel the drag", 1, 1, &input.DragData{},
+		input.DispatchDragEventTypeDragCancel)
 }
 
 // dragElement presses on sel's centre and moves the mouse until the browser
@@ -591,7 +623,8 @@ func (page *rtePage) dragElement(sel string, clientX, clientY float64) {
 		page.t.Fatalf("starting the drag of %s: %v", sel, err)
 	}
 	page.dragOnce("let go of "+sel, clientX, clientY, drag.Data, dragPath...)
-	page.do("release the mouse", releaseMouse(clientX, clientY), interceptDrags(false))
+	page.do("release the mouse", releaseMouse(clientX, clientY),
+		interceptDrags(false))
 }
 
 func interceptDrags(enabled bool) chromedp.Action[chromedp.Void] {
@@ -601,7 +634,8 @@ func interceptDrags(enabled bool) chromedp.Action[chromedp.Void] {
 
 func releaseMouse(clientX, clientY float64) chromedp.Action[chromedp.Void] {
 	return send(input.DispatchMouseEvent, input.DispatchMouseEventParams{
-		Type: chromedp.MouseReleased, X: clientX, Y: clientY, Button: input.MouseButtonLeft,
+		Type: chromedp.MouseReleased, X: clientX, Y: clientY,
+		Button: input.MouseButtonLeft,
 	})
 }
 
@@ -619,11 +653,14 @@ func (page *rtePage) rectOf(sel string) rect {
 		N          int
 		X, Y, W, H float64
 	}
-	page.eval(`(() => { const all = document.querySelectorAll(`+jsString(sel)+`);
-		const b = all.length ? all[0].getBoundingClientRect() : {x: 0, y: 0, width: 0, height: 0};
-		return {N: all.length, X: b.x, Y: b.y, W: b.width, H: b.height}; })()`, &box)
+	page.eval(`(() => {
+		const all = document.querySelectorAll(`+jsString(sel)+`);
+		const b = all[0]?.getBoundingClientRect() ?? new DOMRect();
+		return {N: all.length, X: b.x, Y: b.y, W: b.width, H: b.height};
+	})()`, &box)
 	if box.N != 1 || box.W == 0 || box.H == 0 {
-		page.t.Fatalf("%s: %d elements, the first %vx%v; want exactly one with a size", sel, box.N, box.W, box.H)
+		page.t.Fatalf("%s: %d elements, the first %vx%v; want exactly one "+
+			"with a size", sel, box.N, box.W, box.H)
 	}
 	return rect{box.X, box.Y, box.W, box.H}
 }
@@ -636,24 +673,30 @@ func (page *rtePage) lineRect(sel, text string) rect {
 		Found      bool
 		X, Y, W, H float64
 	}
-	page.eval(`(() => { const el = [...document.querySelectorAll(`+jsString(sel)+`)].find((e) => e.textContent === `+jsString(text)+`);
+	page.eval(`(() => {
+        const all = document.querySelectorAll(`+jsString(sel)+`);
+        const el = [...all].find(e => e.textContent === `+jsString(text)+`);
 		if (!el) return {Found: false};
 		const b = el.getBoundingClientRect();
-		return {Found: true, X: b.x, Y: b.y, W: b.width, H: b.height}; })()`, &box)
+		return {Found: true, X: b.x, Y: b.y, W: b.width, H: b.height};
+	})()`, &box)
 	if !box.Found || box.W == 0 || box.H == 0 {
-		page.t.Fatalf("no %s holding %q with a size (found %v, %vx%v)", sel, text, box.Found, box.W, box.H)
+		page.t.Fatalf("no %s holding %q with a size (found %v, %vx%v)", sel,
+			text, box.Found, box.W, box.H)
 	}
 	return rect{box.X, box.Y, box.W, box.H}
 }
 
-// textPoint is the viewport point just after the first n characters of text
+// textPoint is the viewport point just after offset characters of text
 // inside the element matching sel, halfway down the line.
-func (page *rtePage) textPoint(sel, text string, offset int) (clientX, clientY float64) {
+func (page *rtePage) textPoint(sel, text string, offset int) (clientX,
+	clientY float64) {
 	page.t.Helper()
 	var at struct{ X, Y float64 }
 	page.eval(`(() => {
 		const root = document.querySelector(`+jsString(sel)+`);
-		const walk = root ? document.createTreeWalker(root, NodeFilter.SHOW_TEXT) : null;
+		const walk = root ?
+			document.createTreeWalker(root, NodeFilter.SHOW_TEXT) : null;
 		for (let t = walk && walk.nextNode(); t; t = walk.nextNode()) {
 			const i = t.nodeValue.indexOf(`+jsString(text)+`);
 			if (i < 0) continue;

@@ -396,7 +396,8 @@ func TestLoadRichTextFormat(t *testing.T) {
 		}
 		field := rs[0].Form.Basics[1]
 		if field.Kind != rastrillo.RichText || field.Format != want {
-			t.Errorf("%s: loaded %+v, want kind richtext, format %q", basics, field, want)
+			t.Errorf("%s: loaded %+v, want kind richtext, format %q", basics,
+				field, want)
 		}
 	}
 }
@@ -412,8 +413,10 @@ func TestLoadRichTextFormatOnlyOnRichText(t *testing.T) {
 		dir := t.TempDir()
 		writeFile(t, dir, "articles.toml", richTextTOML(basics))
 		_, err := Load("", dir)
-		if err == nil || !strings.Contains(err.Error(), `"Body"`) || !strings.Contains(err.Error(), "format") {
-			t.Errorf("%s: Load error %v, want one naming format and \"Body\"", basics, err)
+		if err == nil || !strings.Contains(err.Error(), `"Body"`) ||
+			!strings.Contains(err.Error(), "format") {
+			t.Errorf("%s: Load error %v, want one naming format and \"Body\"",
+				basics, err)
 		}
 	}
 	// A list column is checked the same way.
@@ -424,14 +427,18 @@ route = "/articles"
 [list]
 columns = [{ field = "Summary", format = "markdown" }]
 `)
-	if _, err := Load("", dir); err == nil || !strings.Contains(err.Error(), `"Summary"`) {
-		t.Errorf("a format on a text column: Load error %v, want one naming \"Summary\"", err)
+	if _, err := Load("", dir); err == nil || !strings.Contains(err.Error(),
+		`"Summary"`) {
+		t.Errorf("a format on a text column: Load error %v, want one "+
+			"naming \"Summary\"", err)
 	}
 }
 
 func TestLoadRichTextUnknownFormat(t *testing.T) {
 	dir := t.TempDir()
-	writeFile(t, dir, "articles.toml", richTextTOML(`{ name = "Body", kind = "richtext", format = "asciidoc" }`))
+	writeFile(t, dir, "articles.toml",
+		richTextTOML(`{ name = "Body", kind = "richtext", format = `+
+			`"asciidoc" }`))
 	_, err := Load("", dir)
 	if err == nil || !strings.Contains(err.Error(), "asciidoc") {
 		t.Errorf("Load error %v, want one naming the unknown format", err)
@@ -446,8 +453,10 @@ func TestLoadRichTextUnknownFormat(t *testing.T) {
 func TestLoadRichTextDeclaredTheSameWayTwice(t *testing.T) {
 	for _, testCase := range []struct{ column, field string }{
 		{`{ field = "Body" }`, `{ name = "Body", kind = "richtext" }`},
-		{`{ field = "Body", kind = "richtext" }`, `{ name = "Body", kind = "textarea" }`},
-		{`{ field = "Body", kind = "richtext" }`, `{ name = "Body", kind = "richtext", format = "markdown" }`},
+		{`{ field = "Body", kind = "richtext" }`,
+			`{ name = "Body", kind = "textarea" }`},
+		{`{ field = "Body", kind = "richtext" }`,
+			`{ name = "Body", kind = "richtext", format = "markdown" }`},
 	} {
 		dir := t.TempDir()
 		writeFile(t, dir, "articles.toml", `name  = "articles"
@@ -459,8 +468,10 @@ columns = [`+testCase.column+`]
 [form]
 basics = [`+testCase.field+`]
 `)
-		if _, err := Load("", dir); err == nil || !strings.Contains(err.Error(), `"Body"`) {
-			t.Errorf("%s / %s: Load error %v, want one naming \"Body\"", testCase.column, testCase.field, err)
+		if _, err := Load("", dir); err == nil || !strings.Contains(err.Error(),
+			`"Body"`) {
+			t.Errorf("%s / %s: Load error %v, want one naming \"Body\"",
+				testCase.column, testCase.field, err)
 		}
 	}
 	dir := t.TempDir()
@@ -482,11 +493,14 @@ basics = [{ name = "Body", kind = "richtext", format = "markdown" }]
 // without one regenerates gen/manifest.json byte for byte.
 func TestArtifactCarriesRichTextFormatOnlyWhenSet(t *testing.T) {
 	resource := fixtureResource()
-	if art := string(Artifact([]rastrillo.Resource{resource})); strings.Contains(art, `"format"`) {
+	art := string(Artifact([]rastrillo.Resource{resource}))
+	if strings.Contains(art, `"format"`) {
 		t.Fatalf("artifact without a format mentions it:\n%s", art)
 	}
-	resource.Form.Basics[1] = rastrillo.Field{Name: "Body", Kind: rastrillo.RichText, Format: "markdown"}
-	if art := string(Artifact([]rastrillo.Resource{resource})); !strings.Contains(art, `"format": "markdown"`) {
+	resource.Form.Basics[1] = rastrillo.Field{Name: "Body",
+		Kind: rastrillo.RichText, Format: "markdown"}
+	art = string(Artifact([]rastrillo.Resource{resource}))
+	if !strings.Contains(art, `"format": "markdown"`) {
 		t.Fatalf("artifact with a markdown field omits its format:\n%s", art)
 	}
 }

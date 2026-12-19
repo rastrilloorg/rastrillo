@@ -1192,7 +1192,8 @@ func allPartials() []struct {
 		}},
 		{"rte-field", map[string]any{
 			"Name": "body", "Label": "Body", "Rows": 8,
-			"Editor": rte.Field{}, "Value": "<p>Hello</p>", "Hint": "Shown on the post.",
+			"Editor": rte.Field{}, "Value": "<p>Hello</p>",
+			"Hint": "Shown on the post.",
 		}},
 		{"field-text", map[string]any{
 			"Name": "title", "Label": "Title", "Hint": "Shown in the list.",
@@ -1414,7 +1415,8 @@ func TestAllPartialsAreDefined(t *testing.T) {
 		"page-header", "list-bar", "list-bar-search", "list-search-submit",
 		"list-row-action", "status-pill", "empty-state", "pagination",
 		"badge", "meter", "person", "callout", "detail-list", "dropdown",
-		"field", "field-select", "field-text", "field-textarea", "rte-field", "field-check", "choice-field", "seg-tabs",
+		"field", "field-select", "field-text", "field-textarea", "rte-field",
+		"field-check", "choice-field", "seg-tabs",
 		"confirm-form", "back-nav", "notice", "form-error", "form-foot", "bulk-bar", "job-status",
 		"locale-menu", "scheme-menu", "error-page",
 		"field-date", "field-time", "field-datetime", "field-daterange",
@@ -1440,7 +1442,8 @@ func TestRenderedPartialsAreSelfContained(t *testing.T) {
 	for _, p := range allPartials() {
 		got := render(t, p.Name, p.Data)
 		for _, bad := range reachesOutside(got) {
-			t.Errorf("partial %q reaches outside the page (%q):\n%s", p.Name, bad, got)
+			t.Errorf("partial %q reaches outside the page (%q):\n%s", p.Name,
+				bad, got)
 		}
 		// An image is the one fetch a partial legitimately asks for:
 		// media-grid draws the app's own pictures. The address is the
@@ -1484,7 +1487,8 @@ func reachesOutside(src string) []string {
 		}
 	}
 	for _, bad := range []string{
-		"//cdn", "<script", "<iframe", "<link ", "url(", "xlink:href", "@import",
+		"//cdn", "<script", "<iframe", "<link ", "url(", "xlink:href",
+		"@import",
 	} {
 		if strings.Contains(src, bad) {
 			found = append(found, bad)
@@ -1531,12 +1535,14 @@ func withoutDataValues(src string) string {
 // unquoted value. Anything it cannot read as that is left as it was.
 func blankDataValues(tag string) string {
 	isSpace := func(char byte) bool {
-		return char == ' ' || char == '\t' || char == '\n' || char == '\r' || char == '\f'
+		return char == ' ' || char == '\t' || char == '\n' || char == '\r' ||
+			char == '\f'
 	}
 	var out strings.Builder
 	index := 0
 	// The tag name, "<p".
-	for index < len(tag) && !isSpace(tag[index]) && tag[index] != '>' && tag[index] != '/' {
+	for index < len(tag) && !isSpace(tag[index]) && tag[index] != '>' &&
+		tag[index] != '/' {
 		index++
 	}
 	out.WriteString(tag[:index])
@@ -1554,7 +1560,8 @@ func blankDataValues(tag string) string {
 		// part of the name, as in the spec).
 		start = index
 		index++
-		for index < len(tag) && !isSpace(tag[index]) && tag[index] != '=' && tag[index] != '/' && tag[index] != '>' {
+		for index < len(tag) && !isSpace(tag[index]) && tag[index] != '=' &&
+			tag[index] != '/' && tag[index] != '>' {
 			index++
 		}
 		name := tag[start:index]
@@ -1605,34 +1612,54 @@ func TestSelfContainedCheckExemptsOnlyDataAttributeSchemes(t *testing.T) {
 		name, html string
 		want       []string
 	}{
-		{"data value", `<textarea data-rst-rte-link-invalid="Start with https://, http:// or mailto:"></textarea>`, nil},
-		{"data value then plain attribute", `<p data-a="https://x" title="ok">hi</p>`, nil},
+		{"data value", `<textarea data-rst-rte-link-invalid="Start with ` +
+			`https://, http:// or mailto:"></textarea>`, nil},
+		{"data value then plain attribute",
+			`<p data-a="https://x" title="ok">hi</p>`, nil},
 		{"href", `<a href="https://example.com">x</a>`, []string{"https://"}},
 		{"src", `<img src="http://example.com/a.png">`, []string{"http://"}},
 		{"text", `<p>see https://example.com</p>`, []string{"https://"}},
-		{"data value does not hide a later href", `<a data-a="https://x" href="https://y">x</a>`, []string{"https://"}},
-		{"title is not data", `<p title="https://x">x</p>`, []string{"https://"}},
-		{"text that looks like a data attribute", `<p>see data-x="https://y"</p>`, []string{"https://"}},
-		{"single-quoted title that contains one", `<p title='a data-x="https://y"'>x</p>`, []string{"https://"}},
-		{"a data- lookalike that is not an attribute name", `<p aria-data-x="https://y">x</p>`, []string{"https://"}},
-		{"inside a textarea", `<textarea data-a="ok">see https://y</textarea>`, []string{"https://"}},
-		{"data value, single-quoted", `<p data-a='Start with https://'>x</p>`, nil},
+		{"data value does not hide a later href",
+			`<a data-a="https://x" href="https://y">x</a>`,
+			[]string{"https://"}},
+		{"title is not data", `<p title="https://x">x</p>`,
+			[]string{"https://"}},
+		{"text that looks like a data attribute",
+			`<p>see data-x="https://y"</p>`, []string{"https://"}},
+		{"single-quoted title that contains one",
+			`<p title='a data-x="https://y"'>x</p>`, []string{"https://"}},
+		{"a data- lookalike that is not an attribute name",
+			`<p aria-data-x="https://y">x</p>`, []string{"https://"}},
+		{"inside a textarea", `<textarea data-a="ok">see https://y</textarea>`,
+			[]string{"https://"}},
+		{"data value, single-quoted", `<p data-a='Start with https://'>x</p>`,
+			nil},
 		{"data value, unquoted", `<p data-a=https://y class=c>x</p>`, nil},
 		{"data value on a self-closing tag", `<br data-a="https://y"/>`, nil},
-		{"two data values and a boolean attribute", `<p hidden data-a="https://y" data-b='http://z'>x</p>`, nil},
+		{"two data values and a boolean attribute",
+			`<p hidden data-a="https://y" data-b='http://z'>x</p>`, nil},
 		// What a normalised reading of the markup would have missed.
-		{"duplicate attribute the tokenizer drops", `<p title="ok" title="https://x">x</p>`, []string{"https://"}},
-		{"duplicate data attribute, then a real one", `<p data-a="ok" title="https://x" data-a="y">x</p>`, []string{"https://"}},
+		{"duplicate attribute the tokenizer drops",
+			`<p title="ok" title="https://x">x</p>`, []string{"https://"}},
+		{"duplicate data attribute, then a real one",
+			`<p data-a="ok" title="https://x" data-a="y">x</p>`,
+			[]string{"https://"}},
 		{"unfinished tag", `<p title="https://x"`, []string{"https://"}},
-		{"unfinished tag after a data value", `<p data-a="ok" title="https://x`, []string{"https://"}},
-		{"unterminated data value hides nothing after it", `<p data-a="ok>https://x`, []string{"https://"}},
-		{"text after a clean tag", `<p data-a="ok"></p>see http://x`, []string{"http://"}},
-		{"script in a data value still fails", `<p data-a="<script>">x</p>`, []string{"<script"}},
-		{"url( in a data value still fails", `<p data-a="url(x)">x</p>`, []string{"url("}},
+		{"unfinished tag after a data value", `<p data-a="ok" title="https://x`,
+			[]string{"https://"}},
+		{"unterminated data value hides nothing after it",
+			`<p data-a="ok>https://x`, []string{"https://"}},
+		{"text after a clean tag", `<p data-a="ok"></p>see http://x`,
+			[]string{"http://"}},
+		{"script in a data value still fails", `<p data-a="<script>">x</p>`,
+			[]string{"<script"}},
+		{"url( in a data value still fails", `<p data-a="url(x)">x</p>`,
+			[]string{"url("}},
 	} {
 		got := reachesOutside(testCase.html)
 		if strings.Join(got, ",") != strings.Join(testCase.want, ",") {
-			t.Errorf("%s: reachesOutside(%s) = %v, want %v", testCase.name, testCase.html, got, testCase.want)
+			t.Errorf("%s: reachesOutside(%s) = %v, want %v", testCase.name,
+				testCase.html, got, testCase.want)
 		}
 	}
 }

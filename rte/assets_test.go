@@ -13,12 +13,14 @@ import (
 // will use it: open, stat, read, seek, list.
 func TestAssetsServesFilesAndOneStylesheet(t *testing.T) {
 	assets := Assets()
-	if err := fstest.TestFS(assets, "rte.css", "rte-field.js", "rte-editor.js", "prosemirror/prosemirror.js"); err != nil {
+	if err := fstest.TestFS(assets, "rte.css", "rte-field.js", "rte-editor.js",
+		"prosemirror/prosemirror.js"); err != nil {
 		t.Fatal(err)
 	}
 
 	// Every file of Files() is there, with the same bytes.
-	err := fs.WalkDir(Files(), ".", func(path string, entry fs.DirEntry, err error) error {
+	err := fs.WalkDir(Files(), ".", func(path string, entry fs.DirEntry,
+		err error) error {
 		if err != nil || entry.IsDir() {
 			return err
 		}
@@ -39,7 +41,8 @@ func TestAssetsServesFilesAndOneStylesheet(t *testing.T) {
 	// ProseMirror's rules, the editor, the popovers, then the mapping onto
 	// Rastrillo's tokens, which has to follow the rules that read it.
 	var want bytes.Buffer
-	for _, name := range []string{"prosemirror.css", "editor.css", "popover.css", "rastrillo.css"} {
+	for _, name := range []string{"prosemirror.css", "editor.css",
+		"popover.css", "rastrillo.css"} {
 		body, err := fs.ReadFile(Styles(), name)
 		if err != nil {
 			t.Fatal(err)
@@ -54,14 +57,16 @@ func TestAssetsServesFilesAndOneStylesheet(t *testing.T) {
 		t.Fatal(err)
 	}
 	if !bytes.Equal(got, want.Bytes()) {
-		t.Errorf("rte.css is not the four stylesheets joined in order (%d bytes, want %d)", len(got), want.Len())
+		t.Errorf("rte.css is not the four stylesheets joined in order (%d "+
+			"bytes, want %d)", len(got), want.Len())
 	}
 	entries, err := fs.ReadDir(Styles(), ".")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(entries) != 4 {
-		t.Errorf("styles/ holds %d files; rte.css joins 4, so a new one must be added to cssOrder", len(entries))
+		t.Errorf("styles/ holds %d files; rte.css joins 4, so a new one "+
+			"must be added to cssOrder", len(entries))
 	}
 
 	// The server's range requests seek.

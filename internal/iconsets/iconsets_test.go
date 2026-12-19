@@ -238,7 +238,10 @@ var numberWords = []string{
 // character, which would read every compound count as twenty.
 func longestFirst(words []string) []string {
 	out := append([]string(nil), words...)
-	sort.SliceStable(out, func(left, right int) bool { return len(out[left]) > len(out[right]) })
+	sort.SliceStable(out, func(left,
+		right int) bool {
+		return len(out[left]) > len(out[right])
+	})
 	return out
 }
 

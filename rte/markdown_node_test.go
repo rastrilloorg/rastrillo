@@ -26,7 +26,9 @@ func TestMarkdownCodecParityNode(t *testing.T) {
 	var atomCases []mdFixture
 	for _, fx := range loadAtomFixtures(t) {
 		if fx.Format == "markdown" {
-			atomCases = append(atomCases, mdFixture{codecFixture: fx.codecFixture, Atoms: []string{"tag", "card"}})
+			atomCases = append(atomCases,
+				mdFixture{codecFixture: fx.codecFixture, Atoms: []string{"tag",
+					"card"}})
 		}
 	}
 	raw, err := json.Marshal(atomCases)
@@ -44,7 +46,8 @@ func TestMarkdownCodecAtomLinesNode(t *testing.T) {
 	fd := Field{Format: Markdown, Atoms: testAtoms}
 	var cases []mdFixture
 	for name, in := range atomHeavyLines {
-		cases = append(cases, mdFixture{codecFixture: codecFixture{Name: name, In: in, Out: fd.codec(in)}, Atoms: []string{"tag", "card"}})
+		cases = append(cases, mdFixture{codecFixture: codecFixture{Name: name,
+			In: in, Out: fd.codec(in)}, Atoms: []string{"tag", "card"}})
 	}
 	raw, err := json.Marshal(cases)
 	if err != nil {
@@ -57,9 +60,12 @@ func TestMarkdownCodecAtomLinesNode(t *testing.T) {
 // lines land on tags that are atoms, tags that nearly are, and atoms around
 // and inside Markdown's own syntax.
 var atomFragments = []string{
-	`<span data-rst-atom="tag" data-id="7">seven</span>`, `<div data-rst-atom="card" data-id="1">C</div>`,
-	`<span data-rst-atom="tag"`, `<span data-rst-atom="card">`, `<div data-rst-atom="tag">`, `<span data-rst-atom="nope">`,
-	` data-id="`, ` data-size="`, ` data-x="`, `">`, `"`, `</span>`, `</div>`, `&amp;`, `&lt;`, `&quot;`, `&#10;`, `&`,
+	`<span data-rst-atom="tag" data-id="7">seven</span>`,
+	`<div data-rst-atom="card" data-id="1">C</div>`,
+	`<span data-rst-atom="tag"`, `<span data-rst-atom="card">`,
+	`<div data-rst-atom="tag">`, `<span data-rst-atom="nope">`,
+	` data-id="`, ` data-size="`, ` data-x="`, `">`, `"`, `</span>`, `</div>`,
+	`&amp;`, `&lt;`, `&quot;`, `&#10;`, `&`,
 }
 
 // TestMarkdownCodecParityNodeRandomAtoms is TestMarkdownCodecParityNodeRandom
@@ -77,15 +83,18 @@ func TestMarkdownCodecParityNodeRandomAtoms(t *testing.T) {
 			case 0:
 				builder.WriteString(atomFragments[rng.IntN(len(atomFragments))])
 			case 1:
-				builder.WriteString(randomFragments[rng.IntN(len(randomFragments))])
+				builder.WriteString(randomFragments[rng.IntN(len(
+					randomFragments))])
 			}
 		}
 		off := offs[rng.IntN(len(offs))]
 		single := rng.IntN(5) == 0
-		fd := Field{Format: Markdown, Off: parseOff(t, off), Single: single, Atoms: testAtoms}
+		fd := Field{Format: Markdown, Off: parseOff(t, off), Single: single,
+			Atoms: testAtoms}
 		in := builder.String()
 		cases = append(cases, mdFixture{codecFixture: codecFixture{
-			Name: "random atom input " + strconv.Itoa(index), In: in, Out: fd.codec(in), Off: off, Single: single,
+			Name: "random atom input " + strconv.Itoa(index), In: in,
+			Out: fd.codec(in), Off: off, Single: single,
 		}, Atoms: []string{"tag", "card"}})
 	}
 	raw, err := json.Marshal(cases)
@@ -106,21 +115,24 @@ func TestMarkdownCodecParityNodeRandomAtoms(t *testing.T) {
 // the spans read whole (code, HTML tags, comments, autolinks).
 var randomFragments = []string{
 	"https://example.com", "](", "](<", ")", "**", "1. ", "## ", "- ",
-	"![", "`", "``", "<a ", "<b>", "</b>", ` x="`, "<!--", "-->", "<https:", "@e.co>", "/>",
+	"![", "`", "``", "<a ", "<b>", "</b>", ` x="`, "<!--", "-->", "<https:",
+	"@e.co>", "/>",
 	`](x "`, ` 't'`, "]()", " (t)",
 }
 
 func TestMarkdownCodecParityNodeRandom(t *testing.T) {
 	t.Parallel()
 	rng := rand.New(rand.NewPCG(7, 0x6a73))
-	offs := [][]string{nil, nil, {"bold"}, {"italic"}, {"link"}, {"heading", "numbers"}}
+	offs := [][]string{nil, nil, {"bold"}, {"italic"}, {"link"}, {"heading",
+		"numbers"}}
 	var cases []mdFixture
 	for index := range 3000 {
 		var builder strings.Builder
 		for range rng.IntN(30) {
 			builder.WriteString(mdAlphabet[rng.IntN(len(mdAlphabet))])
 			if rng.IntN(8) == 0 {
-				builder.WriteString(randomFragments[rng.IntN(len(randomFragments))])
+				builder.WriteString(randomFragments[rng.IntN(len(
+					randomFragments))])
 			}
 		}
 		off := offs[rng.IntN(len(offs))]
@@ -128,7 +140,8 @@ func TestMarkdownCodecParityNodeRandom(t *testing.T) {
 		fd := Field{Format: Markdown, Off: parseOff(t, off), Single: single}
 		in := builder.String()
 		cases = append(cases, mdFixture{codecFixture: codecFixture{
-			Name: "random input " + strconv.Itoa(index), In: in, Out: fd.codec(in), Off: off, Single: single,
+			Name: "random input " + strconv.Itoa(index), In: in,
+			Out: fd.codec(in), Off: off, Single: single,
 		}})
 	}
 	for index := range 3000 {
@@ -138,13 +151,18 @@ func TestMarkdownCodecParityNodeRandom(t *testing.T) {
 		}
 		doc := docFromBytes(data)
 		fd := Field{Format: Markdown}
-		fx := mdFixture{codecFixture: codecFixture{Name: "random doc " + strconv.Itoa(index), Out: fd.write(lower(doc, fd))}, Doc: []fxLine{}}
+		fx := mdFixture{codecFixture: codecFixture{Name: "random doc " +
+			strconv.Itoa(index), Out: fd.write(lower(doc, fd))},
+			Doc: []fxLine{}}
 		for _, block := range doc {
 			var runs []fxRun
 			for _, part := range block.runs {
-				runs = append(runs, fxRun{Text: part.text, Bold: part.bold, Italic: part.italic, Href: part.href})
+				runs = append(runs, fxRun{Text: part.text, Bold: part.bold,
+					Italic: part.italic, Href: part.href})
 			}
-			fx.Doc = append(fx.Doc, fxLine{Kind: []string{"paragraph", "heading", "subheading", "bullet", "number"}[block.kind], Runs: runs})
+			fx.Doc = append(fx.Doc, fxLine{Kind: []string{"paragraph",
+				"heading", "subheading", "bullet", "number"}[block.kind],
+				Runs: runs})
 		}
 		cases = append(cases, fx)
 	}
@@ -164,7 +182,8 @@ func TestMarkdownCodecLargeParagraphNode(t *testing.T) {
 	in := "**" + strings.Repeat("a *b*", 70000) + "a**"
 	fd := Field{Format: Markdown}
 	raw, err := json.Marshal([]mdFixture{
-		{codecFixture: codecFixture{Name: "large marked paragraph", In: in, Out: fd.codec(in)}},
+		{codecFixture: codecFixture{Name: "large marked paragraph", In: in,
+			Out: fd.codec(in)}},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -177,7 +196,8 @@ func TestMarkdownCodecLargeParagraphNode(t *testing.T) {
 // and checks it ran them all, so an early exit cannot pass as agreement.
 func runMarkdownNode(t *testing.T, cases []byte, count int) {
 	t.Helper()
-	out := nodetest.Run(t, nodetest.Cmd{Args: []string{"markdown_node.mjs"}, Stdin: cases})
+	out := nodetest.Run(t, nodetest.Cmd{Args: []string{"markdown_node.mjs"},
+		Stdin: cases})
 	var got struct {
 		Ran int `json:"ran"`
 	}

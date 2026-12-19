@@ -46,7 +46,8 @@ func TestHTMLCodecParityUI(t *testing.T) {
 		}
 		(&rtePage{t: t, ctx: ctx}).eval(`window.__codecResults`, &results)
 		if len(results) != len(fixtures) {
-			t.Fatalf("the page ran %d fixtures, html.json has %d", len(results), len(fixtures))
+			t.Fatalf("the page ran %d fixtures, html.json has %d", len(results),
+				len(fixtures))
 		}
 		for index, fx := range fixtures {
 			result := results[index]
@@ -55,11 +56,14 @@ func TestHTMLCodecParityUI(t *testing.T) {
 				case result.Name != fx.Name:
 					t.Fatalf("result %d is for %q", index, result.Name)
 				case result.Error != "":
-					t.Fatalf("toDoc/toStored(%q) threw: %s", fx.In, result.Error)
+					t.Fatalf("toDoc/toStored(%q) threw: %s", fx.In,
+						result.Error)
 				case result.Got != fx.Out:
-					t.Errorf("JS toStored(toDoc(%q))\n got %q\nwant %q", fx.In, result.Got, fx.Out)
+					t.Errorf("JS toStored(toDoc(%q))\n got %q\nwant %q", fx.In,
+						result.Got, fx.Out)
 				case result.Again != result.Got:
-					t.Errorf("JS round trip of its own output drifted\n got %q\nwant %q", result.Again, result.Got)
+					t.Errorf("JS round trip of its own output drifted\n "+
+						"got %q\nwant %q", result.Again, result.Got)
 				}
 			})
 		}
@@ -80,7 +84,8 @@ func TestHTMLCodecParityUI(t *testing.T) {
 		}
 		(&rtePage{t: t, ctx: ctx}).eval(`window.__atomResults`, &results)
 		if len(results) != len(fixtures) || len(fixtures) == 0 {
-			t.Fatalf("the page ran %d atom fixtures, atoms.json has %d HTML ones", len(results), len(fixtures))
+			t.Fatalf("the page ran %d atom fixtures, atoms.json has %d "+
+				"HTML ones", len(results), len(fixtures))
 		}
 		for index, fx := range fixtures {
 			result := results[index]
@@ -89,11 +94,14 @@ func TestHTMLCodecParityUI(t *testing.T) {
 				case result.Name != fx.Name:
 					t.Fatalf("result %d is for %q", index, result.Name)
 				case result.Error != "":
-					t.Fatalf("toDoc/toStored(%q) threw: %s", fx.In, result.Error)
+					t.Fatalf("toDoc/toStored(%q) threw: %s", fx.In,
+						result.Error)
 				case result.Got != fx.Out:
-					t.Errorf("JS toStored(toDoc(%q))\n got %q\nwant %q", fx.In, result.Got, fx.Out)
+					t.Errorf("JS toStored(toDoc(%q))\n got %q\nwant %q", fx.In,
+						result.Got, fx.Out)
 				case result.Again != result.Got:
-					t.Errorf("JS round trip of its own output drifted\n got %q\nwant %q", result.Again, result.Got)
+					t.Errorf("JS round trip of its own output drifted\n "+
+						"got %q\nwant %q", result.Again, result.Got)
 				}
 			})
 		}
@@ -106,16 +114,21 @@ func TestHTMLCodecParityUI(t *testing.T) {
 			"https://example.com", "http://example.com", "mailto:a@example.com",
 			"HTTPS://example.com", "MaIlTo:a@example.com", "Http:x",
 			" https://example.com", "   mailto:x", "https:", "mailto:",
-			"javascript:alert(1)", " javascript:alert(1)", "JAVASCRIPT:alert(1)",
+			"javascript:alert(1)", " javascript:alert(1)",
+			"JAVASCRIPT:alert(1)",
 			"data:text/html,x", "vbscript:x", "ftp://example.com",
 			"/relative", "//example.com", "#top", "", "https", ":", " :",
 			// Control characters anywhere: C0, DEL and C1.
-			"java\tscript:alert(1)", "\thttps://example.com", "https://exa\nmple.com",
-			"https://example.com\r", "https://example.com\x7f", "https://example.com\u0085",
-			"https://example.com\u009f", "\x00https://example.com", "https\x0c://example.com",
+			"java\tscript:alert(1)", "\thttps://example.com",
+			"https://exa\nmple.com",
+			"https://example.com\r", "https://example.com\x7f",
+			"https://example.com\u0085",
+			"https://example.com\u009f", "\x00https://example.com",
+			"https\x0c://example.com",
 			// Only a space is trimmed; other whitespace and lookalikes are part
 			// of the scheme and so refuse it.
-			"\u00a0https://example.com", "\u2028https://example.com", "\u00adhttps://example.com",
+			"\u00a0https://example.com", "\u2028https://example.com",
+			"\u00adhttps://example.com",
 			"\u3000https://example.com", "\ufeffhttps://example.com",
 			// Lowercasing is ASCII only: U+0130 and U+212A fold to i and k
 			// under Unicode rules.
@@ -127,10 +140,12 @@ func TestHTMLCodecParityUI(t *testing.T) {
 			t.Fatal(err)
 		}
 		var got []bool
-		(&rtePage{t: t, ctx: ctx}).eval(string(arg)+`.map((h) => window.__linkOK(h))`, &got)
+		(&rtePage{t: t, ctx: ctx}).eval(string(arg)+
+			`.map((h) => window.__linkOK(h))`, &got)
 		for index, href := range hrefs {
 			if want := linkOK(href); got[index] != want {
-				t.Errorf("JS linkOK(%q) = %v, Go says %v", href, got[index], want)
+				t.Errorf("JS linkOK(%q) = %v, Go says %v", href, got[index],
+					want)
 			}
 		}
 	})
@@ -139,7 +154,8 @@ func TestHTMLCodecParityUI(t *testing.T) {
 		mixed := []map[string]any{
 			{"kind": "heading"}, {"text": "T", "bold": true}, {"text": "\n"},
 			{"text": "a", "link": "javascript:alert(1)"}, {"text": " "},
-			{"text": "b", "link": "https://example.com", "italic": true}, {"text": "\n"},
+			{"text": "b", "link": "https://example.com", "italic": true},
+			{"text": "\n"},
 			{"kind": "bullet"}, {"text": "c"},
 		}
 		for _, testCase := range []struct {
@@ -149,9 +165,13 @@ func TestHTMLCodecParityUI(t *testing.T) {
 			parts  []map[string]any
 			want   string
 		}{
-			{"kinds, marks and links; a refused link keeps its words", false, nil, mixed,
-				"<h2><strong>T</strong></h2>\n<p>a <a href=\"https://example.com\"><em>b</em></a></p>\n<ul>\n<li>c</li>\n</ul>"},
-			{"the field's off features are lowered", false, []string{"heading", "bullets", "bold", "link"}, mixed,
+			{"kinds, marks and links; a refused link keeps its words", false,
+				nil, mixed,
+				"<h2><strong>T</strong></h2>\n<p>a <a href=\"https://" +
+					"example.com\"><em>b</em></a></p>\n<ul>\n<li>c</li>\n" +
+					"</ul>"},
+			{"the field's off features are lowered", false, []string{"heading",
+				"bullets", "bold", "link"}, mixed,
 				"<p>T</p>\n<p>a <em>b</em></p>\n<p>c</p>"},
 			{"single: lines join with a space, marks kept", true, nil,
 				[]map[string]any{{"text": "a\nb", "bold": true}},
@@ -161,14 +181,17 @@ func TestHTMLCodecParityUI(t *testing.T) {
 				"a b"},
 		} {
 			t.Run(testCase.name, func(t *testing.T) {
-				args, err := json.Marshal([]any{testCase.single, append([]string{}, testCase.off...), testCase.parts})
+				args, err := json.Marshal([]any{testCase.single,
+					append([]string{}, testCase.off...), testCase.parts})
 				if err != nil {
 					t.Fatal(err)
 				}
 				var got string
-				(&rtePage{t: t, ctx: ctx}).eval(`window.__parts(...`+string(args)+`)`, &got)
+				(&rtePage{t: t, ctx: ctx}).eval(`window.__parts(...`+
+					string(args)+`)`, &got)
 				if got != testCase.want {
-					t.Errorf("paste stored\n got %q\nwant %q", got, testCase.want)
+					t.Errorf("paste stored\n got %q\nwant %q", got,
+						testCase.want)
 				}
 			})
 		}

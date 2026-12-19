@@ -747,8 +747,10 @@ func TestNoGalleryPageLoadsTheEnhancementScripts(t *testing.T) {
 				}
 				// rte's files are not hashed names, so the page is
 				// searched for its directory rather than one file's URL.
-				if strings.Contains(string(files[name]), `="`+mountPrefix+rteDir()+"/") {
-					t.Errorf("%s loads a file of rte's, which nothing on the page uses", name)
+				if strings.Contains(string(files[name]), `="`+mountPrefix+
+					rteDir()+"/") {
+					t.Errorf("%s loads a file of rte's, which nothing on "+
+						"the page uses", name)
 				}
 			}
 		}
@@ -1076,7 +1078,8 @@ func TestTreeShapeIsComplete(t *testing.T) {
 	// rte's files, once each, under their one hashed directory. The
 	// entry point and the bundle are named, so a walk of rte.Assets()
 	// that came back empty fails here rather than agreeing with itself.
-	for _, name := range []string{"rte-field.js", "rte.css", "prosemirror/prosemirror.js"} {
+	for _, name := range []string{"rte-field.js", "rte.css",
+		"prosemirror/prosemirror.js"} {
 		if _, ok := rteFiles()[name]; !ok {
 			t.Errorf("rte.Assets() has no %s", name)
 		}
@@ -1250,16 +1253,23 @@ func TestEnhancedControlsAreOnTheComponentPages(t *testing.T) {
 		t.Fatal("no preview documents on the component pages at all")
 	}
 	for _, c := range []struct{ hook, script, tag string }{
-		{"data-rst-select", "select.js", `<script defer src="` + assetHref("select.js") + `">`},
-		{"data-rst-date", "datetime.js", `<script defer src="` + assetHref("datetime.js") + `">`},
-		{"data-rst-time", "datetime.js", `<script defer src="` + assetHref("datetime.js") + `">`},
-		{"data-rst-range", "datetime.js", `<script defer src="` + assetHref("datetime.js") + `">`},
-		{"rst-btn", "light.js", `<script defer src="` + assetHref("light.js") + `">`},
+		{"data-rst-select", "select.js", `<script defer src="` +
+			assetHref("select.js") + `">`},
+		{"data-rst-date", "datetime.js", `<script defer src="` +
+			assetHref("datetime.js") + `">`},
+		{"data-rst-time", "datetime.js", `<script defer src="` +
+			assetHref("datetime.js") + `">`},
+		{"data-rst-range", "datetime.js", `<script defer src="` +
+			assetHref("datetime.js") + `">`},
+		{"rst-btn", "light.js", `<script defer src="` + assetHref("light.js") +
+			`">`},
 		// A module, and only as one: a classic script cannot import,
 		// so the editor would never mount. Its stylesheet with it, or
 		// the toolbar it reveals is a row of unstyled buttons.
-		{"data-rst-rte", "rte-field.js", `<script type="module" src="` + mountPrefix + rteDir() + `/rte-field.js">`},
-		{"data-rst-rte", "rte.css", `<link rel="stylesheet" href="` + mountPrefix + rteDir() + `/rte.css">`},
+		{"data-rst-rte", "rte-field.js", `<script type="module" src="` +
+			mountPrefix + rteDir() + `/rte-field.js">`},
+		{"data-rst-rte", "rte.css", `<link rel="stylesheet" href="` +
+			mountPrefix + rteDir() + `/rte.css">`},
 	} {
 		var found bool
 		for _, doc := range frames {
@@ -1268,7 +1278,9 @@ func TestEnhancedControlsAreOnTheComponentPages(t *testing.T) {
 			}
 			found = true
 			if !strings.Contains(doc, c.tag) {
-				t.Errorf("a preview carries %s and does not load %s as %s — the enhancement has nothing to boot from", c.hook, c.script, c.tag)
+				t.Errorf("a preview carries %s and does not load %s as "+
+					"%s — the enhancement has nothing to boot from", c.hook,
+					c.script, c.tag)
 			}
 		}
 		if !found {

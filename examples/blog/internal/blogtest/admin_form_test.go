@@ -42,7 +42,8 @@ func TestNewPostFormRenders(t *testing.T) {
 	wantContains(t, body, `rst-field`)
 	wantContains(t, body, `<label rst-field-label for="Title">Title</label>`)
 	wantContains(t, body, `<input rst-input id="Title" name="Title" type="text">`)
-	wantContains(t, body, `<textarea rst-textarea id="Body" name="Body" data-rst-rte data-rst-rte-format="html"`)
+	wantContains(t, body, `<textarea rst-textarea id="Body" name="Body" `+
+		`data-rst-rte data-rst-rte-format="html"`)
 	wantContains(t, body, `<button rst-btn="primary lg" type="submit">Save</button>`)
 	wantContains(t, body, `<header rst-page-header>`)
 	wantContains(t, body, `<h1>New post</h1>`)
@@ -257,7 +258,8 @@ func TestUpdateChangesTheFieldsAndRedirectsBack(t *testing.T) {
 	// The body is stored as the editor's HTML: a line of text is a
 	// paragraph.
 	if after.Title != "After" || after.Body != "<p>New body.</p>" {
-		t.Errorf("post = %q/%q, want After/<p>New body.</p>", after.Title, after.Body)
+		t.Errorf("post = %q/%q, want After/<p>New body.</p>", after.Title,
+			after.Body)
 	}
 	if !after.UpdatedAt.After(before.UpdatedAt) {
 		t.Errorf("updated_at did not move: %v then %v", before.UpdatedAt, after.UpdatedAt)

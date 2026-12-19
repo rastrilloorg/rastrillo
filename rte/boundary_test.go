@@ -45,7 +45,8 @@ func manifestPackageNames(t *testing.T) map[string]bool {
 	names := map[string]bool{}
 	for _, line := range strings.Split(string(body), "\n") {
 		fields := strings.Fields(line)
-		if len(fields) == 0 || strings.HasPrefix(fields[0], "#") || fields[0] == "esbuild" {
+		if len(fields) == 0 || strings.HasPrefix(fields[0], "#") ||
+			fields[0] == "esbuild" {
 			continue
 		}
 		names[fields[0]] = true
@@ -81,7 +82,8 @@ var nonTestAllowed = []string{
 }
 
 // TestRTEImportsNothingFromTheApp keeps this package liftable. Its Go may
-// import only the standard library and nonTestAllowed; its JavaScript may import only its own
+// import only the standard library and nonTestAllowed; its JavaScript may
+// import only its own
 // files by relative path; and none of its code or CSS may name titogo's
 // vocabulary, because a word from the app is a dependency on the app that no
 // import statement shows.
@@ -100,7 +102,8 @@ func TestRTEImportsNothingFromTheApp(t *testing.T) {
 			// or drive a browser, which is test tooling rather than the app.
 			// Each package is named, and only for _test.go files, so nothing
 			// else rides in beside them.
-			if strings.HasSuffix(filename, "_test.go") && slices.Contains(testTooling, path) {
+			if strings.HasSuffix(filename, "_test.go") &&
+				slices.Contains(testTooling, path) {
 				continue
 			}
 			if slices.Contains(nonTestAllowed, path) {
@@ -108,18 +111,23 @@ func TestRTEImportsNothingFromTheApp(t *testing.T) {
 			}
 			first := strings.SplitN(path, "/", 2)[0]
 			if strings.Contains(first, ".") {
-				t.Errorf("%s imports %s: rte may import only the standard library and %v", filename, path, nonTestAllowed)
+				t.Errorf("%s imports %s: rte may import only the standard "+
+					"library and %v", filename, path, nonTestAllowed)
 			}
 		}
 	}
 
-	vocab := regexp.MustCompile(`(?i)\bfigh\b|\btito\b|titogo|mark\.(bold|italic|link|bullet|number|heading)|block\.(ticket|button|picture|order)|internal/instance`)
-	err := filepath.WalkDir(".", func(path string, entry fs.DirEntry, err error) error {
+	vocab := regexp.MustCompile(`(?i)\bfigh\b|\btito\b|titogo|mark\.(bold|` +
+		`italic|link|bullet|number|heading)|block\.(ticket|button|picture|` +
+		`order)|internal/instance`)
+	err := filepath.WalkDir(".", func(path string, entry fs.DirEntry,
+		err error) error {
 		if err != nil || entry.IsDir() {
 			return err
 		}
 		ext := filepath.Ext(path)
-		if ext != ".js" && ext != ".mjs" && ext != ".css" && ext != ".go" && ext != ".sh" {
+		if ext != ".js" && ext != ".mjs" && ext != ".css" && ext != ".go" &&
+			ext != ".sh" {
 			return nil
 		}
 		if strings.HasSuffix(path, "_test.go") {
@@ -138,7 +146,8 @@ func TestRTEImportsNothingFromTheApp(t *testing.T) {
 			return err
 		}
 		if match := vocab.Find(body); match != nil {
-			t.Errorf("%s names the app (%q): rte must not know who uses it", path, match)
+			t.Errorf("%s names the app (%q): rte must not know who uses it",
+				path, match)
 		}
 		if ext != ".js" && ext != ".mjs" {
 			return nil
@@ -165,18 +174,24 @@ func TestRTEImportsNothingFromTheApp(t *testing.T) {
 			// real npm specifier ever needs is this small: every specifier
 			// must match this charset in full BEFORE any other check runs,
 			// or it is rejected outright — decoded or not, escaped or not.
-			specCharset := regexp.MustCompile(`^(@[a-z0-9._-]+/)?[a-z0-9._-]+(/[a-z0-9._-]+)*$`)
+			specCharset := regexp.MustCompile(`^(@[a-z0-9._-]+/)?[a-z0-9.` +
+				`_-]+(/[a-z0-9._-]+)*$`)
 			for _, spec := range importSpecifiers(body) {
 				if !specCharset.MatchString(spec) {
-					t.Errorf("%s imports %q: a build-input specifier must match %s", path, spec, specCharset)
+					t.Errorf("%s imports %q: a build-input specifier must "+
+						"match %s", path, spec, specCharset)
 					continue
 				}
 				if strings.Contains(spec, ":") {
-					t.Errorf("%s imports %q: the build input may only name bare npm packages, never a URI scheme", path, spec)
+					t.Errorf("%s imports %q: the build input may only name "+
+						"bare npm packages, never a URI scheme", path, spec)
 					continue
 				}
-				if strings.HasPrefix(spec, ".") || strings.HasPrefix(spec, "/") {
-					t.Errorf("%s imports %q: the build input may only name bare npm packages, so nothing here can smuggle the app into the bundle", path, spec)
+				if strings.HasPrefix(spec, ".") || strings.HasPrefix(spec,
+					"/") {
+					t.Errorf("%s imports %q: the build input may only name "+
+						"bare npm packages, so nothing here can smuggle "+
+						"the app into the bundle", path, spec)
 					continue
 				}
 				segs := strings.Split(spec, "/")
@@ -188,7 +203,8 @@ func TestRTEImportsNothingFromTheApp(t *testing.T) {
 					}
 				}
 				if dotdot {
-					t.Errorf("%s imports %q: a \"..\" segment could reach outside the named package", path, spec)
+					t.Errorf("%s imports %q: a \"..\" segment could reach "+
+						"outside the named package", path, spec)
 					continue
 				}
 				pkg := segs[0]
@@ -196,14 +212,17 @@ func TestRTEImportsNothingFromTheApp(t *testing.T) {
 					pkg = segs[0] + "/" + segs[1]
 				}
 				if !pkgs[pkg] {
-					t.Errorf("%s imports %q: %q is not a package pinned in static/prosemirror/manifest.txt", path, spec, pkg)
+					t.Errorf("%s imports %q: %q is not a package pinned "+
+						"in static/prosemirror/manifest.txt", path, spec, pkg)
 				}
 			}
 			return nil
 		}
 		for _, spec := range importSpecifiers(body) {
-			if !strings.HasPrefix(spec, "./") && !strings.HasPrefix(spec, "../") {
-				t.Errorf("%s imports %q: rte modules import only their own files, by relative path", path, spec)
+			if !strings.HasPrefix(spec, "./") && !strings.HasPrefix(spec,
+				"../") {
+				t.Errorf("%s imports %q: rte modules import only their "+
+					"own files, by relative path", path, spec)
 				continue
 			}
 			target := filepath.Clean(filepath.Join(filepath.Dir(path), spec))
@@ -225,12 +244,15 @@ func TestRTEImportsNothingFromTheApp(t *testing.T) {
 // ProseMirror in production only.
 func TestNoVendorDirectory(t *testing.T) {
 	t.Parallel()
-	err := filepath.WalkDir(".", func(path string, entry fs.DirEntry, err error) error {
+	err := filepath.WalkDir(".", func(path string, entry fs.DirEntry,
+		err error) error {
 		if err != nil {
 			return err
 		}
 		if entry.IsDir() && entry.Name() == "vendor" {
-			t.Errorf("%s: a directory named vendor is dropped from the module zip (x/mod/zip isVendoredPackage), so its files would not reach apps; name it something else", path)
+			t.Errorf("%s: a directory named vendor is dropped from the "+
+				"module zip (x/mod/zip isVendoredPackage), so its files "+
+				"would not reach apps; name it something else", path)
 		}
 		return nil
 	})

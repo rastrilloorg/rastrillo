@@ -57,41 +57,53 @@ func TestSchemaNode(t *testing.T) {
 		t.Fatalf("harness returned unparseable results: %v\n%s", err, raw)
 	}
 	for name, stack := range got.Errors {
-		t.Errorf("case (%s) threw, so its assertions below read empty results:\n%s", name, stack)
+		t.Errorf("case (%s) threw, so its assertions below read empty "+
+			"results:\n%s", name, stack)
 	}
 
-	// (a) Added italic, bold, link — the reverse — and read back in schema order.
-	if want := []string{"link", "bold", "italic"}; !reflect.DeepEqual(got.MarkOrder, want) {
-		t.Errorf("marks nest as %v, want %v: the stored nesting order is the schema's declaration order", got.MarkOrder, want)
+	// (a) Added italic, bold, link — the reverse — and read back in schema
+	// order.
+	if want := []string{"link", "bold",
+		"italic"}; !reflect.DeepEqual(got.MarkOrder, want) {
+		t.Errorf("marks nest as %v, want %v: the stored nesting order is "+
+			"the schema's declaration order", got.MarkOrder, want)
 	}
 
 	// (b) One button, both directions.
 	if want := "bullet_list[one|two|three]"; got.BulletOn != want {
-		t.Errorf("bullet over three lines = %q, want %q (one list, three items)", got.BulletOn, want)
+		t.Errorf("bullet over three lines = %q, want %q (one list, three "+
+			"items)", got.BulletOn, want)
 	}
 	if !got.BulletActive {
 		t.Error("after bulleting three lines, bullet does not read as active")
 	}
-	if want := "paragraph:one / paragraph:two / paragraph:three"; got.BulletOff != want {
+	if want := "paragraph:one / paragraph:two / " +
+		"paragraph:three"; got.BulletOff != want {
 		t.Errorf("bullet again = %q, want %q", got.BulletOff, want)
 	}
 
 	// (c) A heading out of the middle of a list splits the list.
-	if want := "bullet_list[a] / heading:b / bullet_list[c]"; got.HeadingInList != want {
-		t.Errorf("heading on a list item = %q, want %q", got.HeadingInList, want)
+	if want := "bullet_list[a] / heading:b / " +
+		"bullet_list[c]"; got.HeadingInList != want {
+		t.Errorf("heading on a list item = %q, want %q", got.HeadingInList,
+			want)
 	}
 	if got.HeadingInListCaret != "heading" {
-		t.Errorf("caret after heading a list item is in %q, want the heading", got.HeadingInListCaret)
+		t.Errorf("caret after heading a list item is in %q, want the heading",
+			got.HeadingInListCaret)
 	}
 
 	// (d) The dry run.
 	if len(got.DryRun) < 12 {
-		t.Fatalf("only %d dry-run cases came back: the harness stopped checking commands", len(got.DryRun))
+		t.Fatalf("only %d dry-run cases came back: the harness stopped "+
+			"checking commands", len(got.DryRun))
 	}
 	for _, testCase := range got.DryRun {
 		if testCase.Error != "" || !testCase.Boolean || !testCase.Unchanged {
-			t.Errorf("%s with no dispatch: boolean=%v unchanged=%v error=%q — a state check must answer and change nothing",
-				testCase.Name, testCase.Boolean, testCase.Unchanged, testCase.Error)
+			t.Errorf("%s with no dispatch: boolean=%v unchanged=%v error=%q "+
+				"— a state check must answer and change nothing",
+				testCase.Name, testCase.Boolean, testCase.Unchanged,
+				testCase.Error)
 		}
 	}
 	for _, result := range got.DryAgrees {
@@ -103,10 +115,12 @@ func TestSchemaNode(t *testing.T) {
 		t.Errorf("card mid-line = %q, want %q", got.CardMidLine, want)
 	}
 	if want := "cd@0"; got.CardCaret != want {
-		t.Errorf("caret after inserting a card = %q, want %q (start of the words after it)", got.CardCaret, want)
+		t.Errorf("caret after inserting a card = %q, want %q (start of "+
+			"the words after it)", got.CardCaret, want)
 	}
 	if want := "paragraph:abcd / <card>"; got.CardAtEnd != want {
-		t.Errorf("card at the end of a line = %q, want %q (no empty line left behind)", got.CardAtEnd, want)
+		t.Errorf("card at the end of a line = %q, want %q (no empty line "+
+			"left behind)", got.CardAtEnd, want)
 	}
 	if want := "paragraph:ab<tag>cd"; got.TagMidLine != want {
 		t.Errorf("inline atom mid-line = %q, want %q", got.TagMidLine, want)
@@ -114,28 +128,35 @@ func TestSchemaNode(t *testing.T) {
 
 	// (f) Flat lists by construction.
 	if got.NestedList != "refused" {
-		t.Error("a list_item accepted a list inside it: nesting must be unrepresentable")
+		t.Error("a list_item accepted a list inside it: nesting must be " +
+			"unrepresentable")
 	}
 
 	// A8: the two ways out of a list.
-	if want := "bullet_list[a] / paragraph:b / bullet_list[c]"; got.BackspaceOut != want {
-		t.Errorf("Backspace at the start of an item = %q, want %q", got.BackspaceOut, want)
+	if want := "bullet_list[a] / paragraph:b / " +
+		"bullet_list[c]"; got.BackspaceOut != want {
+		t.Errorf("Backspace at the start of an item = %q, want %q",
+			got.BackspaceOut, want)
 	}
 	if got.BackspaceMid {
 		t.Error("Backspace in the middle of an item took it out of the list")
 	}
 	if want := "bullet_list[a] / paragraph:"; got.EnterEmptyItem != want {
-		t.Errorf("Enter on an empty item = %q, want %q", got.EnterEmptyItem, want)
+		t.Errorf("Enter on an empty item = %q, want %q", got.EnterEmptyItem,
+			want)
 	}
-	if want := "heading:Title / paragraph: caret in paragraph"; got.EnterHeadEnd != want {
-		t.Errorf("Enter at the end of a heading = %q, want %q", got.EnterHeadEnd, want)
+	if want := "heading:Title / paragraph: caret in " +
+		"paragraph"; got.EnterHeadEnd != want {
+		t.Errorf("Enter at the end of a heading = %q, want %q",
+			got.EnterHeadEnd, want)
 	}
 
 	if !got.BoldStored {
 		t.Error("bold toggled at a caret is not active for the next word")
 	}
 	if got.SingleBold || got.SingleHeading || len(got.SingleMarks) != 0 {
-		t.Errorf("a single-line editor offers bold=%v heading=%v marks=%v, want none", got.SingleBold, got.SingleHeading, got.SingleMarks)
+		t.Errorf("a single-line editor offers bold=%v heading=%v marks=%v, "+
+			"want none", got.SingleBold, got.SingleHeading, got.SingleMarks)
 	}
 
 	// Plain text out of the editor reads as the text does. ProseMirror's own
@@ -143,15 +164,19 @@ func TestSchemaNode(t *testing.T) {
 	// atom's words, so a copy pasted into a plain text box came out
 	// double-spaced and with its names missing.
 	if want := "a\n\nb\nc\n7\nxn"; got.PlainText != want {
-		t.Errorf("plainTextOf = %q, want %q: one newline per line, an empty line kept, atoms as their text", got.PlainText, want)
+		t.Errorf("plainTextOf = %q, want %q: one newline per line, an "+
+			"empty line kept, atoms as their text", got.PlainText, want)
 	}
 	if want := "a\n\nb\nc\nLABEL\nxLABEL"; got.PlainOverride != want {
-		t.Errorf("plainTextOf with atomText = %q, want %q: the app's words for an atom win", got.PlainOverride, want)
+		t.Errorf("plainTextOf with atomText = %q, want %q: the app's words "+
+			"for an atom win", got.PlainOverride, want)
 	}
 	if want := "a\n\nb\nc\nCARD\nxn"; got.PlainFallsBack != want {
-		t.Errorf("plainTextOf with atomText answering null for one atom = %q, want %q", got.PlainFallsBack, want)
+		t.Errorf("plainTextOf with atomText answering null for one atom "+
+			"= %q, want %q", got.PlainFallsBack, want)
 	}
 	if want := "a|xn"; got.PlainInline != want {
-		t.Errorf("plainTextOf of words from inside a line = %q, want %q", got.PlainInline, want)
+		t.Errorf("plainTextOf of words from inside a line = %q, want %q",
+			got.PlainInline, want)
 	}
 }

@@ -127,7 +127,8 @@ func TestPostPageRendersParagraphs(t *testing.T) {
 // escaped on the way out.
 func TestPostPageEscapesBodyText(t *testing.T) {
 	app, db := newApp(t)
-	id := seed(t, db, "Escaping", "<p>a &lt;b&gt; tag</p><script>alert(1)</script>", true)
+	id := seed(t, db, "Escaping",
+		"<p>a &lt;b&gt; tag</p><script>alert(1)</script>", true)
 
 	rec := get(t, app, fmt.Sprintf("/posts/%d", id))
 	wantStatus(t, rec, http.StatusOK)

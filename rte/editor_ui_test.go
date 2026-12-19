@@ -30,45 +30,61 @@ func TestEditorUI(t *testing.T) {
 	// ---- 1. mounting ----------------------------------------------------
 	field := page.attrs("#body", "hidden", "required")
 	if field["hidden"] == nil || field["required"] != nil {
-		t.Errorf("mounted #body: hidden=%s required=%s, want hidden and not required", attr(field, "hidden"), attr(field, "required"))
+		t.Errorf("mounted #body: hidden=%s required=%s, want hidden and "+
+			"not required", attr(field, "hidden"), attr(field, "required"))
 	}
 	var after string
-	page.eval(`document.getElementById("body").nextElementSibling && document.getElementById("body").nextElementSibling.id`, &after)
+	page.eval(`document.getElementById("body").nextElementSibling && `+
+		`document.getElementById("body").nextElementSibling.id`, &after)
 	if after != "body-editor" {
-		t.Fatalf("the element after #body is %q, want the editor #body-editor", after)
+		t.Fatalf("the element after #body is %q, want the editor #body-editor",
+			after)
 	}
-	ed := page.attrs("#body-editor", "role", "aria-multiline", "data-single", "data-placeholder", "data-empty", "class")
-	if attr(ed, "role") != "textbox" || attr(ed, "aria-multiline") != "true" || ed["data-single"] != nil {
-		t.Errorf("body editor: role=%s aria-multiline=%s data-single=%s, want textbox/true/absent",
-			attr(ed, "role"), attr(ed, "aria-multiline"), attr(ed, "data-single"))
+	ed := page.attrs("#body-editor", "role", "aria-multiline", "data-single",
+		"data-placeholder", "data-empty", "class")
+	if attr(ed, "role") != "textbox" || attr(ed, "aria-multiline") != "true" ||
+		ed["data-single"] != nil {
+		t.Errorf("body editor: role=%s aria-multiline=%s data-single=%s, "+
+			"want textbox/true/absent",
+			attr(ed, "role"), attr(ed, "aria-multiline"), attr(ed,
+				"data-single"))
 	}
 	if !strings.Contains(attr(ed, "class"), "rte-editor") {
 		t.Errorf("body editor class = %q, want rte-editor", attr(ed, "class"))
 	}
 	if attr(ed, "data-placeholder") != "Write…" || ed["data-empty"] == nil {
-		t.Errorf("body editor: data-placeholder=%s data-empty=%s, want the field's placeholder and empty",
+		t.Errorf("body editor: data-placeholder=%s data-empty=%s, want "+
+			"the field's placeholder and empty",
 			attr(ed, "data-placeholder"), attr(ed, "data-empty"))
 	}
 	subj := page.attrs("#subject-editor", "data-single", "aria-multiline")
 	if subj["data-single"] == nil || subj["aria-multiline"] != nil {
-		t.Errorf("subject editor: data-single=%s aria-multiline=%s, want present/absent", attr(subj, "data-single"), attr(subj, "aria-multiline"))
+		t.Errorf("subject editor: data-single=%s aria-multiline=%s, want "+
+			"present/absent", attr(subj, "data-single"), attr(subj,
+			"aria-multiline"))
 	}
 	var labels struct {
 		ToEditor, ToField int
 	}
-	page.eval(`({ToEditor: document.querySelectorAll('label[for="body-editor"]').length, ToField: document.querySelectorAll('label[for="body"]').length})`, &labels)
+	page.eval(`({ToEditor: document.querySelectorAll('label[for="body-`+
+		`editor"]').length, ToField: `+
+		`document.querySelectorAll('label[for="body"]').length})`, &labels)
 	if labels.ToEditor != 1 || labels.ToField != 0 {
-		t.Errorf("labels for the editor/field = %d/%d, want 1/0: the label must name the thing that takes focus", labels.ToEditor, labels.ToField)
+		t.Errorf("labels for the editor/field = %d/%d, want 1/0: the label "+
+			"must name the thing that takes focus", labels.ToEditor,
+			labels.ToField)
 	}
 	if tb := page.attrs("#toolbar", "hidden"); tb["hidden"] != nil {
 		t.Error("the toolbar is still hidden after mounting")
 	}
 	var markDOM bool
-	page.eval(`!!document.querySelector("#marks-editor a > strong > em")`, &markDOM)
+	page.eval(`!!document.querySelector("#marks-editor a > strong > em")`,
+		&markDOM)
 	if !markDOM {
 		var html string
 		page.eval(`document.getElementById("marks-editor").innerHTML`, &html)
-		t.Errorf("a link, bold and italic run draws as %s, want <a><strong><em>: marks nest in schema order", html)
+		t.Errorf("a link, bold and italic run draws as %s, want <a><strong>"+
+			"<em>: marks nest in schema order", html)
 	}
 
 	// ---- 2. typing reaches the field ------------------------------------
@@ -92,7 +108,8 @@ func TestEditorUI(t *testing.T) {
 		t.Errorf("ab, Enter, Enter, c draws %d lines, want 3", lines)
 	}
 	if count := page.count("bodyInput"); count < 3 {
-		t.Errorf("#body heard %d input events while typing, want one per change (at least 3)", count)
+		t.Errorf("#body heard %d input events while typing, want one per "+
+			"change (at least 3)", count)
 	}
 	if ed := page.attrs("#body-editor", "data-empty"); ed["data-empty"] != nil {
 		t.Error("data-empty is still set on an editor holding words")
@@ -123,16 +140,19 @@ func TestEditorUI(t *testing.T) {
 
 	// ---- 4. change on blur ----------------------------------------------
 	if count := page.count("bodyChange"); count != 0 {
-		t.Errorf("#body fired change %d times before losing focus, want 0", count)
+		t.Errorf("#body fired change %d times before losing focus, want 0",
+			count)
 	}
 	page.click("#outside")
 	if count := page.count("bodyChange"); count != 1 {
-		t.Errorf("leaving the editor after typing fired change %d times, want 1", count)
+		t.Errorf("leaving the editor after typing fired change %d times, "+
+			"want 1", count)
 	}
 	page.click("#body-editor")
 	page.click("#outside")
 	if count := page.count("bodyChange"); count != 1 {
-		t.Errorf("leaving the editor with nothing changed fired change again (%d), want still 1", count)
+		t.Errorf("leaving the editor with nothing changed fired change "+
+			"again (%d), want still 1", count)
 	}
 
 	// ---- 5. clearing ------------------------------------------------------
@@ -143,21 +163,26 @@ func TestEditorUI(t *testing.T) {
 		t.FailNow()
 	}
 	if ed := page.attrs("#body-editor", "data-empty"); ed["data-empty"] == nil {
-		t.Error("data-empty is not set on an editor emptied by select-all and Backspace")
+		t.Error("data-empty is not set on an editor emptied by select-all " +
+			"and Backspace")
 	}
 
 	// ---- 6. bold by key, and the button says so -------------------------
 	page.modKey("b", false)
 	page.typeText("x")
 	page.expectValue("Mod-b, x", "body", "**x**")
-	if bold := page.attrs(`[data-cmd="bold"]`, "aria-pressed"); attr(bold, "aria-pressed") != "true" {
-		t.Errorf("bold button aria-pressed = %s while typing bold, want true", attr(bold, "aria-pressed"))
+	if bold := page.attrs(`[data-cmd="bold"]`, "aria-pressed"); attr(bold,
+		"aria-pressed") != "true" {
+		t.Errorf("bold button aria-pressed = %s while typing bold, want true",
+			attr(bold, "aria-pressed"))
 	}
 	page.modKey("b", false)
 	page.typeText(" y")
 	page.expectValue("Mod-b off, y", "body", "**x** y")
-	if bold := page.attrs(`[data-cmd="bold"]`, "aria-pressed"); attr(bold, "aria-pressed") != "false" {
-		t.Errorf("bold button aria-pressed = %s after bold is off, want false", attr(bold, "aria-pressed"))
+	if bold := page.attrs(`[data-cmd="bold"]`, "aria-pressed"); attr(bold,
+		"aria-pressed") != "false" {
+		t.Errorf("bold button aria-pressed = %s after bold is off, want false",
+			attr(bold, "aria-pressed"))
 	}
 
 	// ---- 7. a heading from the toolbar, and Enter out of it -------------
@@ -167,21 +192,26 @@ func TestEditorUI(t *testing.T) {
 	if !page.expectValue("heading button", "body", "**x** y\n# Title") {
 		t.FailNow()
 	}
-	if bold := page.attrs(`[data-cmd="heading"]`, "aria-pressed"); attr(bold, "aria-pressed") != "true" {
-		t.Errorf("heading button aria-pressed = %s on a heading, want true", attr(bold, "aria-pressed"))
+	if bold := page.attrs(`[data-cmd="heading"]`, "aria-pressed"); attr(bold,
+		"aria-pressed") != "true" {
+		t.Errorf("heading button aria-pressed = %s on a heading, want true",
+			attr(bold, "aria-pressed"))
 	}
 	page.key("\r")
 	page.typeText("p")
-	if !page.expectValue("Enter at the end of a heading", "body", "**x** y\n# Title\np") {
+	if !page.expectValue("Enter at the end of a heading", "body",
+		"**x** y\n# Title\np") {
 		t.FailNow()
 	}
 
 	// ---- 8. a list over two lines, and the ways out of it ---------------
 	page.key("\r")
 	page.typeText("q")
-	page.key(kb.ArrowUp, chromedp.ModifierShift) // the selection now covers "p" and "q"
+	// the selection now covers "p" and "q"
+	page.key(kb.ArrowUp, chromedp.ModifierShift)
 	page.click(`[data-cmd="insertUnorderedList"]`)
-	if !page.expectValue("bullet button over two lines", "body", "**x** y\n# Title\n- p\n- q") {
+	if !page.expectValue("bullet button over two lines", "body",
+		"**x** y\n# Title\n- p\n- q") {
 		t.FailNow()
 	}
 	page.key(kb.End)
@@ -190,13 +220,15 @@ func TestEditorUI(t *testing.T) {
 	page.key("\r")
 	page.key("\r")
 	page.typeText("r")
-	if !page.expectValue("Enter on an empty item leaves the list", "body", "**x** y\n# Title\n- p\n- q\nr") {
+	if !page.expectValue("Enter on an empty item leaves the list", "body",
+		"**x** y\n# Title\n- p\n- q\nr") {
 		t.FailNow()
 	}
 	page.key(kb.ArrowUp)
 	page.key(kb.Home)
 	page.key(kb.Backspace)
-	page.expectValue("Backspace at the start of an item", "body", "**x** y\n# Title\n- p\nq\nr")
+	page.expectValue("Backspace at the start of an item", "body",
+		"**x** y\n# Title\n- p\nq\nr")
 
 	// ---- 9. composition ----------------------------------------------------
 	// An input method composes text in place before committing it: here "に"
@@ -217,8 +249,10 @@ func TestEditorUI(t *testing.T) {
 		}),
 		send(input.InsertText, input.InsertTextParams{Text: "日本"}))
 	got := page.waitValue("body", composed+"日本")
-	if got != composed+"日本" || strings.Count(got, "日本") != 1 || strings.Contains(got, "に") {
-		t.Errorf("composing に then committing 日本: #body holds %q, want %q", got, composed+"日本")
+	if got != composed+"日本" || strings.Count(got, "日本") != 1 ||
+		strings.Contains(got, "に") {
+		t.Errorf("composing に then committing 日本: #body holds %q, want %q",
+			got, composed+"日本")
 	}
 	page.sleep(time.Second)
 	page.modKey("z", false)
@@ -242,12 +276,16 @@ func TestEditorUI(t *testing.T) {
 		Copied *string
 		Want   string
 	}
-	page.eval(`({Copied: window.__copied, Want: window.__plainTextOf(window.__rte.body.view.state.doc.content)})`, &copied)
+	page.eval(`({Copied: window.__copied, Want: window.__plainTextOf(window.`+
+		`__rte.body.view.state.doc.content)})`, &copied)
 	switch {
 	case copied.Copied == nil:
-		t.Error("select-all and the browser's Copy command fired no copy event the page could read")
-	case *copied.Copied != copied.Want || !strings.Contains(*copied.Copied, "y\nTitle\np"):
-		t.Errorf("a copy out of the editor put %q on the clipboard as text, want %q", *copied.Copied, copied.Want)
+		t.Error("select-all and the browser's Copy command fired no copy " +
+			"event the page could read")
+	case *copied.Copied != copied.Want || !strings.Contains(*copied.Copied,
+		"y\nTitle\np"):
+		t.Errorf("a copy out of the editor put %q on the clipboard as "+
+			"text, want %q", *copied.Copied, copied.Want)
 	}
 	page.key(kb.End)
 
@@ -274,7 +312,9 @@ func TestEditorUI(t *testing.T) {
 		Label: document.querySelectorAll('label[for="subject"]').length,
 	})`, &gone)
 	if gone.Editor || gone.Hidden || !gone.Required || gone.Label != 1 {
-		t.Errorf("after destroy: editor=%v hidden=%v required=%v labels=%d, want false/false/true/1", gone.Editor, gone.Hidden, gone.Required, gone.Label)
+		t.Errorf("after destroy: editor=%v hidden=%v required=%v labels=%d, "+
+			"want false/false/true/1", gone.Editor, gone.Hidden, gone.Required,
+			gone.Label)
 	}
 
 	// ---- 12. a field that arrives later is mounted once ------------------
@@ -290,19 +330,23 @@ func TestEditorUI(t *testing.T) {
 		if (!frag) {
 			frag = document.createElement("div");
 			frag.id = "late-frag";
-			frag.innerHTML = '<label for="late">Late</label><textarea id="late" data-late></textarea>';
+			frag.innerHTML = '<label for="late">Late</label>' +
+				'<textarea id="late" data-late></textarea>';
 			document.getElementById("later").appendChild(frag);
 		}
-		document.dispatchEvent(new CustomEvent("test:inject", { detail: frag }));
-		return { Editors: document.querySelectorAll("#late-editor").length, Hidden: document.getElementById("late").hidden };
+		document.dispatchEvent(new CustomEvent("test:inject", {detail:frag}));
+		return { Editors: document.querySelectorAll("#late-editor").length,
+			Hidden: document.getElementById("late").hidden };
 	})()`
 	page.eval(injectJS, &late)
 	if late.Editors != 1 || !late.Hidden {
-		t.Errorf("a field announced by the remount event: %d editors, field hidden=%v, want 1 and hidden", late.Editors, late.Hidden)
+		t.Errorf("a field announced by the remount event: %d editors, "+
+			"field hidden=%v, want 1 and hidden", late.Editors, late.Hidden)
 	}
 	page.eval(injectJS, &late)
 	if late.Editors != 1 {
-		t.Errorf("announcing the same fragment again left %d editors on the field, want 1", late.Editors)
+		t.Errorf("announcing the same fragment again left %d editors on "+
+			"the field, want 1", late.Editors)
 	}
 
 	// ---- 13. an app plugin's keys come before rte's ----------------------
@@ -313,6 +357,7 @@ func TestEditorUI(t *testing.T) {
 	page.typeText("b")
 	page.expectValue("an app plugin that takes Enter", "body", "ab")
 	if count := page.count("appEnter"); count != 1 {
-		t.Errorf("the app's Enter binding ran %d times, want 1: app plugins must run before rte's keymap", count)
+		t.Errorf("the app's Enter binding ran %d times, want 1: app plugins "+
+			"must run before rte's keymap", count)
 	}
 }

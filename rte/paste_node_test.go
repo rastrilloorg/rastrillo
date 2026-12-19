@@ -47,7 +47,8 @@ func loadPasteFixtures(t *testing.T) ([]pasteFixture, []byte) {
 		t.Fatal(err)
 	}
 	if len(fixtures) == 0 {
-		t.Fatal("no paste fixtures: the table is what both paste tests assert against")
+		t.Fatal("no paste fixtures: the table is what both paste tests " +
+			"assert against")
 	}
 	return fixtures, raw
 }
@@ -64,7 +65,8 @@ func loadPasteFixtures(t *testing.T) ([]pasteFixture, []byte) {
 func TestPasteNode(t *testing.T) {
 	t.Parallel()
 	fixtures, raw := loadPasteFixtures(t)
-	out := nodetest.Run(t, nodetest.Cmd{Args: []string{"paste_node.mjs"}, Stdin: raw})
+	out := nodetest.Run(t, nodetest.Cmd{Args: []string{"paste_node.mjs"},
+		Stdin: raw})
 	var got []struct {
 		Name   string `json:"name"`
 		Read   string `json:"read"`
@@ -75,19 +77,23 @@ func TestPasteNode(t *testing.T) {
 		t.Fatalf("harness returned unparseable results: %v\n%s", err, out)
 	}
 	if len(got) != len(fixtures) {
-		t.Fatalf("harness ran %d fixtures, table has %d", len(got), len(fixtures))
+		t.Fatalf("harness ran %d fixtures, table has %d", len(got),
+			len(fixtures))
 	}
 	for index, fixture := range fixtures {
 		if got[index].Read != fixture.Want {
-			t.Errorf("%s\n  why: %s\n  got:  %q\n  want: %q", fixture.Name, fixture.Why, got[index].Read, fixture.Want)
+			t.Errorf("%s\n  why: %s\n  got:  %q\n  want: %q", fixture.Name,
+				fixture.Why, got[index].Read, fixture.Want)
 		}
 		// What could not come with it is counted, because the organizer is
 		// told: a silent drop is the thing this feature exists to stop.
 		if got[index].Remote != fixture.Remote {
-			t.Errorf("%s: left out %d linked pictures, want %d", fixture.Name, got[index].Remote, fixture.Remote)
+			t.Errorf("%s: left out %d linked pictures, want %d", fixture.Name,
+				got[index].Remote, fixture.Remote)
 		}
 		if got[index].Tables != fixture.Tables {
-			t.Errorf("%s: flattened %d tables, want %d", fixture.Name, got[index].Tables, fixture.Tables)
+			t.Errorf("%s: flattened %d tables, want %d", fixture.Name,
+				got[index].Tables, fixture.Tables)
 		}
 	}
 }
