@@ -26,9 +26,10 @@ func SendsListHTML(sender Sender) bool {
 }
 
 func listHTMLRefusal(sender Sender, list ListMessage) error {
+	if err := checkListParts(list); err != nil {
+		return err
+	}
 	switch {
-	case list.Body == "":
-		return errNoBody
 	case !IsConfigured(sender):
 		return errListHTMLLogged
 	case !SendsListHTML(sender):
@@ -55,20 +56,26 @@ var errNoBody = errors.New("rastrillo/mail: list message has HTML but " +
 var errListHTMLLogged = errors.New("rastrillo/mail: Logged cannot send " +
 	"list mail with HTML; configure a relay before sending")
 
-// listAlternative checks Body again, though SendList has, because a
-// caller can reach a sender's SendList without it. Each part is labelled
-// UTF-8, so text that is not would reach a reader as mojibake.
-func listAlternative(list ListMessage) (*part, error) {
+// A wrapper can replace invalid bytes when it queues a message as JSON.
+// Check before dispatch and again inside each transport for direct calls.
+func checkListParts(list ListMessage) error {
 	if list.Body == "" {
-		return nil, errNoBody
+		return errNoBody
 	}
-	for _, field := range [][2]string{
+	for _, field := range []struct{ name, text string }{
 		{"Body", list.Body}, {"HTML", list.HTML},
 	} {
-		if !utf8.ValidString(field[1]) {
-			return nil, fmt.Errorf("rastrillo/mail: list message %s is "+
-				"not UTF-8; convert it to UTF-8 before sending", field[0])
+		if !utf8.ValidString(field.text) {
+			return fmt.Errorf("rastrillo/mail: list message %s is "+
+				"not UTF-8; convert it to UTF-8 before sending", field.name)
 		}
+	}
+	return nil
+}
+
+func listAlternative(list ListMessage) (*part, error) {
+	if err := checkListParts(list); err != nil {
+		return nil, err
 	}
 	return alternative(Message{Text: list.Body, HTML: list.HTML})
 }

@@ -64,12 +64,17 @@ func TestListHTMLIsRefusedBeforeSending(t *testing.T) {
 		senders := map[string]Sender{
 			"smtp": refusingSMTP(t), "submit": fake.sender("app@example.com"),
 		}
-		for via, sender := range senders {
-			err := SendList(context.Background(), sender, list)
+		ctx := context.Background()
+		check := func(via string, err error) {
+			t.Helper()
 			if err == nil || !strings.Contains(err.Error(), test.want) {
 				t.Errorf("%s, %s: err = %v, want one naming %q", name, via,
 					err, test.want)
 			}
+		}
+		for via, sender := range senders {
+			check(via, SendList(ctx, sender, list))
+			check(via+" direct", sender.(ListSender).SendList(ctx, list))
 		}
 		if fake.requests() != 0 {
 			t.Errorf("%s: the platform was asked %d times", name,

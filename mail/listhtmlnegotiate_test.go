@@ -156,3 +156,26 @@ func TestSendListRefusesListHTMLWithoutBodyBeforeAWrapper(t *testing.T) {
 			called)
 	}
 }
+
+// A wrapper that queues mail as JSON can replace invalid bytes with
+// U+FFFD before the transport ever sees the original strings.
+func TestSendListRefusesInvalidUTF8BeforeAWrapper(t *testing.T) {
+	for _, field := range []string{"Body", "HTML"} {
+		list := htmlList
+		if field == "Body" {
+			list.Body = "caf\xe9"
+		} else {
+			list.HTML = "caf\xe9"
+		}
+		called := false
+		wrapper := newWrapper{oldWrapper{refusingSMTP(t), &called}}
+		err := SendList(context.Background(), wrapper, list)
+		if called {
+			t.Errorf("the wrapper received invalid UTF-8 in %s", field)
+		}
+		want := field + " is not UTF-8"
+		if err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("err = %v, want a UTF-8 refusal naming %s", err, field)
+		}
+	}
+}
