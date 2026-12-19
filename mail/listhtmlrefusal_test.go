@@ -100,7 +100,7 @@ func TestListHTMLKeepsTheRelaysAnswer(t *testing.T) {
 }
 
 // The platform's refusal of list HTML is the typed SubmitError plain
-// mail gets, sent once.
+// mail gets, for the one message it was sent.
 func TestListHTMLKeepsThePlatformsAnswer(t *testing.T) {
 	fake := newFakeControl(t, fakeAnswer{403, CodeFromNotAllowed, ""})
 	err := SendList(context.Background(), fake.sender("app@example.com"),
@@ -111,8 +111,9 @@ func TestListHTMLKeepsThePlatformsAnswer(t *testing.T) {
 		t.Fatalf("err = %v, want the platform's FROM_NOT_ALLOWED", err)
 	}
 	if fake.requests() != 1 {
-		t.Errorf("requests = %d, want 1", fake.requests())
+		t.Fatalf("requests = %d, want 1", fake.requests())
 	}
+	assertListAlternative(t, "refused submit", fake.raws[0])
 }
 
 // A wedged relay does not hold list HTML past the caller's deadline.

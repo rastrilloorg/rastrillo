@@ -143,8 +143,7 @@ func TestSendsListHTML(t *testing.T) {
 // that says it sends HTML is not called with it.
 func TestSendListRefusesListHTMLWithoutBodyBeforeAWrapper(t *testing.T) {
 	called := false
-	wrapper := newWrapper{oldWrapper{SMTP("relay.example.com", "",
-		"a@x.com", "", "").(ListSender), &called}}
+	wrapper := newWrapper{oldWrapper{refusingSMTP(t), &called}}
 	list := htmlList
 	list.Body = ""
 	err := SendList(context.Background(), wrapper, list)
