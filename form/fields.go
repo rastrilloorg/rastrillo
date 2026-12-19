@@ -264,28 +264,33 @@ func Parse(r *http.Request, fields ...Field) *Parsed {
 				continue
 			}
 			p.strings[f.Name] = v
-		case Textarea:
-			if f.Normalize != nil {
-				raw = f.Normalize(raw)
-			}
-			p.strings[f.Name] = raw
-			p.echo[f.Name] = raw
-			if f.Required && strings.TrimSpace(raw) == "" {
-				p.errs[f.Name] = Humanize(f.Name) + " is required"
-			}
-		default: // Text
-			v := strings.TrimSpace(raw)
-			if f.Normalize != nil {
-				v = f.Normalize(v)
-			}
-			p.strings[f.Name] = v
-			p.echo[f.Name] = v
-			if f.Required && v == "" {
-				p.errs[f.Name] = Humanize(f.Name) + " is required"
-			}
+		default:
+			p.parseText(f, raw)
 		}
 	}
 	return p
+}
+
+// Normalise once so Required, the echo after a refusal and a successful
+// write all see the same value. Textareas preserve significant spaces.
+func (parsed *Parsed) parseText(field Field, value string) {
+	if field.Kind != Textarea {
+		value = strings.TrimSpace(value)
+	}
+	if field.Normalize != nil {
+		value = field.Normalize(value)
+	}
+	parsed.strings[field.Name] = value
+	parsed.echo[field.Name] = value
+	if !field.Required {
+		return
+	}
+	if field.Kind == Textarea {
+		value = strings.TrimSpace(value)
+	}
+	if value == "" {
+		parsed.errs[field.Name] = Humanize(field.Name) + " is required"
+	}
 }
 
 // newParsed is a Parsed with every map made, so a field's result is

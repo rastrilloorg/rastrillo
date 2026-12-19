@@ -37,17 +37,10 @@ const (
 	Textarea Kind = "textarea"
 	Money    Kind = "money"
 
-	// RichText is formatted text written in rte's editor: headings,
-	// lists, bold, italic and links. It is stored as HTML, or as
-	// Markdown when the field's Format says so, and every write is
-	// normalised through one generated rte.Field, so a scriptless or
-	// hand-made POST stores what the editor would have.
+	// RichText values pass through the same generated rte.Field on
+	// form and API writes, so neither route bypasses normalisation.
 	RichText Kind = "richtext"
 )
-
-// FormatMarkdown is the one Format value besides the default: a
-// richtext field stored as Markdown rather than HTML.
-const FormatMarkdown = "markdown"
 
 // StoreKind categorizes how a resource's data is stored and synchronized.
 type StoreKind string
@@ -280,22 +273,7 @@ func (r *Resource) Validate() error {
 		return fmt.Errorf("scope: unknown value %q", r.Scope)
 	}
 
-	for _, col := range r.List.Columns {
-		if err := checkKind(col.Field, col.Kind, col.Format); err != nil {
-			return err
-		}
-	}
-	for _, fld := range r.Form.Basics {
-		if err := checkKind(fld.Name, fld.Kind, fld.Format); err != nil {
-			return err
-		}
-	}
-	for _, fld := range r.Form.Advanced {
-		if err := checkKind(fld.Name, fld.Kind, fld.Format); err != nil {
-			return err
-		}
-	}
-	if err := r.checkRichTextDeclarations(); err != nil {
+	if err := r.checkKinds(); err != nil {
 		return err
 	}
 
@@ -451,65 +429,6 @@ func (r *Resource) Validate() error {
 	return r.validateMoney()
 }
 
-// checkKind refuses a kind Validate does not know, and a format on
-// anything but richtext: format means nothing to the other kinds, so
-// one there is a mistake (most likely a kind left as textarea), and
-// naming the field beats letting the format quietly do nothing.
-func checkKind(name string, kind Kind, format string) error {
-	switch kind {
-	case Text, Textarea, Money, RichText:
-	default:
-		return fmt.Errorf("kind: unknown value %q", kind)
-	}
-	if format == "" {
-		return nil
-	}
-	if kind != RichText {
-		return fmt.Errorf(msgFormatNotRichText, name)
-	}
-	if format != FormatMarkdown {
-		return fmt.Errorf("format: unknown value %q", format)
-	}
-	return nil
-}
-
-// checkRichTextDeclarations refuses a field declared both as a list
-// column and as a form field where only one of them says richtext, or
-// the two name different formats. The generator takes the first
-// declaration as the column, so the store and the form would disagree
-// about what the column holds, and the form would refer to an editor
-// the operations never declared.
-func (resource *Resource) checkRichTextDeclarations() error {
-	type decl struct {
-		kind   Kind
-		format string
-	}
-	first := map[string]decl{}
-	check := func(name string, declaration decl) error {
-		key := identSQLName(name)
-		prev, ok := first[key]
-		if !ok {
-			first[key] = declaration
-			return nil
-		}
-		if (prev.kind == RichText || declaration.kind == RichText) && prev != declaration {
-			return fmt.Errorf(msgRichTextTwoWays, name)
-		}
-		return nil
-	}
-	for _, column := range resource.List.Columns {
-		if err := check(column.Field, decl{column.Kind, column.Format}); err != nil {
-			return err
-		}
-	}
-	for _, field := range append(append([]Field(nil), resource.Form.Basics...), resource.Form.Advanced...) {
-		if err := check(field.Name, decl{field.Kind, field.Format}); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
 // Drafts for the copy review (copy-review/final): a filter on money,
 // and a declared field whose name the generator already makes for
 // something else.
@@ -521,10 +440,6 @@ const (
 	// Not yet reviewed: drafted for the JSON API's copy review
 	// (docs/superpowers/plans/2026-10-05-json-api-copy.md, Task 11).
 	msgFilterParam = "filter: %q would be the query parameter %q, which API lists use for search and paging; rename the field"
-	// Reviewed in the rich-text editor's copy review
-	// (docs/superpowers/plans/2026-10-20-rte-editor.md, Task 10).
-	msgFormatNotRichText = `format: %q is not a richtext field; set kind = "richtext", or remove format`
-	msgRichTextTwoWays   = `kind: %q is declared as a list column and a form field with different kinds or formats; declare it the same way in both`
 	// Not yet reviewed: drafted for the JSON API's copy review (Task 14).
 	msgOpsNameTaken = "name: %q would be the Go name %q, which every generated operations package already declares; rename the resource"
 )

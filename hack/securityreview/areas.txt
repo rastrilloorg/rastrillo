@@ -100,6 +100,7 @@ a4 locales
 a4 money
 a4 number
 a4 pdf
+a4 rte
 a4 table
 a4 tmpl
 a4 tmpl/tmplrt
