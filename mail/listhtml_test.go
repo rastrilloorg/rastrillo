@@ -11,12 +11,16 @@ import (
 	"time"
 )
 
-// listTransport sends one list message from app@example.com through
-// SendList and hands back the message as the relay or the platform
-// received it.
 type listTransport struct {
-	name string
-	send func(t *testing.T, list ListMessage) ([]byte, error)
+	name     string
+	sendFrom func(*testing.T, string, ListMessage) ([]byte, error)
+}
+
+func (via listTransport) send(
+	t *testing.T, list ListMessage,
+) ([]byte, error) {
+	t.Helper()
+	return via.sendFrom(t, "app@example.com", list)
 }
 
 // listTransports check the envelope as well as returning the message,
@@ -24,13 +28,15 @@ type listTransport struct {
 // wrong person. fakeRelay takes one connection, so a second delivery
 // would fail the send.
 var listTransports = []listTransport{
-	{"smtp", func(t *testing.T, list ListMessage) ([]byte, error) {
+	{"smtp", func(
+		t *testing.T, from string, list ListMessage,
+	) ([]byte, error) {
 		got, address := fakeRelay(t)
 		host, port, err := net.SplitHostPort(address)
 		if err != nil {
 			t.Fatal(err)
 		}
-		sender := SMTP(host, port, "app@example.com", "", "")
+		sender := SMTP(host, port, from, "", "")
 		if err := SendList(context.Background(), sender,
 			list); err != nil {
 			return nil, err
@@ -44,10 +50,12 @@ var listTransports = []listTransport{
 			return nil, nil
 		}
 	}},
-	{"submit", func(t *testing.T, list ListMessage) ([]byte, error) {
+	{"submit", func(
+		t *testing.T, from string, list ListMessage,
+	) ([]byte, error) {
 		fake := newFakeControl(t)
 		if err := SendList(context.Background(),
-			fake.sender("app@example.com"), list); err != nil {
+			fake.sender(from), list); err != nil {
 			return nil, err
 		}
 		if fake.requests() != 1 {
@@ -141,6 +149,7 @@ func assertListAlternative(t *testing.T, name string, raw []byte) {
 		"Reply-To":              `"Editor" <editor@example.com>`,
 		"To":                    "who@example.com",
 		"From":                  "app@example.com",
+		"MIME-Version":          "1.0",
 	} {
 		if got := onlyHeader(t, raw, header); got != value {
 			t.Errorf("%s: %s is %q, want %q", name, header, got, value)
@@ -149,14 +158,10 @@ func assertListAlternative(t *testing.T, name string, raw []byte) {
 	if subject := decodedSubject(t, raw); subject != htmlList.Subject {
 		t.Errorf("%s: Subject decodes to %q", name, subject)
 	}
-	assertEncodedHeader(t, name, raw)
-	if _, err := platformHeaderBlock(raw); err != nil {
-		t.Errorf("%s: the platform refuses the header: %v", name, err)
-	}
+	assertEncodedField(t, raw, "Subject")
+	assertFoldedLines(t, raw)
 }
 
-// onlyHeader is the value of header in raw, failing unless raw holds
-// exactly one.
 func onlyHeader(t *testing.T, raw []byte, header string) string {
 	t.Helper()
 	parsed, err := netmail.ReadMessage(bytes.NewReader(raw))
@@ -196,19 +201,83 @@ func assertOneEnvelope(t *testing.T, wire string) {
 	}
 }
 
-// assertEncodedHeader wants raw's header block ASCII, its Subject RFC
-// 2047 words folded over more than one line: decoding alone would
-// accept a raw UTF-8 Subject, which some relays mangle.
-func assertEncodedHeader(t *testing.T, name string, raw []byte) {
+// A decoder also accepts raw UTF-8 and overlong encoded lines. Check
+// the physical field before unfolding hides either mistake.
+func assertEncodedField(t *testing.T, raw []byte, field string) {
 	t.Helper()
 	header, _, _ := strings.Cut(string(raw), "\r\n\r\n")
 	if !ascii(header) {
-		t.Errorf("%s: the header block is not ASCII:\n%s", name, header)
+		t.Errorf("the header block is not ASCII:\n%s", header)
 	}
-	_, subject, _ := strings.Cut(header, "\r\nSubject: ")
-	if !strings.HasPrefix(subject, "=?utf-8?q?") ||
-		!strings.Contains(subject, "?=\r\n =?utf-8?q?") {
-		t.Errorf("%s: Subject is not folded encoded words:\n%s", name,
-			header)
+	if !strings.HasPrefix(onlyHeader(t, raw, field), "=?utf-8?q?") {
+		t.Errorf("%s is not encoded:\n%s", field, header)
+	}
+	_, value, _ := strings.Cut("\r\n"+header, "\r\n"+field+": ")
+	lines := strings.Split(field+": "+value, "\r\n")
+	if len(lines) < 2 || !strings.HasPrefix(lines[1], " ") ||
+		field == "Subject" && !strings.HasPrefix(lines[1], " =?utf-8?q?") {
+		t.Errorf("%s is not folded:\n%s", field, header)
+	}
+	for index, line := range lines {
+		if index > 0 && !strings.HasPrefix(line, " ") {
+			break
+		}
+		if len(line) > 76 {
+			t.Errorf("%s line has %d characters, want at most 76: %q",
+				field, len(line), line)
+		}
+	}
+}
+
+func TestListHTMLFoldsEncodedNamesAndSubject(t *testing.T) {
+	name := strings.Repeat("É", 10)
+	from := name + " <app@example.com>"
+	list := htmlList
+	// A continuation needs a space and both brackets. One more
+	// character would force a fold inside the mailbox.
+	reply := strings.Repeat("a", 61) + "@example.com"
+	list.ReplyTo = name + " <" + reply + ">"
+	list.Subject = strings.Repeat("News 👋🏽 ", 20)
+	for _, via := range listTransports {
+		t.Run(via.name, func(t *testing.T) {
+			raw, err := via.sendFrom(t, from, list)
+			if err != nil {
+				t.Fatal(err)
+			}
+			assertFoldedLines(t, raw)
+			assertEncodedField(t, raw, "Subject")
+			if got := decodedSubject(t, raw); got != list.Subject {
+				t.Errorf("Subject decodes to %q", got)
+			}
+			for field, mailbox := range map[string]string{
+				"From": "app@example.com", "Reply-To": reply,
+			} {
+				assertEncodedField(t, raw, field)
+				value := onlyHeader(t, raw, field)
+				address, err := netmail.ParseAddress(value)
+				if err != nil || address.Name != name ||
+					address.Address != mailbox {
+					t.Errorf("%s decodes to %v, %v", field, address, err)
+				}
+			}
+		})
+	}
+}
+
+func TestListHTMLFoldsBeforeTheMailboxButKeepsTheLeaveLinkWhole(t *testing.T) {
+	list := htmlList
+	// This line fits the ordinary 78 columns but would occupy 77
+	// with the encoded name. The URL has no safe fold point at all.
+	list.ReplyTo = "É <" + strings.Repeat("a", 34) + "@example.com>"
+	list.Unsubscribe = leave + strings.Repeat("x", 80)
+	for _, via := range listTransports {
+		raw, err := via.send(t, list)
+		if err != nil {
+			t.Fatalf("%s: %v", via.name, err)
+		}
+		assertEncodedField(t, raw, "Reply-To")
+		if onlyHeader(t, raw, "List-Unsubscribe") != "<"+list.Unsubscribe+">" {
+			t.Errorf("%s changed the unsubscribe link", via.name)
+		}
 	}
 }

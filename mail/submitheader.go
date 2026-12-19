@@ -12,11 +12,19 @@ import (
 const (
 	foldWidth     = 78
 	maxHeaderLine = 998
+	// RFC 2047 §2 counts the field name on the first line and the
+	// leading space on each continuation toward the 76 characters.
+	maxWordLine    = 76
+	maxEncodedWord = maxWordLine - 1
 	// maxPlainText is the longest header text written as it is. Plain
 	// text is never folded, so longer text is encoded, and encoded words
 	// can always be.
 	maxPlainText = 900
 )
+
+// Changing the first word's length on existing mail would change its
+// wire bytes. Only HTML list mail starts with the RFC 2047 line limit.
+type headerEncoder struct{ maxEncodedLine int }
 
 // foldPoint marks, in a header this package builds, the one kind of
 // place it may fold: after an encoded word, where the folding white
@@ -34,13 +42,13 @@ func plainText(text string) bool {
 		!strings.Contains(text, "=?")
 }
 
-// encodedWords is text as RFC 2047 Q-encoded words of at most 75
-// characters, separated by fold points, never splitting a character. Only
-// letters, digits and !*+-/ stay literal, the set §5(3) allows in a
-// phrase, so the words are safe in a Subject and in a display name.
-func encodedWords(text string) string {
+// A fold inside a character makes both encoded words invalid. The
+// narrower alphabet of RFC 2047 §5(3) also works in display names.
+func (encoder headerEncoder) encodedWords(field, text string) string {
 	const prefix, suffix = "=?utf-8?q?", "?="
-	const room = 75 - len(prefix) - len(suffix)
+	const overhead = len(prefix) + len(suffix)
+	first := encoder.maxEncodedLine - len(field) - len(": ")
+	room := min(maxEncodedWord, first) - overhead
 	var words []string
 	var word strings.Builder
 	for _, char := range text {
@@ -48,6 +56,7 @@ func encodedWords(text string) string {
 		if word.Len()+len(piece) > room {
 			words = append(words, prefix+word.String()+suffix)
 			word.Reset()
+			room = maxEncodedWord - overhead
 		}
 		word.WriteString(piece)
 	}
@@ -73,35 +82,37 @@ func qChar(char rune) string {
 	return out.String()
 }
 
-// foldHeader turns each fold point into a space, or into a fold where
-// the line would otherwise pass foldWidth, and refuses a line still
-// longer than maxHeaderLine: plain text, a URL or a message id is never
-// folded.
-func foldHeader(header []byte) ([]byte, error) {
+// Only encoded words introduce fold points. A mailbox following one
+// must fit on its own line since splitting it could change the address.
+func (encoder headerEncoder) foldHeader(header []byte) ([]byte, error) {
 	lines := strings.Split(string(header), "\r\n")
 	for index, line := range lines {
-		lines[index] = foldLine(line)
+		limit := maxHeaderLine
+		if strings.Contains(line, foldPoint) {
+			limit = encoder.maxEncodedLine
+		}
+		lines[index] = foldLine(line, min(foldWidth, limit))
 		for _, physical := range strings.Split(lines[index], "\r\n") {
-			if len(physical) > maxHeaderLine {
+			if len(physical) > limit {
 				return nil, fmt.Errorf("rastrillo/mail: header %.40q... "+
 					"is %d characters with nowhere to fold it, over the "+
 					"%d a mail line may have; shorten it", physical,
-					len(physical), maxHeaderLine)
+					len(physical), limit)
 			}
 		}
 	}
 	return []byte(strings.Join(lines, "\r\n")), nil
 }
 
-// foldLine is line with its fold points made spaces or folds. The first
-// piece holds the field name, so it never folds straight after it.
-func foldLine(line string) string {
+// Keep the first word beside the field name so a reader that only
+// previews the first line still has text to show.
+func foldLine(line string, wrapAt int) string {
 	pieces := strings.Split(line, foldPoint)
 	var out strings.Builder
 	out.WriteString(pieces[0])
 	width := len(pieces[0])
 	for _, piece := range pieces[1:] {
-		if width+1+len(piece) > foldWidth {
+		if width+1+len(piece) > wrapAt {
 			out.WriteString("\r\n")
 			width = 0
 		}

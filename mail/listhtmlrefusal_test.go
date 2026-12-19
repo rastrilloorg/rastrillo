@@ -48,6 +48,9 @@ func TestListHTMLIsRefusedBeforeSending(t *testing.T) {
 		"To with a name": {func(list *ListMessage) {
 			list.To = "Who <who@example.com>"
 		}, "display name"},
+		"unfoldable Reply-To": {func(list *ListMessage) {
+			list.ReplyTo = "É <" + strings.Repeat("a", 62) + "@example.com>"
+		}, "76"},
 		"http unsubscribe":    {unsubscribe("http://example.com/u"), "https"},
 		"mailto unsubscribe":  {unsubscribe("mailto:u@example.com"), "https"},
 		"unsubscribe space":   {unsubscribe("https://x.com/u v"), "https"},

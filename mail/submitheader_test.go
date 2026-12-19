@@ -149,7 +149,7 @@ func assertFoldedLines(t *testing.T, raw []byte) {
 func TestFoldingOnlyHappensBetweenEncodedWords(t *testing.T) {
 	word := "=?utf-8?q?" + strings.Repeat("y", 63) + "?="
 	line := "Subject: " + word + foldPoint + word + foldPoint + word
-	physical := strings.Split(foldLine(line), "\r\n")
+	physical := strings.Split(foldLine(line, foldWidth), "\r\n")
 	if len(physical) != 3 || physical[0] != "Subject: "+word {
 		t.Errorf("folded as %q", physical)
 	}
@@ -164,7 +164,7 @@ func TestFoldingOnlyHappensBetweenEncodedWords(t *testing.T) {
 		t.Errorf("unfolding gives %q", unfolded)
 	}
 	plain := "Subject: " + strings.Repeat("x  ", 300)
-	if folded := foldLine(plain); folded != plain {
+	if folded := foldLine(plain, foldWidth); folded != plain {
 		t.Errorf("a line with no encoded word was folded")
 	}
 }
