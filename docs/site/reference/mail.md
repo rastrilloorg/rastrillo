@@ -286,11 +286,11 @@ more than one person needs more than that, so there is a second method:
 ```go
 type ListMessage struct {
 	To, Subject, Body string
-	HTML              string // optional HTML version of Body
 	ListID            string // announce.example.com
 	Unsubscribe       string // https URL
 	MessageID         string // id@example.com
 	ReplyTo           string
+	HTML              string // optional HTML version of Body
 }
 
 func SendList(ctx context.Context, s Sender, m ListMessage) error
@@ -336,6 +336,13 @@ what it sent before.
 
 `Body` is required. Text-only clients display it. Put the plain-text
 version of the message in `Body`. Include the unsubscribe link in both.
+`Body` and `HTML` must be UTF-8.
+
+With `HTML`, `To` must be a bare ASCII address, such as
+`who@example.com`, with no display name. The sender's `From` address
+must also be ASCII. Without `HTML`, SMTP passes `To` unchanged to the
+relay, so a UTF-8 address such as `josé@example.com` may work. With
+`HTML`, use an ASCII address instead.
 
 `SendList` refuses `HTML` without `Body`. It also refuses `HTML` through
 `Logged`: logging the text and returning `nil` would record a
@@ -354,8 +361,9 @@ type ListHTMLSender interface {
 func SendsListHTML(s Sender) bool
 ```
 
-Both senders in this package say yes. Any other sender gets an error,
-and the message is not sent. To pass `HTML` through your wrapper, pass
+Both senders in this package support HTML. If your sender's
+`SendsListHTML()` method does not return `true`, `SendList` returns an
+error and does not send the message. To pass `HTML` through your wrapper, pass
 the whole `ListMessage` to the wrapped sender. Have your wrapper's
 `SendsListHTML` method return `mail.SendsListHTML` for that sender:
 
