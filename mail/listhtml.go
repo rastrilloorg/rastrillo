@@ -35,10 +35,9 @@ func listHTMLRefusal(sender Sender, list ListMessage) error {
 	case !IsConfigured(sender):
 		return errListHTMLLogged
 	case !SendsListHTML(sender):
-		return fmt.Errorf("rastrillo/mail: %T does not say it sends "+
-			"ListMessage.HTML, so it could drop the HTML; pass HTML "+
-			"through in its SendList and implement SendsListHTML, or "+
-			"send without HTML", sender)
+		return fmt.Errorf("rastrillo/mail: %T does not support HTML "+
+			"list mail; pass HTML through SendList and implement "+
+			"SendsListHTML() bool, or clear ListMessage.HTML", sender)
 	}
 	return nil
 }
@@ -50,16 +49,14 @@ func (sender *submitSender) SendsListHTML() bool { return true }
 // errNoBody is the refusal of list HTML without Body, for errNoText's
 // reason: HTML alone reaches a reader whose client shows text as
 // nothing at all.
-var errNoBody = errors.New("rastrillo/mail: the list message has HTML " +
-	"but no Body; set Body to the same words, which is what a text-only " +
-	"client shows")
+var errNoBody = errors.New("rastrillo/mail: list message has HTML but " +
+	"no Body; set Body to the plain-text version of the message")
 
 // errListHTMLLogged is Logged's answer to list HTML. Logging the text and
 // returning nil would report a newsletter as sent that went nowhere, and
 // one that was not even what the caller built.
-var errListHTMLLogged = errors.New("rastrillo/mail: no relay is " +
-	"configured, so list mail with HTML is refused rather than logged; " +
-	"configure a relay, and check IsConfigured before a mailing run")
+var errListHTMLLogged = errors.New("rastrillo/mail: Logged cannot send " +
+	"list mail with HTML; configure a relay before sending")
 
 // listAlternative is list's Body and HTML as one multipart/alternative
 // part, built as a transactional message's is.
