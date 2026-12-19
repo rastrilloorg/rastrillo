@@ -271,7 +271,7 @@ leave out. It cannot check the logo's shape: keep the image no wider
 than 6.25 times its height, or classic Outlook draws it past the
 column.
 
-Mail to a list stays text: `SendList` and `ListMessage` do not change.
+Mail to a list can carry HTML too; see [HTML on list mail](#html-on-list-mail).
 
 `Transactional` links Fiesta's embedded files into your program. An
 app that imports `ui` already has them: a program that imports `mail`
@@ -286,6 +286,7 @@ more than one person needs more than that, so there is a second method:
 ```go
 type ListMessage struct {
 	To, Subject, Body string
+	HTML              string // optional HTML version of Body
 	ListID            string // announce.example.com
 	Unsubscribe       string // https URL
 	MessageID         string // id@example.com
@@ -323,6 +324,49 @@ both senders in this package are. It won't quietly fall back to `Send`,
 because that would deliver the message stripped of the unsubscribe
 header you called it for. If you wrap a `Sender`, implement
 `SendList` to pass it through.
+
+### HTML on list mail
+
+Set `HTML` to send a formatted newsletter. `SendList` then sends one
+`multipart/alternative` message, `Body` first and `HTML` second, each
+UTF-8 and quoted-printable, under the same list headers. Headers use
+the same encoding and folding as `SendMessage`. Non-ASCII `Subject`
+values use RFC 2047 encoding. Without `HTML`, `SendList` sends exactly
+what it sent before.
+
+`Body` is required. Text-only clients display it. Put the plain-text
+version of the message in `Body`. Include the unsubscribe link in both.
+
+`SendList` refuses `HTML` without `Body`. It also refuses `HTML` through
+`Logged`: logging the text and returning `nil` would record a
+newsletter as sent.
+
+A wrapper may drop `HTML` if it builds a new `ListMessage` using only
+the fields it knows. `SendList` sends `HTML` only if the sender reports
+that it supports HTML list mail:
+
+```go
+type ListHTMLSender interface {
+	ListSender
+	SendsListHTML() bool
+}
+
+func SendsListHTML(s Sender) bool
+```
+
+Both senders in this package say yes. Any other sender gets an error,
+and the message is not sent. To pass `HTML` through your wrapper, pass
+the whole `ListMessage` to the wrapped sender. Have your wrapper's
+`SendsListHTML` method return `mail.SendsListHTML` for that sender:
+
+```go
+func (ledger ledgerSender) SendsListHTML() bool {
+	return mail.SendsListHTML(ledger.inner)
+}
+```
+
+To decide whether to build HTML at all, call `SendsListHTML(sender)`
+before the mailing run.
 
 ## Before a mailing run
 
