@@ -53,7 +53,8 @@ func sameAtom(left, right *atomNode) bool {
 	if left == nil || right == nil {
 		return left == right
 	}
-	return left.name == right.name && left.text == right.text && maps.Equal(left.attrs, right.attrs)
+	return left.name == right.name && left.text == right.text &&
+		maps.Equal(left.attrs, right.attrs)
 }
 
 // htmlSpace is HTML's whitespace, the set its parser and renderer collapse
@@ -91,7 +92,8 @@ func mergeRuns(runs []run) []run {
 		part := kept[index]
 		end := index + 1
 		for part.atom == nil && end < len(kept) && kept[end].atom == nil &&
-			kept[end].bold == part.bold && kept[end].italic == part.italic && kept[end].href == part.href {
+			kept[end].bold == part.bold && kept[end].italic == part.italic &&
+			kept[end].href == part.href {
 			end++
 		}
 		if end-index > 1 {
@@ -181,7 +183,8 @@ func joinLines(doc []line) line {
 		}
 		runs = runs[1:]
 	}
-	for count := len(runs); count > 0 && runs[count-1].atom == nil; count = len(runs) {
+	for len(runs) > 0 && runs[len(runs)-1].atom == nil {
+		count := len(runs)
 		runs[count-1].text = strings.TrimRight(runs[count-1].text, htmlSpace)
 		if runs[count-1].text != "" {
 			break

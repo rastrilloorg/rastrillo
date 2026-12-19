@@ -27,6 +27,7 @@ import (
 	"io"
 	"io/fs"
 	"slices"
+	"strings"
 	"sync"
 	"time"
 )
@@ -66,7 +67,9 @@ const cssName = "rte.css"
 // first, then the editor's box and its popovers, then rastrillo.css, which
 // maps the editor's custom properties onto Rastrillo's tokens and so has to
 // come after the rules that read them.
-var cssOrder = []string{"prosemirror.css", "editor.css", "popover.css", "rastrillo.css"}
+var cssOrder = []string{
+	"prosemirror.css", "editor.css", "popover.css", "rastrillo.css",
+}
 
 // builtCSS is rte.css, joined once: the stylesheets are embedded, so the
 // bytes cannot change while the process runs.
@@ -115,11 +118,15 @@ type assetsFS struct {
 
 func (assets assetsFS) Open(name string) (fs.File, error) {
 	if !fs.ValidPath(name) {
-		return nil, &fs.PathError{Op: "open", Path: name, Err: fs.ErrInvalid}
+		return nil, &fs.PathError{
+			Op: "open", Path: name, Err: fs.ErrInvalid,
+		}
 	}
 	switch name {
 	case cssName:
-		return &cssFile{Reader: bytes.NewReader(assets.css), size: int64(len(assets.css))}, nil
+		return &cssFile{
+			Reader: bytes.NewReader(assets.css), size: int64(len(assets.css)),
+		}, nil
 	case ".":
 		file, err := assets.files.Open(name)
 		if err != nil {
@@ -128,9 +135,12 @@ func (assets assetsFS) Open(name string) (fs.File, error) {
 		dir, ok := file.(fs.ReadDirFile)
 		if !ok {
 			file.Close()
-			return nil, &fs.PathError{Op: "open", Path: name, Err: fs.ErrInvalid}
+			return nil, &fs.PathError{
+				Op: "open", Path: name, Err: fs.ErrInvalid,
+			}
 		}
-		return &rootDir{ReadDirFile: dir, css: cssInfo{size: int64(len(assets.css))}}, nil
+		info := cssInfo{size: int64(len(assets.css))}
+		return &rootDir{ReadDirFile: dir, css: info}, nil
 	}
 	return assets.files.Open(name)
 }
@@ -142,8 +152,11 @@ type cssFile struct {
 	size int64
 }
 
-func (file *cssFile) Stat() (fs.FileInfo, error) { return cssInfo{size: file.size}, nil }
-func (file *cssFile) Close() error               { return nil }
+func (file *cssFile) Stat() (fs.FileInfo, error) {
+	return cssInfo{size: file.size}, nil
+}
+
+func (file *cssFile) Close() error { return nil }
 
 // cssInfo describes rte.css. Its time is the zero time, as an embedded file's
 // is: the bytes are fixed for the life of the process.
@@ -175,15 +188,10 @@ func (dir *rootDir) ReadDir(count int) ([]fs.DirEntry, error) {
 		if err != nil {
 			return nil, err
 		}
-		index, _ := slices.BinarySearchFunc(all, cssName, func(entry fs.DirEntry, name string) int {
-			switch {
-			case entry.Name() < name:
-				return -1
-			case entry.Name() > name:
-				return 1
-			}
-			return 0
-		})
+		index, _ := slices.BinarySearchFunc(all, cssName,
+			func(entry fs.DirEntry, name string) int {
+				return strings.Compare(entry.Name(), name)
+			})
 		dir.entries = slices.Insert(all, index, fs.DirEntry(dir.css))
 		dir.read = true
 	}
