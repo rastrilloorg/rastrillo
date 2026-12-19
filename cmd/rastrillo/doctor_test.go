@@ -33,8 +33,11 @@ func doctorApp(t *testing.T, version, theme string) string {
 	for name, body := range assets {
 		mustWrite(t, filepath.Join(dir, "internal", "demoapp", "static", name), string(body))
 	}
-	mustWrite(t, filepath.Join(dir, "internal", "demoapptest", "vendored_test.go"),
-		fmt.Sprintf(`package demoapptest
+	for _, name := range headFiles { // the app's own, so -fix draws none
+		mustWrite(t, filepath.Join(dir, "internal", "demoapp", "static",
+			name), "ours")
+	}
+	mustWrite(t, demoPin(dir), fmt.Sprintf(`package demoapp_test
 
 func TestVendoredAssetsMatchTheLibrary(t *testing.T) {}
 
@@ -45,6 +48,25 @@ var vendoredIsMine = map[string]bool{
 }
 `, theme))
 	return dir
+}
+
+// demoPin is doctorApp's pin, beside the code as rastrillo new writes it.
+func demoPin(dir string) string {
+	return filepath.Join(dir, "internal", "demoapp", "vendored_test.go")
+}
+
+// olderPin moves doctorApp's pin to internal/demoapptest, where an app
+// made before the tests moved beside the code keeps it, and returns it.
+func olderPin(t *testing.T, dir string) string {
+	t.Helper()
+	pin := filepath.Join(dir, "internal", "demoapptest", "vendored_test.go")
+	if err := os.MkdirAll(filepath.Dir(pin), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Rename(demoPin(dir), pin); err != nil {
+		t.Fatal(err)
+	}
+	return pin
 }
 
 func mustWrite(t *testing.T, path, body string) {
@@ -108,21 +130,22 @@ func TestDoctorIsCleanOnAFreshScaffold(t *testing.T) {
 // alone.
 func TestDoctorNamesTheDriftedFile(t *testing.T) {
 	dir := doctorApp(t, rastrilloVersion(), "day")
-	path := filepath.Join(dir, "internal", "demoapp", "static", "tokens.css")
-	mustWrite(t, path, "/* hand edit */\n"+string(ui.TokensCSS()))
+	path := filepath.Join(dir, "internal", "demoapp", "static", "core.css")
+	mustWrite(t, path, "/* hand edit */\n"+string(ui.CoreCSS()))
 
 	rep, err := diagnose(dir, "")
 	if err != nil {
 		t.Fatalf("diagnose: %v", err)
 	}
 	if !rep.drifted() {
-		t.Fatal("an edited tokens.css is not reported as drift")
+		t.Fatal("an edited core.css is not reported as drift")
 	}
 	if got := exitCode(t, rep.exit()); got != exitDrift {
 		t.Errorf("exit %d, want %d", got, exitDrift)
 	}
 	out := printed(rep, false)
-	for _, want := range []string{"drift    tokens.css", "first difference at line 1", "/* hand edit */", "--fix"} {
+	for _, want := range []string{"drift    core.css",
+		"first difference at line 1", "/* hand edit */", "--fix"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("report does not contain %q:\n%s", want, out)
 		}
@@ -237,6 +260,56 @@ func TestDoctorReportsADeletedLightJSAsAbsentNotDrift(t *testing.T) {
 	}
 }
 
+// A deleted light.js that the app has named in vendoredIsMine is a
+// removal, and doctor says so (#104 item 3). Calling it "a deliberate
+// edit" told the reader to go and look at an edit that is not there;
+// the pin leaves it alone either way, and only --force writes it back.
+func TestDoctorSaysARecordedDeletionWasRemovedOnPurpose(t *testing.T) {
+	dir := doctorApp(t, rastrilloVersion(), "day")
+	pin := demoPin(dir)
+	src, _ := os.ReadFile(pin)
+	mustWrite(t, pin, strings.Replace(string(src), `// "tokens.css": true,`, `"light.js": true,`, 1))
+	path := filepath.Join(dir, "internal", "demoapp", "static", "light.js")
+	if err := os.Remove(path); err != nil {
+		t.Fatal(err)
+	}
+	rep, err := diagnose(dir, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rep.drifted() {
+		t.Fatalf("a recorded removal was reported as drift:\n%s", printed(rep, false))
+	}
+	out := printed(rep, false)
+	if !strings.Contains(out, "yours    light.js (removed on purpose, "+
+		"recorded in internal/demoapp/vendored_test.go)") {
+		t.Errorf("the report does not say light.js was removed on purpose:\n%s", out)
+	}
+	if strings.Contains(out, "deliberate edit") {
+		t.Errorf("a removal is called an edit:\n%s", out)
+	}
+	var buf bytes.Buffer
+	if err := rep.applyFix(&buf, false); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(path); err == nil {
+		t.Fatal("--fix wrote back a file the app recorded as removed")
+	}
+	if !strings.Contains(buf.String(), "left alone  light.js (removed on purpose; --force overrides)") {
+		t.Errorf("--fix did not say the file was removed on purpose:\n%s", buf.String())
+	}
+	buf.Reset()
+	if err := rep.applyFix(&buf, true); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(path); err != nil {
+		t.Fatalf("--fix --force did not write the removed file: %v", err)
+	}
+	if !strings.Contains(buf.String(), "wrote       internal/demoapp/static/light.js (") || !strings.Contains(buf.String(), "was removed)") {
+		t.Errorf("--force did not say it wrote the removed file back:\n%s", buf.String())
+	}
+}
+
 // TestDoctorSeparatesSkewFromDrift is the trap the design turns on. An
 // app on a different version has files that are correct for ITS
 // version, and calling that damage is the failure mode that teaches
@@ -271,8 +344,8 @@ func TestDoctorSeparatesSkewFromDrift(t *testing.T) {
 // without being told to twice.
 func TestDoctorFixRefusesAcrossVersions(t *testing.T) {
 	dir := doctorApp(t, "v0.0.1-not-this-one", "day")
-	path := filepath.Join(dir, "internal", "demoapp", "static", "tokens.css")
-	mustWrite(t, path, "/* an old version's tokens */\n")
+	path := filepath.Join(dir, "internal", "demoapp", "static", "core.css")
+	mustWrite(t, path, "/* an old version's core */\n")
 
 	rep, err := diagnose(dir, "")
 	if err != nil {
@@ -287,7 +360,7 @@ func TestDoctorFixRefusesAcrossVersions(t *testing.T) {
 		t.Errorf("--fix refused without saying so:\n%s", buf.String())
 	}
 	body, _ := os.ReadFile(path)
-	if string(body) != "/* an old version's tokens */\n" {
+	if string(body) != "/* an old version's core */\n" {
 		t.Fatal("--fix overwrote a file across a version mismatch")
 	}
 
@@ -297,7 +370,7 @@ func TestDoctorFixRefusesAcrossVersions(t *testing.T) {
 		t.Fatalf("--fix --force: %v", err)
 	}
 	body, _ = os.ReadFile(path)
-	if !bytes.Equal(body, ui.TokensCSS()) {
+	if !bytes.Equal(body, ui.CoreCSS()) {
 		t.Fatal("--force did not re-copy")
 	}
 }
@@ -499,10 +572,11 @@ func TestDoctorReadsThePreMoveRequirementAsGoDoes(t *testing.T) {
 // vendoredIsMine exists.
 func TestDoctorLeavesADeliberateEditAlone(t *testing.T) {
 	dir := doctorApp(t, rastrilloVersion(), "day")
-	pin := filepath.Join(dir, "internal", "demoapptest", "vendored_test.go")
+	pin := demoPin(dir)
 	src, _ := os.ReadFile(pin)
-	mustWrite(t, pin, strings.Replace(string(src), `// "tokens.css": true,`, `"tokens.css": true,`, 1))
-	path := filepath.Join(dir, "internal", "demoapp", "static", "tokens.css")
+	mustWrite(t, pin, strings.Replace(string(src), `// "tokens.css": true,`,
+		`"core.css": true,`, 1))
+	path := filepath.Join(dir, "internal", "demoapp", "static", "core.css")
 	mustWrite(t, path, "/* mine, on purpose */\n")
 
 	rep, err := diagnose(dir, "")
@@ -520,7 +594,7 @@ func TestDoctorLeavesADeliberateEditAlone(t *testing.T) {
 	if string(body) != "/* mine, on purpose */\n" {
 		t.Fatal("--fix overwrote a file the app recorded as a deliberate edit")
 	}
-	if !strings.Contains(buf.String(), "left alone  tokens.css") {
+	if !strings.Contains(buf.String(), "left alone  core.css") {
 		t.Errorf("--fix did not say it left the file alone:\n%s", buf.String())
 	}
 }
@@ -532,8 +606,7 @@ func TestDoctorLeavesADeliberateEditAlone(t *testing.T) {
 // report that app's own decisions as damage.
 func TestDoctorReadsTheOlderPinShape(t *testing.T) {
 	dir := doctorApp(t, rastrilloVersion(), "day")
-	mustWrite(t, filepath.Join(dir, "internal", "demoapptest", "vendored_test.go"),
-		`package demoapptest
+	mustWrite(t, olderPin(t, dir), `package demoapptest
 
 func TestVendoredAssetsMatchTheLibrary(t *testing.T) {
 	const vendoredTheme = "day"
@@ -546,7 +619,8 @@ func TestVendoredAssetsMatchTheLibrary(t *testing.T) {
 	}
 }
 `)
-	mustWrite(t, filepath.Join(dir, "internal", "demoapp", "static", "tokens.css"), "/* ours since 2025 */\n")
+	mustWrite(t, filepath.Join(dir, "internal", "demoapp", "static",
+		"core.css"), "/* ours since 2025 */\n")
 
 	rep, err := diagnose(dir, "")
 	if err != nil {
@@ -564,7 +638,7 @@ func TestVendoredAssetsMatchTheLibrary(t *testing.T) {
 func TestDoctorDoesNotGuessAtACustomTheme(t *testing.T) {
 	dir := doctorApp(t, rastrilloVersion(), "day")
 	// No pin file, so there is nothing to say which theme it should be.
-	if err := os.Remove(filepath.Join(dir, "internal", "demoapptest", "vendored_test.go")); err != nil {
+	if err := os.Remove(demoPin(dir)); err != nil {
 		t.Fatal(err)
 	}
 	mustWrite(t, filepath.Join(dir, "internal", "demoapp", "static", "theme.css"),
@@ -597,7 +671,7 @@ func TestDoctorDoesNotGuessAtACustomTheme(t *testing.T) {
 // "custom".
 func TestDoctorMatchesAThemeByContent(t *testing.T) {
 	dir := doctorApp(t, rastrilloVersion(), "signal")
-	if err := os.Remove(filepath.Join(dir, "internal", "demoapptest", "vendored_test.go")); err != nil {
+	if err := os.Remove(demoPin(dir)); err != nil {
 		t.Fatal(err)
 	}
 	rep, err := diagnose(dir, "")
@@ -636,7 +710,7 @@ func TestDoctorFindsARootStaticDirectory(t *testing.T) {
 	dir := t.TempDir()
 	mustWrite(t, filepath.Join(dir, "go.mod"),
 		fmt.Sprintf("module oldapp\n\ngo 1.24\n\nrequire %s %s\n", rastrilloModule, rastrilloVersion()))
-	mustWrite(t, filepath.Join(dir, "static", "tokens.css"), string(ui.TokensCSS()))
+	mustWrite(t, filepath.Join(dir, "static/core.css"), string(ui.CoreCSS()))
 
 	rep, err := diagnose(dir, "day")
 	if err != nil {
@@ -646,10 +720,10 @@ func TestDoctorFindsARootStaticDirectory(t *testing.T) {
 		t.Fatalf("static dir %q, want static", rep.staticDir)
 	}
 	// The files it does not have are absences, not findings — but
-	// tokens.css, the one that matters, is clean.
+	// core.css, the one that matters, is clean.
 	for _, f := range rep.files {
-		if f.name == "tokens.css" && f.state != fileOK {
-			t.Errorf("tokens.css: state %v, want ok", f.state)
+		if f.name == "core.css" && f.state != fileOK {
+			t.Errorf("core.css: state %v, want ok", f.state)
 		}
 	}
 }
@@ -666,6 +740,15 @@ func TestDoctorSaysWhatIsTrueOfAnAppWithNothingVendored(t *testing.T) {
 		t.Fatal("diagnose accepted a directory with no go.mod")
 	}
 	mustWrite(t, filepath.Join(dir, "go.mod"), "module bare\n\ngo 1.24\n")
+	// No templates either is an app without a design system, which is
+	// not an error (TestDoctorChecksAPlainBareApp). Templates with
+	// nothing vendored are pages linking files that are not there.
+	if rep, err := diagnose(dir, ""); err != nil || !rep.noDesign {
+		t.Fatalf("diagnose on a module with no design system: %v, %+v",
+			err, rep)
+	}
+	mustWrite(t, filepath.Join(dir, "internal", "bare", "templates",
+		"layout.html"), "<!doctype html>")
 	_, err := diagnose(dir, "")
 	if err == nil {
 		t.Fatal("diagnose accepted a module with nothing vendored in it")
@@ -673,13 +756,30 @@ func TestDoctorSaysWhatIsTrueOfAnAppWithNothingVendored(t *testing.T) {
 	if !strings.Contains(err.Error(), "nothing vendored to check") {
 		t.Errorf("error %v, want one saying there is nothing to compare", err)
 	}
-	for _, want := range []string{"tokens.css", "internal", "static"} {
+	for _, want := range []string{"core.css", "internal", "static"} {
 		if !strings.Contains(err.Error(), want) {
 			t.Errorf("error %v does not name %q", err, want)
 		}
 	}
 	if strings.Contains(err.Error(), "a rastrillo app?") {
 		t.Errorf("the error doubts the app rather than reporting the state: %v", err)
+	}
+}
+
+// An older app keeps static/ and templates/ at the root, which
+// findStaticDir also looks in. Its layout with the vendored files gone
+// is a broken app, not one without a design system, so it stays the
+// error and --fix does not quietly succeed.
+func TestDoctorRootLayoutWithNothingVendoredIsAnError(t *testing.T) {
+	dir := t.TempDir()
+	mustWrite(t, filepath.Join(dir, "go.mod"), "module older\n\ngo 1.24\n")
+	mustWrite(t, filepath.Join(dir, "templates", "layout.html"),
+		"<!doctype html>")
+	rep, err := diagnose(dir, "")
+	if err == nil || !strings.Contains(err.Error(),
+		"nothing vendored to check") {
+		t.Fatalf("diagnose on a root layout with nothing vendored: %v, %+v",
+			err, rep)
 	}
 }
 
@@ -778,7 +878,7 @@ import (
 // file is yours.
 func TestVendoredAssetsMatchTheLibrary(t *testing.T) {
 	for name, lib := range map[string][]byte{
-		"tokens.css":   ui.TokensCSS(),
+		"tokens.css":   ui.CoreCSS(),
 		"rastrillo.js": ui.ShimJS(),
 		"select.js":    ui.SelectJS(),
 	} {
@@ -811,7 +911,7 @@ func TestVendoredAssetsMatchTheLibrary(t *testing.T) {
 // --force, which would also flatten the theme.
 func TestDoctorOldPinPredatingAFileIsNotAClaim(t *testing.T) {
 	dir := doctorApp(t, rastrilloVersion(), "day")
-	mustWrite(t, filepath.Join(dir, "internal", "demoapptest", "vendored_test.go"), oldPinShape)
+	mustWrite(t, olderPin(t, dir), oldPinShape)
 	// The app hand-wrote its theme, and never had datetime.js.
 	mustWrite(t, filepath.Join(dir, "internal", "demoapp", "static", "theme.css"),
 		":root { --rst-bg: #fff8f0; }\n")
@@ -885,7 +985,7 @@ func TestDoctorUsageErrorsExitTwo(t *testing.T) {
 // someone looking for a thing that is not in their file.
 func TestDoctorAdviceNamesSomethingTheAppHas(t *testing.T) {
 	dir := doctorApp(t, rastrilloVersion(), "day")
-	mustWrite(t, filepath.Join(dir, "internal", "demoapptest", "vendored_test.go"), oldPinShape)
+	mustWrite(t, olderPin(t, dir), oldPinShape)
 	mustWrite(t, filepath.Join(dir, "internal", "demoapp", "static", "select.js"), "// drifted\n")
 
 	rep, err := diagnose(dir, "")
@@ -928,7 +1028,7 @@ func TestClipDoesNotSplitARune(t *testing.T) {
 // for — an edit somebody made and wanted kept. Honour it.
 func TestDoctorOldPinHonoursAnEditItCanSee(t *testing.T) {
 	dir := doctorApp(t, rastrilloVersion(), "day")
-	mustWrite(t, filepath.Join(dir, "internal", "demoapptest", "vendored_test.go"), oldPinShape)
+	mustWrite(t, olderPin(t, dir), oldPinShape)
 	path := filepath.Join(dir, "internal", "demoapp", "static", "datetime.js")
 	mustWrite(t, path, "// our own date handling, since 2025\n")
 
@@ -966,7 +1066,7 @@ func TestDoctorOldPinHonoursAnEditItCanSee(t *testing.T) {
 // protect and every reason to stay checked.
 func TestDoctorDoesNotExemptAFileItInstalled(t *testing.T) {
 	dir := doctorApp(t, rastrilloVersion(), "day")
-	mustWrite(t, filepath.Join(dir, "internal", "demoapptest", "vendored_test.go"), oldPinShape)
+	mustWrite(t, olderPin(t, dir), oldPinShape)
 	path := filepath.Join(dir, "internal", "demoapp", "static", "datetime.js")
 	if err := os.Remove(path); err != nil {
 		t.Fatal(err)
@@ -1008,7 +1108,7 @@ func TestDoctorDoesNotExemptAFileItInstalled(t *testing.T) {
 // The upgrade hazard the staged markup migration exists for, checked
 // against the tool that is supposed to catch it.
 //
-// tokens.css is written into an app's static/ at scaffold time and
+// core.css is written into an app's static/ at scaffold time and
 // frozen there while the partials upgrade with the module. An app
 // scaffolded before the attribute spelling shipped has a class-only
 // stylesheet; take the module that flipped the partials and every
@@ -1017,15 +1117,15 @@ func TestDoctorDoesNotExemptAFileItInstalled(t *testing.T) {
 // doctor reports — and after --fix, the app has to be clean.
 func TestDoctorCatchesAnAppOnTheClassOnlyStylesheet(t *testing.T) {
 	dir := doctorApp(t, rastrilloVersion(), "day")
-	path := filepath.Join(dir, "internal", "demoapp", "static", "tokens.css")
-	frozen := withoutAttributeSelectors(string(ui.TokensCSS()))
+	path := filepath.Join(dir, "internal", "demoapp", "static", "core.css")
+	frozen := withoutAttributeSelectors(string(ui.CoreCSS()))
 	// Outside its comments: the file's own header explains the grammar,
 	// and quoting an attribute selector there styles nothing.
 	if bare := regexp.MustCompile(`(?s)/\*.*?\*/`).ReplaceAllString(frozen, ""); strings.Contains(bare, "[rst-") {
 		t.Fatalf("the fixture still carries attribute selectors, so it is not the stylesheet an old app has: %s",
 			bare[strings.Index(bare, "[rst-")-60:strings.Index(bare, "[rst-")+40])
 	}
-	if len(frozen) >= len(ui.TokensCSS()) {
+	if len(frozen) >= len(ui.CoreCSS()) {
 		t.Fatal("stripping the attribute selectors made the file no smaller — the fixture is not what it claims")
 	}
 	mustWrite(t, path, frozen)
@@ -1040,8 +1140,11 @@ func TestDoctorCatchesAnAppOnTheClassOnlyStylesheet(t *testing.T) {
 	if got := exitCode(t, rep.exit()); got != exitDrift {
 		t.Errorf("exit %d, want %d", got, exitDrift)
 	}
-	if out := printed(rep, false); !strings.Contains(out, "drift    tokens.css") || !strings.Contains(out, "--fix") {
-		t.Errorf("the report does not name tokens.css and say how to fix it:\n%s", out)
+	out := printed(rep, false)
+	if !strings.Contains(out, "drift    core.css") ||
+		!strings.Contains(out, "--fix") {
+		t.Errorf("the report does not name core.css and say how to fix "+
+			"it:\n%s", out)
 	}
 
 	var buf bytes.Buffer
@@ -1052,7 +1155,7 @@ func TestDoctorCatchesAnAppOnTheClassOnlyStylesheet(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !bytes.Equal(got, ui.TokensCSS()) {
+	if !bytes.Equal(got, ui.CoreCSS()) {
 		t.Fatal("--fix did not restore the stylesheet that styles the attribute spelling")
 	}
 }
@@ -1373,5 +1476,102 @@ func TestDoctorExitPrecedence(t *testing.T) {
 		if got := exitCode(t, c.rep.status(c.checks)); got != c.want {
 			t.Errorf("status(%d) with drift %v = %d, want %d", c.checks, c.rep.drifted(), got, c.want)
 		}
+	}
+}
+
+// A layout written before the one-header-row shell still has the phone
+// Menu card or the back strip: rst-shell-menu, rst-shell-tail or
+// rst-shell-back as an attribute, or the class forms rst-shell__menu
+// and rst-shell__back, and no rst-shell-up. Doctor names the file in
+// one line and the exit code does not change. A current layout gets
+// none, though it too says rst-shell-menu as a details group name, and
+// so does a comment about the old markup.
+func TestDoctorNamesAnOldPhoneMenu(t *testing.T) {
+	sidebar, _ := ui.Layout("sidebar")
+	topbar, _ := ui.Layout("topbar")
+	console, _ := ui.Layout("console")
+	const oldCard = `<div rst-shell-menu><a rst-shell-back href="/">B</a></div>`
+	const upLink = `<a rst-shell-up href="/">Up</a>`
+	old := map[string]string{
+		"menu attribute": oldCard,
+		"menu alone":     `<nav rst-shell-menu>x</nav>`,
+		"tail attribute": `<div rst-shell-tail>x</div>`,
+		"back attribute": `<a rst-shell-back href="/">Back</a>`,
+		// markup-spelling: old-spelling begin — doctor reads the class
+		// spelling of the old menu too, so the fixtures are written in it.
+		"menu class": `<div class="rst-shell__menu">x</div>`,
+		"back class": `<a class="foo rst-shell__back" href="/">B</a>`,
+		// markup-spelling: old-spelling end
+		"up in a comment": `<!-- migrate to rst-shell-up later -->` +
+			`<nav rst-shell-menu>x</nav>`,
+		"up in a value": `<a title="rst-shell-up"></a>` +
+			`<nav rst-shell-menu>x</nav>`,
+	}
+	current := map[string]string{
+		"sidebar":            string(sidebar),
+		"topbar":             string(topbar),
+		"console":            string(console),
+		"group name":         upLink + `<details name="rst-shell-menu">`,
+		"group name, no up":  `<details name="rst-shell-menu"></details>`,
+		"old and new":        upLink + `<div rst-shell-menu>x</div>`,
+		"comment only":       `{{/* old rst-shell-menu is gone */}}` + upLink,
+		"HTML comment only":  `<!-- old rst-shell-menu -->` + upLink,
+		"title value":        upLink + `<div title="old rst-shell-menu e.g.">`,
+		"title value, no up": `<div title="old rst-shell-menu example">x</div>`,
+		// markup-spelling: old-spelling begin — a class value that names
+		// the attribute is not the attribute.
+		"class value, other": `<div class="rst-shell-menu">x</div>`,
+		// markup-spelling: old-spelling end
+	}
+	for name, src := range old {
+		if !oldPhoneMenu(src) {
+			t.Errorf("%s: not read as an old phone menu", name)
+		}
+	}
+	for name, src := range current {
+		if oldPhoneMenu(src) {
+			t.Errorf("%s: read as an old phone menu", name)
+		}
+	}
+
+	file := filepath.Join("internal", "demoapp", "templates", "layout.html")
+	want := file + ": " + doctorPhoneMenuAdvisory
+	for _, layout := range []struct {
+		src    string
+		advise bool
+	}{
+		{oldCard, true},
+		{string(sidebar), false},
+	} {
+		dir := doctorApp(t, rastrilloVersion(), "day")
+		mustWrite(t, filepath.Join(dir, file), layout.src)
+		rep, err := diagnose(dir, "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		out := printed(rep, false)
+		if got := strings.Contains(out, want); got != layout.advise {
+			t.Errorf("printed %v, want %v:\n%s", got, layout.advise, out)
+		}
+		if code := exitCode(t, rep.exit()); code != 0 {
+			t.Errorf("exit %d; the advisory must not change it", code)
+		}
+	}
+	const section = `"Upgrading to one header row"`
+	if !strings.Contains(doctorPhoneMenuAdvisory, section) {
+		t.Error("the advisory does not name the docs section")
+	}
+	// The section must exist, or the line sends a reader nowhere.
+	guide, err := os.ReadFile(filepath.Join("..", "..", "docs", "site",
+		"templates.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if heading := "\n### " + strings.Trim(section, `"`) + "\n"; !strings.
+		Contains(string(guide), heading) {
+		t.Errorf("docs/site/templates.md has no heading %q", heading)
+	}
+	if strings.Contains(doctorPhoneMenuAdvisory, "\u2014") {
+		t.Error("the advisory carries an em dash")
 	}
 }

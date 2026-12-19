@@ -23,6 +23,7 @@ import (
 	"strings"
 	"time"
 
+	"amadan.net/rastrillo/rastrillo/basepath"
 	"amadan.net/rastrillo/rastrillo/internal/returnto"
 	"amadan.net/rastrillo/rastrillo/migrate"
 )
@@ -33,8 +34,8 @@ import (
 // numeric type); Method names how the credential was verified (a
 // plugin's own vocabulary — "password", "keymail", ...); AuthTime is
 // when the underlying credential was verified (zero if the plugin
-// doesn't track it — a magic link, say); At is when this session row
-// was created.
+// doesn't know it — a Keymail server that reports none, say); At is
+// when this session row was created.
 type Session struct {
 	Subject  string
 	Method   string
@@ -48,6 +49,10 @@ type Config struct {
 	// DB is the app's database. Migrations must be applied (e.g. via
 	// the app's own migration runner) before any method runs.
 	DB *sql.DB
+
+	// Reader, if set, serves lookups and List; writes stay on DB. Leave
+	// it nil on one core: there it slowed writes under load (#241).
+	Reader *sql.DB
 
 	// Origin is the app's external origin, scheme included —
 	// "https://app.example.com". In row mode it decides the
@@ -96,7 +101,31 @@ var migrationFS embed.FS
 // []string: the ledger records what ran, so these statements are no
 // longer re-executed on every boot. Tokens never touch this table:
 // only their SHA-256 hash is stored.
-var Schema = migrate.MustFromFS(migrationFS, "sessions")
+var Schema = declare(migrate.MustFromFS(migrationFS, "sessions"))
+
+// ErrPathRouted answers SignIn and RevokeOthers on the row-backed store
+// (Signed nil) under a base path or on its direct host. Every tenant on one origin
+// would write the same root-scoped __Host- cookie, so each sign-in
+// would sign the reader out of every other tenant and the hub (spec
+// §6.3: tenants verify, never mint). A path-routed tenant gets its
+// sessions from the hub instead, through Signed (Plan 2).
+var ErrPathRouted = errors.New("rastrillo/sessions: no row-backed sessions under a base path; sign in at the hub")
+
+// rowsOff reports whether the row-backed store stands aside for r. The
+// cookie it would read there may be the hub's own, or a sibling
+// tenant's, so reading it would be a lookup of someone else's token and
+// clearing it would sign the reader out of the product. Signed mode is
+// not affected: there a tenant verifies the hub's cookie on the product
+// path, which is the point of it.
+func (s *Sessions) rowsOff(r *http.Request) bool {
+	return s.cfg.Signed == nil && basepath.PathRouted(r)
+}
+
+// refusePathRouted logs a refused mint. It names the public path and
+// not the query, which on a sign-in route can carry a credential.
+func (s *Sessions) refusePathRouted(what string, r *http.Request) {
+	s.cfg.Logger.Error("rastrillo/sessions: "+what+" refused under a base path; sessions come from the hub", "path", basepath.Path(r, r.URL.Path))
+}
 
 // New validates cfg and returns a ready *Sessions.
 func New(cfg Config) (*Sessions, error) {
@@ -108,6 +137,8 @@ func New(cfg Config) (*Sessions, error) {
 		}
 	} else if cfg.DB == nil {
 		return nil, errors.New("rastrillo/sessions: Config.DB is required")
+	} else if cfg.Reader == nil {
+		cfg.Reader = cfg.DB
 	}
 	if cfg.Origin == "" || (!strings.HasPrefix(cfg.Origin, "https://") && !strings.HasPrefix(cfg.Origin, "http://")) {
 		return nil, errors.New("rastrillo/sessions: Config.Origin must be an absolute origin like https://app.example.com")
@@ -128,6 +159,17 @@ func New(cfg Config) (*Sessions, error) {
 }
 
 func (s *Sessions) now() time.Time { return s.cfg.Now() }
+
+// Signed reports whether this Sessions was built in Signed (hub) mode —
+// Config.Signed was set — rather than ordinary row mode. A plugin
+// composing a Method string with a suffix (secondfactor's own
+// "+passkey"/"+totp") or minting any other shape a plugin alone cannot
+// validate needs this: Signed mode's own key-id alphabet
+// ([a-z0-9_-]{1,32}) is not guaranteed by any contract a plugin can see
+// otherwise, and finding that out from a SignIn error after a person has
+// already completed a second factor is late. See the oidc package for
+// the motivating case.
+func (s *Sessions) Signed() bool { return s.cfg.Signed != nil }
 
 // secure reports whether the app's origin is https — which decides
 // both the Secure cookie attribute and the __Host- name prefix (the
@@ -202,8 +244,9 @@ func (s *Sessions) lookup(hash string, now time.Time) (Session, bool, error) {
 func (s *Sessions) lookupContext(ctx context.Context, hash string, now time.Time) (Session, bool, error) {
 	var sess Session
 	var method, authTime, created, expires string
-	err := s.cfg.DB.QueryRowContext(ctx, `SELECT subject, method, auth_time, created_at, expires_at
-		FROM sessions WHERE token_hash = ?`, hash).
+	err := s.cfg.Reader.QueryRowContext(ctx, `SELECT subject, method,
+		auth_time, created_at, expires_at FROM sessions
+		WHERE token_hash = ?`, hash).
 		Scan(&sess.Subject, &method, &authTime, &created, &expires)
 	if err == sql.ErrNoRows {
 		return Session{}, false, nil
@@ -228,9 +271,9 @@ func (s *Sessions) lookupContext(ctx context.Context, hash string, now time.Time
 }
 
 // revoke deletes one session row — real revocation, not just a cleared
-// cookie.
+// cookie — and every copy MintFor made from it, copies of copies too.
 func (s *Sessions) revoke(hash string) error {
-	_, err := s.cfg.DB.Exec(`DELETE FROM sessions WHERE token_hash = ?`, hash)
+	_, err := s.cfg.DB.Exec(revokeTree, hash, hash)
 	return err
 }
 
@@ -242,6 +285,10 @@ func (s *Sessions) revoke(hash string) error {
 func (s *Sessions) SignIn(w http.ResponseWriter, r *http.Request, sess Session) error {
 	if s.cfg.Signed != nil {
 		return s.signedSignIn(w, r, sess)
+	}
+	if s.rowsOff(r) {
+		s.refusePathRouted("sign in", r)
+		return ErrPathRouted
 	}
 	if c, err := r.Cookie(s.CookieName()); err == nil {
 		if err := s.revoke(HashToken(c.Value)); err != nil {
@@ -289,6 +336,10 @@ func (s *Sessions) Adopt(w http.ResponseWriter, r *http.Request, token string) (
 	if s.cfg.Signed != nil {
 		return Session{}, false
 	}
+	if s.rowsOff(r) {
+		s.refusePathRouted("adopt", r)
+		return Session{}, false
+	}
 	sess, ok, err := s.lookup(HashToken(token), s.now())
 	if err != nil {
 		s.cfg.Logger.Error("rastrillo/sessions: adopt lookup", "err", err)
@@ -312,6 +363,11 @@ func (s *Sessions) SignOut(w http.ResponseWriter, r *http.Request) {
 		// No row to revoke: a copy of this cookie stays refreshable
 		// until the subject's epoch moves or the session life ends.
 		s.clearCookie(w)
+		return
+	}
+	if s.rowsOff(r) {
+		// Nothing here was minted by this store, so there is nothing of
+		// its own to revoke or clear (see rowsOff).
 		return
 	}
 	if c, err := r.Cookie(s.CookieName()); err == nil {
@@ -355,6 +411,11 @@ func (s *Sessions) resolveContext(ctx context.Context, r *http.Request) (sess Se
 		// origin.
 		sess, state := s.signedCookie(r)
 		return sess, state == cookieValid, false
+	}
+	if s.rowsOff(r) {
+		// Not stale either, so Middleware and Require never clear it:
+		// see rowsOff.
+		return Session{}, false, false
 	}
 	c, err := r.Cookie(s.CookieName())
 	if err != nil {
@@ -407,7 +468,7 @@ func (s *Sessions) Require(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		sess, ok := s.admitting(w, r)
 		if !ok {
-			s.refuse(w, r, false)
+			s.refuse(w, r, "")
 			return
 		}
 		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), ctxKey{}, sess)))
@@ -415,15 +476,10 @@ func (s *Sessions) Require(next http.Handler) http.Handler {
 }
 
 // RequireFresh is Require plus step-up: the session must exist AND its
-// credential must have been verified within maxAge. The freshness
-// reference is AuthTime when the plugin recorded one (keymail's
-// auth_time), else the session row's own creation time — a session is
-// only ever minted at credential verification, so At is an honest
-// lower bound, and plugins that never set AuthTime (the magic link)
-// still converge instead of redirect-looping.
+// credential must have been verified within maxAge, as Fresh reads it.
 //
 // A stale-but-valid GET/HEAD redirects to SigninPath with return_to
-// plus reauth=1, so the sign-in page can say "confirm it's you" —
+// plus StepUp's query, so the sign-in page can say "confirm it's you" —
 // re-verifying calls SignIn, which rotates the session with a fresh
 // AuthTime/At and satisfies the gate. Anything else answers 403.
 func (s *Sessions) RequireFresh(maxAge time.Duration) func(http.Handler) http.Handler {
@@ -434,27 +490,16 @@ func (s *Sessions) RequireFresh(maxAge time.Duration) func(http.Handler) http.Ha
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			sess, ok := s.admitting(w, r)
 			if !ok {
-				s.refuse(w, r, false)
+				s.refuse(w, r, "")
 				return
 			}
 			if !Fresh(sess, maxAge, s.now()) {
-				s.refuse(w, r, true)
+				s.refuse(w, r, StepUp(sess))
 				return
 			}
 			next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), ctxKey{}, sess)))
 		})
 	}
-}
-
-// Fresh reports whether sess's credential was verified within maxAge
-// of now — AuthTime when set, else At (see RequireFresh). Exposed for
-// handlers that step up conditionally rather than per-route.
-func Fresh(sess Session, maxAge time.Duration, now time.Time) bool {
-	verified := sess.AuthTime
-	if verified.IsZero() {
-		verified = sess.At
-	}
-	return !verified.IsZero() && now.Sub(verified) <= maxAge
 }
 
 // admitting is the shared front half of Require and RequireFresh:
@@ -472,11 +517,32 @@ func (s *Sessions) admitting(w http.ResponseWriter, r *http.Request) (Session, b
 	return sess, ok
 }
 
-// refuse sends a page request (GET/HEAD) to SigninPath — with
-// reauth=1 when a valid-but-stale session needs step-up rather than a
-// plain sign-in — and answers anything else 403.
-func (s *Sessions) refuse(w http.ResponseWriter, r *http.Request, reauth bool) {
-	if r.Method == http.MethodGet || r.Method == http.MethodHead {
+// refuse sends a page request (GET/HEAD) to SigninPath — with query,
+// StepUp's, when a valid-but-stale session needs step-up rather than a
+// plain sign-in — and answers anything else 403. On a direct host it
+// sends the page to its product URL instead.
+func (s *Sessions) refuse(
+	w http.ResponseWriter, r *http.Request, query string,
+) {
+	page := r.Method == http.MethodGet || r.Method == http.MethodHead
+	if page && basepath.OnDirectHost(r) {
+		// The direct host carries no session (spec §7.3), so the reader
+		// is sent to the product path, where the hub's session lives.
+		// Neither SigninPath nor the hub's sign-in would do: the first
+		// is this tenant's own sign-in, which mints nothing here
+		// (ErrPathRouted), and the second's return_to would be
+		// requestPath, which has no slug here and would land the reader
+		// on the hub's root. So this runs before the signed branch.
+		if basepath.PlatformCall(r) {
+			// The wake check's client follows redirects, and an https
+			// product URL on a plain socket fails the wake.
+			http.Error(w, "signed out", http.StatusForbidden)
+			return
+		}
+		http.Redirect(w, r, basepath.ProductURL(r), http.StatusSeeOther)
+		return
+	}
+	if page {
 		to := s.cfg.SigninPath + "?return_to=" + url.QueryEscape(r.URL.RequestURI())
 		if s.cfg.Signed != nil {
 			// Absolute, so a base-path rewrite cannot move the hub's
@@ -484,13 +550,13 @@ func (s *Sessions) refuse(w http.ResponseWriter, r *http.Request, reauth bool) {
 			// return_to keeps the slug http.StripPrefix removed.
 			to = s.cfg.Origin + s.cfg.SigninPath + "?return_to=" + url.QueryEscape(requestPath(r))
 		}
-		if reauth {
-			to += "&reauth=1"
+		if query != "" {
+			to += "&" + query
 		}
 		http.Redirect(w, r, to, http.StatusSeeOther)
 		return
 	}
-	if reauth {
+	if query != "" {
 		http.Error(w, "re-authentication required", http.StatusForbidden)
 		return
 	}

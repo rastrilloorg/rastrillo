@@ -26,18 +26,22 @@ Build one at boot.
 
 ```go
 type Config struct {
+	BlindLinks       *BlindLinks
 	DB               *sql.DB
+	Reader           *sql.DB
 	Origin           string
 	InstanceKey      string
 	Proof            *pow.Guard
 	ProofOff         bool
 	Mailer           mail.Sender
+	Brand            *mail.Brand
 	Authorize        func(address string) bool
 	SecondFactor     func(w http.ResponseWriter, r *http.Request, sess sessions.Session) (done bool, err error)
 	SigninPath       string
 	SignedInPath     string
 	TrustedProxyHops *int
 	SigninScreen     bool
+	SigninOneWay     bool
 	BeginPath        string
 	ForgetPath       string
 	Remember         *bool
@@ -53,11 +57,39 @@ type Config struct {
 ```go
 var ErrProofUnset, ErrProofMode error // from New: neither Proof nor ProofOff; a bound Guard
 const ProofScope = "rastrillo/auth/begin"
+
+var ErrBlindConfiguration, ErrBlindOperation error
+
+type BlindLink struct {
+	Hash, LookupKey, Purpose string
+	Expires                  time.Time
+}
+
+type BlindLinkStore interface {
+	Put(context.Context, BlindLink) error
+	Take(context.Context, string) (BlindLink, bool, error)
+	Spend(context.Context, string) (int, error)
+	Sweep(context.Context, time.Time) error
+}
+
+type BlindLinks struct {
+	Store          BlindLinkStore
+	LookupKey      func(context.Context, string) (string, error)
+	ResolveSubject func(context.Context, string) (string, error)
+}
 ```
+
+`auth` passes `Reader` to [`sessions`](/docs/reference/sessions). Leave it nil unless a mixed-load test on your instance shows it helps, as the sessions page says.
 
 `Proof` is sign-in's front door, required unless `ProofOff`; [Magic links](/docs/magic-links#the-front-door) and [pow](/docs/reference/pow) cover it.
 
 `SigninScreen` turns on the shipped sign-in screen's side of `auth`: the attempt and continuation cookies, the keymail continuation, and remembering the way in. Off, nothing about `Begin` or `Callback` changes. `BeginPath` and `ForgetPath` (default `/signin` and `/signin/forget`) are where you mounted `Begin` and `Forget`, for the screen's forms. `Remember` set to `false` keeps the screen and stops remembering.
+
+`SigninOneWay` draws the screen one way in per page: the way this
+browser used last, then **Other ways to sign in**, a page of its own
+(`?ways=1`) that opens each way's page (`?way=email`, `?way=passkey` or
+`?way=` a federated provider). It needs `SigninScreen`. Off, the screen
+is exactly what it was.
 
 `InstanceKey` must not be empty, and `New` returns
 `ErrEmptyInstanceKey` when it is. It seals the pending blob with an
@@ -80,6 +112,43 @@ you get `DefaultBody`, which says how long the link works. `LinkTTL` is
 that lifetime, 15 minutes. If your body says the number, take it from
 `LinkTTL`.
 
+Set `Brand` to send the sign-in email as HTML as well as text. The HTML
+holds the same words: `Subject` as its heading, then the paragraphs of
+`Body`, with a Sign in button to the link and the link printed under it.
+A link that is a paragraph on its own becomes the button; a link inside
+a sentence stays there, and the button follows the last paragraph. The
+text part is exactly the email you get without `Brand`.
+
+Write `Body` as paragraphs separated by blank lines: a single line break
+inside a paragraph is not kept in the HTML. There is a button only when
+`Body` shows the link it was given standing alone: on a line of its
+own, between spaces, or inside angle brackets or double quotes. A full
+stop or comma straight after the link could be part of it, so it means
+no button, and so does a `Body` that leaves the link out or changes it.
+The button never goes anywhere the text does not.
+
+The button's words and the email's language come from the locale
+rastrillo's middleware chose for the request: with `Options.Locales`,
+a reader in Arabic gets an Arabic button, laid out right to left.
+Without a locale, the button says Sign in. `Body` is yours to write in
+the same language.
+
+```go
+auth.Config{
+	Mailer: mailer,
+	Brand: &mail.Brand{
+		Name:   "Docs",
+		Accent: "#0a7d4f",
+		Footer: "You asked to sign in to Docs.",
+	},
+}
+```
+
+`New` returns an error for a `Brand` it cannot draw, such as a `LogoURL`
+that is not https. [`mail.Brand`](/docs/reference/mail#html-for-one-person)
+lists the fields. A `Mailer` that only implements `Send` is given the
+text. Leave `Brand` nil and the email is plain text, as before.
+
 `Authorize` is the admission gate: given a verified address, may it have
 a session? Nil admits every verified address. Membership tables, roles
 and admin bootstrap are your policy layered on this hook.
@@ -97,7 +166,42 @@ you set always wins, 0 included. See
 
 `Records`, `Signed`, `Pepper` and `Blind` are records mode, for a centre with no database. See [Records mode](#records-mode).
 
-`KeymailServers` limits keymail to the servers you list, both when an address is checked and when a sign-in finishes; an unlisted server's addresses get a link. See [Magic links](/docs/magic-links#aside-the-keymail-upgrade).
+`KeymailServers` limits keymail to the servers you list, both when an address is checked and when a sign-in finishes; an unlisted server's addresses get a link. Left nil, any server an address's domain names is used, and every connection auth makes to it may only reach a public address: no loopback, private, link-local, 100.64.0.0/10, multicast or unspecified address, checked as each connection opens. An empty, non-nil list turns Keymail off. See [Magic links](/docs/magic-links#aside-the-keymail-upgrade).
+
+## Blind link storage
+
+Set `Config.BlindLinks` when no address, including an encrypted address,
+may enter storage. Supply a `BlindLinkStore`, `LookupKey` and
+`ResolveSubject`. `LookupKey` receives the lowercase, trimmed address;
+return your app’s HMAC email index as hex or base64url. Keep the pepper in
+your app. `ResolveSubject` receives the key after the link is consumed;
+enforce admission there and return an opaque account or person ref.
+
+`Take` must atomically consume each hash at most once across processes and
+restarts. Auth checks the returned record’s hash, purpose, key and expiry.
+Failed checks or resolution leave it spent. `Put` must reject duplicate
+hashes. Both hooks must return a nonempty string with no surrounding
+whitespace and no `@`. These checks cannot prove opacity; never return an
+encoded or encrypted address.
+
+Return `sessions.ErrNoUser` from `ResolveSubject` for a 403 or `Config.Refused`.
+That callback receives the verified lookup key in `Identity.Address`.
+Other resolver errors create no session. `SecondFactor` receives the resolved
+subject. Match `ErrBlindConfiguration` and `ErrBlindOperation` with
+`errors.Is`. They are distinct errors and do not wrap address-bearing causes.
+
+Apply `sessions.Schema` and your link schema; keep `DB` set for sessions.
+Leave `Authorize`, `SubjectFor`, `SigninScreen`, `Records`, `Blind`, `Pepper`
+and `Signed` unset, and `KeymailServers` empty. This mode disables Keymail
+and cookies that remember addresses. Use a mailer that does not retain or
+log recipients. Your hooks, middleware and logger attributes must follow
+the same rule. The older records-mode `Blind` flag still stores decryptable
+link addresses.
+
+Before switching an existing app, stop old writers, invalidate pending
+links, and migrate or revoke address-based sessions and related records.
+Neither this option nor `secure_delete` can erase earlier WAL frames or
+backups. Leave `BlindLinks` nil to keep existing sign-in behavior.
 
 ## Schema
 
@@ -105,8 +209,9 @@ you set always wins, 0 included. See
 var Schema = migrate.MustFromFS(migrationFS, "auth")
 ```
 
-Merge it **after** `sessions.Schema` — auth's backfill migration reads
-the sessions table, and `migrate.Merge`'s argument order is apply order.
+In default SQL mode, merge `auth.Schema` **after** `sessions.Schema`.
+Auth’s backfill reads the sessions table. `migrate.Merge`’s argument order
+is the apply order.
 
 ## The handlers
 
@@ -126,6 +231,11 @@ POST /signout-everywhere -> Auth.SignoutEverywhere
 *    /_carlos/refresh    -> Auth.Refresh   (every method, at Signed.RefreshPath)
 ```
 
+Every POST here refuses cross-origin forms with 403 and reads at most 64
+KiB of the body. This prevents a stranger from making the server read or
+store a large upload before anyone is known. `signin`'s code and
+passphrase doors and `password`'s forms read the same at most.
+
 `Verify` needs both methods mounted. The GET draws a page with a Sign in button and spends nothing; the POST spends the link, runs `Authorize`, and answers a bad or used link with `?err=expired`. Anything else gets a 405. See [Magic links](/docs/magic-links#link-scanners-eat-magic-links).
 
 These handlers report outcomes by redirecting to `SigninPath`: `?sent=1`, `?err=rate|address|expired|1`, `?err=keymail` with `?force=1` after a failed keymail approval, and, with `SigninScreen` on, `?sent=1&attempt=<id>` and `?continue=<id>`. The shipped screen reads them through `SigninState`; a page of your own renders them itself. A problem keeps the sign-in's `return_to` on that query, so the corrected form posts it again.
@@ -138,6 +248,7 @@ func (a *Auth) PrepareSigninResponse(w http.ResponseWriter, st SigninState)
 func (a *Auth) Forget(w http.ResponseWriter, r *http.Request)
 func (a *Auth) AnswerAsSent(w http.ResponseWriter, r *http.Request)
 func (a *Auth) RememberJar() *lastsignin.Jar
+func (a *Auth) Sessions() *sessions.Sessions
 ```
 
 `SigninState` reads the query and this browser's own cookies and returns what the page shows, as plain data. It consults nothing else, so the page cannot reveal whether an address is known. Set `Passkey` on the result if you mounted passkey discovery. `PrepareSigninResponse` writes what goes with it: `Cache-Control: no-store`, `Referrer-Policy: no-referrer` on the page that moves on to Keymail, and deletions for any cookie that could not be trusted. Call it before rendering. With `SigninScreen` off, `SigninState` reads only the query and logs one warning per process. On the request `RenderConfirm` is given, `SigninState` answers `StepConfirm` with `Confirm` set and nothing else from the browser, and the partial draws the Sign in button.
@@ -146,24 +257,41 @@ func (a *Auth) RememberJar() *lastsignin.Jar
 
 ```go
 type SigninState struct {
-	Step        SigninStep
-	Problem     SigninProblem
-	Address     string
-	SentTo      string
-	SentInstead bool
-	Remembered  *Remembered
-	ContinueURL string
-	Confirm     *ConfirmPageData
-	BeginPath   string
-	ForgetPath  string
-	Force       bool
-	ReturnTo    string
-	Proof       *pow.Form
-	Passkey     *PasskeyDoor
+	Step          SigninStep
+	Problem       SigninProblem
+	Address       string
+	SentTo        string
+	SentInstead   bool
+	Remembered    *Remembered
+	ContinueURL   string
+	Confirm       *ConfirmPageData
+	BeginPath     string
+	ForgetPath    string
+	Force         bool
+	ReturnTo      string
+	Proof         *pow.Form
+	Passkey       *PasskeyDoor
+	Unavailable   bool
+	OneWay        bool
+	Way           SigninWay
+	SigninPath    string
+	Reauth        bool
+	Federated     *FederatedDoor
+	Authenticator *SecretDoor
+	Passphrase    *SecretDoor
+	AppProblem    *AppProblem
 }
 func (s SigninState) Door() string
 func (s SigninState) Focus() string
 func (s SigninState) PasskeyFinish() string
+func (s *SigninState) ChooseWay(query url.Values)
+func (s SigninState) Ways() []SigninWayRow
+func (s SigninState) WaysHref() string
+func (s SigninState) BackHref() string
+func (s SigninState) EmailHref() string
+func (s SigninState) FederatedHref() string
+func (s SigninState) ConditionalUI() bool
+func ParseWay(value string) SigninWay
 
 type SigninStep string
 
@@ -173,31 +301,134 @@ const (
 	StepSent      SigninStep = "sent"
 	StepContinue  SigninStep = "continue"
 	StepConfirm   SigninStep = "confirm"
+	StepWays      SigninStep = "ways" // the one-way screen's chooser
 )
+
+type SigninWay string // WayEmail, WayPasskey, WayAuthenticator,
+                       // WayPassphrase, or a provider's name
 
 type SigninProblem string
 
 const (
-	ProblemNone    SigninProblem = ""
-	ProblemRate    SigninProblem = "rate"
-	ProblemAddress SigninProblem = "address"
-	ProblemExpired SigninProblem = "expired"
-	ProblemKeymail SigninProblem = "keymail"
-	ProblemGeneric SigninProblem = "generic"
-	ProblemReauth  SigninProblem = "reauth"
-	ProblemCheck   SigninProblem = "check"
+	ProblemNone       SigninProblem = ""
+	ProblemRate       SigninProblem = "rate"
+	ProblemAddress    SigninProblem = "address"
+	ProblemExpired    SigninProblem = "expired"
+	ProblemKeymail    SigninProblem = "keymail"
+	ProblemGeneric    SigninProblem = "generic"
+	ProblemReauth     SigninProblem = "reauth"
+	ProblemCheck      SigninProblem = "check"
+	// The secret doors' own: a wrong code, a wrong passphrase, and an
+	// address resting after too many of either.
+	ProblemCode       SigninProblem = "code"
+	ProblemPassphrase SigninProblem = "passphrase"
+	ProblemPaused     SigninProblem = "paused"
 )
 
-type Remembered struct{ Method, Address string }
+type Remembered struct{ Method, Address, Provider string }
+
+type FederatedDoor struct {
+	Provider, Href, Label string
+	Icon                  template.HTML
+}
+
+type AppProblem struct {
+	Text string
+	Ask  bool
+}
+
+type SigninWayRow struct {
+	Way                  SigninWay
+	Href, Detail, Label  string
+	Icon                 template.HTML
+}
 
 type PasskeyDoor struct {
-	BeginPath, FinishPath string
-	ModuleURL, ScriptURL  string
-	LegacyRPID            string
+	BeginPath, FinishPath          string
+	ModuleURL, ScriptURL, ProbeURL string
+	LegacyRPID                     string
 }
+
+type SecretDoor struct{ Path string }
 ```
 
-`Forget` is the Use a different email button: POST only, same-origin only, it forgets the remembered way in and redirects to `SigninPath`. `AnswerAsSent` is `Begin`'s answer for a sent link, without the link, for an admission check in front of `Begin`; see [Magic links](/docs/magic-links#an-admission-check-in-front-of-begin). `RememberJar` is the jar that remembers the way in; give it to `passkey.Config.Remember`.
+`Authenticator` and `Passphrase` are the secret doors, set by the page
+like `Passkey`: each draws the address and the secret, posted together
+to `Path`. Only the one-way screen draws them, and a browser that last
+signed in with one is shown it again with the address filled in. Their
+problems, `ProblemCode`, `ProblemPassphrase` and `ProblemPaused`, stay
+on the door they came from. The [signin](/docs/reference/signin)
+package fills all three doors with `Signins.Fill`; `Reauth` is a
+step-up kept apart from `Problem`, so an error does not lose it.
+
+On the one-way screen, set `Federated` for a sign-in run by another
+service, such as Oficina ID or Google. Set `Provider` to the `lastsignin`
+provider you use to remember the sign-in (`lastsignin.ProviderOficina`
+or `lastsignin.ProviderGoogle`). Set `Href` to the button's destination.
+The screen adds `return_to`. Set `Label` to the provider's name.
+For an icon, set `Icon` to inline SVG. The SVG is rendered as supplied.
+Use `currentColor`, or the provider's own colours if its brand rules
+require them. With nothing remembered, the browser gets the service's
+button alone. A step-up (`?reauth=1`) never offers it.
+
+Remember a federated sign-in yourself when you create the session,
+before you write the response. Pass the address of the account you
+resolved, or leave it empty:
+
+```go
+jar := a.RememberJar()
+jar.EndAttempt(w)
+jar.Remember(w, lastsignin.Record{Method: lastsignin.MethodFederated,
+	Provider: lastsignin.ProviderGoogle, Address: address})
+```
+
+`Admit` does not remember federated sign-ins. It remembers the method
+without a provider, and a federated record needs a provider.
+
+Set `AppProblem` for a problem only your app can name, such as a
+refusal from `Refused`: `Text` is shown as the page's problem, and `Ask`
+draws the email field instead of a one-tap for the refused address. It
+works with the option on or off. A page that is not `auth`'s can fill a
+`SigninState` itself and call `ChooseWay` with the query.
+
+`Forget` is the Use a different email button: POST only, same-origin only, it forgets the remembered way in and redirects to `SigninPath`. On the one-way screen it opens the email way. `AnswerAsSent` is `Begin`'s answer for a sent link, without the link, for an admission check in front of `Begin`; see [Magic links](/docs/magic-links#an-admission-check-in-front-of-begin). `RememberJar` is the jar that remembers the way in; give it to `passkey.Config.Remember`. `Sessions` is the session store auth mints into; give it to `signin.Config.Sessions`, so the ways signin adds share auth's sessions.
+
+## Other ways in
+
+```go
+func (auth *Auth) Admit(w http.ResponseWriter, r *http.Request,
+	identity Identity, subject string)
+func (auth *Auth) Subject(ctx context.Context, address string) (string, error)
+func (auth *Auth) Authorized(address string) bool
+func (auth *Auth) Assembles() error
+func (auth *Auth) SigninPath() string
+func (auth *Auth) NoteProblem(w http.ResponseWriter, address string)
+var ErrNeedsLookup error
+```
+
+These are for a way in that `auth` does not run itself, such as the
+[signin](/docs/reference/signin) package's authenticator and passphrase.
+Verify the credential, then call `Admit` with the `Identity` (its
+`Method` names the way, such as `"totp"`) and the subject the
+credential belongs to. `Admit` runs `Authorize`, remembers the way,
+offers the session to `SecondFactor`, mints it and lands on `return_to`,
+exactly as a link does. It records the sign-in's time as the session's
+`AuthTime` unless the identity carries one; Keymail's stays as its
+server reported it, none included. If the address now resolves to a different
+subject than the one you checked, it refuses.
+
+`Subject` finds the subject an address signs in as without creating
+anything. Only a plain database configuration can answer: with
+`Records`, `BlindLinks` or `SubjectFor` it returns `ErrNeedsLookup`,
+and the caller brings its own lookup. `Authorized` is `Authorize`'s
+answer for an address, true when there is no hook, so a way auth does
+not run admits whom auth's own ways would. `Assembles` reports the
+first setting signin cannot build on (records mode, `BlindLinks`, a
+`SecondFactor`), and `SigninPath` is where another way in sends a
+visitor back with its problem in the query. `NoteProblem` keeps the
+address that visitor typed in the screen's sealed attempt cookie, as
+`Begin` does after a problem, so the field is filled again without the
+address going in the URL.
 
 ## Guarding and reading
 
@@ -208,7 +439,7 @@ func From(r *http.Request) (Identity, bool)
 func (a *Auth) SessionFrom(r *http.Request) (Identity, bool)
 ```
 
-A signed-out page request goes to `SigninPath?return_to=<the page>`, plus `reauth=1` when `RequireFreshSession` wants a fresh sign-in. After signing in, the visitor lands back on that page. Anything else gets a 403.
+A signed-out page request goes to `SigninPath?return_to=<the page>`, plus `reauth=1` when `RequireFreshSession` wants a fresh sign-in. After signing in, the visitor lands back on that page. Anything else gets a 403. On a tenant's direct host, a page request goes to the same page on the product path instead; see [Under a base path](#under-a-base-path).
 
 `RequireSession` stashes both the `Identity` and the underlying
 `sessions.Session`, so `From` and `sessions.Current` both work
@@ -222,6 +453,10 @@ viewer with `From` and map the address to your user row's id first.
 
 `Identity` is an alias for `signin.Identity`, the same value the
 upstream ceremony produces, so it cannot drift from it.
+
+## Under a base path
+
+Under a [`basepath`](/docs/reference/basepath), and on the app's direct host, a tenant has no sign-in of its own: the hub signs people in. Every handler above answers 404 there, and logs an error, before it reads a cookie, writes a row or sends a link. `SendLink` takes no request, so it is not refused. `SigninState` returns a state with `Unavailable` set and nothing else, and the `signin` partial renders nothing for it; a page of your own should draw no form. On the direct host, `RequireSession` and `RequireFreshSession` send a signed-out `GET` or `HEAD` to the same page under the product path, `basepath.ProductURL`, and answer the platform's own calls 403. Under the base path they still send it to `SigninPath`, which answers 404 there, as does the sign-in page a row-store tenant's `sessions.Require` sends readers to: such a tenant has no sign-in under a base path, by design.
 
 ## Odds and ends
 
@@ -245,6 +480,13 @@ type ConfirmPageData struct {
 `SigninScreen` on, set it to your sign-in page's handler: `SigninState`
 answers `StepConfirm` on the request it gets. Nil gets a self-contained
 English page, so upgrading needs no code change beyond the POST route.
+The default policy allows the page's single `<style>` block by hash. If
+you set `Options.CSP`, include
+`'sha256-81gZUb3tp60YCqhJ0dItBPh5hRQiGbfst4gpwCNPTfI='` in `style-src`,
+and in `style-src-elem` if your policy has one; otherwise, the page will
+be unstyled. To allow another source without replacing the policy, use
+`Options.CSPAllow`. It preserves the hash above if the policy in force
+includes it.
 
 Before calling you, `Verify` sets `Cache-Control: no-store`,
 `Referrer-Policy: strict-origin`, `X-Robots-Tag: noindex, nofollow`,
@@ -267,6 +509,21 @@ single use.
 An unknown hash, a wrong purpose and an expired row all come back as the
 same "not ok"; telling them apart would be an oracle. The row is deleted
 even when expired, because a presented token is spent either way.
+
+## Identify
+
+```go
+func (auth *Auth) Identify(ctx context.Context, subject string) (privacy.Identity, error)
+```
+
+`Identify` returns every identifier for the person named by a subject, so
+their rows can be found in tables that hold an address or user ID. It
+rejects an empty subject. By default it reads the address from the
+subject. In records mode it reads the address from the user record. When
+`SubjectFor` is set it reads addresses from `Config.AddressesFor`, and
+returns `privacy.ErrUnidentifiable` if that is nil. With blind links or
+blind records no address is retained, so `Addresses` is empty. See
+[Declaring tables](/docs/audit).
 
 ## SendLink
 
@@ -336,9 +593,17 @@ type User struct {
 	EH      string    `json:"eh"`
 	Created time.Time `json:"created"`
 	Epoch   int64     `json:"epoch"`
+
+	Suspended bool `json:"suspended,omitempty"`
 }
 
 func (a *Auth) User(ctx context.Context, uid string) (User, error)
+func (a *Auth) UserByEmail(ctx context.Context, address string) (User, error)
+func (a *Auth) EnsureUser(ctx context.Context, address string) (User, error)
+func (a *Auth) Users(ctx context.Context, cursor string, limit int) ([]User, string, error)
+func (a *Auth) SetSuspended(ctx context.Context, uid string, suspended bool) error
+func (a *Auth) Allowed(ctx context.Context, subject string) (bool, error)
+func (a *Auth) SessionCurrent(r *http.Request) (Identity, error)
 func (a *Auth) EndSessions(ctx context.Context, uid string) error
 func (a *Auth) SignoutEverywhere(w http.ResponseWriter, r *http.Request)
 func (a *Auth) Refresh(w http.ResponseWriter, r *http.Request)
@@ -349,6 +614,21 @@ var ErrRecords error
 The first sign-in creates the user. After that, `Identity.Address` (from `From` and `SessionFrom`) is the user id, not the address. Read the address with `User`, whose `Email` is empty in blind mode. `User` returns an error wrapping `objrec.ErrNotFound` for an unknown id.
 
 `EndSessions` ends every session of a user: it adds one to the user's epoch, and the refresh route signs out any cookie that carries the old one. It returns `sessions.ErrNoUser` for a user with no record, and writes nothing.
+
+`SetSuspended` suspends or resumes a user. Suspending adds one to the epoch, so cookies already out stop refreshing within 15 minutes. A suspended person's sign-in goes the way of an address `Authorize` refused: `Refused` is called and no cookie is set. It returns `sessions.ErrNoUser` for an unknown id.
+
+Suspending stops API tokens only if the token store checks whether the
+person is allowed. Set `apitoken.Config.Allowed` to `Allowed`, which
+refuses a suspended or unknown user. With a database it allows everyone,
+because nothing suspends anyone there. `oauth.Config.Allowed` takes a
+refusal message too, so wrap it: `ok, err := a.Allowed(ctx, subject);
+return ok, "", err`.
+
+`UserByEmail` finds the user for an address and never creates one; with none it returns an error wrapping `objrec.ErrNotFound`. `EnsureUser` creates the user as a first sign-in would, which an invitation needs. Both lowercase and trim the address. `Users` pages through every user in key order: pass `""` for the first page, then the cursor it returns, which is `""` after the last.
+
+`SessionCurrent` is `SessionFrom` plus one read of the user. It refuses a session whose epoch is no longer the user's, or whose user is suspended, with `sessions.ErrNoUser`. A signed cookie is otherwise trusted for up to 15 minutes without a read, so call this before anything that mints a longer-lived credential or acts with authority.
+
+These all return an error on an `Auth` built with a database. `Config.Now` sets the clock for links, signed sessions and refresh. It defaults to `time.Now`.
 
 `SignoutEverywhere` is POST only and same-origin only. It calls `EndSessions` for the signed-in user, clears the cookie and redirects to `SigninPath`. An expired cookie is sent to refresh first. With no session it redirects to `SigninPath` and ends nothing. If the store fails it answers 503 and keeps the cookie.
 

@@ -27,7 +27,9 @@ r.Post("/signout", ph.Signout)
 ```
 
 These routes sit outside the `sess.Require` group, since a signed-out
-visitor has to reach them.
+visitor has to reach them, but inside the `csrf.Protect` group: the
+handlers check no origin, so without it another site could sign a
+visitor in to its own account or sign them out.
 
 ## The two callbacks that touch your database
 
@@ -52,6 +54,13 @@ Leave `Create` nil and signup is disabled entirely: `SignupPage` and
 for the same job: an invite-only app can keep `Create` wired up and
 refuse only the addresses that never got an invitation, rather than
 closing signup outright.
+
+Signup proves nothing about the address, though: no mail is sent to
+it. An invitation matched by address goes to whoever signs up with
+that address first, and anyone who knows it can. To give an invitation
+only to the person who holds the mailbox, let invitees in by emailed
+link ([magic links](/docs/magic-links) prove the mailbox), and let them
+add a password once they are in.
 
 The refusal is there because the duplicate-email answer would be a
 *lie* to someone who never had an account. It is not free: a 403 and a

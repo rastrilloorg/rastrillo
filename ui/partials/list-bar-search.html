@@ -1,7 +1,7 @@
 {{/* list-search-submit — the search form's real submit control.
 
      Visually hidden, but in the DOM and the tab order, and it un-hides
-     on keyboard focus (see .rst-sr-only in tokens.css). Icon-first
+     on keyboard focus (see .rst-sr-only in core.css). Icon-first
      search bars stay visually quiet; a form that only submits on input
      events is broken for a keyboard user with JavaScript disabled.
 
@@ -34,7 +34,7 @@
      wrong — so the search box is still a labelled input in a working
      form. Both engines that old are below the floors this library
      already documents for light-dark() and :has(), so nothing here is
-     the first thing to break on one. tokens.css keeps the
+     the first thing to break on one. extras.css keeps the
      `[rst-lbar] > [rst-search]` and `[rst-list] > [rst-search]` selectors
      beside the new ones, so a hand-written bare form in your own
      toolbar strip lays out exactly as it did.
@@ -73,7 +73,7 @@
      and Back behaves.
 
      The browser's own ✕ inside <input type="search"> is suppressed in
-     tokens.css, deliberately. It is ::-webkit-search-cancel-button and
+     extras.css, deliberately. It is ::-webkit-search-cancel-button and
      it does exactly what it is specified to do — it clears the input's
      VALUE. A GET form submits on submit, so nothing else happens: the
      results stand and the address bar still says ?q=. Leaving it

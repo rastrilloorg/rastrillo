@@ -21,7 +21,8 @@ import (
 
 // prefsJS reads the display settings menu on a phone: where its button
 // sits (measured against the root's box, since tokens.css reserves a
-// stable scrollbar gutter that RTL puts on the left), whether the card
+// stable scrollbar gutter that RTL puts on the left, and against the
+// header row's bar), whether the card
 // is open and shown, and for every theme link, scheme button, the
 // language summary and, once that is open, every language, whether it
 // can be brought on screen inside the card and is then the topmost
@@ -37,10 +38,13 @@ const prefsJS = `(() => {
       return {Text: el.textContent.trim(), On: b.top >= 0 && b.bottom <= innerHeight && b.left >= h.left && b.right <= h.right,
         Top: !!hit && (hit === el || el.contains(hit)), H: Math.round(b.height)};
     });
-  const strip = q("[rst-shell-back]"), sr = strip && strip.checkVisibility() ? strip.getBoundingClientRect() : null;
+  const strip = q("[rst-shell-bar]");
+  const sr = strip && strip.checkVisibility()
+    ? strip.getBoundingClientRect() : null;
   return JSON.stringify({Open: d.open, Shown: card.checkVisibility(), Top: Math.round(r.top), Mid: r.top + r.height / 2,
     StripH: sr ? sr.height : 0, StripMid: sr ? sr.top + sr.height / 2 : 0, End: Math.round(rtl ? r.left - h.left : h.right - r.right),
-    W: Math.round(r.width), H: Math.round(r.height), InStrip: !!strip && strip.contains(d), Controls: controls,
+    W: Math.round(r.width), H: Math.round(r.height), Controls: controls,
+    InStrip: !!sr && r.top >= sr.top - 0.5 && r.bottom <= sr.bottom + 0.5,
     Themes: card.querySelectorAll("[rst-seg-tabs] a").length, Locales: card.querySelectorAll("[rst-locale] [rst-dropdown-menu] a").length,
     Focus: document.activeElement === s, Path: location.pathname, Hash: location.hash});
 })()`
@@ -62,8 +66,8 @@ type prefsReading struct {
 
 func readPrefs(t *testing.T, ctx context.Context, where string) prefsReading {
 	t.Helper()
-	var raw string
-	if err := chromedp.Run(ctx, chromedp.Evaluate(prefsJS, &raw)); err != nil {
+	raw, err := chromedp.Run(ctx, chromedp.Evaluate[string](prefsJS))
+	if err != nil {
 		t.Fatalf("%s: reading the display settings: %v", where, err)
 	}
 	var p prefsReading
@@ -81,11 +85,11 @@ func readPrefs(t *testing.T, ctx context.Context, where string) prefsReading {
 // reading position these legs measure.
 func tapAt(t *testing.T, ctx context.Context, where, sel string) {
 	t.Helper()
-	var xy []float64
-	if err := chromedp.Run(ctx, chromedp.Evaluate(`(() => { const el = document.querySelector(`+"`"+sel+"`"+`); const o = el.getBoundingClientRect(); if (o.top < 0 || o.bottom > innerHeight) el.scrollIntoView({block: "nearest"}); const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`, &xy)); err != nil || len(xy) != 2 {
+	xy, err := chromedp.Run(ctx, chromedp.Evaluate[[]float64](`(() => { const el = document.querySelector(`+"`"+sel+"`"+`); const o = el.getBoundingClientRect(); if (o.top < 0 || o.bottom > innerHeight) el.scrollIntoView({block: "nearest"}); const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`))
+	if err != nil || len(xy) != 2 {
 		t.Fatalf("%s: finding %s: %v", where, sel, err)
 	}
-	if err := chromedp.Run(ctx, chromedp.MouseClickXY(xy[0], xy[1])); err != nil {
+	if err := chromedp.Do(ctx, chromedp.MouseClickXY(xy[0], xy[1])); err != nil {
 		t.Fatalf("%s: tapping %s: %v", where, sel, err)
 	}
 }
@@ -95,13 +99,20 @@ func tapAt(t *testing.T, ctx context.Context, where, sel string) {
 // than off an attribute that could be overridden.
 func axNameOf(t *testing.T, ctx context.Context, where, sel string) string {
 	t.Helper()
-	var nodes []*cdp.Node
-	if err := chromedp.Run(ctx, chromedp.Nodes(sel, &nodes, chromedp.ByQuery)); err != nil || len(nodes) == 0 {
+	nodes, err := chromedp.Run(ctx, chromedp.Nodes(chromedp.CSS(sel)))
+	if err != nil || len(nodes) == 0 {
 		t.Fatalf("%s: no node for %s: %v", where, sel, err)
 	}
 	var name string
-	if err := chromedp.Run(ctx, chromedp.ActionFunc(func(c context.Context) error {
-		ax, err := accessibility.GetPartialAXTree().WithBackendNodeID(nodes[0].BackendNodeID).WithFetchRelatives(false).Do(c)
+	if err := chromedp.Do(ctx, chromedp.Func(func(
+		c context.Context, target *chromedp.Target,
+	) error {
+		tree, err := cdp.Call(c, target, accessibility.GetPartialAXTree,
+			accessibility.GetPartialAXTreeParams{
+				BackendNodeID:  nodes[0].BackendNodeID,
+				FetchRelatives: ptr(false),
+			})
+		ax := tree.Nodes
 		if err == nil && len(ax) > 0 && ax[0].Name != nil {
 			_ = json.Unmarshal(ax[0].Name.Value, &name)
 		}
@@ -113,13 +124,14 @@ func axNameOf(t *testing.T, ctx context.Context, where, sel string) string {
 }
 
 // TestTheDisplaySettingsMenuOnAPhone is the phone's theme, scheme and
-// language controls: one menu at the top of every page, in the index's
-// header row and at the inline end of a content page's back strip, in
-// English and Arabic, scripts on and off, at 390 on a coarse pointer.
-// Its button is a 44px icon named with the approved string. Opened,
-// every theme link, scheme button (scripts on; with scripts off they are
-// not drawn, as on a desktop) and language can be brought on screen in
-// the card and is above the page. An outside tap closes it and reaches
+// language controls: one menu at the top of every page, at the inline
+// end of the header row, where an app's avatar sits, on the index and
+// on a content page, in English and Arabic, scripts on and off, at 390
+// on a coarse pointer. Its button is a 44px icon named with the
+// approved string, centred in the 56px row. Opened, every theme link,
+// scheme button (scripts on; with scripts off they are not drawn, as on
+// a desktop) and language can be brought on screen in the card and is
+// above the page. An outside tap closes it and reaches
 // nothing under it; with scripts on, Escape closes it and hands focus
 // back to the button.
 func TestTheDisplaySettingsMenuOnAPhone(t *testing.T) {
@@ -138,7 +150,7 @@ func TestTheDisplaySettingsMenuOnAPhone(t *testing.T) {
 			for _, file := range []string{"index.html", fileOf("form")} {
 				where := fmt.Sprintf("day/%s/%s at 390px, scripts %v", locale, file, scripts)
 				url := rig.Origin + pageHref(mountPath, "day", locale, file)
-				if err := chromedp.Run(c, chromedp.EmulateViewport(390, 844), chromedp.Navigate(url), chromedp.WaitVisible(".ds-prefs > summary", chromedp.ByQuery)); err != nil {
+				if err := chromedp.Do(c, chromedp.EmulateViewport(390, 844), chromedp.Navigate(url), chromedp.WaitVisible(chromedp.CSS(".ds-prefs > summary"))); err != nil {
 					t.Fatalf("%s: loading: %v", where, err)
 				}
 				requireCoarse(t, c)
@@ -147,30 +159,37 @@ func TestTheDisplaySettingsMenuOnAPhone(t *testing.T) {
 				}
 				settleMotion(t, c, where)
 				p := readPrefs(t, c, where)
-				index := file == "index.html"
-				if p.Open || p.Shown || p.W < 44 || p.H < 44 || p.End > 24 || index && p.Top > 32 || !index && !p.InStrip {
-					t.Errorf("%s: closed %v shown %v, a %dx%dpx button %dpx from the top and %dpx from the inline end, in the back strip %v; want a closed 44px button at the top inline-end (in the strip on a content page)",
+				if p.Open || p.Shown || p.W < 44 || p.H < 44 ||
+					p.End > 24 || p.Top > 32 || !p.InStrip {
+					t.Errorf("%s: closed %v shown %v, a %dx%dpx button "+
+						"%dpx from the top and %dpx from the inline end, in "+
+						"the header row %v; want a closed 44px button at "+
+						"the row's inline end",
 						where, !p.Open, p.Shown, p.W, p.H, p.Top, p.End, p.InStrip)
 				}
-				// The phone header is 56px, the index's row and a content
-				// page's back strip alike, and the button sits on its centre
-				// line: at the top edge of the taller strip it left a band
-				// under it that looked like part of the button and was not.
-				if index && math.Abs(p.Mid-28) > 1 || !index && (math.Abs(p.StripH-56) > 0.5 || math.Abs(p.Mid-p.StripMid) > 1) {
-					t.Errorf("%s: the button's centre line is at %.1fpx; the back strip is %.1fpx tall with its centre at %.1fpx; want the button centred in a 56px header strip", where, p.Mid, p.StripH, p.StripMid)
+				// The phone header is one 56px row on every page, and the
+				// button sits on its centre line: at the top edge of a
+				// taller strip it left a band under it that looked like
+				// part of the button and was not.
+				if math.Abs(p.StripH-56) > 0.5 ||
+					math.Abs(p.Mid-p.StripMid) > 1 {
+					t.Errorf("%s: the button's centre line is at %.1fpx; "+
+						"the header row is %.1fpx tall with its centre at "+
+						"%.1fpx; want the button centred in the 56px row",
+						where, p.Mid, p.StripH, p.StripMid)
 				}
 				if name, want := axNameOf(t, c, where, ".ds-prefs > summary"), proseIn(locale, "Display settings"); name != want {
 					t.Errorf("%s: the button is named %q, want %q", where, name, want)
 				}
 
-				mustRun := func(acts ...chromedp.Action) {
+				mustRun := func(acts ...chromedp.Action[chromedp.Void]) {
 					t.Helper()
-					if err := chromedp.Run(c, acts...); err != nil {
+					if err := chromedp.Do(c, acts...); err != nil {
 						t.Fatalf("%s: %v", where, err)
 					}
 				}
-				mustRun(chromedp.Click(".ds-prefs > summary", chromedp.ByQuery), chromedp.WaitVisible(".ds-prefs [rst-locale] > summary", chromedp.ByQuery),
-					chromedp.Click(".ds-prefs [rst-locale] > summary", chromedp.ByQuery), chromedp.WaitVisible(".ds-prefs [rst-locale] [rst-dropdown-menu] a", chromedp.ByQuery))
+				mustRun(chromedp.Click(chromedp.CSS(".ds-prefs > summary")), chromedp.WaitVisible(chromedp.CSS(".ds-prefs [rst-locale] > summary")),
+					chromedp.Click(chromedp.CSS(".ds-prefs [rst-locale] > summary")), chromedp.WaitVisible(chromedp.CSS(".ds-prefs [rst-locale] [rst-dropdown-menu] a")))
 				settleMotion(t, c, where)
 				open := readPrefs(t, c, where)
 				wantControls := open.Themes + 1 + open.Locales
@@ -201,14 +220,14 @@ func TestTheDisplaySettingsMenuOnAPhone(t *testing.T) {
 				}
 
 				if scripts {
-					mustRun(chromedp.Click(".ds-prefs > summary", chromedp.ByQuery), chromedp.WaitVisible(".ds-prefs [rst-seg-tabs] a", chromedp.ByQuery),
-						chromedp.Focus(".ds-prefs [rst-seg-tabs] a", chromedp.ByQuery), chromedp.KeyEvent(kb.Escape))
+					mustRun(chromedp.Click(chromedp.CSS(".ds-prefs > summary")), chromedp.WaitVisible(chromedp.CSS(".ds-prefs [rst-seg-tabs] a")),
+						chromedp.Focus(chromedp.CSS(".ds-prefs [rst-seg-tabs] a")), chromedp.KeyEvent(kb.Escape))
 					if p := readPrefs(t, c, where); p.Open || !p.Focus {
 						t.Errorf("%s: Escape from a theme link: open %v, focus on the button %v", where, p.Open, p.Focus)
 					}
 				} else {
-					mustRun(chromedp.Click(".ds-prefs > summary", chromedp.ByQuery), chromedp.WaitVisible(".ds-prefs [rst-seg-tabs] a", chromedp.ByQuery),
-						chromedp.Click(".ds-prefs > summary", chromedp.ByQuery))
+					mustRun(chromedp.Click(chromedp.CSS(".ds-prefs > summary")), chromedp.WaitVisible(chromedp.CSS(".ds-prefs [rst-seg-tabs] a")),
+						chromedp.Click(chromedp.CSS(".ds-prefs > summary")))
 					until(t, c, where+", toggled shut", `!document.querySelector(".ds-prefs").open`)
 				}
 			}
@@ -230,16 +249,18 @@ func TestTheDisplaySettingsKeepYourPlace(t *testing.T) {
 	// the fold of Form, and field-check left for Choices and actions
 	// when the page split.
 	const at = "partial-field-money"
-	if err := chromedp.Run(ctx, chromedp.EmulateViewport(390, 844),
+	if err := chromedp.Do(ctx, chromedp.EmulateViewport(390, 844),
 		chromedp.Navigate(rig.Origin+pageHref(mountPath, "day", "en", fileOf("form"))+"#"+at),
-		chromedp.WaitVisible(".ds-prefs > summary", chromedp.ByQuery)); err != nil {
+		chromedp.WaitVisible(chromedp.CSS(".ds-prefs > summary"))); err != nil {
 		t.Fatalf("%s: loading: %v", where, err)
 	}
 	until(t, ctx, where+", at the partial", `document.readyState === "complete" && Math.abs(document.getElementById("`+at+`").getBoundingClientRect().top - parseFloat(getComputedStyle(document.documentElement).scrollPaddingBlockStart)) < 4`)
 	settleMotion(t, ctx, where)
 	// The previews finish loading after the jump and move the partial;
 	// put it back on the reading line, where a reader would be.
-	if err := chromedp.Run(ctx, chromedp.Evaluate(`document.getElementById("`+at+`").scrollIntoView({block: "start"}); true`, nil)); err != nil {
+	if err := chromedp.Do(ctx, chromedp.Evaluate[chromedp.Void](
+		`document.getElementById("`+at+`").scrollIntoView({block: "start"});
+		true`)); err != nil {
 		t.Fatalf("%s: scrolling to the partial: %v", where, err)
 	}
 	settleMotion(t, ctx, where)
@@ -257,7 +278,8 @@ func TestTheDisplaySettingsKeepYourPlace(t *testing.T) {
 	settleMotion(t, ctx, where+", the menu open on signal")
 	tapAt(t, ctx, where, `.ds-prefs [data-ds-scheme="dark"]`)
 	until(t, ctx, where+", Dark chosen", `document.documentElement.getAttribute("data-theme") === "dark"`)
-	if err := chromedp.Run(ctx, chromedp.Evaluate(`history.back(); true`, nil)); err != nil {
+	if err := chromedp.Do(ctx, chromedp.Evaluate[chromedp.Void](
+		`history.back(); true`)); err != nil {
 		t.Fatalf("%s: going back: %v", where, err)
 	}
 	until(t, ctx, where+", back in Dark", `location.pathname.includes("/day/") && document.documentElement.getAttribute("data-theme") === "dark" && [...document.querySelectorAll('[data-ds-scheme="dark"]')].every(b => b.getAttribute("aria-pressed") === "true")`)
@@ -276,13 +298,18 @@ func TestTheThemeTabsSitInLineWithTheOtherControls(t *testing.T) {
 		defer cancel()
 		for _, locale := range []string{"en", "ar"} {
 			where := "day/" + locale + "/index.html at 1280"
-			if err := chromedp.Run(ctx, chromedp.EmulateViewport(1280, 900), chromedp.Navigate(rig.Origin+pageHref(mountPath, "day", locale, "index.html")),
-				chromedp.WaitVisible(".ds-top__controls .ds-scheme", chromedp.ByQuery)); err != nil {
+			if err := chromedp.Do(ctx, chromedp.EmulateViewport(1280, 900), chromedp.Navigate(rig.Origin+pageHref(mountPath, "day", locale, "index.html")),
+				chromedp.WaitVisible(chromedp.CSS(".ds-top__controls .ds-scheme"))); err != nil {
 				t.Fatalf("%s: loading: %v", where, err)
 			}
-			var mid [2]float64
-			if err := chromedp.Run(ctx, chromedp.Evaluate(`(() => { const m = s => { const r = document.querySelector(".ds-top__controls " + s).getBoundingClientRect(); return r.top + r.height / 2; };
-			  return [m("[rst-seg-tabs]"), m(".ds-scheme")]; })()`, &mid)); err != nil {
+			mid, err := chromedp.Run(ctx, chromedp.Evaluate[[2]float64](
+				`(() => {
+			  const m = s => {
+			    const r = document.querySelector(".ds-top__controls " + s)
+			      .getBoundingClientRect();
+			    return r.top + r.height / 2; };
+			  return [m("[rst-seg-tabs]"), m(".ds-scheme")]; })()`))
+			if err != nil {
 				t.Fatalf("%s: measuring: %v", where, err)
 			}
 			if math.Abs(mid[0]-mid[1]) > 1 {
@@ -296,16 +323,21 @@ func TestTheThemeTabsSitInLineWithTheOtherControls(t *testing.T) {
 		defer cancel()
 		for _, locale := range []string{"en", "ar"} {
 			where := "day/" + locale + "/index.html at 390"
-			if err := chromedp.Run(ctx, chromedp.EmulateViewport(390, 844), chromedp.Navigate(rig.Origin+pageHref(mountPath, "day", locale, "index.html")),
-				chromedp.WaitVisible(".ds-prefs > summary", chromedp.ByQuery), chromedp.Click(".ds-prefs > summary", chromedp.ByQuery),
-				chromedp.WaitVisible(".ds-prefs [rst-seg-tabs]", chromedp.ByQuery)); err != nil {
+			if err := chromedp.Do(ctx, chromedp.EmulateViewport(390, 844), chromedp.Navigate(rig.Origin+pageHref(mountPath, "day", locale, "index.html")),
+				chromedp.WaitVisible(chromedp.CSS(".ds-prefs > summary")), chromedp.Click(chromedp.CSS(".ds-prefs > summary")),
+				chromedp.WaitVisible(chromedp.CSS(".ds-prefs [rst-seg-tabs]"))); err != nil {
 				t.Fatalf("%s: loading and opening: %v", where, err)
 			}
 			requireCoarse(t, ctx)
 			settleMotion(t, ctx, where)
-			var gaps []float64
-			if err := chromedp.Run(ctx, chromedp.Evaluate(`(() => { const kids = [...document.querySelector(".ds-prefs > [rst-dropdown-menu]").children].filter(k => k.checkVisibility()).map(k => k.getBoundingClientRect());
-			  return kids.slice(1).map((r, i) => r.top - kids[i].bottom); })()`, &gaps)); err != nil {
+			gaps, err := chromedp.Run(ctx, chromedp.Evaluate[[]float64](
+				`(() => {
+			  const kids = [...document.querySelector(
+			      ".ds-prefs > [rst-dropdown-menu]").children]
+			    .filter(k => k.checkVisibility())
+			    .map(k => k.getBoundingClientRect());
+			  return kids.slice(1).map((r, i) => r.top - kids[i].bottom); })()`))
+			if err != nil {
 				t.Fatalf("%s: measuring: %v", where, err)
 			}
 			if len(gaps) < 2 {

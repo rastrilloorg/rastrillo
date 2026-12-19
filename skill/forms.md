@@ -1,32 +1,42 @@
 # Forms
 
 Never bind a request body onto a GORM model. Read each permitted field
-by name (`r.PostFormValue("Title")`), write through
+by name (`parsed.String("Title")`), write through
 `.Select("Title", "Body").Updates(...)` — `Select`'s strings are GORM
 field names, the allowlist keeping unexpected fields out of columns.
 
-Validate with `form.Parse(r, form.Field{Name: "title", Required: true},
-form.Field{Name: "body", Kind: form.Textarea})` — one declaration per
-field. On `!p.OK()`: `w.WriteHeader(422)`, re-render seeding values
-(`p.String("title")`; `p.Echo()` is the seed-back map for
-map-shaped views). Write the status before rendering; the render helper
-writes none.
+Validate in the action with `parsed, err :=
+visit.ReadForm(form.Field{Name: "title", Required: true},
+form.Field{Name: "body", Kind: form.Textarea})`, one declaration per
+field (over `form.Parse`). A field that does not parse comes back as
+`op.Invalid`, and `visit.RefusedShowing(err, again)` calls your form's
+`ShowAgain` with 422 (skill/code.md): render at that status, seeding
+values (`parsed.String("title")`; `parsed.Echo()` is the seed-back map
+for map-shaped views).
 
 **Money:** `form.Field{Kind: form.Money, Currency: code, LocaleEcho:
-true}`, code from the server; read `p.Minor`, store the code with it;
+true}`, code from the server; read `parsed.Minor`, store the code with it;
 seed `form.SeedMoney`, draw `field-money`, show `{{money $L .Amount
 .Currency}}`. Input is normalised; `Strict: true` keeps the exact
 format. On edit set `Stored`: an unchanged `<Name>.seed` keeps it, so
-an ambiguous seed saves. No `Currency`: legacy USD cents (`p.Cents`,
+an ambiguous seed saves. No `Currency`: legacy USD cents (`parsed.Cents`,
 `""` = 0, seed `FormatCentsPlain`, show `FormatCents`). A manifest
 field of kind `money` does all of this for you (SKILL.md).
 
+**Numbers:** `form.Field{Kind: form.Number, LocaleEcho: true}`; read
+`parsed.Number` (a `number.Decimal`, exact, never a float); seed
+`form.SeedNumber`, draw `field-number`, show `{{number $L .Value}}`. It
+reads as money does: one reading is taken, the page's own group mark
+wins, two readings are refused with both named. `Strict`, `Negative`
+as for money. On edit set `StoredNumber`: an unchanged seed keeps it.
+Errors are `rastrillo.ui.number_*` keys with `ErrorArgs`.
+
 **Dates:** `form.Date` and `DateTime` parse fixed layouts only, in
-`Field.Location`; `form.Range(p, "starts", "ends")` checks
+`Field.Location`; `form.Range(parsed, "starts", "ends")` checks
 end-before-start for those two only. `form.Time` reads back as
-`p.Time(name) (h, m int, ok bool)`, a time of day, which `Range` does
+`parsed.Time(name) (h, m int, ok bool)`, a time of day, which `Range` does
 not compare. Three traps: empty, unparseable and undeclared dates
-all read back as the zero time — ask `p.OK()`, never `IsZero`; their
+all read back as the zero time — ask `parsed.OK()`, never `IsZero`; their
 error values are `rastrillo.ui.*` **keys**, not sentences, so render
 `"Error" (T $L (index .Errors "Starts"))`; and `field-daterange`'s two
 halves need distinct `Name`s. docs/site/forms.md
@@ -58,15 +68,17 @@ not (build with html/template). No pictures yet. In Markdown empty lines
 collapse and one newline is a new line. Manifest `kind = "richtext"`
 (`format = "markdown"`) generates all but the mount and layout tags.
 
-**After a mutation:** `flash.Set(w, "notice", "...")`, then 303. The
-scaffold does not show flashes until you wire it: in `render.go`'s
-`render`, `if f, ok := flash.Take(w, r); ok { page["Flash"] =
-f.Message }`, and in `layout.html`, just before `{{template "content"
-.}}`, `{{template "notice" (opt $ "Flash")}}`. Take clears the flash
-with a header, so it only works before the status is written: a
-handler that writes 422 and then renders shows a pending flash without
-clearing it. Flashes follow a 303, so take them only on pages rendered
-with 200.
+**Uploads:** `visit.ReadForm` caps the whole post at 1 MiB. For a
+larger file, cap the body before anything reads it:
+`request.Body = http.MaxBytesReader(visit.Response(), request.Body,
+limit)`; then stream the part from `request.MultipartReader()` into
+`Put` (skill/data.md), and answer 413 past `limit`. Uncapped,
+`FormFile` spools a post of any size to disk.
+
+**After a mutation:** `visit.Flash("...")`, then `visit.Redirect(path)`,
+a 303. The next page shows it in the layout's notice:
+`render.go`'s `renderPage` takes it on a page drawn with 200, as
+`Notice`, and `region:notice` in `layout.html` shows it.
 
 **A labelled control is never hand-rolled:** `field-text`,
 `field-textarea`, `field-select` (and the date kinds) inside `<form
@@ -90,8 +102,8 @@ included, and sweeps it with `guard.Sweep(now)` from a
 CPU throttle; default 18), `MinAge: 500ms`. Render `f := g.Form(now,
 scope)`: `.Attrs` on the `<form>`, `.Fields` inside, `.Script` once per
 page, `"Proof"` to `form-foot` (disabled `data-pow-submit` button,
-status line, `<noscript>`). Namespace the scope (`myapp/contact`); it is
-sealed and compared. **Never cache a page carrying a challenge**
+visually hidden live region, `<noscript>`). Namespace the scope
+(`myapp/contact`); it is sealed and compared. **Never cache a page carrying a challenge**
 (`no-store`): every visitor gets one token. `NoProof` (token +
 honeypot) needs no JavaScript; proof of work does. In a transaction:
 `adm := g.Admit(r, pow.Want{Scope: s})` BEFORE `BeginTx` (one writer
@@ -103,3 +115,16 @@ inside an open tx. After a refusal render `g.Recovery(now, scope)`
 the visitor's answers (refilling those is the app's risk and needs an
 idempotent write). Tests fill a challenge with `powtest.Fill`.
 docs/site/reference/pow.md
+
+**`pow` is friction, not a limit**, and `NoProof` costs a script
+nothing. A public form whose post stores a row, sends mail or queues
+work for a person also takes `rastrillo/ratelimit` budgets before the
+write, one per visitor and one per target (team, address or queue):
+`limits.Take(ctx, now, Budget{Key: "ip:" + clientip.From(r,
+clientip.Hops(hops)), Limit: 5}, Budget{Key: "team:" + id, Limit:
+100})`, `hops` being the `TrustedProxyHops` auth gets. Cap a queue in
+the insert itself (`INSERT ... SELECT ... WHERE (SELECT count(*) ...)
+< cap`). At a limit, or with the queue full, say so where the visitor
+sees it and ask them to try later; never answer "sent" for a request
+you dropped.
+docs/site/reference/pow.md, docs/site/reference/ratelimit.md

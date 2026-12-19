@@ -203,10 +203,8 @@ var BootSchema = migrate.Merge(Schema)
 `
 
 // fixtureSubsystemGo stands in for a framework subsystem package
-// (sessions, auth, ...): a top-level package, not under internal/ —
-// appPackage requires exactly one non-test directory under internal/,
-// so a second one there would break it, same as it would for a real
-// app that put a subsystem inside internal/ by mistake.
+// (sessions, auth, ...): a top-level package, where the framework's
+// subsystems live, rather than a second package under internal/.
 const fixtureSubsystemGo = `package subsystem
 
 import (
@@ -495,7 +493,7 @@ func TestMigrationGenerateNeverDropsLedgerTable(t *testing.T) {
 		"0001_init.sql": init,
 	})
 
-	p, err := loadPayload(appDir)
+	p, err := loadPayload(appDir, "")
 	if err != nil {
 		t.Fatal(err)
 	}

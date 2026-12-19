@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"slices"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -505,5 +506,28 @@ func TestPageMarksRowStateAndListsLiveAgents(t *testing.T) {
 		if row.ID == live.ID && row.Actor() != want {
 			t.Errorf("row.Actor() = %+v, want %+v", row.Actor(), want)
 		}
+	}
+}
+
+// List leaves out OAuth tokens, so a person whose agents connected only
+// by OAuth would otherwise get no revoke buttons at all.
+func TestPageOffersToRevokeConnectedAgents(t *testing.T) {
+	store, _, _ := newStore(t, func(config *apitoken.Config) {
+		config.Connected = func(context.Context, string) ([]string, error) {
+			return []string{"Codex", "Claude"}, nil
+		}
+	})
+	rendered := &page{}
+	handlers, err := apitoken.NewHandlers(apitoken.HandlersConfig{
+		Store: store, Path: tokensPath, Render: rendered.render,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	mint(t, store, "alice", claude)
+	do(handlers.Page, get("alice"))
+	if !slices.Equal(rendered.last.Agents, []string{"Claude", "Codex"}) {
+		t.Fatalf("Agents = %v, want Claude from her token, then Codex "+
+			"from its connection", rendered.last.Agents)
 	}
 }

@@ -9,7 +9,10 @@
 // interface, so any Sender drops straight into the auth package's
 // magic-link flow without an adapter.
 //
-// Plain text only, one recipient per call. Recording attempts in an
+// Plain text, one recipient per call. A transactional message may add
+// the same words as HTML: Message and SendMessage send both as
+// multipart/alternative, and Transactional lays the HTML out with
+// Fiesta's email layout. Recording attempts in an
 // emails table (vitogo's pattern) is app policy, not framework — wrap a
 // Sender if you want a ledger.
 //
@@ -23,12 +26,12 @@ package mail
 
 import (
 	"context"
-	"crypto/tls"
 	"errors"
 	"fmt"
 	"log/slog"
 	"net"
 	"net/smtp"
+	"net/textproto"
 	"os"
 	"strings"
 	"time"
@@ -139,6 +142,8 @@ const defaultTimeout = 30 * time.Second
 // SMTP returns a Sender that dials host:port. Auth is PlainAuth when
 // user is non-empty, none otherwise (a relay accepting anonymous
 // submission from its own network). Port defaults to 587 when empty.
+// A relay other than localhost must offer STARTTLS; FromEnv's
+// <prefix>_SMTP_PLAINTEXT=1 lifts that for a network you trust.
 func SMTP(host, port, from, user, pass string) Sender {
 	if port == "" {
 		port = defaultPort
@@ -148,6 +153,8 @@ func SMTP(host, port, from, user, pass string) Sender {
 
 type smtpSender struct {
 	host, port, from, user, pass string
+	plaintext                    bool
+	dial                         dialFunc
 }
 
 func (s *smtpSender) Send(ctx context.Context, to, subject, body string) error {
@@ -159,7 +166,7 @@ func (s *smtpSender) SendList(ctx context.Context, m ListMessage) error {
 	if err != nil {
 		return err
 	}
-	if err := s.deliver(ctx, m.To, msg); err != nil {
+	if err := s.deliver(ctx, s.from, m.To, msg); err != nil {
 		return fmt.Errorf("rastrillo/mail: send to %s: %w", m.To, err)
 	}
 	return nil
@@ -167,21 +174,22 @@ func (s *smtpSender) SendList(ctx context.Context, m ListMessage) error {
 
 func (s *smtpSender) Delivers() bool { return true }
 
-// deliver runs the SMTP conversation net/smtp.SendMail runs, with one
-// difference: it dials through the context and holds the connection
-// itself. SendMail cannot be given a context and dials with no
-// deadline at all, so the only way to honour one is to own every step.
-// The STARTTLS-if-offered and refuse-AUTH-if-unoffered rules below are
-// SendMail's, kept identical on purpose — PlainAuth's own refusal to
-// hand credentials to an unencrypted, non-localhost connection still
-// applies, since it lives in the auth mechanism rather than here.
-func (s *smtpSender) deliver(ctx context.Context, to string, msg []byte) error {
+// deliver runs the SMTP conversation net/smtp.SendMail runs, with two
+// differences: it dials through the context and holds the connection
+// itself, because SendMail cannot be given a context and dials with no
+// deadline at all; and it refuses the clear to a relay elsewhere
+// (secure). The refuse-AUTH-if-unoffered rule below is SendMail's, and
+// PlainAuth's own refusal to hand credentials to an unencrypted,
+// non-localhost connection still applies.
+func (s *smtpSender) deliver(
+	ctx context.Context, from, to string, msg []byte,
+) error {
 	if _, ok := ctx.Deadline(); !ok {
 		var cancel context.CancelFunc
 		ctx, cancel = context.WithTimeout(ctx, defaultTimeout)
 		defer cancel()
 	}
-	conn, err := (&net.Dialer{}).DialContext(ctx, "tcp", net.JoinHostPort(s.host, s.port))
+	conn, err := s.dialContext(ctx, net.JoinHostPort(s.host, s.port))
 	if err != nil {
 		return err
 	}
@@ -200,10 +208,8 @@ func (s *smtpSender) deliver(ctx context.Context, to string, msg []byte) error {
 		return err
 	}
 	defer c.Close()
-	if ok, _ := c.Extension("STARTTLS"); ok {
-		if err := c.StartTLS(&tls.Config{ServerName: s.host}); err != nil {
-			return err
-		}
+	if err := s.secure(c); err != nil {
+		return err
 	}
 	if s.user != "" {
 		if ok, _ := c.Extension("AUTH"); !ok {
@@ -213,7 +219,7 @@ func (s *smtpSender) deliver(ctx context.Context, to string, msg []byte) error {
 			return err
 		}
 	}
-	if err := c.Mail(s.from); err != nil {
+	if err := c.Mail(from); err != nil {
 		return err
 	}
 	if err := c.Rcpt(to); err != nil {
@@ -227,149 +233,59 @@ func (s *smtpSender) deliver(ctx context.Context, to string, msg []byte) error {
 		return err
 	}
 	if err := w.Close(); err != nil {
-		return err
+		return dataCloseError(err)
 	}
-	return c.Quit()
-}
-
-// Logged returns a Sender that writes the message to the log instead of
-// sending it — the dev/unconfigured fallback. The log line carries the
-// full body: for the magic-link flow that is a live credential, which is
-// exactly why every Logged line is labelled unmistakably and FromEnv
-// warns when it falls back to this. It answers Delivers false, so bulk
-// mail can refuse to run against it rather than log a list.
-func Logged(logger *slog.Logger) Sender {
-	if logger == nil {
-		logger = slog.Default()
-	}
-	return loggedSender{logger}
-}
-
-type loggedSender struct{ logger *slog.Logger }
-
-func (l loggedSender) Send(_ context.Context, to, subject, body string) error {
-	l.logger.Warn("rastrillo/mail: NOT SENT (no SMTP configured) — logging instead",
-		"to", to, "subject", subject, "body", body)
+	_ = c.Quit() // the relay's 250 accepted it; a failed QUIT changes nothing
 	return nil
 }
 
-func (l loggedSender) SendList(_ context.Context, m ListMessage) error {
-	// Validate anyway. A dev instance is where a bad List-Unsubscribe
-	// gets written, and finding out only on the box that has a relay
-	// is finding out from a mailbox provider.
-	if _, err := message("logged@invalid", m, time.Now()); err != nil {
+// dataCloseError passes on a reply code, such as 451, as it is: the
+// relay refused the message, so it did not take it. Only a missing
+// reply leaves delivery in doubt.
+func dataCloseError(err error) error {
+	var reply *textproto.Error
+	if errors.As(err, &reply) {
 		return err
 	}
-	l.logger.Warn("rastrillo/mail: NOT SENT (no SMTP configured) — logging instead",
-		"to", m.To, "subject", m.Subject, "body", m.Body,
-		"list_id", m.ListID, "unsubscribe", m.Unsubscribe, "message_id", m.MessageID)
-	return nil
+	return fmt.Errorf("%w: %w", ErrMaybeSent, err)
 }
 
-func (l loggedSender) Delivers() bool { return false }
-
-// FromEnv builds a Sender from <prefix>_SMTP_{HOST,PORT,FROM,USER,PASS}.
+// FromEnv builds the Sender an app can start without: CARLOS mail once
+// it is on (carlosSubmit), else <prefix>_SMTP_{HOST,PORT,FROM,USER,PASS}.
 // HOST and FROM are the two values with no sane default: with either
 // missing the instance has no relay, and FromEnv returns Logged with a
-// loud warning rather than an error — an unconfigured standalone
+// loud warning, once, rather than an error — an unconfigured standalone
 // instance is the expected common case, not a misconfiguration
 // (vitogo's rule). Ask IsConfigured if a caller needs to know which it
-// got. These arrive as ordinary env vars, which on the platform means
-// `carlos env` / sealed secrets.
+// got.
 func FromEnv(prefix string, logger *slog.Logger) Sender {
 	if logger == nil {
 		logger = slog.Default()
 	}
+	if sender := carlosSubmit(prefix, logger); sender != nil {
+		return sender
+	}
 	host := strings.TrimSpace(os.Getenv(prefix + "_SMTP_HOST"))
 	from := strings.TrimSpace(os.Getenv(prefix + "_SMTP_FROM"))
 	if host == "" || from == "" {
-		logger.Warn("rastrillo/mail: SMTP not configured — outbound email will be logged, not sent",
+		logger.Warn(notConfigured,
 			"want_env", prefix+"_SMTP_HOST and "+prefix+"_SMTP_FROM")
 		return Logged(logger)
 	}
-	return SMTP(host,
+	return trustingFromEnv(prefix, SMTP(host,
 		strings.TrimSpace(os.Getenv(prefix+"_SMTP_PORT")),
 		from,
 		os.Getenv(prefix+"_SMTP_USER"),
-		os.Getenv(prefix+"_SMTP_PASS"))
+		os.Getenv(prefix+"_SMTP_PASS")))
 }
 
-// message builds a minimal RFC 5322 plain-text email. Every header
-// value passes through the injection check: a bare CR or LF in a header
-// value is header injection's entire attack surface (it starts a new
-// header line, or the blank line that starts the body). The three
-// source implementations silently stripped the bytes; refusing loudly
-// is stricter and surfaces the caller bug instead of mailing a
-// mangled header.
+// message builds a minimal RFC 5322 plain-text email, its body as the
+// caller wrote it: what SMTP has always sent.
 func message(from string, m ListMessage, now time.Time) ([]byte, error) {
-	var b strings.Builder
-	write := func(name, value string) error {
-		if strings.ContainsAny(value, "\r\n") {
-			return fmt.Errorf("rastrillo/mail: %s value %q contains a line break", name, value)
-		}
-		fmt.Fprintf(&b, "%s: %s\r\n", name, value)
-		return nil
-	}
-	for _, h := range []struct{ name, value string }{
-		{"From", from},
-		{"To", m.To},
-		{"Subject", m.Subject},
-	} {
-		if err := write(h.name, h.value); err != nil {
-			return nil, err
-		}
-	}
-	// RFC 5322 requires a Date, and a message without one reads to a
-	// spam filter as machine-generated bulk. Every relay would add its
-	// own; ours is the honest one, and the only one under our control.
-	if err := write("Date", now.Format(time.RFC1123Z)); err != nil {
-		return nil, err
-	}
-	if m.MessageID != "" {
-		id, err := messageID(m.MessageID)
-		if err != nil {
-			return nil, err
-		}
-		if err := write("Message-Id", "<"+id+">"); err != nil {
-			return nil, err
-		}
-	}
-	if m.ReplyTo != "" {
-		if err := write("Reply-To", m.ReplyTo); err != nil {
-			return nil, err
-		}
-	}
-	if m.ListID != "" {
-		id, err := listID(m.ListID)
-		if err != nil {
-			return nil, err
-		}
-		if err := write("List-Id", "<"+id+">"); err != nil {
-			return nil, err
-		}
-	}
-	if m.Unsubscribe != "" {
-		u, err := unsubscribeURL(m.Unsubscribe)
-		if err != nil {
-			return nil, err
-		}
-		if err := write("List-Unsubscribe", "<"+u+">"); err != nil {
-			return nil, err
-		}
-		// The pair is the point: List-Unsubscribe alone is a link a
-		// provider may or may not surface, and the Post header is what
-		// makes it the one-click button (RFC 8058). Emitting one
-		// without the other is the misconfiguration this package
-		// exists to make impossible, so they are written together.
-		if err := write("List-Unsubscribe-Post", "List-Unsubscribe=One-Click"); err != nil {
-			return nil, err
-		}
-	}
-	b.WriteString("MIME-Version: 1.0\r\n")
-	b.WriteString("Content-Type: text/plain; charset=utf-8\r\n")
-	b.WriteString("\r\n")
-	b.WriteString(m.Body)
-	return []byte(b.String()), nil
+	return compose(from, m, now, part{
+		header: "Content-Type: text/plain; charset=utf-8\r\n",
+		body:   []byte(m.Body),
+	})
 }
 
 // messageID normalises "id@host" or "<id@host>" to the bare form. The

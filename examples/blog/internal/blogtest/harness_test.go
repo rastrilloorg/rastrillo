@@ -15,12 +15,16 @@ import (
 
 	"amadan.net/rastrillo/rastrillo"
 	"amadan.net/rastrillo/rastrillo/locales"
+	"amadan.net/rastrillo/rastrillo/ui"
 
 	"blog/gen"
 	genlocales "blog/gen/locales"
 	postsstore "blog/gen/store/posts"
 	"blog/internal/blog"
 )
+
+// blogOrigin is the public address link previews name.
+const blogOrigin = "https://blog.example"
 
 // newApp builds a whole app per test in the manifest's declared locale
 // configuration — genlocales.DefaultLocale and genlocales.Locales,
@@ -60,6 +64,7 @@ func newAppWith(t *testing.T, def string, offered []string) (http.Handler, *sql.
 			db = d
 			return appRouter(d, logger, def, offered)
 		},
+		Wrap: ui.WithOrigin(blogOrigin),
 	})
 	if err != nil {
 		t.Fatalf("handler: %v", err)
@@ -91,7 +96,8 @@ func appRouter(d *sql.DB, logger *slog.Logger, def string, offered []string) (*h
 		return nil, err
 	}
 	mux := gen.Router(booted, func(*http.Request) *rastrillo.Ctx {
-		return &rastrillo.Ctx{DB: d, Logger: logger, Actor: rastrillo.Actor{}, Render: app.Render}
+		return &rastrillo.Ctx{DB: d, Logger: logger,
+			Authorize: blog.OpenToEveryone, Render: app.Render}
 	})
 	// The same fingerprinting mounts main.go wires, so asset tests
 	// exercise the real handlers behind the layout's hrefs.

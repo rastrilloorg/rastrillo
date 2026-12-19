@@ -16,10 +16,14 @@ fingerprinted assets and the scaffolded harness on main; the other
 subsystem packages against what the family's apps had hand-rolled in
 the meantime. This list is their union. **Built:**
 
-- **`rastrillo new [flags] <name>`** — scaffolds a Go app: `go.mod`, one
-  starter action, a `main.go` wiring `rastrillo.Run`. Runs generate once
-  so `go build` works immediately. Takes `--icons`, `--icon-delivery` and
-  `--ux` — see **Icons and UX conventions** below.
+- **`rastrillo new [flags] <name>`** — scaffolds an app that compiles,
+  passes its tests and serves. `--scaffold` picks the shape: `bare` (a
+  page and a route, no database), `single` (the default: one app and its
+  SQLite data) or `accounts` (`single` with sign-in by emailed link).
+  Except in `bare`, it runs generate once so `go build` works
+  immediately. `docs/site/cli.md` lists every flag; `--icons`,
+  `--icon-delivery` and `--ux` are in **Icons and UX conventions**
+  below.
 
 - **Icons and UX conventions** — `--icons` (`lucide`, the default, or
   `font-awesome`), `--icon-delivery` (`inline`, the default, or `cdn` or
@@ -27,7 +31,7 @@ the meantime. This list is their union. **Built:**
   set × delivery combinations scaffold, compile and pass `--check`.
 
   The chosen set is written into the app as an ordinary app-owned
-  `internal/<app>/icons` package — the same terms as `tokens.css` and
+  `internal/<app>/icons` package — the same terms as `core.css` and
   `rastrillo.js`: delivered once, yours from then on. Its map is keyed by
   **rastrillo's slugs whatever the set**, so `{{icon "search"}}` means the
   same thing in every app and the shipped `ui/` partials never change when
@@ -107,6 +111,9 @@ the meantime. This list is their union. **Built:**
   [Inclusive Components](https://inclusive-components.design/) are all
   worth your time — offered as reading, not as anything this framework
   endorses or claims to implement.
+- **`rastrillo brand`**: puts a real logo into an app's icons, home-screen
+  icon and link-preview card (`--logo <file>`), or draws them again from
+  the app's name (`--redraw`). `rastrillo new` draws the first ones.
 - **`rastrillo generate [dir]`** — the filesystem-routing generator
   (design doc §4): walks `actions/`, emits `gen/router.go` on a Go 1.22
   `http.ServeMux`. Fails loudly on route collisions. Action files carry
@@ -151,7 +158,8 @@ the meantime. This list is their union. **Built:**
   pragma-ordering fix, `SetMaxOpenConns(1)`, additive migrations; the
   platform's activation contract (`Options.Socket`/`Options.Addr`/systemd
   `LISTEN_FDS`, matching `carlosframework/platform`'s `testdata/echoapp`
-  exactly); `GET /healthz` and `GET /api/version` answered automatically.
+  exactly), then `$PORT` off the platform, then `:8080`
+  ([hosting elsewhere](docs/site/hosting-elsewhere.md)); `GET /healthz` and `GET /api/version` answered automatically.
   An app that keeps its database in `Ctx` sets `Options.Router` instead
   of `Options.Mux` and is handed the `*sql.DB` Serve opened;
   `rastrillo.OpenDB` is the same corrected opener exported for tests.
@@ -202,7 +210,8 @@ the meantime. This list is their union. **Built:**
   screen set — with framework strings resolved through the §10 locale
   chain. An app registers `ui.Funcs()` (`dict`, `list`, `icon`, `T`) on
   its own template tree and `ParseFS`s `ui.Templates()` alongside its own
-  templates; `ui.TokensCSS()` is the design-token stylesheet
+  templates; `ui.CoreCSS()` and `ui.ExtrasCSS()` are the stylesheets,
+  from the pinned [Fiesta](https://fiesta.rastrillo.org) release, that
   `rastrillo new` writes once into a new app's `static/` directory, app-
   owned from then on. `T` resolves a partial's own hardcoded-English
   default (e.g. `pagination`'s "Pagination", `confirm-form`'s "Cancel")
@@ -227,13 +236,15 @@ the meantime. This list is their union. **Built:**
   resource, zero hand actions, zero ejected templates — see
   [`examples/tickets/README.md`](examples/tickets/README.md).
 
-- **`rastrillo/crypto`** — the family envelope: ECDH P-256 ephemeral →
-  HKDF-SHA256 → AES-256-GCM sealing (`ephPub(65) ‖ iv(12) ‖ ct`), ECDSA
-  raw r‖s signing over `SHA-256(context ‖ 0x00 ‖ msg)`, the symmetric
-  half (`Derive`/`SealSym`/`OpenSym`), keypair marshalling, and a
-  WebCrypto JS twin (`crypto.JS()`), all proven against amadan's pinned
-  golden vectors — the compatibility contract that lets amadan,
-  seapointish and keymail delete their local copies.
+- **`rastrillo/crypto`** — encrypts data to somebody's public key and
+  signs it, in Go and in the browser. `SealV2` and `SignV2` are
+  post-quantum, designed to hold against a quantum computer: sealing
+  uses ML-KEM-1024 with P-384, and signing uses ML-DSA-65. The older
+  `Seal` and `Sign`, on P-256, stay for data that already uses them. To
+  encrypt with a shared key, use `SealSym` with a key from `Derive`.
+  Serve `crypto.JSV2()` for the browser, or `crypto.JS()` for the older
+  functions. Go and JavaScript are tested against the same values. See
+  [the crypto reference](docs/site/reference/crypto.md).
 - **`rastrillo/keyring`** — the E2EE seed lifecycle over `crypto`'s
   primitives: one 32-byte seed per person, `Ring`-namespaced purpose
   derivation (`ns/prf/v1`, `ns/content/v1`, `ns/wrap/v1`, `ns/grant/v1`
@@ -300,19 +311,21 @@ the meantime. This list is their union. **Built:**
   work that must survive one belongs in `eventlog`. It is bounded, too:
   an owner holds at most four running jobs (`Start` answers
   `ErrOwnerBusy` past that), and a job still running after fifteen
-  minutes is marked failed, its context expired. The framework's
-  JavaScript is two app-owned files `rastrillo new` writes beside
-  `tokens.css`: `static/rastrillo.js` replaces an element carrying
+  minutes is marked failed, its context expired. Jobs use two of the
+  app-owned scripts `rastrillo new` writes beside `core.css`:
+  `static/rastrillo.js` replaces an element carrying
   `data-poll` with the HTML fragment it fetches and stops when the new
   fragment stops asking, and `static/busy.js` gives every submit button
-  a spinner (for at least 650ms) and a double-submit guard while its
-  form is out (`data-busy="false"` opts out). Status pages poll, or ride
+  a spinner (a POST's at once, for at least 650ms; a GET's only after
+  500ms) and a double-submit guard while its form is out
+  (`data-busy="false"` opts out). Status pages poll, or ride
   Server-Sent Events where the browser supports them: `Events` streams
   at `/jobs/{id}/events` (heartbeats, per-write deadlines, a bounded
   stream lifetime — the serve.go streaming recipe), and the shim's
   `data-poll-push` upgrades to an EventSource that falls back to plain
   polling on its own. htmx remains a choice, not a dependency —
   `examples/notes` demonstrates the whole loop with an Export flow.
+- **`rastrillo/live`**: pages that update themselves, and still work with scripts off. The app declares topics (`notes/7`, checked per viewer), calls `Notify` after a write commits, and marks regions of a page with `View.Attrs`. An open page holds one Server-Sent Events stream that says which topics moved, never what changed, and fetches only the regions that did, from its own URL and as its own viewer, through the same handler and permission checks as the full page. A form with `data-live-form` swaps in place and, with scripts off, posts and redirects as before. `live.js` leaves a region alone while someone is editing in it. With the current `live.js`, the CARLOS edge holds the stream while the instance sleeps, so a live page never keeps a hibernating instance awake. `examples/notes` shows a live list with delete in place.
 - **`rastrillo/password`** — an email+password identity plugin on the
   sessions core, the same one-call `SignIn` contract auth's keymail
   flow honors, leaving storage, rendering, and CSRF to the app.
@@ -359,12 +372,13 @@ the meantime. This list is their union. **Built:**
   and a deterministic default merge order pinned by JSON vectors.
 - **`rastrillo/blobs`** — content-addressed bytes: `S3FromEnv()` over
   the platform's object-storage primitive (`CARLOS_STORE_*`), a
-  hand-rolled SigV4 signer + presigned GET/PUT pinned against the
-  official AWS vectors, `Dir` and `Inline` backends (with the 4 KiB
-  rule: bigger belongs in the object store), and `Sealed()` for E2EE.
-- **`rastrillo/mail`** — the one outbound-email surface (SMTP or
-  loudly-logged fallback, header-injection refused), signature-
-  compatible with signin's Mailer.
+  hand-rolled SigV4 signer pinned against the official AWS vectors,
+  presigned downloads and staged uploads, `Dir` and `Inline` backends
+  (with the 4 KiB rule: bigger belongs in the object store), and
+  `Sealed()` for E2EE.
+- **`rastrillo/mail`** — the one outbound-email surface (SMTP, CARLOS
+  mail submission, or loudly-logged fallback, header-injection
+  refused), signature-compatible with signin's Mailer.
 - **`rastrillo/carlos`** — scheduled work on a hibernating instance
   (platform spec 2026-08-23-scheduled-work §7): `Tick(r)` authenticates
   a platform tick against `$CARLOS_ADMIN_TOKEN` in constant time,
@@ -569,12 +583,12 @@ A scaffolded app's `Makefile` has two build targets, doing different jobs:
   with the version the built binary will report.
 
 `release` cross-compiles for **linux/arm64 by default**, not for your own
-machine, because that is what `carlos ship -target` defaults to. Building
+machine, because that is what `carlos deploy -target` defaults to. Building
 a release on an amd64 laptop and shipping it is a silent architecture
 mismatch — the upload succeeds and the binary fails to exec on the
 instance. Override for a one-off with `make release RELEASE_GOARCH=amd64`.
 The artifact is named for its architecture, and `make release` prints the
-matching `carlos ship` command.
+matching `carlos deploy` command.
 
 `releases/` is in the scaffolded `.gitignore`, along with the local
 SQLite database the app creates when you run it and its write-ahead log.
@@ -606,13 +620,18 @@ the same one. If you mean to ship uncommitted work, say so out loud:
 make release VERSION=v0.1.0-wip
 ```
 
+It also refuses a version containing anything other than letters, digits
+and `. _ + -`. A git tag name can hold shell commands, and `make
+release` runs on the machine that holds your deploy keys.
+
 `make build` is untouched: the compile check is not a build, and
 `rastrillo dev` neither stamps nor strips, because the dev loop exists
 to give you a binary you can debug.
 
 Apps scaffolded before v0.23.0 have the old target and report `dev`
-forever. Re-scaffold, or copy the `VERSION` line and the `version-check`
-target across.
+forever. Re-scaffold, or copy the `VERSION` lines and the `release` and
+`version-check` targets across. Copy them too if your `release` target
+reads `$(VERSION)`, because it runs a tag name as shell.
 
 Stripping is worth having because the compressed artifact is what gets
 transferred. Measured across this family's own apps (titogo, amadan,
@@ -682,13 +701,9 @@ Three packages carry the tag:
   because the CDP authenticator cannot withhold PRF at creation on its
   own.
 
-`rastrillo new` scaffolds `internal/<pkg>test/browser_test.go` on the
-same tag — the minimal loud walk, boots the whole app through
-`harness.New` and grows with it.
-
-`chromedp` is pinned to v0.14.2 rather than the latest: newer releases
-require Go 1.26, and a test-only dependency should not raise the module's
-Go floor for everyone who imports rastrillo.
+`rastrillo new` scaffolds `internal/<pkg>/browser_test.go` with the
+same tag. It boots the whole app through `harness.New` and can grow
+with it.
 
 ## Parity vectors
 
@@ -748,7 +763,7 @@ the proxy serves only tags cut after the move.
 
 Then edit an action, save, refresh — `rastrillo dev` regenerates,
 rebuilds, and restarts for you. For a one-off build without the watch
-loop: `go build ./cmd/myapp && ./myapp -addr :8080`.
+loop: `go build ./cmd/myapp && ./myapp -addr 127.0.0.1:8080`.
 
 Or via Homebrew: `brew install carlosframework/tap/rastrillo`.
 

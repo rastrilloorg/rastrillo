@@ -48,8 +48,18 @@ import (
 // relatively so each directory resolves its own.
 
 func matrixDoc() string {
-	return strings.Replace(strings.Replace(sizingDoc("matrix", depthBody), `href="/tokens.css"`, `href="tokens.css"`, 1), `href="/theme.css"`, `href="theme.css"`, 1)
+	doc := sizingDoc("matrix", depthBody)
+	doc = strings.Replace(doc, `href="/tokens.css"`, `href="tokens.css"`, 1)
+	return strings.Replace(doc, `href="/theme.css">`,
+		`href="theme.css">`+cardFlowAsBefore, 1)
 }
+
+// cardFlowAsBefore takes back, on both pages, the 16px Fiesta 1.9 puts
+// above and below a card in the page's flow, which its notes list as a
+// change: it moves everything under the card, and the matrix holds what
+// each component paints, not where the page puts it.
+const cardFlowAsBefore = `<style>[rst-page] > [rst-card] ` +
+	`{ margin-block: 0; }</style>`
 
 // legacyRig serves /old/ and /new/ with their own stylesheet bytes in
 // front of sizingMux. The two routes are matched here, not registered
@@ -111,7 +121,7 @@ func snap(t *testing.T, ctx context.Context, selector string, states ...string) 
 	forceState(t, ctx, selector, states...)
 	x, y, w, h := rect(t, ctx, selector)
 	var buf []byte
-	mustRun(t, ctx, chromedp.FullScreenshot(&buf, 100))
+	mustRun(t, ctx, harness.Into(&buf, chromedp.FullScreenshot(100)))
 	forceState(t, ctx, selector)
 	return cropPNG(t, decodePNG(t, buf), x, y, w, h, 0)
 }
@@ -198,17 +208,15 @@ func samePixelsWithin(t *testing.T, a, b []byte, maxDelta int) (bool, string) {
 }
 
 // matrixTargets is every component and every state the depth language
-// touches, in both spellings where the fixture has both. force is the
-// element the state is pinned on when it is not the one photographed:
-// a row's overlay link going active tints the row.
+// touches. force is the element the state is pinned on when it is not
+// the one photographed: a row's overlay link going active tints the
+// row.
 var matrixTargets = []struct {
 	selector, force string
 	states          [][]string
 }{
 	{"#b-plain", "", [][]string{{}, {"hover"}, {"hover", "active"}, {"active"}, {"focus", "focus-visible"}}},
-	{"#b-plain-c", "", [][]string{{}, {"hover"}, {"hover", "active"}}},
 	{"#b-primary", "", [][]string{{}, {"hover"}, {"hover", "active"}, {"active"}, {"focus", "focus-visible"}}},
-	{"#b-primary-c", "", [][]string{{}, {"hover"}, {"hover", "active"}}},
 	{"#b-danger", "", [][]string{{}, {"hover"}, {"hover", "active"}, {"active"}}},
 	{"#b-ghost", "", [][]string{{}, {"hover"}, {"hover", "active"}, {"active"}}},
 	{"#b-link", "", [][]string{{}, {"hover"}, {"hover", "active"}}},
@@ -276,10 +284,24 @@ func matrixKey(scheme string, states []string, selector string) string {
 // by one so the 1% allowance is a component's, not the page's.
 func matrixShots(t *testing.T, ctx context.Context, origin, dir, scheme string) map[string][]byte {
 	t.Helper()
-	mustRun(t, ctx, chromedp.EmulateViewport(1280, 1600), chromedp.Navigate(origin+dir), chromedp.WaitVisible("#field", chromedp.ByQuery),
-		chromedp.Evaluate(`document.documentElement.setAttribute("data-theme", "`+scheme+`"), document.getElementById("dd").open = true, true`, nil))
+	shots, _ := matrixShotsBoxes(t, ctx, origin, dir, scheme)
+	return shots
+}
+
+// matrixShotsBoxes is matrixShots that also returns each crop's target
+// box, keyed as the crops are, so a drive can hold a crop's geometry as
+// well as its pixels (sameExceptRing).
+func matrixShotsBoxes(
+	t *testing.T, ctx context.Context, origin, dir, scheme string,
+) (map[string][]byte, map[string]matrixBox) {
+	t.Helper()
+	mustRun(t, ctx, chromedp.EmulateViewport(1280, 1600), chromedp.Navigate(origin+dir), chromedp.WaitVisible(chromedp.CSS("#field")),
+		chromedp.Evaluate[chromedp.Void](
+			`document.documentElement.setAttribute("data-theme", "`+scheme+`"),
+			document.getElementById("dd").open = true, true`))
 	still(t, ctx)
 	out := map[string][]byte{}
+	boxesOut := map[string]matrixBox{}
 	for _, states := range matrixStates {
 		var pinned []string
 		type box struct {
@@ -288,8 +310,8 @@ func matrixShots(t *testing.T, ctx context.Context, origin, dir, scheme string) 
 		}
 		var boxes []box
 		for _, target := range matrixTargets {
-			for _, s := range target.states {
-				if strings.Join(s, "+") == strings.Join(states, "+") {
+			for _, set := range target.states {
+				if strings.Join(set, "+") == strings.Join(states, "+") {
 					force := target.force
 					if force == "" {
 						force = target.selector
@@ -298,22 +320,25 @@ func matrixShots(t *testing.T, ctx context.Context, origin, dir, scheme string) 
 					pinned = append(pinned, force)
 					// The box is read with the state pinned, so a state that
 					// moves the element (a press drop) crops where it is.
-					x, y, w, h := rect(t, ctx, target.selector)
-					boxes = append(boxes, box{matrixKey(scheme, states, target.selector), x, y, w, h})
+					left, top, width, height := rect(t, ctx, target.selector)
+					key := matrixKey(scheme, states, target.selector)
+					boxes = append(boxes,
+						box{key, left, top, width, height})
 				}
 			}
 		}
 		var buf []byte
-		mustRun(t, ctx, chromedp.FullScreenshot(&buf, 100))
+		mustRun(t, ctx, harness.Into(&buf, chromedp.FullScreenshot(100)))
 		img := decodePNG(t, buf)
-		for _, b := range boxes {
-			out[b.key] = cropPNG(t, img, b.x, b.y, b.w, b.h, matrixMargin)
+		for _, at := range boxes {
+			out[at.key] = cropPNG(t, img, at.x, at.y, at.w, at.h, matrixMargin)
+			boxesOut[at.key] = matrixBox{at.x, at.y, at.w, at.h}
 		}
 		for _, force := range pinned {
 			forceState(t, ctx, force)
 		}
 	}
-	return out
+	return out, boxesOut
 }
 
 // TestEveryThemeRendersAsItDidExceptDay is a preservation test: it does
@@ -326,12 +351,18 @@ func matrixShots(t *testing.T, ctx context.Context, origin, dir, scheme string) 
 // end, which breaks compatibility on purpose and must be caught.
 func TestEveryThemeRendersAsItDidExceptDay(t *testing.T) {
 	oldTokens := legacyFile(t, "tokens-v028.css")
-	for _, c := range []struct{ name, oldTheme, newTheme string }{
-		{"old day theme", "day-v028.css", ""},
-		{"old plain theme", "plain-v028.css", ""},
-		{"old signal theme", "signal-v028.css", ""},
-		{"plain", "plain-v028.css", "plain"},
-		{"signal", "signal-v028.css", "signal"},
+	// head is an app stylesheet after the theme on both pages: the
+	// square-pill case is an old custom theme that sets --rst-radius-pill
+	// to 0 (its chips and tabs square), which must not square its
+	// switch, whose 10px radius never read that token (A15; switch
+	// review fix 2).
+	for _, c := range []struct{ name, oldTheme, newTheme, head string }{
+		{"old day theme", "day-v028.css", "", ""},
+		{"old day theme, square pill", "day-v028.css", "", "<style>:root { --rst-radius-pill: 0; }</style>"},
+		{"old plain theme", "plain-v028.css", "", ""},
+		{"old signal theme", "signal-v028.css", "", ""},
+		{"plain", "plain-v028.css", "plain", ""},
+		{"signal", "signal-v028.css", "signal", ""},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			oldTheme := legacyFile(t, c.oldTheme)
@@ -339,18 +370,33 @@ func TestEveryThemeRendersAsItDidExceptDay(t *testing.T) {
 			if c.newTheme != "" {
 				newTheme, _ = ThemeCSS(c.newTheme)
 			}
-			rig := legacyRig(t, oldTokens, oldTheme, TokensCSS(), newTheme, false)
+			var head []string
+			if c.head != "" {
+				head = []string{c.head}
+			}
+			rig := legacyRig(t, oldTokens, oldTheme, everyFiestaRule(),
+				newTheme, false, head...)
 			ctx, cancel := context.WithTimeout(rig.Context(), 300*time.Second)
 			defer cancel()
 			for _, scheme := range []string{"light", "dark"} {
-				old := matrixShots(t, ctx, rig.Origin, "/old/", scheme)
-				now := matrixShots(t, ctx, rig.Origin, "/new/", scheme)
+				old, oldBoxes := matrixShotsBoxes(t, ctx, rig.Origin,
+					"/old/", scheme)
+				now, nowBoxes := matrixShotsBoxes(t, ctx, rig.Origin,
+					"/new/", scheme)
+				ringFollowsAccent(t, ctx, scheme, "")
 				keys := make([]string, 0, len(old))
 				for key := range old {
 					keys = append(keys, key)
 				}
 				sort.Strings(keys)
 				for _, key := range keys {
+					if isFocusRingCrop(key) {
+						// Fiesta 1.5's one focus ring moves these on
+						// purpose: only its band may differ, and it must.
+						holdRing(t, key, old[key], now[key], oldBoxes[key],
+							nowBoxes[key], 24)
+						continue
+					}
 					if ok, why := samePixels(t, old[key], now[key]); !ok {
 						t.Errorf("%s renders differently under the new tokens.css: %s", key, why)
 					}
@@ -364,7 +410,8 @@ func TestEveryThemeRendersAsItDidExceptDay(t *testing.T) {
 		// the difference, or every pass above proves nothing.
 		oldTheme := legacyFile(t, "day-v028.css")
 		broken := append(append([]byte{}, oldTheme...), []byte("\n:root { --rst-accent-fill: #ff0000; }\n")...)
-		rig := legacyRig(t, oldTokens, oldTheme, TokensCSS(), broken, false)
+		rig := legacyRig(t, oldTokens, oldTheme, everyFiestaRule(),
+			broken, false)
 		ctx, cancel := context.WithTimeout(rig.Context(), 120*time.Second)
 		defer cancel()
 		old := matrixShots(t, ctx, rig.Origin, "/old/", "light")
@@ -380,8 +427,10 @@ func TestEveryThemeRendersAsItDidExceptDay(t *testing.T) {
 		// state, a few hundred pixels each off by 7 or 8. The matrix must
 		// see it, or a faint tint on a whole component is a free change.
 		oldTheme := legacyFile(t, "day-v028.css")
-		tinted := bytes.Replace(TokensCSS(), []byte("var(--rst-ghost-face-hover, transparent)"), []byte("var(--rst-ghost-face-hover, rgb(0 0 0 / 0.03))"), 1)
-		if bytes.Equal(tinted, TokensCSS()) {
+		tinted := bytes.Replace(everyFiestaRule(),
+			[]byte("var(--rst-ghost-face-hover, transparent)"),
+			[]byte("var(--rst-ghost-face-hover, rgb(0 0 0 / 0.03))"), 1)
+		if bytes.Equal(tinted, everyFiestaRule()) {
 			t.Fatal("the ghost hover fallback is not where this control expects it; the tint was not applied")
 		}
 		rig := legacyRig(t, oldTokens, oldTheme, tinted, oldTheme, false)

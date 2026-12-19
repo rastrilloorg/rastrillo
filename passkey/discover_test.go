@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"amadan.net/rastrillo/rastrillo/passkey"
+	"amadan.net/rastrillo/rastrillo/sessions"
 	"amadan.net/rastrillo/rastrillo/webauthn/authtest"
 )
 
@@ -242,4 +243,53 @@ func contains(s, sub string) bool {
 		}
 		return false
 	})()
+}
+
+// A passkey used without user verification proved only that someone
+// holds the key, so the sign-in it opens waits for the account's other
+// factor. Another assertion from the same key is not that factor: begin
+// refuses to mint one, and finish refuses one minted elsewhere.
+func TestAPresenceOnlyPasskeyCannotConfirmItsOwnSignIn(t *testing.T) {
+	env := newEnvWith(t, func(config *passkey.Config) {
+		config.OtherFactor = func(string) (bool, error) { return true, nil }
+	})
+	key, _ := authtest.New()
+	enroll(t, env, env.signIn(t, "alice"), key)
+	presence := authtest.Options{RPID: testRPID, Origin: testOrigin,
+		Flags: authtest.FlagUserPresent}
+	held := discover(t, env, key, presence)
+	pending := pendingCookie(held)
+	if pending == nil {
+		t.Fatalf("discover did not hold: %d %s", held.Code, held.Body)
+	}
+	if begin := postJSON(t, env.h.SignInBegin, pending, nil); begin.Code ==
+		http.StatusOK {
+		t.Fatalf("SignInBegin minted a challenge for a passkey's own hold")
+	}
+	// A sign-in challenge for alice, minted for a password's hold.
+	_, other := gate(t, env,
+		sessions.Session{Subject: "alice", Method: "password"}, "")
+	clientData, authData, signature, err := key.Get(challengeFrom(t,
+		postJSON(t, env.h.SignInBegin, other, nil)), presence)
+	if err != nil {
+		t.Fatal(err)
+	}
+	finish := postJSON(t, env.h.SignInFinish, pending, map[string]string{
+		"id": b64(key.CredID), "clientDataJSON": b64(clientData),
+		"authenticatorData": b64(authData), "signature": b64(signature),
+	})
+	if cookie := sessionCookie(finish); cookie != nil ||
+		finish.Code != http.StatusBadRequest {
+		t.Fatalf("SignInFinish answered %d and a session cookie %v to a "+
+			"passkey confirming a passkey's hold", finish.Code, cookie != nil)
+	}
+}
+
+func pendingCookie(response *httptest.ResponseRecorder) *http.Cookie {
+	for _, cookie := range response.Result().Cookies() {
+		if cookie.Name == "rastrillo_secondfactor" && cookie.Value != "" {
+			return cookie
+		}
+	}
+	return nil
 }

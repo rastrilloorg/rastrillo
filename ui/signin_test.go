@@ -17,7 +17,13 @@ const keymailURL = "https://keymail.test/oauth/authorize?client_id=https%3A%2F%2
 // The module URLs are absolute paths on purpose: the door's script
 // import()s ModuleURL, which resolves against the script's own URL, so
 // a relative one would name a file beside the script and not the page.
-var signinDoor = &auth.PasskeyDoor{BeginPath: "/passkey/discover/begin", FinishPath: "/passkey/discover/finish", ModuleURL: "/static/webauthn.mjs", ScriptURL: "/static/passkey-signin.mjs"}
+var signinDoor = &auth.PasskeyDoor{
+	BeginPath:  "/passkey/discover/begin",
+	FinishPath: "/passkey/discover/finish",
+	ModuleURL:  "/static/webauthn.mjs",
+	ScriptURL:  "/static/passkey-signin.mjs",
+	ProbeURL:   "/static/passkey-probe.js",
+}
 
 func signinData(st auth.SigninState) map[string]any {
 	if st.BeginPath == "" {
@@ -176,14 +182,15 @@ func TestTheOneTapNamesTheRememberedMethod(t *testing.T) {
 	for _, want := range []string{
 		`<input type="hidden" name="address" value="kay@example.org">`,
 		`<input type="hidden" name="expect" value="keymail">`,
-		`aria-describedby="rst-signin-remembered"`,
-		`id="rst-signin-remembered"`,
 		`<bdi>kay@example.org</bdi>`,
-		html.EscapeString(defaultT("rastrillo.ui.signin_to_keymail")),
 	} {
 		if !strings.Contains(km, want) {
 			t.Errorf("keymail one-tap lacks %s:\n%s", want, km)
 		}
+	}
+
+	if strings.Contains(km, "rst-signin-remembered") {
+		t.Errorf("the keymail one-tap keeps a remembered line:\n%s", km)
 	}
 
 	ml := render(t, "signin", signinData(byName["returning magic link"]))
@@ -380,41 +387,74 @@ func htmlEscapeText(s string) string {
 }
 
 func TestThePasskeyButtonWaitsForItsScript(t *testing.T) {
-	st := auth.SigninState{Step: auth.StepAsk, Passkey: &auth.PasskeyDoor{BeginPath: "/b", FinishPath: "/f", ModuleURL: "/m.mjs", ScriptURL: "/door.mjs", LegacyRPID: "old.example"}}
+	st := auth.SigninState{Step: auth.StepAsk, Passkey: &auth.PasskeyDoor{
+		BeginPath: "/b", FinishPath: "/f", ModuleURL: "/m.mjs",
+		ScriptURL: "/door.mjs", ProbeURL: "/probe.js",
+		LegacyRPID: "old.example",
+	}}
 	out := render(t, "signin", signinData(st))
 	for _, want := range []string{
 		" hidden", `data-rst-passkey-begin="/b"`, `data-rst-passkey-finish="/f"`, `data-rst-passkey-module="/m.mjs"`,
-		`<script type="module" src="/door.mjs"></script>`,
+		`<script type="module" src="/door.mjs" data-rst-passkey-script>` +
+			`</script>`,
 		`data-rst-passkey-legacy-rpid="old.example"`, `aria-describedby="rst-signin-passkey-msg"`,
 		`id="rst-signin-passkey-msg"`, `aria-live="polite"`,
 		`data-rst-passkey-cancelled="` + html.EscapeString(defaultT("rastrillo.ui.signin_passkey_cancelled")) + `"`,
 		`data-rst-passkey-failed="` + html.EscapeString(defaultT("rastrillo.ui.signin_passkey_failed")) + `"`,
+		`data-rst-passkey-unavailable="` + html.EscapeString(
+			defaultT("rastrillo.ui.signin_passkey_unavailable")) + `"`,
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("the passkey door lacks %s:\n%s", want, out)
 		}
 	}
+	head := render(t, "signin-head", signinData(st))
+	if head != `<script src="/probe.js"></script>`+"\n" {
+		t.Errorf("signin-head is %q, want the probe", head)
+	}
+	// No script with an empty src, which would load the page itself.
+	st.Passkey.ProbeURL = ""
+	if head := render(t, "signin-head", signinData(st)); head != "" {
+		t.Errorf("a door with no ProbeURL: signin-head is %q", head)
+	}
 	data := signinData(st)
 	data["Preview"] = true
-	if preview := render(t, "signin", data); strings.Contains(preview, " hidden") || strings.Contains(preview, "data-rst-passkey") || strings.Contains(preview, "<script") {
+	// The note's close button is hidden in every rendering until a
+	// message comes, as Fiesta's example has it.
+	preview := strings.ReplaceAll(render(t, "signin", data),
+		"rst-signin-passkey-close hidden", "")
+	if strings.Contains(preview, " hidden") ||
+		strings.Contains(preview, "data-rst-passkey") ||
+		strings.Contains(preview, "<script") {
 		t.Errorf("a Preview shows the door as the enhanced page would, loading nothing and with nothing for a script to find:\n%s", preview)
 	}
 }
 
-// The door's script is the one request the screen adds, and only a page
-// that renders the door makes it: an email-only screen, a Sent or
-// Continue page, a one-tap for keymail or a link, and every Preview
-// load nothing. ui's shells never name it either.
+// The door's scripts, its module in the card and its probe in the head,
+// are the requests the screen adds, and only a page that renders the
+// door makes them: an email-only screen, a Sent or Continue page, a
+// one-tap for keymail or a link, and every Preview load nothing. ui's
+// shells never name them either.
+// doorScript is the door's module, marked for the probe to watch.
+const doorScript = `<script type="module" ` +
+	`src="/static/passkey-signin.mjs" data-rst-passkey-script></script>`
+
 func TestOnlyAPasskeyDoorLoadsItsScript(t *testing.T) {
 	for _, c := range signinStates() {
 		out := render(t, "signin", signinData(c.st))
 		n := strings.Count(out, "<script")
 		door := c.st.Passkey != nil && (c.st.Door() == "ask" || c.st.Door() == "passkey")
 		switch {
-		case door && (n != 1 || !strings.Contains(out, `<script type="module" src="/static/passkey-signin.mjs"></script>`)):
+		case door && (n != 1 || !strings.Contains(out, doorScript)):
 			t.Errorf("%s renders a passkey door and %d scripts; want exactly its module", c.name, n)
 		case !door && n != 0:
 			t.Errorf("%s renders no passkey door but loads %d scripts", c.name, n)
+		}
+		head := render(t, "signin-head", signinData(c.st))
+		probe := `<script src="/static/passkey-probe.js"></script>` + "\n"
+		if door && head != probe || !door && head != "" {
+			t.Errorf("%s: signin-head is %q; want the probe exactly "+
+				"where there is a door", c.name, head)
 		}
 		data := signinData(c.st)
 		data["Preview"] = true
@@ -445,7 +485,10 @@ func TestSigninControlsAreNamedAndIDsUnique(t *testing.T) {
 			}
 		}
 		for _, b := range buttons.FindAllStringSubmatch(out, -1) {
-			if text(b[1]) == "" {
+			// The note's close button is an icon, named by its label.
+			named := strings.Contains(b[0], ` aria-label="`+
+				defaultT("rastrillo.ui.close")+`"`)
+			if text(b[1]) == "" && !named {
 				t.Errorf("%s: a button with no text: %s", c.name, b[0])
 			}
 		}
@@ -460,7 +503,7 @@ func TestSigninControlsAreNamedAndIDsUnique(t *testing.T) {
 }
 
 func TestSigninClassesAreStyled(t *testing.T) {
-	css := string(TokensCSS())
+	css := string(everyFiestaRule())
 	for _, c := range signinStates() {
 		for name := range rstVocabulary(render(t, "signin", signinData(c.st))) {
 			// The Reauth callout's tone. info is the callout's own default
@@ -468,6 +511,12 @@ func TestSigninClassesAreStyled(t *testing.T) {
 			// and none should: the callout partial writes it on every
 			// callout that sets no tone.
 			if name == "rst-tone~=info" {
+				continue
+			}
+			// The passkey door's slot. after is the note's own side, drawn
+			// by the bare attribute's rules, so only before has a rule;
+			// Fiesta's examples write both.
+			if name == "rst-signin-passkey~=after" {
 				continue
 			}
 			if !qualifiedOnly[name] && !tokensStyle(css, name) {
@@ -507,6 +556,34 @@ func TestSigninRendersTheBrandsOptionalParts(t *testing.T) {
 	}
 }
 
+// estilo's Oficina door draws the app's mark and name around the card,
+// so a brand column inside it names the app twice. HideBrand drops the
+// column and nothing else: the door's <div> opens the section and
+// closes as it does, and the heading and title still name the app.
+func TestHideBrandLeavesOnlyTheDoor(t *testing.T) {
+	only := regexp.MustCompile(`(?s)^\s*<section rst-signin [^>]*>\s*` +
+		`<div rst-signin-door[ =>].*</div>\s*</section>\s*$`)
+	for _, oneWay := range []bool{false, true} {
+		st := auth.SigninState{Step: auth.StepAsk, OneWay: oneWay}
+		data := signinData(st)
+		data["Brand"] = map[string]any{"Name": "Harbour", "Pitch": "Moor",
+			"Mark": template.HTML(`<svg aria-hidden="true"></svg>`)}
+		data["HideBrand"] = true
+		out := render(t, "signin", data)
+		if !only.MatchString(out) {
+			t.Errorf("one-way %v: more than the door:\n%s", oneWay, out)
+		}
+		heading := h1Pattern.FindStringSubmatch(out)
+		if heading == nil || !strings.Contains(heading[1], "Harbour") {
+			t.Errorf("one-way %v: <h1> %v lacks the name", oneWay, heading)
+		}
+		title := render(t, "signin-title", data)
+		if !strings.Contains(title, "Harbour") {
+			t.Errorf("one-way %v: title %q lacks the name", oneWay, title)
+		}
+	}
+}
+
 // [rst-btn] is an inline-flex box with a gap, so a label whose text and
 // <bdi> sit directly in the button are two flex items, and the gap
 // between them reads as a double space before the address. The label
@@ -528,8 +605,16 @@ func TestTheLinkOneTapLabelIsOneRunOfText(t *testing.T) {
 
 // The passkey message is empty until the door's script writes to it,
 // and an empty paragraph directly in the door would still take one of
-// the door's gaps. The button and its message are one child of the door.
+// the door's gaps. The button and its note are one child of the door,
+// named by its slot, and the note holds the message, a polite live
+// region, and its close button, hidden until a message comes.
 func TestThePasskeyButtonAndItsMessageAreOneDoorChild(t *testing.T) {
+	wrapped := regexp.MustCompile(`<div rst-signin-passkey="(before|after)">` +
+		`<button [^>]*>[^<]*</button>\s*<div rst-signin-passkey-note>` +
+		`<p rst-signin-passkey-msg id="rst-signin-passkey-msg" ` +
+		`aria-live="polite"></p><button type="button" ` +
+		`rst-signin-passkey-close hidden aria-label="[^"]+"><svg ` +
+		`[^>]*>(?:<path [^>]*/>)+</svg></button></div>\s*</div>`)
 	for _, preview := range []bool{false, true} {
 		for _, st := range []auth.SigninState{
 			{Step: auth.StepAsk, Passkey: signinDoor},
@@ -540,7 +625,7 @@ func TestThePasskeyButtonAndItsMessageAreOneDoorChild(t *testing.T) {
 				data["Preview"] = true
 			}
 			out := render(t, "signin", data)
-			if !regexp.MustCompile(`<div rst-signin-passkey><button [^>]*>[^<]*</button>\s*<p rst-signin-passkey-msg id="rst-signin-passkey-msg" aria-live="polite"></p>\s*</div>`).MatchString(out) {
+			if !wrapped.MatchString(out) {
 				t.Errorf("door %s, preview %v: the passkey button and message are not wrapped together:\n%s", st.Door(), preview, out)
 			}
 		}
@@ -619,7 +704,9 @@ func TestTheOrDividerStandsOnlyBetweenTheFormAndAPasskeyDoor(t *testing.T) {
 			if got, want := m[0][1], html.EscapeString(defaultT("rastrillo.ui.signin_or")); got != want {
 				t.Errorf("%s, preview %v: the divider reads %q, want %q", c.name, preview, got, want)
 			}
-			or, form, pk := strings.Index(out, "<p rst-signin-or>"), strings.Index(out, `id="rst-signin-email"`), strings.Index(out, "<div rst-signin-passkey>")
+			or := strings.Index(out, "<p rst-signin-or>")
+			form := strings.Index(out, `id="rst-signin-email"`)
+			pk := strings.Index(out, "<div rst-signin-passkey=")
 			if (or < form) == (or < pk) {
 				t.Errorf("%s, preview %v: the divider is not between the email form and the passkey door:\n%s", c.name, preview, out)
 			}
@@ -634,7 +721,9 @@ func TestTheOrDividerStandsOnlyBetweenTheFormAndAPasskeyDoor(t *testing.T) {
 // wrapper's immediate neighbour: anything written between them would
 // leave the divider showing beside a hidden button.
 func TestTheOrDividerIsHiddenWithThePasskeyButton(t *testing.T) {
-	adjacent := regexp.MustCompile(`<p rst-signin-or>[^<]*</p>\s*<div rst-signin-passkey>|<div rst-signin-passkey>(?s:.*?)</div>\s*<p rst-signin-or>`)
+	adjacent := regexp.MustCompile(`<p rst-signin-or>[^<]*</p>\s*` +
+		`<div rst-signin-passkey="after">|<div rst-signin-passkey=` +
+		`"before">(?s:.*?)</div>\s*</div>\s*<p rst-signin-or>`)
 	for _, st := range []auth.SigninState{
 		{Step: auth.StepAsk, Passkey: signinDoor},
 		{Step: auth.StepReturning, Remembered: remembered("passkey", ""), Passkey: signinDoor},
@@ -643,7 +732,7 @@ func TestTheOrDividerIsHiddenWithThePasskeyButton(t *testing.T) {
 			t.Errorf("door %s: the divider is not the passkey wrapper's immediate neighbour:\n%s", st.Door(), out)
 		}
 	}
-	css := string(TokensCSS())
+	css := string(everyFiestaRule())
 	for _, sel := range []string{
 		`[rst-signin-passkey]:has(> [rst-btn][hidden]) + [rst-signin-or]`,
 		`[rst-signin-or]:has(+ [rst-signin-passkey] > [rst-btn][hidden])`,
@@ -709,7 +798,8 @@ func TestSigninRendersTheChallengeOnTheOneBeginForm(t *testing.T) {
 				t.Errorf("%s: Begin form lacks %s", c.name, want)
 			}
 		}
-		if strings.Count(out, `<script type="module" src="/pow/pow.js">`) != 1 {
+		powJS := `<script type="module" src="/pow/pow.js" data-pow-script>`
+		if strings.Count(out, powJS) != 1 {
 			t.Errorf("%s: pow.js is not loaded exactly once", c.name)
 		}
 		if forget := forgetFull.FindString(out); strings.Contains(forget, "pow_") {
@@ -737,5 +827,17 @@ func TestSigninForceComesFromState(t *testing.T) {
 	out := render(t, "signin", signinData(auth.SigninState{Step: auth.StepAsk, Problem: auth.ProblemCheck, Force: true, Proof: &f}))
 	if !strings.Contains(beginForm.FindString(out), `name="force" value="1"`) {
 		t.Fatal("a check refusal after a keymail failure dropped the send-a-link-instead choice")
+	}
+}
+
+// Under a base path the tenant has no sign-in: every door would post to
+// a path that answers 404, and with empty paths the ask form would post
+// to the page itself.
+func TestTheSigninPartialRendersNothingWhenUnavailable(t *testing.T) {
+	out := render(t, "signin", map[string]any{"State": auth.SigninState{Unavailable: true}, "Brand": map[string]any{"Name": "Harbour"}})
+	for _, s := range []string{"<form", "<button", "action="} {
+		if strings.Contains(out, s) {
+			t.Errorf("an unavailable state rendered %s:\n%s", s, out)
+		}
 	}
 }

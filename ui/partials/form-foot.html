@@ -11,7 +11,7 @@
 
      Both buttons are `lg`. A form's submit is the thing the screen is
      asking you to press, not a toolbar control, and the default button
-     step is sized for the latter — see tokens.css's button-size block.
+     step is sized for the latter — see core.css's button-size block.
      Cancel matches it because two buttons side by side at different
      heights read as a rendering fault rather than a hierarchy.
 
@@ -21,7 +21,8 @@
        CancelLabel  string           — its visible text
        Proof        *pow.Form, optional: when it needs a script, the
                     submit is rendered disabled for pow.js to enable,
-                    with the status line and a <noscript> line. Render
+                    with pow's status, out of sight, and a <noscript>
+                    line. Render
                     .Proof.Fields and .Proof.Attrs on the form and
                     .Proof.Script once on the page yourself. */}}
 {{define "form-foot"}}{{$L := localizer $}}{{$p := opt . "Proof"}}{{$gated := and $p $p.NeedsScript}}<div rst-form-foot>

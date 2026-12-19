@@ -7,11 +7,13 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
 	"amadan.net/rastrillo/rastrillo/db"
 	"amadan.net/rastrillo/rastrillo/migrate"
+	"amadan.net/rastrillo/rastrillo/passkey"
 	"amadan.net/rastrillo/rastrillo/sessions"
 )
 
@@ -410,8 +412,69 @@ func TestRequireStashesCurrent(t *testing.T) {
 	}
 }
 
+// A passkey used without user verification proved possession only. Its
+// session, however new, satisfies no step-up, in either mode's gate or
+// in Fresh itself.
+func TestRequireFreshRefusesAPresenceOnlyPasskey(t *testing.T) {
+	now := time.Now()
+	nouv := sessions.Session{Subject: "42",
+		Method: passkey.MethodUnverified, AuthTime: now}
+	if sessions.Fresh(nouv, 5*time.Minute, now) {
+		t.Error("Fresh counted a presence-only passkey as fresh")
+	}
+	verified := nouv
+	verified.Method = passkey.Method
+	if !sessions.Fresh(verified, 5*time.Minute, now) {
+		t.Error("Fresh refused a verified passkey")
+	}
+	store, _ := newTestSessions(t, nil)
+	signedIn := httptest.NewRecorder()
+	if err := store.SignIn(signedIn, httptest.NewRequest("POST",
+		"http://app.test/signin", nil), nouv); err != nil {
+		t.Fatalf("SignIn: %v", err)
+	}
+	admitted := false
+	guard := store.RequireFresh(5 * time.Minute)(http.HandlerFunc(
+		func(http.ResponseWriter, *http.Request) { admitted = true }))
+	request := httptest.NewRequest("POST", "http://app.test/settings/keys",
+		nil)
+	request.AddCookie(cookieFrom(t, signedIn, store.CookieName()))
+	guard.ServeHTTP(httptest.NewRecorder(), request)
+	if admitted {
+		t.Error("RequireFresh admitted a presence-only passkey session")
+	}
+}
+
+// The Gate stamps a held sign-in with the time its second factor
+// finished. When that factor is a presence-only passkey and the first
+// was a provider's (Keymail, OpenID), no gesture here proved the person,
+// so the session is not fresh, and its step-up asks for a link, or a
+// Keymail address would be sent straight back round. A first factor
+// proved here, a link or a password, keeps the session fresh, as does a
+// code that completes a presence-only first factor.
+func TestFreshRefusesAPresenceOnlyPasskeyAfterAProvider(t *testing.T) {
+	now := time.Now()
+	for method, want := range map[string]bool{
+		"keymail+" + passkey.MethodUnverified:     false,
+		"oidc-google+" + passkey.MethodUnverified: false,
+		"link+" + passkey.MethodUnverified:        true,
+		"password+" + passkey.MethodUnverified:    true,
+		passkey.MethodUnverified + "+totp":        true,
+		"keymail+" + passkey.Method:               true,
+	} {
+		sess := sessions.Session{Method: method, AuthTime: now}
+		if got := sessions.Fresh(sess, 5*time.Minute, now); got != want {
+			t.Errorf("Fresh(%s) = %v, want %v", method, got, want)
+		}
+		if !want && !strings.Contains(sessions.StepUp(sess), "force=1") {
+			t.Errorf("StepUp(%s) = %q, want force=1 for a link", method,
+				sessions.StepUp(sess))
+		}
+	}
+}
+
 func TestRequireFreshStepUp(t *testing.T) {
-	s, db := newTestSessions(t, nil)
+	s, _ := newTestSessions(t, nil)
 	signIn := func(sess sessions.Session) *http.Cookie {
 		t.Helper()
 		w := httptest.NewRecorder()
@@ -457,20 +520,31 @@ func TestRequireFreshStepUp(t *testing.T) {
 		t.Errorf("stale POST: code = %d, want 403", w.Code)
 	}
 
-	// Zero AuthTime (a magic-link plugin): the row's creation time
-	// stands in, so a just-minted session is fresh — no redirect loop.
+	// Zero AuthTime: the way in did not know when the person proved
+	// themselves, so even a just-minted session is not fresh. The row's
+	// creation time proves nothing; a refresh or a copy moves it.
 	zeroAuth := signIn(sessions.Session{Subject: "42"})
-	if _, admitted := drive(zeroAuth, "GET"); !admitted {
-		t.Fatalf("just-minted session with zero AuthTime refused — the At fallback must admit it")
+	if _, admitted := drive(zeroAuth, "GET"); admitted {
+		t.Fatalf("just-minted session with zero AuthTime admitted as fresh")
 	}
 
-	// ...and once the row itself is old, it goes stale like any other.
-	old := time.Now().Add(-time.Hour).UTC().Format(time.RFC3339)
-	if _, err := db.Exec(`UPDATE sessions SET created_at = ?`, old); err != nil {
-		t.Fatal(err)
+	// Nor is oidc's mark for a provider that sent no auth_time, one
+	// second into 1970, however long the gate allows.
+	marked := signIn(sessions.Session{Subject: "42",
+		AuthTime: time.Unix(1, 0)})
+	if _, admitted := drive(marked, "GET"); admitted {
+		t.Fatalf("oidc's unknown-proof mark admitted as fresh")
 	}
-	if _, admitted := drive(zeroAuth, "GET"); admitted {
-		t.Errorf("hour-old zero-AuthTime session admitted past a 5m gate")
+	if sessions.Fresh(sessions.Session{AuthTime: time.Unix(1, 0)},
+		100*365*24*time.Hour, time.Now()) {
+		t.Fatalf("Fresh counted oidc's unknown-proof mark within a century")
+	}
+
+	// A time ahead of the clock is no proof either.
+	ahead := signIn(sessions.Session{Subject: "42",
+		AuthTime: time.Now().Add(time.Hour)})
+	if _, admitted := drive(ahead, "GET"); admitted {
+		t.Fatalf("an AuthTime an hour ahead admitted as fresh")
 	}
 }
 
@@ -540,6 +614,29 @@ func TestSafeReturnRejectsAbsoluteSchemelessAndControlChars(t *testing.T) {
 		// every case above, not only its own.
 		if got := sessions.SafeReturnTo(c.returnTo, fallback); got != c.want {
 			t.Errorf("SafeReturnTo(%q) = %q, want %q", c.returnTo, got, c.want)
+		}
+	}
+}
+
+// Only a Keymail sign-in with no auth_time steps up by an emailed link:
+// Keymail would report no time again. An OpenID provider can be made to
+// sign the person in again, and a way that records a time needs no help.
+func TestStepUpAsksForALinkOnlyWhereNothingElseCan(t *testing.T) {
+	cases := map[string]struct {
+		session sessions.Session
+		want    string
+	}{
+		"keymail, no auth_time": {sessions.Session{Method: "keymail"},
+			"reauth=1&force=1"},
+		"keymail with a time": {sessions.Session{Method: "keymail",
+			AuthTime: time.Now()}, "reauth=1"},
+		"oidc, no auth_time": {sessions.Session{Method: "oidc-google",
+			AuthTime: time.Unix(1, 0)}, "reauth=1"},
+		"magiclink": {sessions.Session{Method: "magiclink"}, "reauth=1"},
+	}
+	for name, each := range cases {
+		if got := sessions.StepUp(each.session); got != each.want {
+			t.Errorf("%s: StepUp = %q, want %q", name, got, each.want)
 		}
 	}
 }

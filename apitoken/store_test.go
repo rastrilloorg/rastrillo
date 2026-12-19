@@ -8,7 +8,9 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -26,6 +28,10 @@ var _ interface {
 	Verify(context.Context, *http.Request) (rastrillo.Actor, error)
 } = (*apitoken.Store)(nil)
 
+// The API gate rechecks a token as each answer goes out when the
+// verifier it was given can; the scaffold passes the Store.
+var _ api.Rechecker = (*apitoken.Store)(nil)
+
 var grammar = regexp.MustCompile(`^tickets_([0-9A-Za-z]{12})_([0-9A-Za-z]{43})$`)
 
 // clock is a settable Now, so expiry and the once-a-minute last_used
@@ -36,11 +42,19 @@ func (c *clock) now() time.Time { return c.t }
 
 var t0 = time.Date(2026, 10, 5, 12, 0, 0, 0, time.UTC)
 
-func newStore(t *testing.T, mut func(*apitoken.Config)) (*apitoken.Store, *sql.DB, *clock) {
+func newStore(
+	t testing.TB, mut func(*apitoken.Config),
+) (*apitoken.Store, *sql.DB, *clock) {
 	t.Helper()
 	d := schema.Open(t)
 	c := &clock{t: t0}
-	cfg := apitoken.Config{DB: d, Prefix: "tickets", Now: c.now}
+	cfg := apitoken.Config{DB: d, Prefix: "tickets", Now: c.now,
+		End: func(context.Context, string, apitoken.AgentName) error {
+			return nil
+		},
+		Connected: func(context.Context, string) ([]string, error) {
+			return nil, nil
+		}}
 	if mut != nil {
 		mut(&cfg)
 	}
@@ -529,5 +543,390 @@ func TestCorruptRowIsUnavailable(t *testing.T) {
 				t.Errorf("List = %+v, nil; want an error for the corrupt row", list)
 			}
 		})
+	}
+}
+
+func recheck(
+	store *apitoken.Store, request *http.Request, was rastrillo.Actor,
+) (rastrillo.Actor, error) {
+	return store.Recheck(context.Background(), request, was)
+}
+
+func TestRecheckIsPure(t *testing.T) {
+	store, db, timeline := newStore(t, nil)
+	secret, token := mint(t, store, "alice", claude)
+	timeline.t = t0.Add(-time.Hour)
+	was, err := verify(store, bearer(secret))
+	if err != nil {
+		t.Fatal(err)
+	}
+	lastUsed := func() string {
+		t.Helper()
+		var got string
+		err := db.QueryRow(
+			`SELECT last_used FROM api_tokens WHERE id = ?`, token.ID,
+		).Scan(&got)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return got
+	}
+	hourAgo := lastUsed()
+	if want := t0.Add(-time.Hour).Format(time.RFC3339); hourAgo != want {
+		t.Fatalf("last_used = %q after Verify, want %q", hourAgo, want)
+	}
+	timeline.t = t0
+	for range 3 {
+		now, err := recheck(store, bearer(secret), was)
+		if err != nil {
+			t.Fatalf("Recheck: %v", err)
+		}
+		if now != was {
+			t.Errorf("Recheck = %+v, want what Verify gave: %+v", now, was)
+		}
+	}
+	if got := lastUsed(); got != hourAgo {
+		t.Errorf("last_used = %q after 3 rechecks, want %q: Recheck wrote",
+			got, hourAgo)
+	}
+}
+
+func TestRecheckRevoked(t *testing.T) {
+	store, _, _ := newStore(t, nil)
+	secret, token := mint(t, store, "alice", claude)
+	was, err := verify(store, bearer(secret))
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = store.Revoke(context.Background(), "alice", token.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = recheck(store, bearer(secret), was)
+	if !errors.Is(err, api.ErrUnauthorized) {
+		t.Errorf("Recheck after Revoke: err = %v, want ErrUnauthorized", err)
+	}
+}
+
+func TestRecheckRefusesWhatVerifyRefuses(t *testing.T) {
+	allowed := true
+	store, _, timeline := newStore(t, func(config *apitoken.Config) {
+		config.Allowed = func(context.Context, string) (bool, error) {
+			return allowed, nil
+		}
+	})
+	secret, _ := mint(t, store, "alice", claude)
+	expiring, _ := mint(t, store, "alice", apitoken.MintInput{
+		Agent: "Claude", Access: rastrillo.Write, TTL: time.Hour,
+	})
+	was := rastrillo.Actor{Subject: "alice"}
+	refused := func(name, token string) {
+		t.Helper()
+		_, err := recheck(store, bearer(token), was)
+		if !errors.Is(err, api.ErrUnauthorized) {
+			t.Errorf("%s: Recheck err = %v, want ErrUnauthorized", name, err)
+		}
+	}
+	refused("malformed", "tickets_short_x")
+	timeline.t = t0.Add(time.Hour)
+	refused("expired", expiring)
+	allowed = false
+	refused("Allowed false", secret)
+}
+
+func connected(connection string) apitoken.MintInput {
+	in := claude
+	in.Connection = connection
+	return in
+}
+
+type grantFunc = func(
+	context.Context, string, rastrillo.Access,
+) (*rastrillo.Grant, error)
+
+// grantHook grants every connection, with the token's access as its
+// one scope.
+func grantHook() grantFunc {
+	return func(
+		_ context.Context, connection string, access rastrillo.Access,
+	) (*rastrillo.Grant, error) {
+		return &rastrillo.Grant{
+			ID: "g-" + connection, Scopes: []string{access.String()},
+		}, nil
+	}
+}
+
+func TestMintForConnection(t *testing.T) {
+	store, _, _ := newStore(t,
+		func(config *apitoken.Config) { config.Grant = grantHook() })
+	secret, _ := mint(t, store, "alice", connected("c1"))
+	actor, err := verify(store, bearer(secret))
+	if err != nil {
+		t.Fatalf("Verify: %v", err)
+	}
+	if actor.Grant == nil || actor.Grant.ID != "g-c1" ||
+		len(actor.Grant.Scopes) != 1 ||
+		actor.Grant.Scopes[0] != claude.Access.String() {
+		t.Errorf("Grant = %+v, want the hook's grant for c1 with the "+
+			"token's access", actor.Grant)
+	}
+	if actor.Session != "oauth:c1" {
+		t.Errorf("Session = %q, want oauth:c1", actor.Session)
+	}
+	if actor.Subject != "alice" || actor.Agent != "Claude" {
+		t.Errorf("actor = %+v", actor)
+	}
+	if _, err := store.Recheck(context.Background(), bearer(secret),
+		rastrillo.Actor{}); err != nil {
+		t.Errorf("Recheck: %v", err)
+	}
+}
+
+func TestMintForConnectionNeedsAnAgent(t *testing.T) {
+	store, _, _ := newStore(t, nil)
+	_, _, err := store.Mint(context.Background(), "alice", apitoken.MintInput{
+		Connection: "c1", ForSelf: true, Access: rastrillo.Read})
+	if err == nil {
+		t.Error("Mint with a connection and ForSelf succeeded")
+	}
+	_, _, err = store.Mint(context.Background(), "alice", apitoken.MintInput{
+		Connection: "c1", Access: rastrillo.Read})
+	if err == nil {
+		t.Error("Mint with a connection and no agent succeeded")
+	}
+}
+
+func TestConnectionEndedRefusesToken(t *testing.T) {
+	ended := fmt.Errorf("ended: %w", api.ErrUnauthorized)
+	store, _, _ := newStore(t, func(config *apitoken.Config) {
+		config.Grant = func(
+			context.Context, string, rastrillo.Access,
+		) (*rastrillo.Grant, error) {
+			return nil, ended
+		}
+	})
+	secret, _ := mint(t, store, "alice", connected("c1"))
+	if _, err := verify(store, bearer(secret)); !errors.Is(err,
+		api.ErrUnauthorized) {
+		t.Errorf("Verify = %v, want ErrUnauthorized", err)
+	}
+	_, err := store.Recheck(context.Background(), bearer(secret),
+		rastrillo.Actor{})
+	if !errors.Is(err, api.ErrUnauthorized) {
+		t.Errorf("Recheck = %v, want ErrUnauthorized", err)
+	}
+}
+
+func TestConnectionHookFailureIsUnavailable(t *testing.T) {
+	store, _, _ := newStore(t, func(config *apitoken.Config) {
+		config.Grant = func(
+			context.Context, string, rastrillo.Access,
+		) (*rastrillo.Grant, error) {
+			return nil, errors.New("database down")
+		}
+	})
+	secret, _ := mint(t, store, "alice", connected("c1"))
+	if _, err := verify(store, bearer(secret)); !errors.Is(err,
+		api.ErrUnavailable) {
+		t.Errorf("Verify = %v, want ErrUnavailable", err)
+	}
+}
+
+// A hook that answers no grant and no error has broken its contract;
+// the token is not refused as if the connection ended.
+func TestConnectionHookWithNoGrantIsUnavailable(t *testing.T) {
+	store, _, _ := newStore(t, func(config *apitoken.Config) {
+		config.Grant = func(
+			context.Context, string, rastrillo.Access,
+		) (*rastrillo.Grant, error) {
+			return nil, nil
+		}
+	})
+	secret, _ := mint(t, store, "alice", connected("c1"))
+	_, err := verify(store, bearer(secret))
+	if !errors.Is(err, api.ErrUnavailable) {
+		t.Errorf("Verify = %v, want ErrUnavailable", err)
+	}
+}
+
+// A personal token's actor has no grant and no session of its own,
+// even with the hook set.
+func TestPersonalTokenHasNoGrantOrSession(t *testing.T) {
+	store, _, _ := newStore(t, func(config *apitoken.Config) {
+		config.Grant = grantHook()
+	})
+	secret, _ := mint(t, store, "alice", claude)
+	actor, err := verify(store, bearer(secret))
+	if err != nil || actor.Grant != nil || actor.Session != "" {
+		t.Errorf("actor %+v, %v; want no grant and no session", actor, err)
+	}
+}
+
+func TestConnectionWithoutHookRefused(t *testing.T) {
+	store, _, _ := newStore(t, nil)
+	secret, _ := mint(t, store, "alice", connected("c1"))
+	_, err := verify(store, bearer(secret))
+	if !errors.Is(err, api.ErrUnauthorized) {
+		t.Errorf("Verify = %v, want ErrUnauthorized", err)
+	}
+}
+
+func TestListOmitsConnectionTokens(t *testing.T) {
+	store, _, _ := newStore(t, func(config *apitoken.Config) {
+		config.Grant = grantHook()
+	})
+	_, personal := mint(t, store, "alice", claude)
+	mint(t, store, "alice", connected("c1"))
+	got, err := store.List(context.Background(), "alice")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 1 || got[0].ID != personal.ID {
+		t.Errorf("List = %+v, want only the personal token", got)
+	}
+}
+
+func TestRevokeConnection(t *testing.T) {
+	store, _, _ := newStore(t, func(config *apitoken.Config) {
+		config.Grant = grantHook()
+	})
+	a1, _ := mint(t, store, "alice", connected("c1"))
+	a2, _ := mint(t, store, "alice", connected("c1"))
+	otherSecret, _ := mint(t, store, "alice", connected("c2"))
+	if err := store.RevokeConnection(context.Background(), "c1"); err != nil {
+		t.Fatal(err)
+	}
+	for _, secret := range []string{a1, a2} {
+		if _, err := verify(store, bearer(secret)); !errors.Is(err,
+			api.ErrUnauthorized) {
+			t.Errorf("c1 token: Verify = %v, want ErrUnauthorized", err)
+		}
+	}
+	if _, err := verify(store, bearer(otherSecret)); err != nil {
+		t.Errorf("c2 token: Verify = %v, want success", err)
+	}
+}
+
+// Every personal token has the empty connection, so revoking "" must
+// be refused rather than revoke them all, across every subject.
+func TestRevokeConnectionRefusesEmpty(t *testing.T) {
+	store, _, _ := newStore(t, nil)
+	alice, _ := mint(t, store, "alice", claude)
+	bob, _ := mint(t, store, "bob", claude)
+	err := store.RevokeConnection(context.Background(), "")
+	if err == nil {
+		t.Error(`RevokeConnection("") succeeded`)
+	}
+	for _, secret := range []string{alice, bob} {
+		if _, err := verify(store, bearer(secret)); err != nil {
+			t.Errorf("personal token after RevokeConnection(\"\"): %v", err)
+		}
+	}
+}
+
+func TestConnectionOf(t *testing.T) {
+	ctx := context.Background()
+	store, db, _ := newStore(t, func(config *apitoken.Config) {
+		config.Grant = grantHook()
+	})
+	linked, _ := mint(t, store, "alice", connected("c1"))
+	personal, _ := mint(t, store, "alice", claude)
+	if got, err := store.ConnectionOf(ctx, linked); err != nil || got != "c1" {
+		t.Errorf("linked: %q, %v; want c1", got, err)
+	}
+	if got, err := store.ConnectionOf(ctx, personal); err != nil || got != "" {
+		t.Errorf("personal: %q, %v; want none", got, err)
+	}
+	// A dead token still names its connection.
+	if err := store.RevokeConnection(ctx, "c1"); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := store.ConnectionOf(ctx, linked); err != nil || got != "c1" {
+		t.Errorf("revoked: %q, %v; want c1", got, err)
+	}
+	match := grammar.FindStringSubmatch(linked)
+	wrong := "tickets_" + match[1] + "_" + strings.Repeat("A", 43)
+	for _, token := range []string{
+		wrong, "tickets_AAAAAAAAAAAA_" + strings.Repeat("A", 43),
+		"other_" + match[1] + "_" + match[2], "nonsense", "",
+	} {
+		_, err := store.ConnectionOf(ctx, token)
+		if !errors.Is(err, sql.ErrNoRows) {
+			t.Errorf("%q: %v, want sql.ErrNoRows", token, err)
+		}
+	}
+	db.Close()
+	_, err := store.ConnectionOf(ctx, linked)
+	if err == nil || errors.Is(err, sql.ErrNoRows) {
+		t.Errorf("closed DB: %v, want a storage error", err)
+	}
+}
+
+func TestNewRefusesGrantWithoutEndOrConnected(t *testing.T) {
+	end := func(context.Context, string, apitoken.AgentName) error {
+		return nil
+	}
+	connected := func(context.Context, string) ([]string, error) {
+		return nil, nil
+	}
+	for _, config := range []apitoken.Config{
+		{Grant: grantHook()},
+		{Grant: grantHook(), End: end},
+		{Grant: grantHook(), Connected: connected},
+	} {
+		config.DB, config.Prefix = schema.Open(t), "tickets"
+		_, err := apitoken.New(config)
+		if err == nil || !strings.Contains(err.Error(), "Config.End") {
+			t.Errorf("New with Grant, End set %v, Connected set %v = "+
+				"%v; want an error naming Config.End", config.End != nil,
+				config.Connected != nil, err)
+		}
+	}
+}
+
+// Revoking a connection's access token is not enough: its refresh
+// token would mint another, so the connections must end.
+func TestRevokingEndsTheAgentsConnections(t *testing.T) {
+	ctx := context.Background()
+	var ended []string
+	store, _, _ := newStore(t, func(config *apitoken.Config) {
+		config.Grant = grantHook()
+		config.End = func(
+			_ context.Context, subject string, agent apitoken.AgentName,
+		) error {
+			ended = append(ended, subject+"/"+string(agent))
+			return nil
+		}
+	})
+	if _, err := store.RevokeAgent(ctx, "alice", "Claude"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.RevokeAll(ctx, "alice"); err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(ended, []string{"alice/Claude", "alice/"}) {
+		t.Fatalf("ended %v, want alice/Claude then alice/ for all", ended)
+	}
+}
+
+func TestRevokingReportsConnectionsItCouldNotEnd(t *testing.T) {
+	store, _, _ := newStore(t, func(config *apitoken.Config) {
+		config.Grant = grantHook()
+		config.End = func(context.Context, string, apitoken.AgentName) error {
+			return errors.New("disk on fire")
+		}
+	})
+	_, err := store.RevokeAll(context.Background(), "alice")
+	if err == nil || !strings.Contains(err.Error(), "disk on fire") {
+		t.Fatalf("RevokeAll = %v, want the End failure", err)
+	}
+}
+
+// End once took a connection ID as a string. Its own type for the agent
+// makes the old wiring fail to compile instead of revoking nothing.
+func TestEndTakesAnAgentName(t *testing.T) {
+	end := reflect.TypeOf(apitoken.Config{}.End)
+	if got := end.In(2); got != reflect.TypeFor[apitoken.AgentName]() {
+		t.Fatalf("End's agent is a %v, want apitoken.AgentName", got)
 	}
 }

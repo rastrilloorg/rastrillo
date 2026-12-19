@@ -1,32 +1,57 @@
 # 🤖 The CLI
 
-One binary, ten commands. Install it with:
+One binary, fifteen commands. Install it with:
 
 ```sh
 go install amadan.net/rastrillo/rastrillo/cmd/rastrillo@latest
 ```
 
-Every command except `session-key` takes an optional directory as its last argument and defaults to `.`. `session-key` takes a key id instead. Flags come before the directory. `rastrillo help`, `-h` and `--help` all print usage.
+Every command except `session-key` and `brand` takes an optional directory as its last argument and defaults to `.`. `session-key` takes a key id instead, and `brand` takes `--dir`. Flags come before the directory. `rastrillo help`, `-h` and `--help` all print usage.
 
 ## rastrillo new
 
 ```sh
-rastrillo new [--icons=<set>] [--icon-delivery=<mode>] [--ux=<profile>]
-              [--theme=<name>] [--shell=<name>] [--locale=<code>] <name>
+rastrillo new [--scaffold=<shape>] [--design-system=false] [--icons=<set>]
+              [--icon-delivery=<mode>] [--ux=<profile>] [--theme=<name>]
+              [--shell=<name>] [--locale=<code>] [--auth=<kind>] <name>
 ```
 
 Scaffolds a complete app in `./<name>` — one that compiles, passes its
 own tests, and serves, before you have written anything. It runs
-`generate` once on the way out so `go build` works immediately.
+`generate` once on the way out so `go build` works immediately. Then it
+runs `go mod tidy` in the app and compiles its templates, so the app
+starts with its `rastrillo_templates_gen.go`. If that cannot run, for
+example offline, `new` still succeeds and prints a line telling you to
+run `rastrillo generate` after `go mod tidy`.
 
 | Flag | Values | Default |
 |---|---|---|
+| `--scaffold` | `bare`, `single`, `accounts` | `single` |
+| `--design-system` | `true`, `false` | `true` |
 | `--icons` | `lucide`, `font-awesome` | `lucide` |
 | `--icon-delivery` | `inline`, `cdn`, `js` | `inline` |
 | `--ux` | `considered`, `standard` | `considered` |
 | `--theme` | `day`, `plain`, `signal` | `day` |
-| `--shell` | `column`, `topbar`, `sidebar`, `console` | `column` |
+| `--shell` | `column`, `topbar`, `sidebar`, `console`, `stage` | `column` |
+| `--auth` | `none`, `signin` | `none`; `accounts` starts with `signin` |
 | `--locale` | `en`, `ga`, `zh-Hans`, `es`, `hi`, `pt-PT`, `bn`, `ru`, `ja`, `yue`, `vi`, `ar` | `en` |
+
+`--scaffold` picks what to scaffold. `bare` is a page with no database,
+`single` is one app and its SQLite data, and `accounts` is `single` with
+sign-in by emailed link: it writes what `single --auth=signin` writes, so
+`--auth` means `signin` there and `--auth=none` is refused.
+`home` and `hub` are planned and not built yet.
+`bare` writes no `manifest/`, `gen/`, `Makefile` or `AGENTS.md` and runs
+no `generate`: its gate is `go test ./...`. It refuses `--ux`, which
+only chooses what goes in `AGENTS.md`, and `--auth=signin`, whose sign-in
+keeps its sessions and links in a database `bare` does not have.
+
+`--design-system=false` leaves out the templates, static files, icons
+and `render.go`, for a `bare` app that writes its own HTML or JSON. Its
+page is a short HTML string in `app.go`. Only `bare` accepts it, and it
+refuses `--icons`, `--icon-delivery`, `--theme` and `--shell`, which
+choose files it does not write. `rastrillo doctor` on such an app says
+there is nothing to compare and runs its other checks.
 
 All six set × delivery combinations scaffold, compile and pass
 `generate --check`. The icon set becomes an ordinary app-owned package
@@ -39,14 +64,28 @@ icons do not render at all without JavaScript.
 `--theme` picks the colour, type and shape stylesheet written as
 `static/theme.css`, and `--shell` picks the page frame written as
 `templates/layout.html`. Both are copied in verbatim and are yours from
-that moment — the theme like `tokens.css`, the layout like every other
+that moment — the theme like `core.css`, the layout like every other
 template. Every value is checked before a single file is created, so a
 typo fails with your working directory still clean.
-[Templates](/docs/templates) describes the three of each.
+[Templates](/docs/templates) describes each theme and shell.
+
+The shells with navigation start with two pages, because on a phone
+their sections are an index page. `sidebar` and `console` write an
+index and an Overview section. `topbar` writes a home page and its Menu
+page at `/menu`, with the route and action that serve it.
+
+Every shape starts with its own icon, drawn from the app's name. Apps
+with a design system also get a home-screen icon, a link-preview card
+and a web manifest in `static/`, and a name and placeholder description
+in `render.go`. Replace the pictures with your logo with
+[`rastrillo brand`](#rastrillo-brand).
 
 `--icons=font-awesome` also writes the CC BY 4.0 attribution the licence
 requires, because that obligation is the app's and has to travel with
 the code.
+
+`--scaffold accounts`, which is `single --auth=signin`, starts the app with sign-in by emailed link: the [magic links](/docs/magic-links) plugin with its sign-in screen, the passkey and passphrase people can add after their first link ([the default sign-in](/docs/signin)), a Sign in and Sign out control in the header, and an example page only a signed-in person can open. Rows belong to the signed-in address, read and written through the `owned` seam in `auth.go`. Until you set `<APP>_SMTP_HOST` and `<APP>_SMTP_FROM`, links are written to the log instead of sent, and only under `rastrillo dev`, which listens on loopback. The app's own tests sign in through the emailed link, so `make ci` passes from the first commit.
+`--auth=magic` is the old name for `--auth=signin` and still works.
 
 `--locale` picks the one language the app starts with, written to
 `manifest/app.toml`. It must be one the framework's own strings ship in,
@@ -62,7 +101,7 @@ switcher. Add more later; see [Localization](/docs/localization#declaring).
 ## rastrillo generate
 
 ```sh
-rastrillo generate [--check] [--accept-breaking] [dir]
+rastrillo generate [--check] [--accept-breaking] [--templates=false] [dir]
 ```
 
 Walks `actions/` and `manifest/` and emits `gen/`: the router on a Go
@@ -101,6 +140,24 @@ over a break on purpose, run `rastrillo generate --accept-breaking`; the
 diff shows the break in review. `--check` fails if the file is missing
 or stale, and never writes it.
 
+Last, `generate` compiles your templates to Go, manifests or not. It
+starts each program under `cmd/` whose `func main` calls `rastrillo.Run`
+or `rastrillo.Serve`, records the template sets it builds, and writes
+`rastrillo_templates_gen.go` into each package that builds one. Commit
+those files. Anything your program does before that call still runs during `generate`. Nothing after it does: capture mode exits the process after `rastrillo.Serve` writes the capture. `generate` never starts any
+other program, so a migration or a mail-out under `cmd/` does not run.
+A template it cannot compile, a
+program that cannot start this way, and a program it does not start get
+one line each, and those templates render through `html/template` as
+before. See [tmpl](/docs/reference/tmpl). Pass `--templates=false` to
+skip this step.
+
+`--check` fails when a `rastrillo_templates_gen.go` is missing or out of
+date with your templates. It also fails when a program cannot start
+this way and imports a package with a `rastrillo_templates_gen.go`,
+because it cannot check that file. Fix what stops the program, or run
+`--check` where it can start.
+
 ## rastrillo dev
 
 ```sh
@@ -111,6 +168,20 @@ The watch loop: polls `app/`, `actions/`, `manifest/`, `cmd/`,
 `locales/` and `templates/`, and on any change reruns `generate`,
 rebuilds `./cmd/<name>` to a temporary binary, and restarts the process
 with a graceful SIGTERM. Anything after `--` is passed to your app.
+If you do not pass `-addr` or `-socket`, and `$PORT` is unset, the app
+serves on `127.0.0.1:8080`, which only this machine can reach. That is
+also where an app with no mail relay writes its sign-in links to the
+log; pass `-- -addr :8080` to serve your network instead, and the links
+are left out. An app with no `manifest/`, `actions/` or `gen/`, such as
+a `bare` one, has nothing to generate, so `dev` skips `generate` and
+only rebuilds.
+
+`dev` leaves compiled templates out. It runs
+`generate --templates=false` and builds with `-tags rastrillo_dev`, so
+every page renders through `html/template` from the files on disk, and
+a compiled file that no longer fits your code cannot break the build.
+Run `rastrillo generate` before you commit: `generate --check` fails
+until you do.
 
 A failed generate or rebuild keeps the previous build serving, and a
 failed restart keeps the loop watching — either way the next save
@@ -126,10 +197,30 @@ it. `baseline` is the one exception, and it is manual by design.
 
 [Migrations](/docs/migrations) is the guide; these are the commands.
 
+Each command works on the package under `internal/` that declares
+`Schema`, `BootSchema` and `Models`, which is where `rastrillo new` puts
+them. It reads the non-test files selected for each package under the
+build settings `go list` reports. Build tags in `GOFLAGS` affect
+detection. `_test.go` files are excluded, and errors in them are
+ignored. A package with a non-test file that imports `C` is treated as
+unreadable, so detection cannot choose the app's package. Use
+`-package` to name it instead. Other packages there, such as end-to-end test
+packages, don't get in the way. If detection finds more than one
+candidate, or cannot read a package's non-test files, the command lists
+the candidates or package errors and stops. Use `-package <name>` to choose
+the app's package directory under `internal/`:
+
+```sh
+rastrillo migration check -package notes
+```
+
+Every migration command takes `-package`, and flags can go before or
+after `[dir]`.
+
 ### migration generate
 
 ```sh
-rastrillo migration generate [--allow-destructive] [dir]
+rastrillo migration generate [--allow-destructive] [-package <name>] [dir]
 ```
 
 Diffs your models against your migrations and writes the delta as a new
@@ -147,17 +238,19 @@ from a drop plus an add to any tool — write those by hand with
 ### migration check
 
 ```sh
-rastrillo migration check [dir]
+rastrillo migration check [-package <name>] [dir]
 ```
 
-The CI gate: exits non-zero when models and migrations disagree, listing
-the SQL that would close the gap. Touches no database, so it runs
-anywhere. `make ci` in a scaffolded app runs it for you.
+Exits non-zero when models and migrations disagree, listing the SQL
+that would close the gap. It replays the migrations into an in-memory
+database, never one of yours, so it runs anywhere. A scaffolded app
+runs the same check as a test, `TestModelsMatchMigrations`, so
+`go test ./...` and `make ci` run it without this command.
 
 ### migration new
 
 ```sh
-rastrillo migration new <name> [dir]
+rastrillo migration new <name> [-package <name>] [dir]
 ```
 
 Writes a numbered stub migration for a change you will write by hand —
@@ -167,7 +260,7 @@ must be lowercase letters, digits and underscores.
 ### migration status
 
 ```sh
-rastrillo migration status --db <path> [dir]
+rastrillo migration status --db <path> [-package <name>] [dir]
 ```
 
 What a real database's ledger has applied, plus any pending drift.
@@ -178,7 +271,7 @@ yet" line rather than an error.
 ### migration baseline
 
 ```sh
-rastrillo migration baseline --db <path> [--through <id>] [dir]
+rastrillo migration baseline --db <path> [--through <id>] [-package <name>] [dir]
 ```
 
 Stamps a ledger by hand, for the case where boot refuses to adopt an
@@ -197,6 +290,49 @@ what it is for, and it is why it is manual.
 [Migrations](/docs/migrations#recovering-an-old-database) walks the
 whole recovery.
 
+## rastrillo audit
+
+### audit exemptions
+
+```sh
+rastrillo audit exemptions [-package <name>] [dir]
+```
+
+Prints every table that is not audited or is kept on erasure, one per
+line, with the reason it gave: namespace, table, which of the two, then
+the reason. Prints `No exemptions declared.` when no table declares
+one. That does not mean every table is audited and erased: a shared
+table has nothing to erase, and a table with no declaration has no
+exemption either. It builds your app to read its boot schema, so the
+app must compile.
+
+## rastrillo security
+
+```sh
+rastrillo security [--strict] [--init] [dir]
+```
+
+Says whether the app is due a security review, from the log in
+`.rastrillo/security-reviews.txt`. It prints one line: `none recorded,
+due`, or the last full review's date, the Rastrillo version it
+reviewed, how many days ago it was and how many findings it left open.
+When a review is due, the line ends with the reasons. A review is due if
+none is recorded, the last full review was at least 90 days ago, or the
+app requires a Rastrillo release with a security advisory the reviewed
+version does not cover. A log line it cannot read is printed below the status and
+makes a review due. It reads only dates and versions, so a change to
+sign-in, tokens or uploads that needs a review is for you to notice.
+`skill/security.md`, in the Rastrillo module, says how to run a review
+and record it.
+
+`make ci` in a new app runs it, and `rastrillo doctor` ends its report
+with the same line.
+
+| Flag | Purpose |
+|---|---|
+| `--strict` | Exit 1 when a review is due. Without it, the command exits 0 whatever the status |
+| `--init` | Write the log, with its comment header and no reviews, for an app made before the command existed. An existing log is left alone |
+
 ## rastrillo doctor
 
 ```sh
@@ -204,9 +340,11 @@ rastrillo doctor [--fix] [--force] [--theme <name>] [--probe] [dir]
 ```
 
 Compares the files `rastrillo new` copied into the app's `static/`
-directory (`tokens.css`, `theme.css`, `rastrillo.js`, `select.js`,
-`datetime.js` and `light.js`) against the copies this binary carries,
-and says which ones differ and how.
+directory (`core.css`, `extras.css`, `theme.css`, the three
+`shell-*.css` files, `data.css`, `rastrillo.js`, `live.js` and the
+scripts from Fiesta, such as `fiesta.js`, `select.js`
+and `datetime.js`) against the copies this binary carries, and says
+which ones differ and how.
 
 It is a convenience and an upgrade tool, not the thing standing between
 your app and silent drift. That is the `vendored_test.go` the scaffold
@@ -219,7 +357,7 @@ that it does, and running from outside the app — which is what asking
 | Flag | Purpose |
 |---|---|
 | `--fix` | Re-copy each drifted file from this binary's library copy |
-| `--force` | With `--fix`: re-copy across a version mismatch, and over files recorded as deliberate edits |
+| `--force` | With `--fix`: re-copy across a version mismatch, and over files recorded as deliberate edits or removals |
 | `--theme` | Which theme `static/theme.css` should be, for an app with no pin to read it from |
 | `--probe` | Also build the app and run it to check its language setup. This runs your app's own code |
 
@@ -275,6 +413,129 @@ with no big selects is a supported choice, so an absent file is reported
 as **absent**, not as drift, and does not fail the exit code — you get a
 line saying what the library ships and how big it is. `--fix` will still
 add it, because asking for `--fix` is asking.
+
+### Files that move in pairs
+
+Two pairs of files are refreshed together or not at all: `rastrillo.js`
+with `fiesta.js`, and `datetime.js` with `calendar.js`. An older
+`rastrillo.js` closes menus itself, and running it beside `fiesta.js`
+isn't supported. An older `datetime.js` looks for `rastrilloCalendar`,
+which the current `calendar.js` calls `fiestaCalendar`, so either file
+alone breaks the date field's calendar. If you own one file of a pair,
+`--fix` leaves both and says why. Add the other to `vendoredIsMine`
+too, or pass `--force` to refresh both.
+
+### Upgrading to Fiesta 2
+
+From v0.53.0 Rastrillo uses Fiesta 2, which replaces `tokens.css` and
+`shell.css`. On an app made before it, `--fix` makes the whole upgrade
+as one change:
+
+- It writes `core.css`, `extras.css` and the three shell files, and
+  re-copies the other files that differ.
+- It removes `static/tokens.css` and `static/shell.css` only if each
+  is an unchanged copy written by a Rastrillo release and no template
+  links it. It keeps a changed copy, a copy recorded in
+  `vendoredIsMine`, or a copy it could not read. It prints a line
+  explaining why.
+- It updates every app template (`.html`, `.htm`, `.gohtml`, `.tmpl`)
+  with the scaffold's `shell.css` link line. It deletes that line and
+  the scaffold comment above it, and adds the scaffold's
+  `pageComponentStylesheets` line after the theme's link if missing.
+- In the scaffold's tests it changes the lines that name `tokens.css`
+  to name `core.css`.
+
+It edits a line only when it matches the scaffold's line, allowing for
+whitespace. An unrecognised line stays as it is. `doctor` prints the
+file, the line and what to change. If any part of the upgrade fails,
+`--fix` restores every file. If restoring a file fails or the run is
+killed, the original remains beside it in a hidden file such as
+`.tokens.css.old-1234`. The next `doctor` lists those files. Check
+them, then delete them. An app with compiled templates must run
+`rastrillo generate` afterwards. The changelog's v0.53.0 entry lists
+the steps in order.
+
+### Icons and link previews
+
+A new app has icons, a description and link-preview tags in every page's
+head. An app made by v0.58.0 or earlier has none of them, and `--fix`
+adds them. Do it in this order:
+
+1. Upgrade the app to a release that has the `site-head` partial. Any
+   release after v0.58.0 has it. Until then, `doctor` prints one line
+   saying so and changes nothing in the head. If a `go.work` is active,
+   the module it selects is the one that counts.
+2. Commit your work, then run `rastrillo doctor --fix`.
+3. Read the diff.
+4. Run `rastrillo generate`. It compiles the templates again, and
+   `generate --check` fails until you do. In a `bare` app, run
+   `go mod tidy` after it.
+
+`--fix` makes these changes:
+
+- It calls `site-head` in each `layout.html` and `stage.html` that your
+  code passes to `ui.NewPages`, after the viewport tag. A title that
+  still defaults to `Hello` becomes the app's name.
+- It adds a `ui.Site` with the app's name and a placeholder description
+  to `render.go`, and the app's origin to `routes.go` and the page data.
+  In a `bare` app the origin goes in `main.go`.
+- In an app with sign-in, it gives the sign-in page the same name and
+  the app's icon, so a link to a page behind sign-in previews as your
+  app.
+- It draws any of the seven files that `static/` lacks, in the colours
+  of the `theme.css` the app has once `--fix` is done. It never
+  replaces one that is there. If you deleted one on purpose, it comes
+  back.
+
+It changes a file only where it recognises the code `rastrillo new`
+wrote. For anything else, `doctor` prints the file and what to add by
+hand.
+
+It never changes these, but tells you about them:
+
+- **A name that is already taken.** If your app has a template called
+  `site-head`, `description`, `image`, `image-alt`, `share-title` or
+  `share-path`, or a template function called `siteHead`, rename it and
+  run `--fix` again.
+- **Link-preview tags of your own.** If a layout or a page writes an
+  `og:` or `twitter:` tag or a description, `--fix` does not add
+  `site-head`, because a chat app would read its tags before yours.
+  `doctor` names the block each tag becomes. Move them, then add
+  `{{template "site-head" .}}` after the viewport tag yourself.
+- **An icon your layout or a page already links.** The page would have
+  two.
+- **A sign-in page you have changed.** `doctor` names the two blocks that
+  make a link to a page behind sign-in preview as your app.
+- **A drawn icon.** If the app is for a real organisation or product, ask
+  for its logo and run [`rastrillo brand --logo`](#rastrillo-brand).
+- **A placeholder description.** Write your own in `Site.Description`.
+- **An app made with `--design-system=false`.** Its favicon is in
+  `app.go`, for you to change by hand.
+
+This advice never changes the exit code.
+
+### A test session with no sign-in time
+
+A session with no `AuthTime` no longer counts as recently signed in,
+so `RequireFresh` refuses it. The `api_test.go` that `rastrillo new`
+wrote before this change mints a session without `AuthTime` in
+`signedInTokenPage`, and its test fails after the upgrade. `--fix` adds
+`AuthTime: time.Now()` to that session and imports `time`. It leaves a
+file that already sets `AuthTime` as it is, and edits only the
+scaffold's line; for any other session there with no `AuthTime`,
+`doctor` prints the line to change.
+
+### Layouts
+
+`doctor` also checks your layouts. A layout that links `rastrillo.js`
+by hand and has no `{{range pageScripts}}` gets no `fiesta.js`, so its
+menus stop closing on Escape and its switches can't be dragged once
+`rastrillo.js` is the current one. `doctor` names each such layout and
+the line to add, right after its `rastrillo.js` tag:
+
+```html
+<script defer src="{{path $ (asset "static/fiesta.js")}}"></script>
+```
 
 ### An app on the old module path
 
@@ -424,26 +685,21 @@ what makes it the number to size the migration by.
 | `2` | Usage |
 | `3` | There is work here: a rewrite waiting for `--fix`, or a class attribute only you can take apart |
 
-Do the upgrade in one sitting, in this order:
+From v0.53.0 Rastrillo uses Fiesta 2, which styles the attribute
+spelling only, so class markup left in your templates renders
+unstyled. Rastrillo's partials and layouts already write attributes
+only; this is for markup you wrote yourself. Rewrite it in the same
+sitting as the upgrade:
 
 ```sh
-rastrillo doctor --fix     # 1. re-copy tokens.css
-rastrillo markup           # 2. read what would change
-rastrillo markup --fix     # 3. write it
+rastrillo markup           # 1. read what would change
+rastrillo markup --fix     # 2. write it
+rastrillo doctor --fix     # 3. copy Fiesta 2's stylesheets
 go test ./...
 ```
 
-Step 1 is not optional. `tokens.css` is copied into your `static/` at
-scaffold time and frozen there while the partials it styles keep
-upgrading, so an app on the old, class-only stylesheet whose partials
-have started emitting attributes renders unstyled. That is the one
-failure this staged migration exists to avoid.
-
 Rewriting is idempotent, so running it twice, or over a tree half of
-which is already done, changes nothing the second time. Nothing breaks
-if you stop between steps 1 and 3, either: `tokens.css` styles both
-spellings until stage 3, and `rastrillo.js` dismisses menus written in
-either one. Step 3 is what you owe stage 3, not what you owe today.
+which is already done, changes nothing the second time.
 
 ### One name changed meaning
 
@@ -467,12 +723,11 @@ every run that changes anything.
 
 ### The vendored files
 
-It never touches `static/tokens.css`, `static/theme.css`,
-`static/rastrillo.js`, `static/select.js`, `static/datetime.js` or
-`static/light.js`. Those
-are copies of the library's, and `doctor` is what refreshes them;
-rewriting one here would make your copy differ from the library's for
-good.
+It never touches the files `rastrillo new` copied into `static/`, such
+as `static/core.css`, `static/theme.css`, `static/rastrillo.js` and
+`static/fiesta.js`. Those are copies of the library's, and `doctor`
+is what refreshes them; rewriting one here would make your copy differ
+from the library's for good.
 
 ### The one opt-out
 
@@ -507,6 +762,19 @@ to attribute selectors — `.rst-lrow` becomes `[rst-lrow]` — which weigh
 exactly the same, so nothing in your cascade moves.
 
 <!-- markup-spelling: old-spelling end -->
+
+## rastrillo brand
+
+```sh
+rastrillo brand --logo <file> [--dir <app root>]
+rastrillo brand --redraw [--dir <app root>]
+```
+
+Replaces the favicon, icons, preview card and web manifest in the app's
+`static/` directory. `--logo` makes them from your own logo, and
+`--redraw` draws them again from the app's name and theme. Give one of
+the two. `--dir` is the app's root, `.` by default. See
+[brand](/docs/reference/brand).
 
 ## rastrillo migrate-templates
 
@@ -548,24 +816,179 @@ that already runs `generate --check` needs no extra step.
 
 ```sh
 rastrillo budget size [dir]
+rastrillo budget code [--init | --lower] [dir]
 rastrillo budget test [-no-time] [-require TestA,TestB] [go test arguments]
 ```
 
 `budget size` counts the lines in each directory of the module at `dir`
 (default `.`) and holds them to 5,000 lines of code and 8,000 of tests,
-minus the exceptions in `.rastrillo/budgets.txt`. It stops at a nested
-module, which has its own budget. It exits 1 when something is over and 2
+minus the exceptions in `.rastrillo/budgets.txt`. It leaves out generated
+files, the ones whose first lines say `// Code generated ... DO NOT EDIT.`.
+It stops at a nested module, which has its own budget. It exits 1 when something is over and 2
 when `budgets.txt` cannot be read.
 
+`budget code` holds the Go code of the module at `dir` (default `.`) to
+four limits. A line is at most 80 columns, counting a tab as up to 4. A
+file is at most 400 lines, and a function at most 40, or 15 for an action.
+No name is a single letter, except `t`, `b` and `f` with their testing
+types, and a one-capital-letter type parameter. Tests are held to the
+columns and names limits only. Generated files are skipped, and a file
+marked `//rastrillo:data <reason>` above its package clause is a table, so
+it is not held to columns or length.
+A file marked `//rastrillo:vendored <source>`, a copy of code from
+elsewhere, is skipped like a generated one.
+
+`.rastrillo/code.txt` records the offences the code already had. A new
+offence fails, and so does a record that is looser than the code: lower
+it, or delete it when the offence is gone. `--init` writes the file with a
+record for every offence, and refuses if the file exists. `--lower` lowers
+and deletes records to match the code, and never adds or raises one. To
+add or raise a record by hand, write a reason after its count. The check
+compares the file with the copy where your branch left `origin/main`, and
+fails a new or higher record with no reason. It exits 1 when something is
+over a limit and 2 when `code.txt` cannot be read or `--init` finds one
+already there.
+
 `budget test` runs `go test -json` with your arguments (`./...` if you give
-none), and exits with `go test`'s own status. It holds each package to its
+none). It holds each package to its
 time budget using the line `budget.Main` prints, fails a package that ran
 tests without printing it, and ends with a receipt. `-no-time` turns the
 time budget off, for the perf lane. `-require` names tests that must pass
-in the run, so a lane cannot go green having run nothing.
+in the run, so a lane cannot go green having run nothing. Name a
+subtest in full (`TestA/b`). A test that failed or skipped in any of
+its runs does not count. A failed Go run fails the command. An unmet
+budget or requirement also fails it. Go rewrites subtest names (a
+space becomes `_`, and a repeat gets `#01`), so require the name as
+`go test -v` prints it; a name with a comma in it can't be required.
 
-The scaffold's `make budget`, `make test` and `make perf` call these.
+The scaffold's `make budget`, `make test` and `make perf` call `budget size`
+and `budget test`.
 [Testing](/docs/testing) explains the budgets.
+
+## rastrillo routes
+
+```sh
+rastrillo routes [--package path] [--check] [dir]
+```
+
+Prints the routes of the app at `dir` (default `.`), one a line, in the
+order they are registered: the method, the full path, the action and the
+guards. The last line is a reminder of what guards do not decide.
+
+```
+GET   /           app.(*App).index
+GET   /tags       app.(*App).tagList
+POST  /tags/{id}  app.(*App).tagRename  signedIn
+GET   /admin      app.(*App).adminHome  admin
+*     /api/*      api
+
+Guards are page middleware. An operation's Authorize can still refuse a request that passes them.
+```
+
+It does not start the app. It calls the app's `Routes` function with an
+empty `App` and a table that only records. Write the function in a
+package under `internal/`:
+
+```go
+func Routes(routes *action.Routes, app *App)
+```
+
+`App` can be any exported type in that package, or a pointer to one.
+`Routes` must only register routes: no queries, no network calls,
+nothing built. See [action](/docs/reference/action#registering-every-route).
+
+To call it, `routes` builds a small program inside your module with the
+go command's `-overlay`, and runs it. Nothing is written into the app,
+and `go.mod` and `go.sum` stay as they are. What the app prints while it
+starts goes to standard error, so the table on standard output stays
+clean.
+
+If your module has `vendor/modules.txt`, `routes` builds with your
+vendored code, as `go build` does, and needs no network. Otherwise it
+uses the module cache and changes neither `go.mod` nor `go.sum`.
+
+| Flag | Purpose |
+|---|---|
+| `--package` | The import path of the package whose `Routes` to call, when more than one package has one |
+| `--check` | Also fail for each action no route mounts and, once the module calls `op.Define`, each route with no mark |
+
+`--check` finds every action in the module: each function or method that
+takes one `*action.Visit` and returns nothing. It names each one that no
+route mounts. Mount it in `Routes`, or delete it. An action mounted
+through an interface value counts as not mounted: mount the method on
+its type instead.
+
+If the module calls `op.Define` anywhere, `--check` also needs every
+route to say what it is for. Give `Get`, `Post` or `Handle` one mark:
+`route.Operation` names the operations the page serves, and
+`route.PageOnly` says why an agent has no use for the route, such as a
+stylesheet. `--check` names each route with neither, by method and path.
+A `Mount` needs no mark. An app that calls `op.Define` nowhere is not
+held to this rule.
+
+```go
+routes.Post("/notes", app.noteCreate,
+	route.Operation(notes.Create.Descriptor))
+routes.Get("/style.css", app.stylesheet,
+	route.PageOnly("the stylesheet"))
+```
+
+`routes` refuses to run, and exits 1, in three cases:
+
+- In a Go workspace, because Go may write `go.work.sum` there. Run it
+  with `GOWORK=off`, or outside the workspace.
+- On a system other than Linux and macOS, where it cannot promise to
+  stop and clean up what it starts.
+- When `Routes` is in a package below a second `internal` directory,
+  such as `internal/feature/internal/web`. The program it builds cannot
+  import that package. Move `Routes` to a package under the top-level
+  `internal/`.
+
+Exits 1 when the routes cannot be listed, or when `--check` finds an
+action no route mounts or a route with no mark, and 2 when the arguments
+are wrong. Ctrl-C stops it and removes what it built.
+
+## rastrillo csp
+
+```sh
+rastrillo csp [dir]
+```
+
+Finds markup that the default Content-Security-Policy blocks, in the
+module at `dir` (default `.`). The browser drops each of these and
+throws no error, so the page just looks or behaves wrong:
+
+- a `style` attribute, or `setAttribute("style")` in a script
+- a `<style>` block
+- an inline `<script>`, one with no `src`
+- an `on*` handler attribute, such as `onclick`
+- a `javascript:` URL
+
+It reads templates (`.html`, `.htm`, `.gohtml`, `.tmpl`), the string
+literals in Go files, and `.js` and `.mjs` files. It skips test files, generated
+files, and the copies of the framework's files in `static/`. It also
+skips nested modules and directories named `testdata`, `vendor` or
+`node_modules`, or starting with `.` or `_`.
+
+Each line names a file and line, what is there, and what to write
+instead: a class in your own stylesheet, or a listener added with
+`addEventListener` in a script in `static/`. A script can still set
+`element.style.setProperty`, which the CSP allows.
+
+A `<script type="importmap">` passes, though the default CSP blocks it
+too: an app that needs one adds its hash to `script-src` with
+`Options.CSPAllow`, and `csp` cannot see whether yours does. A data block such as
+`<script type="application/json">` passes because the browser never
+runs it.
+
+It reads source, not rendered pages, so it cannot see markup an
+attribute value or a template function builds at run time. The browser
+reports blocked markup only in the console and as a
+`securitypolicyviolation` event. The scaffold browser test fails on
+console errors, on the pages it visits.
+
+The scaffold's `make csp` runs it. Exits 1 when it finds something, and
+2 when the arguments are wrong.
 
 ## rastrillo session-key
 

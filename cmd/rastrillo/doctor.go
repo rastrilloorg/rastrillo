@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"amadan.net/rastrillo/rastrillo/internal/localecheck"
@@ -60,7 +61,7 @@ import (
 func runDoctor(args []string) error {
 	fset := flag.NewFlagSet("doctor", flag.ContinueOnError)
 	fix := fset.Bool("fix", false, "re-copy each drifted file from this binary's library copy")
-	force := fset.Bool("force", false, "with --fix: re-copy across a version mismatch, and over files recorded as deliberate edits")
+	force := fset.Bool("force", false, "with --fix: re-copy across a version mismatch, and over files recorded as deliberate edits or removals")
 	theme := fset.String("theme", "", "the theme static/theme.css should match (default: the app's own pin, else whichever shipped theme it matches)")
 	probe := fset.Bool("probe", false, localecheck.ProbeFlag)
 	// A usage mistake exits 2, which is what this command's own
@@ -173,18 +174,20 @@ const (
 	fileDiffers                  // present, and different
 	fileAbsent                   // the library ships it; this app has no copy
 	fileMine                     // the app recorded this edit as deliberate
+	fileRemoved                  // the app recorded it as mine, and has no copy: removed on purpose
 	fileUnknownTheme
 	fileUnreadable
+	fileEdited // a file the app wrote, which -fix edits for Fiesta 2
 )
 
 // vendoredFile is one row of the report.
 type vendoredFile struct {
-	name  string
-	path  string
-	state fileState
-	err   error
-	app   []byte
-	lib   []byte
+	name     string
+	path     string
+	state    fileState
+	err      error
+	app, lib []byte
+	remove   bool // -fix deletes the file: a retired copy
 }
 
 // report is everything doctor found, separated from printing it so the
@@ -206,8 +209,17 @@ type report struct {
 	// require preMoveModule directly, relative to dir.
 	preMoveNested []string
 	files         []vendoredFile
+	upgrade
 	layoutAdvice  string // relative path of an old shell layout, if the app has one
 	profileAdvice string // relative path of a layout whose app keeps the person in account
+	phoneAdvice   string // relative path of a layout with the old phone menu
+	dataAdvice    string // relative path of a layout without data.css
+	noDesign      bool   // no vendored files and no layout: nothing to compare
+
+	// fiestaAdvice lists the layouts that load rastrillo.js and no
+	// fiesta.js, relative to dir.
+	fiestaAdvice []string
+	fileOps
 }
 
 // skewed reports whether the CLI and the app are on different rastrillo
@@ -247,6 +259,8 @@ func (r *report) exit() error {
 	switch {
 	case r.preMove != "":
 		return exitError{code: exitPreMove}
+	case r.noDesign: // skew and drift are findings about vendored files
+		return nil
 	case r.skewed():
 		return exitError{code: exitSkew}
 	case r.drifted():
@@ -380,32 +394,19 @@ func diagnose(dir, themeFlag string) (*report, error) {
 	pkg := packageName(filepath.Base(module))
 	staticDir, err := findStaticDir(dir, pkg)
 	if err != nil {
-		return nil, err
+		if !withoutDesignSystem(dir) {
+			return nil, err
+		}
+		r.noDesign = true
+		return r, nil
 	}
 	r.staticDir = rel(dir, staticDir)
-
 	layout := filepath.Join(filepath.Dir(staticDir), "templates", "layout.html")
-	if b, err := os.ReadFile(layout); err == nil && oldShellLayout(string(b)) {
-		r.layoutAdvice = rel(dir, layout)
-	} else if err == nil {
-		pages := map[string]string{}
-		if names, _ := filepath.Glob(filepath.Join(filepath.Dir(layout), "*.html")); names != nil {
-			for _, n := range names {
-				if n == layout {
-					continue
-				}
-				if body, err := os.ReadFile(n); err == nil {
-					pages[n] = string(body)
-				}
-			}
-		}
-		if profileAdvisory(string(b), pages) {
-			r.profileAdvice = rel(dir, layout)
-		}
-	}
+	r.fiestaAdvice = layoutsWithoutFiestaJS(dir, filepath.Dir(layout))
+	r.adviseOnAppFiles(dir, layout)
 
 	pinPath, pin := readPin(dir, pkg)
-	r.pinFile, r.pinLegacy = rel(dir, pinPath), pin.legacy
+	r.notePin(dir, staticDir, pinPath, pin)
 
 	themeCSS, _ := os.ReadFile(filepath.Join(staticDir, "theme.css"))
 	r.theme, r.themeFrom = themeIdentity(themeFlag, pin.theme, themeCSS)
@@ -427,7 +428,13 @@ func diagnose(dir, themeFlag string) (*report, error) {
 		f := vendoredFile{name: name, path: filepath.Join(staticDir, name), lib: assets[name]}
 		switch {
 		case pin.mine[name]:
+			// A recorded name with no file behind it is a removal, and
+			// the report says so: "a deliberate edit" sent the reader
+			// to look for an edit that is not there (#104).
 			f.state = fileMine
+			if _, err := os.Stat(f.path); err != nil && os.IsNotExist(err) {
+				f.state = fileRemoved
+			}
 		case name == "theme.css" && r.theme == "":
 			f.state = fileUnknownTheme
 		default:
@@ -452,6 +459,7 @@ func diagnose(dir, themeFlag string) (*report, error) {
 		}
 		r.files = append(r.files, f)
 	}
+	r.adviseOnHead(staticDir)
 	return r, nil
 }
 
@@ -649,8 +657,13 @@ func themeIdentity(flag, pinned string, css []byte) (name, from string) {
 // fixing suppresses the closing advice, since a run that is already
 // re-copying does not need to be told how to.
 func (r *report) print(w io.Writer, fixing bool) {
+	defer r.printSecurity(w)
 	if r.preMove != "" {
 		r.printPreMove(w)
+		return
+	}
+	if r.noDesign {
+		r.printNoDesign(w)
 		return
 	}
 	fmt.Fprintf(w, "rastrillo doctor: %s (%s)\n", r.module, r.staticDir)
@@ -678,33 +691,14 @@ func (r *report) print(w io.Writer, fixing bool) {
 	}
 	fmt.Fprintln(w)
 
-	for _, f := range r.files {
-		switch f.state {
-		case fileOK:
-			fmt.Fprintf(w, "  ok       %s\n", f.name)
-		case fileMine:
-			fmt.Fprintf(w, "  yours    %s (recorded as a deliberate edit in %s)\n", f.name, r.pinFile)
-		case fileUnknownTheme:
-			fmt.Fprintf(w, "  yours    %s (%s — a theme of your own is supported, so nothing is compared)\n", f.name, r.themeFrom)
-		case fileAbsent:
-			fmt.Fprintf(w, "  absent   %s (the library ships %s; deleting one you do not use is supported)\n",
-				f.name, size(len(f.lib)))
-		case fileUnreadable:
-			fmt.Fprintf(w, "  error    %s: %v\n", f.name, f.err)
-		case fileDiffers:
-			fmt.Fprintf(w, "  drift    %s\n", f.name)
-			for _, line := range describeDiff(f.app, f.lib) {
-				fmt.Fprintf(w, "             %s\n", line)
-			}
-		}
+	for _, file := range r.files {
+		r.printFile(w, file)
 	}
-	fmt.Fprintln(w)
+	r.endFileList(w)
 
-	if r.layoutAdvice != "" {
-		fmt.Fprintf(w, "%s: %s\n\n", r.layoutAdvice, doctorLayoutAdvisory)
-	}
-	if r.profileAdvice != "" {
-		fmt.Fprintf(w, "%s: %s\n\n", r.profileAdvice, doctorProfileAdvisory)
+	r.printLayoutAdvice(w)
+	if !fixing {
+		r.adviseFiestaJS(w, false)
 	}
 
 	// The summary counts what was compared, not what exists: a file the
@@ -720,7 +714,9 @@ func (r *report) print(w io.Writer, fixing bool) {
 		case fileOK:
 			compared++
 		case fileAbsent:
-			absent++
+			if r.heldBy(f, false) == "" {
+				absent++
+			}
 		}
 	}
 	left := len(r.files) - compared - absent
@@ -887,6 +883,9 @@ func (r *report) applyFix(w io.Writer, force bool) error {
 		fmt.Fprintf(w, "Copying %s files into it would put new CSS against old markup. Move it first, as above.\n", r.cliVersion)
 		return exitError{code: exitPreMove}
 	}
+	if r.noDesign { // nothing to re-copy, so no skew to refuse on
+		return nil
+	}
 	if r.skewed() && !force {
 		fmt.Fprintln(w)
 		fmt.Fprintf(w, "Refusing to --fix: this app requires %s and I carry %s.\n", r.appVersion, r.cliVersion)
@@ -897,12 +896,23 @@ func (r *report) applyFix(w io.Writer, force bool) error {
 	}
 
 	fmt.Fprintln(w)
-	wrote, skipped := 0, 0
+	var refresh []vendoredFile
+	skipped := 0
 	for _, f := range r.files {
+		if r.leavesForItsPair(w, f, force) {
+			skipped++
+			continue
+		}
 		switch f.state {
 		case fileMine:
 			if !force {
 				fmt.Fprintf(w, "  left alone  %s (recorded as a deliberate edit; --force overrides)\n", f.name)
+				skipped++
+				continue
+			}
+		case fileRemoved:
+			if !force {
+				fmt.Fprintf(w, "  left alone  %s (removed on purpose; --force overrides)\n", f.name)
 				skipped++
 				continue
 			}
@@ -919,31 +929,12 @@ func (r *report) applyFix(w io.Writer, force bool) error {
 			skipped++
 			continue
 		}
-		if err := os.MkdirAll(filepath.Dir(f.path), 0o755); err != nil {
-			return err
-		}
-		if err := os.WriteFile(f.path, f.lib, 0o644); err != nil {
-			return fmt.Errorf("write %s: %w", f.name, err)
-		}
-		switch {
-		case f.state == fileAbsent:
-			fmt.Fprintf(w, "  wrote       %s (%s, was missing)\n", rel(r.dir, f.path), size(len(f.lib)))
-		default:
-			fmt.Fprintf(w, "  re-copied   %s (%s -> %s)\n", rel(r.dir, f.path), size(len(f.app)), size(len(f.lib)))
-		}
-		wrote++
+		refresh = append(refresh, f)
 	}
-	fmt.Fprintln(w)
-	if wrote == 0 {
-		fmt.Fprintf(w, "Nothing re-copied (%s left alone).\n", plural(skipped, "file"))
-		if skipped > 0 {
-			return nil
-		}
-		return r.exit()
+	if err := r.refresh(w, refresh); err != nil {
+		return err
 	}
-	fmt.Fprintf(w, "Re-copied %s from %s — still yours, so read the diff before you commit it.\n",
-		plural(wrote, "file"), r.cliVersion)
-	return nil
+	return r.fixSummary(w, force, refresh, skipped)
 }
 
 // describeDiff says HOW two files differ, in the few lines a person can
@@ -1050,4 +1041,12 @@ func rel(base, path string) string {
 		return path
 	}
 	return r
+}
+
+// printSecurity ends the report with whether a security review is due.
+// It informs only: nothing here reaches doctor's exit code.
+func (r *report) printSecurity(w io.Writer) {
+	mod := requirement{version: r.appVersion, replaced: r.replaced}
+	fmt.Fprintln(w)
+	readSecurityReviews(r.dir, mod, time.Now()).print(w)
 }

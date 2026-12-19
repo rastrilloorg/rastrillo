@@ -33,7 +33,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/chromedp/cdproto/runtime"
 	"github.com/chromedp/chromedp"
 
 	"amadan.net/rastrillo/rastrillo"
@@ -46,10 +45,35 @@ import (
 // corner assertions below would read 0px for the wrong reason.
 func stylesheets(t *testing.T, mux *http.ServeMux) {
 	t.Helper()
-	mux.HandleFunc("GET /tokens.css", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "text/css")
-		w.Write(TokensCSS())
-	})
+	// /tokens.css is the fixtures' name for every Fiesta rule in one
+	// file, as 1.x shipped them (tokensRules); /core.css is every rule
+	// under the name a layout's pageStylesheet links (fixtureFuncs),
+	// the slide's opt-in included, as a shell's file carries it.
+	for name, css := range map[string][]byte{
+		"/tokens.css": tokensRules(), "/core.css": everyFiestaRule(),
+	} {
+		mux.HandleFunc("GET "+name, func(
+			writer http.ResponseWriter, _ *http.Request,
+		) {
+			writer.Header().Set("Content-Type", "text/css")
+			writer.Write(css)
+		})
+	}
+	// Every other file at its own name as well, for a page rendered
+	// through ui.Pages without Assets, which links extras.css, its
+	// shell's file and data.css after the theme, each whole.
+	for _, sheet := range fiestaStylesheets() {
+		if sheet.name == "core.css" {
+			continue
+		}
+		css := sheet.css
+		mux.HandleFunc("GET /"+sheet.name, func(
+			writer http.ResponseWriter, _ *http.Request,
+		) {
+			writer.Header().Set("Content-Type", "text/css")
+			writer.Write(css)
+		})
+	}
 	mux.HandleFunc("GET /theme.css", func(w http.ResponseWriter, r *http.Request) {
 		css, ok := ThemeCSS(ThemeNames()[0])
 		if !ok {
@@ -59,6 +83,47 @@ func stylesheets(t *testing.T, mux *http.ServeMux) {
 		w.Header().Set("Content-Type", "text/css")
 		w.Write(css)
 	})
+}
+
+// fixtureFuncs are the asset functions a shell page parsed outside
+// ui.Pages needs to load what stylesheets and vendoredScripts serve,
+// each file at its bare name. pageStylesheet is bound here as the
+// funcs doc tells an app to: ui.Funcs' own default is a fixed
+// /static/core.css, which these routes do not serve. No fixture
+// shows a table or a chart, so none links data.css.
+func fixtureFuncs() template.FuncMap {
+	asset := func(name string) string {
+		return "/" + strings.TrimPrefix(name, "static/")
+	}
+	return template.FuncMap{
+		"asset":                    asset,
+		"pageStylesheet":           func() string { return asset(stylesheet) },
+		"pageComponentStylesheets": func() []string { return nil },
+		"iconAssets":               func() template.HTML { return "" },
+	}
+}
+
+// vendoredScripts serves every script the vendored set ships, under the
+// name each layout links it by. It reads ui.VendoredAssets rather than a
+// list of its own, so a script added to the set and linked by the shells
+// (live.js was) cannot 404 in a fixture and fail the CSP harness's
+// no-problems check on every shell page.
+func vendoredScripts(t *testing.T, mux *http.ServeMux) {
+	t.Helper()
+	assets, ok := VendoredAssets(ThemeNames()[0])
+	if !ok {
+		t.Fatal("no theme to read the vendored set for")
+	}
+	for name, body := range assets {
+		if !strings.HasSuffix(name, ".js") {
+			continue
+		}
+		body := body
+		mux.HandleFunc("GET /"+name, func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("Content-Type", "text/javascript")
+			w.Write(body)
+		})
+	}
 }
 
 // clipReading is what the clipping drive measures. Overhang and
@@ -128,15 +193,15 @@ func TestAMenuOpenedInsideAListCardEscapesTheCard(t *testing.T) {
 	defer cancel()
 
 	var raw string
-	if err := chromedp.Run(ctx,
+	if err := chromedp.Do(ctx,
 		chromedp.EmulateViewport(1280, 900),
 		chromedp.Navigate(rig.Origin+"/"),
-		chromedp.WaitVisible(`[rst-list] [rst-bulkbar]`, chromedp.ByQuery),
+		chromedp.WaitVisible(chromedp.CSS(`[rst-list] [rst-bulkbar]`)),
 		// The menu is a native <details>: one real click on the
 		// summary, no script anywhere.
-		chromedp.Click(`[rst-list] [rst-bulkbar] details > summary`, chromedp.ByQuery),
-		chromedp.WaitVisible(`[rst-list] [rst-dropdown-menu]`, chromedp.ByQuery),
-		chromedp.Evaluate(`(() => {
+		chromedp.Click(chromedp.CSS(`[rst-list] [rst-bulkbar] details > summary`)),
+		chromedp.WaitVisible(chromedp.CSS(`[rst-list] [rst-dropdown-menu]`)),
+		harness.Into(&raw, chromedp.Evaluate[string](`(() => {
 		  const card = document.querySelector("[rst-list]");
 		  const menu = document.querySelector("[rst-list] [rst-dropdown-menu]");
 		  const c = card.getBoundingClientRect();
@@ -155,7 +220,7 @@ func TestAMenuOpenedInsideAListCardEscapesTheCard(t *testing.T) {
 		    LastCorner: getComputedStyle(last).borderEndEndRadius,
 		    CardOverflow: getComputedStyle(card).overflowY
 		  });
-		})()`, &raw),
+		})()`)),
 	); err != nil {
 		t.Fatalf("driving the list card: %v", err)
 	}
@@ -298,10 +363,8 @@ func TestTheSidebarRailPutsThePersonAtItsFootAndTheProfileMenuOpensUpward(t *tes
 	if !ok {
 		t.Fatal("no sidebar layout")
 	}
-	tmpl := template.Must(template.New("layout").Funcs(Funcs()).Funcs(template.FuncMap{
-		"asset":      func(p string) string { return "/" + strings.TrimPrefix(p, "static/") },
-		"iconAssets": func() template.HTML { return "" },
-	}).Parse(string(src)))
+	tmpl := template.Must(template.New("layout").Funcs(Funcs()).
+		Funcs(fixtureFuncs()).Parse(string(src)))
 	// ui's partials, as an app parses them: the locale block calls locale-menu.
 	template.Must(tmpl.ParseFS(Templates(), "*.html"))
 	template.Must(tmpl.Parse(`{{define "content"}}<p>Content.</p>{{end}}`))
@@ -366,15 +429,15 @@ func TestTheSidebarRailPutsThePersonAtItsFootAndTheProfileMenuOpensUpward(t *tes
 	defer cancel()
 
 	var raw string
-	if err := chromedp.Run(ctx,
+	if err := chromedp.Do(ctx,
 		chromedp.EmulateViewport(1280, 900),
 		chromedp.Navigate(rig.Origin+"/"),
-		chromedp.WaitVisible(`[rst-shell-profile] > summary`, chromedp.ByQuery),
-		chromedp.Click(`[rst-shell-profile] > summary`, chromedp.ByQuery),
-		chromedp.WaitVisible(`#rail-locale > summary`, chromedp.ByQuery),
-		chromedp.Click(`#rail-locale > summary`, chromedp.ByQuery),
-		chromedp.WaitVisible(`#rail-locale [rst-dropdown-menu]`, chromedp.ByQuery),
-		chromedp.Evaluate(railMeasure, &raw),
+		chromedp.WaitVisible(chromedp.CSS(`[rst-shell-profile] > summary`)),
+		chromedp.Click(chromedp.CSS(`[rst-shell-profile] > summary`)),
+		chromedp.WaitVisible(chromedp.CSS(`#rail-locale > summary`)),
+		chromedp.Click(chromedp.CSS(`#rail-locale > summary`)),
+		chromedp.WaitVisible(chromedp.CSS(`#rail-locale [rst-dropdown-menu]`)),
+		harness.Into(&raw, chromedp.Evaluate[string](railMeasure)),
 	); err != nil {
 		t.Fatalf("driving the sidebar rail: %v", err)
 	}
@@ -433,22 +496,24 @@ func TestTheSidebarRailPutsThePersonAtItsFootAndTheProfileMenuOpensUpward(t *tes
 		t.Errorf("the profile card ends %dpx BELOW the avatar's top edge: it is a dropdown, not the dropup a menu at the foot of the rail has to be", -got.MenuLift)
 	}
 
-	// And the phone index, which replaced the drawer. The rail IS the
-	// page there, at least the height of the window, and the profile
-	// menu is lifted to its top, beside the heading: at the foot of a
-	// long index it would be out of reach. So the foot's distance from
-	// the rail's top is the measurement, and the card, language open,
-	// is asserted to be on screen.
+	// And the phone index, which replaced the drawer. The profile menu
+	// is placed in the header row at the top, beside the app's name: at
+	// the foot of a long index it would be out of reach. So the foot's
+	// distance from the top is the measurement, and the card, language
+	// open, is asserted to be on screen. In the one-row sidebar the rail
+	// is laid out into the shell's grid on a phone and has no box of its
+	// own (its top is the window's); the row and the index rows are
+	// measured by TestThePhoneShowsOneHeaderRow and the index drives.
 	var narrow string
-	if err := chromedp.Run(ctx,
+	if err := chromedp.Do(ctx,
 		chromedp.EmulateViewport(390, 780),
 		chromedp.Navigate(rig.Origin+"/index"),
-		chromedp.WaitVisible(`[rst-shell-profile] > summary`, chromedp.ByQuery),
-		chromedp.Click(`[rst-shell-profile] > summary`, chromedp.ByQuery),
-		chromedp.WaitVisible(`#rail-locale > summary`, chromedp.ByQuery),
-		chromedp.Click(`#rail-locale > summary`, chromedp.ByQuery),
-		chromedp.WaitVisible(`#rail-locale [rst-dropdown-menu]`, chromedp.ByQuery),
-		chromedp.Evaluate(railMeasure, &narrow),
+		chromedp.WaitVisible(chromedp.CSS(`[rst-shell-profile] > summary`)),
+		chromedp.Click(chromedp.CSS(`[rst-shell-profile] > summary`)),
+		chromedp.WaitVisible(chromedp.CSS(`#rail-locale > summary`)),
+		chromedp.Click(chromedp.CSS(`#rail-locale > summary`)),
+		chromedp.WaitVisible(chromedp.CSS(`#rail-locale [rst-dropdown-menu]`)),
+		harness.Into(&narrow, chromedp.Evaluate[string](railMeasure)),
 	); err != nil {
 		t.Fatalf("driving the phone index: %v", err)
 	}
@@ -457,9 +522,6 @@ func TestTheSidebarRailPutsThePersonAtItsFootAndTheProfileMenuOpensUpward(t *tes
 		t.Fatalf("reading the index measurement (%q): %v", narrow, err)
 	}
 	t.Logf("index: rail %dpx in a %dpx viewport, foot %dpx from the rail's top", small.RailHeight, small.Viewport, small.FootFromTop)
-	if small.RailHeight < small.Viewport-1 {
-		t.Errorf("the phone index's rail is %dpx in a %dpx window; the rail is the page there", small.RailHeight, small.Viewport)
-	}
 	if small.FootFromTop < 0 || small.FootFromTop > 32 {
 		t.Errorf("the profile menu is %dpx from the top of the index's rail; it belongs in the header row, by the rail's padding", small.FootFromTop)
 	}
@@ -493,15 +555,15 @@ func TestTheSidebarRailPutsThePersonAtItsFootAndTheProfileMenuOpensUpward(t *tes
 	//     asks the engine what it computed, asks the box to scroll to
 	//     its own bottom, and asks whether the person came into view.
 	var shortRaw string
-	if err := chromedp.Run(ctx,
+	if err := chromedp.Do(ctx,
 		chromedp.EmulateViewport(1280, 420),
 		chromedp.Navigate(rig.Origin+"/tall"),
-		chromedp.WaitVisible(`[rst-shell-profile] > summary`, chromedp.ByQuery),
-		chromedp.Click(`[rst-shell-profile] > summary`, chromedp.ByQuery),
-		chromedp.WaitVisible(`#rail-locale > summary`, chromedp.ByQuery),
-		chromedp.Click(`#rail-locale > summary`, chromedp.ByQuery),
-		chromedp.WaitVisible(`#rail-locale [rst-dropdown-menu]`, chromedp.ByQuery),
-		chromedp.Evaluate(railMeasure, &shortRaw),
+		chromedp.WaitVisible(chromedp.CSS(`[rst-shell-profile] > summary`)),
+		chromedp.Click(chromedp.CSS(`[rst-shell-profile] > summary`)),
+		chromedp.WaitVisible(chromedp.CSS(`#rail-locale > summary`)),
+		chromedp.Click(chromedp.CSS(`#rail-locale > summary`)),
+		chromedp.WaitVisible(chromedp.CSS(`#rail-locale [rst-dropdown-menu]`)),
+		harness.Into(&shortRaw, chromedp.Evaluate[string](railMeasure)),
 	); err != nil {
 		t.Fatalf("driving the rail in a short window: %v", err)
 	}
@@ -596,14 +658,11 @@ type barReading struct {
 // leaves them. So everything here is <details>, a media query and two
 // display rules, which is the claim §9 makes.
 func TestTheTopbarCollapsesItsTailBehindOneDisclosure(t *testing.T) {
-	src, ok := Layout("topbar")
-	if !ok {
-		t.Fatal("no topbar layout")
-	}
-	tmpl := template.Must(template.New("layout").Funcs(Funcs()).Funcs(template.FuncMap{
-		"asset":      func(p string) string { return "/" + strings.TrimPrefix(p, "static/") },
-		"iconAssets": func() template.HTML { return "" },
-	}).Parse(string(src)))
+	// The topbar as 0.37 shipped it: an app's own layout.html still has
+	// the Menu disclosure, and Fiesta still draws it.
+	src := oldLayout(t, "topbar")
+	tmpl := template.Must(template.New("layout").Funcs(Funcs()).
+		Funcs(fixtureFuncs()).Parse(string(src)))
 	// ui's partials, as an app parses them: the locale block calls locale-menu.
 	template.Must(tmpl.ParseFS(Templates(), "*.html"))
 	template.Must(tmpl.Parse(`{{define "content"}}<p>Content.</p>{{end}}`))
@@ -676,11 +735,11 @@ func TestTheTopbarCollapsesItsTailBehindOneDisclosure(t *testing.T) {
 
 	// 1. Wide: the collapse is not there.
 	var wideRaw string
-	if err := chromedp.Run(ctx,
+	if err := chromedp.Do(ctx,
 		chromedp.EmulateViewport(1280, 900),
 		chromedp.Navigate(rig.Origin+"/"),
-		chromedp.WaitVisible(`[rst-shell-bar]`, chromedp.ByQuery),
-		chromedp.Evaluate(measure, &wideRaw),
+		chromedp.WaitVisible(chromedp.CSS(`[rst-shell-bar]`)),
+		harness.Into(&wideRaw, chromedp.Evaluate[string](measure)),
 	); err != nil {
 		t.Fatalf("driving the wide topbar: %v", err)
 	}
@@ -703,11 +762,11 @@ func TestTheTopbarCollapsesItsTailBehindOneDisclosure(t *testing.T) {
 	// layout and 799 is the narrow one; an off-by-one here is a window
 	// width at which the bar has neither layout.
 	var edgeRaw string
-	if err := chromedp.Run(ctx,
+	if err := chromedp.Do(ctx,
 		chromedp.EmulateViewport(800, 780),
 		chromedp.Navigate(rig.Origin+"/"),
-		chromedp.WaitVisible(`[rst-shell-bar]`, chromedp.ByQuery),
-		chromedp.Evaluate(measure, &edgeRaw),
+		chromedp.WaitVisible(chromedp.CSS(`[rst-shell-bar]`)),
+		harness.Into(&edgeRaw, chromedp.Evaluate[string](measure)),
 	); err != nil {
 		t.Fatalf("driving the topbar at the breakpoint: %v", err)
 	}
@@ -718,14 +777,14 @@ func TestTheTopbarCollapsesItsTailBehindOneDisclosure(t *testing.T) {
 
 	// 2. Narrow: one control, and the tail behind it.
 	var closedRaw, openRaw string
-	if err := chromedp.Run(ctx,
+	if err := chromedp.Do(ctx,
 		chromedp.EmulateViewport(390, 780),
 		chromedp.Navigate(rig.Origin+"/"),
-		chromedp.WaitVisible(`[rst-shell-menu] > summary`, chromedp.ByQuery),
-		chromedp.Evaluate(measure, &closedRaw),
-		chromedp.Click(`[rst-shell-menu] > summary`, chromedp.ByQuery),
-		chromedp.WaitVisible(`[rst-shell-tail] [rst-shell-nav]`, chromedp.ByQuery),
-		chromedp.Evaluate(measure, &openRaw),
+		chromedp.WaitVisible(chromedp.CSS(`[rst-shell-menu] > summary`)),
+		harness.Into(&closedRaw, chromedp.Evaluate[string](measure)),
+		chromedp.Click(chromedp.CSS(`[rst-shell-menu] > summary`)),
+		chromedp.WaitVisible(chromedp.CSS(`[rst-shell-tail] [rst-shell-nav]`)),
+		harness.Into(&openRaw, chromedp.Evaluate[string](measure)),
 	); err != nil {
 		t.Fatalf("driving the collapsed topbar: %v", err)
 	}
@@ -757,15 +816,15 @@ func TestTheTopbarCollapsesItsTailBehindOneDisclosure(t *testing.T) {
 	// 3. The trap: opening the account menu must not close the
 	// navigation it was opened from.
 	var trapRaw string
-	if err := chromedp.Run(ctx,
-		chromedp.Click(`[rst-shell-account] > summary`, chromedp.ByQuery),
+	if err := chromedp.Do(ctx,
+		chromedp.Click(chromedp.CSS(`[rst-shell-account] > summary`)),
 		// Settle rather than WaitVisible: the failure this step exists
 		// for is the account menu never becoming visible, because it
 		// closed the disclosure it lives behind. Waiting for it would
 		// report that as a timeout instead of as the three sentences
 		// below, and a timeout says nothing about <details name>.
 		chromedp.Sleep(250*time.Millisecond),
-		chromedp.Evaluate(measure, &trapRaw),
+		harness.Into(&trapRaw, chromedp.Evaluate[string](measure)),
 	); err != nil {
 		t.Fatalf("opening the account menu inside the collapsed tail: %v", err)
 	}
@@ -783,13 +842,13 @@ func TestTheTopbarCollapsesItsTailBehindOneDisclosure(t *testing.T) {
 	// 4. And the smallest viewport the shells promise, with the tail
 	// open, because a stack that fits at 390px can still spill at 320.
 	var tinyRaw string
-	if err := chromedp.Run(ctx,
+	if err := chromedp.Do(ctx,
 		chromedp.EmulateViewport(320, 640),
 		chromedp.Navigate(rig.Origin+"/"),
-		chromedp.WaitVisible(`[rst-shell-menu] > summary`, chromedp.ByQuery),
-		chromedp.Click(`[rst-shell-menu] > summary`, chromedp.ByQuery),
-		chromedp.WaitVisible(`[rst-shell-tail] [rst-shell-nav]`, chromedp.ByQuery),
-		chromedp.Evaluate(measure, &tinyRaw),
+		chromedp.WaitVisible(chromedp.CSS(`[rst-shell-menu] > summary`)),
+		chromedp.Click(chromedp.CSS(`[rst-shell-menu] > summary`)),
+		chromedp.WaitVisible(chromedp.CSS(`[rst-shell-tail] [rst-shell-nav]`)),
+		harness.Into(&tinyRaw, chromedp.Evaluate[string](measure)),
 	); err != nil {
 		t.Fatalf("driving the collapsed topbar at 320px: %v", err)
 	}
@@ -878,7 +937,7 @@ func TestSelfShapedChildrenKeepTheirCornersInsideACard(t *testing.T) {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /tokens.css", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/css")
-		w.Write(TokensCSS())
+		w.Write(tokensRules())
 	})
 	// One route per theme, named by ThemeNames() rather than hardcoded:
 	// a fourth theme has to appear here without an edit.
@@ -943,11 +1002,11 @@ func TestSelfShapedChildrenKeepTheirCornersInsideACard(t *testing.T) {
 
 	for _, theme := range ThemeNames() {
 		var raw string
-		if err := chromedp.Run(ctx,
+		if err := chromedp.Do(ctx,
 			chromedp.EmulateViewport(1280, 900),
 			chromedp.Navigate(rig.Origin+"/"+theme+"/"),
-			chromedp.WaitVisible(`#in-0`, chromedp.ByQuery),
-			chromedp.Evaluate(measure, &raw),
+			chromedp.WaitVisible(chromedp.CSS(`#in-0`)),
+			harness.Into(&raw, chromedp.Evaluate[string](measure)),
 		); err != nil {
 			t.Fatalf("%s: driving the corner probe: %v", theme, err)
 		}
@@ -1176,14 +1235,14 @@ func TestMenusCapTheirHeightScrollAndFlipToFitTheViewport(t *testing.T) {
 
 	for _, leg := range []struct{ name, path string }{{"ltr", "/"}, {"rtl", "/rtl"}} {
 		var raw string
-		if err := chromedp.Run(ctx,
+		if err := chromedp.Do(ctx,
 			// 620px is short on purpose: it is the window in which a
 			// 388px menu opened from either bottom corner has nowhere
 			// to go, which is the whole subject.
 			chromedp.EmulateViewport(760, 620),
 			chromedp.Navigate(rig.Origin+leg.path),
-			chromedp.WaitVisible(`[data-corner="tl"] details`, chromedp.ByQuery),
-			chromedp.Evaluate(menuMeasure, &raw),
+			chromedp.WaitVisible(chromedp.CSS(`[data-corner="tl"] details`)),
+			harness.Into(&raw, chromedp.Evaluate[string](menuMeasure)),
 		); err != nil {
 			t.Fatalf("%s: driving the menus: %v", leg.name, err)
 		}
@@ -1364,11 +1423,13 @@ func TestTheScrollbarGutterHoldsTheLayoutStill(t *testing.T) {
 	read := func(path string) (width int) {
 		t.Helper()
 		var raw string
-		if err := chromedp.Run(ctx,
+		if err := chromedp.Do(ctx,
 			chromedp.EmulateViewport(900, 600),
 			chromedp.Navigate(rig.Origin+path),
-			chromedp.WaitVisible(`#ruler`, chromedp.ByQuery),
-			chromedp.Evaluate(`JSON.stringify(Math.round(document.getElementById('ruler').getBoundingClientRect().width))`, &raw),
+			chromedp.WaitVisible(chromedp.CSS(`#ruler`)),
+			harness.Into(&raw, chromedp.Evaluate[string](
+				`JSON.stringify(Math.round(document.getElementById('ruler')
+					.getBoundingClientRect().width))`)),
 		); err != nil {
 			t.Fatalf("measuring %s: %v", path, err)
 		}
@@ -1397,11 +1458,11 @@ func TestTheScrollbarGutterHoldsTheLayoutStill(t *testing.T) {
 	// modal's scroll lock removes it, and the page jumps sideways while
 	// the reader is watching.
 	var raw string
-	if err := chromedp.Run(ctx,
+	if err := chromedp.Do(ctx,
 		chromedp.EmulateViewport(900, 600),
 		chromedp.Navigate(rig.Origin+"/tall"),
-		chromedp.WaitVisible(`#ruler`, chromedp.ByQuery),
-		chromedp.Evaluate(measure, &raw),
+		chromedp.WaitVisible(chromedp.CSS(`#ruler`)),
+		harness.Into(&raw, chromedp.Evaluate[string](measure)),
 	); err != nil {
 		t.Fatalf("driving the modal scroll lock: %v", err)
 	}
@@ -1409,10 +1470,10 @@ func TestTheScrollbarGutterHoldsTheLayoutStill(t *testing.T) {
 	if err := json.Unmarshal([]byte(raw), &stable); err != nil {
 		t.Fatalf("reading the modal measurement (%q): %v", raw, err)
 	}
-	if err := chromedp.Run(ctx,
+	if err := chromedp.Do(ctx,
 		chromedp.Navigate(rig.Origin+"/tall-auto"),
-		chromedp.WaitVisible(`#ruler`, chromedp.ByQuery),
-		chromedp.Evaluate(measure, &raw),
+		chromedp.WaitVisible(chromedp.CSS(`#ruler`)),
+		harness.Into(&raw, chromedp.Evaluate[string](measure)),
 	); err != nil {
 		t.Fatalf("driving the modal scroll lock without the gutter: %v", err)
 	}
@@ -1551,20 +1612,22 @@ func TestClearingASearchIsALinkAndTheNativeCrossIsGone(t *testing.T) {
 	// live once the field has focus. Worth recording: a drive that
 	// skips the focus measures a button that is there but inert, and
 	// concludes it is absent.
-	clickTheNativeCross := func(sel string) chromedp.Action {
-		return chromedp.ActionFunc(func(ctx context.Context) error {
-			var at []float64
+	clickTheNativeCross := func(sel string) chromedp.Action[chromedp.Void] {
+		click := func(ctx context.Context, target *chromedp.Target) error {
 			expr := fmt.Sprintf(`(() => {
 			  const el = document.querySelector(%q);
 			  const r = el.getBoundingClientRect();
 			  const rtl = getComputedStyle(el).direction === "rtl";
 			  return [rtl ? r.left + 8 : r.right - 8, r.top + r.height / 2];
 			})()`, sel)
-			if err := chromedp.Evaluate(expr, &at).Do(ctx); err != nil {
+			at, err := chromedp.Evaluate[[]float64](expr)(ctx, target)
+			if err != nil {
 				return err
 			}
-			return chromedp.MouseClickXY(at[0], at[1]).Do(ctx)
-		})
+			_, err = chromedp.MouseClickXY(at[0], at[1])(ctx, target)
+			return err
+		}
+		return chromedp.Func(click)
 	}
 
 	for _, leg := range []struct{ name, path, control string }{
@@ -1576,13 +1639,14 @@ func TestClearingASearchIsALinkAndTheNativeCrossIsGone(t *testing.T) {
 		// does not, Chromium is not drawing the button where this leg
 		// clicks and the leg's own assertion could not have failed.
 		var nativeValue string
-		if err := chromedp.Run(ctx,
+		if err := chromedp.Do(ctx,
 			chromedp.EmulateViewport(900, 600),
 			chromedp.Navigate(rig.Origin+leg.control),
-			chromedp.WaitVisible(`#q`, chromedp.ByQuery),
-			chromedp.Focus(`#q`, chromedp.ByQuery),
+			chromedp.WaitVisible(chromedp.CSS(`#q`)),
+			chromedp.Focus(chromedp.CSS(`#q`)),
 			clickTheNativeCross(`#q`),
-			chromedp.Evaluate(`document.getElementById('q').value`, &nativeValue),
+			harness.Into(&nativeValue, chromedp.Evaluate[string](
+				`document.getElementById('q').value`)),
 		); err != nil {
 			t.Fatalf("%s: driving the control input: %v", leg.name, err)
 		}
@@ -1591,14 +1655,16 @@ func TestClearingASearchIsALinkAndTheNativeCrossIsGone(t *testing.T) {
 		}
 
 		var raw, stillThere string
-		if err := chromedp.Run(ctx,
+		if err := chromedp.Do(ctx,
 			chromedp.EmulateViewport(900, 600),
 			chromedp.Navigate(rig.Origin+leg.path),
-			chromedp.WaitVisible(`[rst-search-clear]`, chromedp.ByQuery),
-			chromedp.Evaluate(clearMeasure, &raw),
-			chromedp.Focus(`[rst-search] input[type=search]`, chromedp.ByQuery),
+			chromedp.WaitVisible(chromedp.CSS(`[rst-search-clear]`)),
+			harness.Into(&raw, chromedp.Evaluate[string](clearMeasure)),
+			chromedp.Focus(chromedp.CSS(`[rst-search] input[type=search]`)),
 			clickTheNativeCross(`[rst-search] input[type=search]`),
-			chromedp.Evaluate(`document.querySelector('[rst-search] input[type=search]').value`, &stillThere),
+			harness.Into(&stillThere, chromedp.Evaluate[string](
+				`document.querySelector('[rst-search] input[type=search]')
+					.value`)),
 		); err != nil {
 			t.Fatalf("%s: driving the search form: %v", leg.name, err)
 		}
@@ -1749,11 +1815,11 @@ func TestAMenuOpenedInsideAShortFrameIsStillUsable(t *testing.T) {
 })()`
 
 	var raw string
-	if err := chromedp.Run(ctx,
+	if err := chromedp.Do(ctx,
 		chromedp.EmulateViewport(900, 1200),
 		chromedp.Navigate(rig.Origin+"/"),
-		chromedp.WaitVisible(`iframe[data-h]`, chromedp.ByQuery),
-		chromedp.Evaluate(measure, &raw),
+		chromedp.WaitVisible(chromedp.CSS(`iframe[data-h]`)),
+		harness.Into(&raw, chromedp.Evaluate[string](measure)),
 	); err != nil {
 		t.Fatalf("driving the framed menus: %v", err)
 	}
@@ -1922,8 +1988,8 @@ func TestAMenuDoesNotOutliveTheAnchorScrolledAwayFromUnderIt(t *testing.T) {
 	}
 	get := func(id string) orphanReading {
 		t.Helper()
-		var raw string
-		if err := chromedp.Run(ctx, chromedp.Evaluate(read(id), &raw)); err != nil {
+		raw, err := chromedp.Run(ctx, chromedp.Evaluate[string](read(id)))
+		if err != nil {
 			t.Fatalf("reading %s: %v", id, err)
 		}
 		var out orphanReading
@@ -1933,13 +1999,13 @@ func TestAMenuDoesNotOutliveTheAnchorScrolledAwayFromUnderIt(t *testing.T) {
 		return out
 	}
 
-	if err := chromedp.Run(ctx,
+	if err := chromedp.Do(ctx,
 		chromedp.EmulateViewport(900, 700),
 		chromedp.Navigate(rig.Origin+"/"),
-		chromedp.WaitVisible(`#subject-menu`, chromedp.ByQuery),
-		chromedp.Click(`#subject-menu > summary`, chromedp.ByQuery),
-		chromedp.Click(`#control-menu > summary`, chromedp.ByQuery),
-		chromedp.WaitVisible(`#subject-menu [rst-dropdown-menu]`, chromedp.ByQuery),
+		chromedp.WaitVisible(chromedp.CSS(`#subject-menu`)),
+		chromedp.Click(chromedp.CSS(`#subject-menu > summary`)),
+		chromedp.Click(chromedp.CSS(`#control-menu > summary`)),
+		chromedp.WaitVisible(chromedp.CSS(`#subject-menu [rst-dropdown-menu]`)),
 	); err != nil {
 		t.Fatalf("opening the menus: %v", err)
 	}
@@ -1967,17 +2033,21 @@ func TestAMenuDoesNotOutliveTheAnchorScrolledAwayFromUnderIt(t *testing.T) {
 	}
 
 	// Take the anchor away.
-	if err := chromedp.Run(ctx, chromedp.Evaluate(
-		`(() => { for (const id of ["subject", "control"]) document.getElementById(id).scrollTop = 150; return "ok"; })()`,
-		new(string))); err != nil {
+	if err := chromedp.Do(ctx, harness.Into(new(string),
+		chromedp.Evaluate[string](`(() => {
+			for (const id of ["subject", "control"])
+				document.getElementById(id).scrollTop = 150;
+			return "ok";
+		})()`))); err != nil {
 		t.Fatalf("scrolling the anchors away: %v", err)
 	}
 	// Anchor positioning — placement and position-visibility both —
 	// settles during paint, not during the scroll, so the reading waits
 	// for two frames rather than racing the compositor.
-	if err := chromedp.Run(ctx, chromedp.Evaluate(
+	settle := harness.Into(new(string), chromedp.Evaluate[string](
 		`new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r("ok"))))`,
-		new(string), func(p *runtime.EvaluateParams) *runtime.EvaluateParams { return p.WithAwaitPromise(true) })); err != nil {
+		chromedp.EvalAwaitPromise))
+	if err := chromedp.Do(ctx, settle); err != nil {
 		t.Fatalf("waiting for the anchored positions to settle: %v", err)
 	}
 

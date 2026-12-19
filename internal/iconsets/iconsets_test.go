@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"amadan.net/rastrillo/fiesta/v2"
 	"amadan.net/rastrillo/rastrillo"
 )
 
@@ -220,13 +221,25 @@ func TestLucideNameAnswersEverySlug(t *testing.T) {
 // ── The counts written in prose ──────────────────────────────────────
 
 // numberWords is the English number words this project's prose spells
-// out. Go past twenty and prose stops spelling numbers anyway, so a
-// count that walks off the end is a failure rather than a gap: the gate
-// below says so instead of silently checking nothing.
+// out. A count that walks off the end is a failure rather than a gap:
+// the gate below says so instead of silently checking nothing.
 var numberWords = []string{
 	"zero", "one", "two", "three", "four", "five", "six", "seven",
 	"eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen",
 	"fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty",
+	"twenty-one", "twenty-two", "twenty-three", "twenty-four",
+	"twenty-five", "twenty-six", "twenty-seven", "twenty-eight",
+	"twenty-nine", "thirty",
+}
+
+// longestFirst orders the words so the pattern tries "twenty-four"
+// before "twenty": RE2 takes the first alternative that matches, and
+// "\btwenty\b" matches inside "twenty-four" because "-" is not a word
+// character, which would read every compound count as twenty.
+func longestFirst(words []string) []string {
+	out := append([]string(nil), words...)
+	sort.SliceStable(out, func(i, j int) bool { return len(out[i]) > len(out[j]) })
+	return out
 }
 
 func numberWord(n int) string {
@@ -240,7 +253,7 @@ func numberWord(n int) string {
 // countedNoun matches "<number word> slugs" — the two shapes the three
 // documents use to state how big this set is.
 var (
-	anyNumber   = `(` + strings.Join(numberWords, "|") + `)`
+	anyNumber   = `(` + strings.Join(longestFirst(numberWords), "|") + `)`
 	countPhrase = regexp.MustCompile(`\b` + anyNumber + ` of the ` + anyNumber + `\b`)
 	countedNoun = regexp.MustCompile(`\b` + anyNumber + ` slugs\b`)
 )
@@ -368,5 +381,35 @@ func TestFontAwesomeCreditTravelsWithTheSource(t *testing.T) {
 	got, _ := Render("lucide", Inline)
 	if strings.Contains(string(got.Source), "fontawesome") {
 		t.Error("lucide source mentions font-awesome")
+	}
+}
+
+// Inline Lucide is Fiesta's drawing on Fiesta's grid, and iconsets.go
+// keeps no copy of it. The open tag stays this package's: it is the
+// scaffolded source's, with the viewBox written per glyph.
+func TestInlineLucideIsFiestas(t *testing.T) {
+	source, err := os.ReadFile("iconsets.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	lucide := sets["lucide"]
+	viewBox := regexp.MustCompile(`viewBox="([^"]*)"`)
+	for _, slug := range fiesta.IconSlugs() {
+		svg, _ := fiesta.Icon(slug)
+		_, inner, _ := strings.Cut(string(svg), ">")
+		inner = strings.TrimSuffix(inner, "</svg>")
+		glyph := lucide.glyphs[slug]
+		if glyph.Body != inner {
+			t.Errorf("Lucide %s draws %s; Fiesta draws %s",
+				slug, glyph.Body, inner)
+		}
+		grid := viewBox.FindStringSubmatch(string(svg))[1]
+		if glyph.ViewBox != grid {
+			t.Errorf("Lucide %s sits on %q; Fiesta's on %q",
+				slug, glyph.ViewBox, grid)
+		}
+		if strings.Contains(string(source), inner) {
+			t.Errorf("iconsets.go keeps a copy of Lucide %s's drawing", slug)
+		}
 	}
 }

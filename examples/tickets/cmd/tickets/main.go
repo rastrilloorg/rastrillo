@@ -16,16 +16,13 @@ import (
 	"log/slog"
 	"net/http"
 	"os"
-	"slices"
 
 	"amadan.net/rastrillo/rastrillo"
 	"amadan.net/rastrillo/rastrillo/locales"
+	"amadan.net/rastrillo/rastrillo/ui"
 
-	ticketsassets "tickets"
 	"tickets/gen"
 	genlocales "tickets/gen/locales"
-	announcementsstore "tickets/gen/store/announcements"
-	ticket_typesstore "tickets/gen/store/ticket_types"
 	"tickets/internal/tickets"
 )
 
@@ -36,15 +33,14 @@ func main() {
 	// the database (pragmas, eager ping, the schema migration), and
 	// hands the *sql.DB back through Router — the F4 seam (see
 	// examples/blog/cmd/blog/main.go, the same wiring). Migrations is
-	// the two generated stores' own vars concatenated, unaltered: the
-	// exclusive resource's table plus the mergeable resource's eventlog
-	// schema (announcementsstore.Migrations re-exports it) — this app
-	// adds no column of its own, unlike the blog's published (internal/
-	// blog/store.go); there is nothing here but what the manifests
-	// declared.
+	// the two generated stores' statements, unaltered and defined once
+	// in tickets.BootSchema: the exclusive resource's table plus the
+	// mergeable resource's eventlog schema — this app adds no column of
+	// its own, unlike the blog's published (internal/blog/store.go);
+	// there is nothing here but what the manifests declared.
 	err := rastrillo.Run(rastrillo.Options{
 		DBPath:      "tickets.db",
-		Migrations:  slices.Concat(ticket_typesstore.Migrations, announcementsstore.Migrations),
+		Migrations:  tickets.Migrations,
 		BaseCatalog: genlocales.BaseCatalog,
 		Logger:      logger,
 		// Locales and DefaultLocale come from manifest/app.toml, through
@@ -74,20 +70,20 @@ func main() {
 				return nil, err
 			}
 
-			// A fresh Ctx per request. The zero Actor is the app
-			// itself: honest for an app with no auth (see the
-			// blog's F7). Render is the manifest system's seam
-			// (design doc): every one of gen/router.go's seven routes
-			// is a generated action, and app.Render is the only
-			// function any of them ever calls into.
+			// A fresh Ctx per request. Nobody signs in here, so the
+			// screens answer only because OpenToEveryone lets them.
+			// Render is the manifest system's seam (design doc):
+			// app.Render is the only function a generated action
+			// calls into.
 			mux := gen.Router(booted, func(*http.Request) *rastrillo.Ctx {
-				return &rastrillo.Ctx{DB: db, Logger: logger, Actor: rastrillo.Actor{}, Render: app.Render}
+				return &rastrillo.Ctx{DB: db, Logger: logger,
+					Authorize: tickets.OpenToEveryone, Render: app.Render}
 			})
 
 			// The app serves its own static files — the framework
 			// never does. They are embedded (assets.go), so the
 			// binary is self-contained wherever it starts (F8).
-			mux.Handle("GET /static/", http.FileServerFS(ticketsassets.StaticFS))
+			mux.Handle("GET /static/", tickets.Assets.Handler())
 
 			// app.Middleware puts the request's localizer on the
 			// context (ui.Pages.Middleware); Router must return a
@@ -97,6 +93,8 @@ func main() {
 			outer.Handle("/", app.Middleware(mux))
 			return outer, nil
 		},
+		// Link previews need the app's public address.
+		Wrap: ui.WithOrigin(rastrillo.Origin("TICKETS_ORIGIN", logger)),
 	})
 	if err != nil {
 		logger.Error("serve failed", "err", err)

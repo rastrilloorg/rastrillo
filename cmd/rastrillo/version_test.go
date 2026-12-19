@@ -68,7 +68,7 @@ func TestFallbackVersionMatchesTheChangelog(t *testing.T) {
 // source tarball has no tags, and a gate that cannot run is not
 // evidence of a problem.
 func TestFallbackVersionIsNotBehindTheNewestTag(t *testing.T) {
-	cmd := exec.Command("git", "tag", "--list", "v*")
+	cmd := exec.Command("git", "tag", "--list", "--merged", "HEAD", "v*")
 	cmd.Dir = repoRootForVersion(t)
 	out, err := cmd.Output()
 	if err != nil {

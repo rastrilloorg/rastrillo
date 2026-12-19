@@ -4,6 +4,8 @@ Adding sign-in to an app that has none, step by step: skill/add-signin.md.
 
 ## The session core
 
+- `sessions` keeps a SQLite row and a cookie per session (`__Host-`
+  prefixed on https), with a 30-day TTL by default.
 - Viewer: `sessions.UserID(r)` (int64, ok) or `sessions.Current(r)`
   (Subject, Method, AuthTime, At). Past `Require`, `ok` holds only when
   the plugin's Subject is a numeric user id (see magic links below).
@@ -12,14 +14,37 @@ Adding sign-in to an app that has none, step by step: skill/add-signin.md.
 - Sign-in redirects go through `sessions.SafeReturn(r, "/")`, never a
   raw `return_to`. `s.Sweep(time.Now())` deletes expired rows.
 - `s.RequireFresh(maxAge)` step-up: past maxAge, GET/HEAD adds
-  `reauth=1`; re-signing-in, a `passkey` assertion or a `totp` code
-  rotates fresh. 2FA: `secondfactor.New` is the gate;
+  `reauth=1`, and `force=1` (send a link) for Keymail with no
+  `auth_time`. No AuthTime is never fresh: a plugin of your own sets
+  `AuthTime: time.Now()`. Re-signing-in, a `passkey` assertion
+  or a `totp` code rotates fresh. 2FA: `secondfactor.New` is the gate;
   `Config.SecondFactor` = `g.Hold`; `g.Add(pk, tp)`; a factor completes
   `g.Pending(r)` via `g.Complete`. Merge `secondfactor.Schema` AFTER
   `passkey.Schema` (it adopts passkey's old tables). Lost factor: a
   recovery code redeems at POST `/signin/recovery`
   (`g.SignInRecovery`), minted by `g.RegenerateRecoveryCodes` behind
   `RequireFresh`. docs/site/second-factors.md
+
+## The default sign-in (`signin`)
+
+An `--auth=signin` app's `newSignins` calls `signin.New(signin.Config{
+Auth, Sessions: app.auth.Sessions(), DB, Origin, Key (crypto.Derive of
+the instance key), Proof, Ways: signin.Passkey | signin.Passphrase,
+Render, Steps})`; `signin.Authenticator` (address and code alone) is
+opt-in, never a default; routes get `app.signins.Mount`
+beside auth's and `Gate` as a guard before them; the screen handler
+calls `app.signins.Fill(&state)`. The authenticator and passphrase sign
+in through `auth.Admit`, a passkey through passkey's discovery, which
+asks `Authorize`; the email link is always a way in. After a link
+sign-in, a person with no added way gets "Sign in faster next time"
+until they add one or press Not now (Keymail sign-ins skip it). The
+screen leads with the way the browser used last; Sign-in options is
+`/account/signin`. Sign-up details are a `signin.Step{Path, Needed:
+func(ctx, subject) (bool, error)}`: mount the page in the owned group
+and, once saved, call `app.signins.Next(response, request)` (it reads
+`return_to`). `Ways: 0` is link only. `New` refuses records mode,
+`BlindLinks` and `SecondFactor`; with `SubjectFor`, set `Lookup`. Merge
+`signin.Schema` after `totp.Schema`. docs/site/signin.md
 
 ## Password plugin traps
 
@@ -48,27 +73,38 @@ spend the link; GET alone 405s. **Under `auth`, never
 0`. Use `auth.From(r)` or `sessions.Current(r)` and map the address to
 your user's id first. docs/site/magic-links.md
 
-**No database (a home or hub):** `auth.Config{Records, Pepper, Signed: &sessions.Signed{Name, Key}}` keeps users and links in `objrec` and signs 15-minute cookies; mount `a.Refresh` at `/_carlos/refresh`. A path-routed tenant only verifies: `sessions.Config{Signed: &sessions.Signed{Name, Keys}}`. `Blind` stores only the email's HMAC. No `SecondFactor`. docs/site/sessions.md
+**No database (a home or hub):** `auth.Config{Records, Pepper, Signed: &sessions.Signed{Name, Key}}` keeps users and links in `objrec` and signs 15-minute cookies; mount `app.auth.Refresh` at `/_carlos/refresh`. A path-routed tenant only verifies: `sessions.Config{Signed: &sessions.Signed{Name, Keys}}`; its session proves who, not membership, so check its members (`idear`) before anything but the person's own rows. `Blind` stores only the email's HMAC. No `SecondFactor`. docs/site/sessions.md
 
 **Sign-in screen:** set `auth.Config.SigninScreen: true` and render
 `{{template "signin" (dict "L" $L "State" .Signin "Brand" .Brand)}}`
-(title: `signin-title`) in the `stage` shell, from `st :=
-a.SigninState(r)` (set `st.Passkey` if passkey discovery is mounted),
-then `a.PrepareSigninResponse(w, st)` before rendering; make that
-handler `RenderConfirm` too. Mount `POST /signin/forget` → `a.Forget`;
-with passkeys, serve `passkey.JS()` beside `webauthn.JS()`, set both
-URLs (`ScriptURL`, `ModuleURL`) on `st.Passkey`, and wire
-`passkey.Config.Remember: a.RememberJar()`. An admission check in front
-of `Begin` answers refusals with `a.AnswerAsSent(w, r)`, never its own
+(title: `signin-title`) in the `stage` shell, from `state :=
+app.auth.SigninState(request)` (set `state.Passkey` if passkey
+discovery is mounted), then `app.auth.PrepareSigninResponse(response,
+state)` before rendering; make that handler `RenderConfirm` too, as an
+`--auth=signin` app's `signinScreen` is. Mount `POST /signin/forget` →
+`app.auth.Forget`. `SigninOneWay: true` draws one way in per page, with
+"Other ways to sign in" (`?ways=1`, `?way=`); set `state.Federated`
+(`auth.FederatedDoor{Provider, Href, Label}`) for Oficina ID or
+Google and `state.AppProblem` for your refusal text. After federated
+sign-in, before writing the response, take `jar :=
+app.auth.RememberJar()` and call `jar.EndAttempt(response)`, then
+`jar.Remember(response, lastsignin.Record{Method:
+lastsignin.MethodFederated, Provider: lastsignin.ProviderGoogle,
+Address: address})`. With passkeys, serve `passkey.JS()` and
+`passkey.ProbeJS()` beside `webauthn.JS()`, set the URLs (`ScriptURL`,
+`ProbeURL`, `ModuleURL`) on `state.Passkey`, render `signin-head` in the
+page's `head-early` block, and wire `passkey.Config.Remember:
+app.auth.RememberJar()`. An admission check in front of `Begin` answers
+refusals with `app.auth.AnswerAsSent(response, request)`, never its own
 `?sent=1`.
 
 **CSP:** `form-action 'self'` covers a form's whole redirect chain, so
 `Begin`'s 303 to a keymail server is refused. With `SigninScreen` on,
 keymail continues on your own page and `form-action` stays `'self'`.
-Only a hand-built sign-in page with the screen off restates
-`Options.CSP` (it replaces the policy wholesale) with the keymail
-origin appended: `default-src 'self'; style-src 'self' 'unsafe-hashes'
-'sha256-yJxAE4rjdcckohdlnvecSporPcqS9xOaA4hJxi87LMc='; img-src 'self'
-data:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'
-https://keymail.dev`. `auth.Config.KeymailServers` limits which keymail
-servers are trusted; other addresses get a link.
+Only a hand-built sign-in page with the screen off adds the keymail
+origin:
+`CSPAllow: map[string][]string{"form-action": {"https://keymail.dev"}}`.
+`auth.Config.KeymailServers` limits which keymail servers are trusted;
+other addresses get a link. Nil (the default) trusts any delegated
+server but dials public addresses only;
+`[]string{}` turns Keymail off.

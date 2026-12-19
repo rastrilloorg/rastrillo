@@ -30,9 +30,1953 @@ What changed:
 - Seven new icon slugs for the toolbar: `bold`, `italic`, `link`, `heading-2`, `heading-3`, `list` and `list-ordered`.
 - The editor is ProseMirror, vendored at pinned versions that the gate checks. It is the first third-party JavaScript Rastrillo ships. Reading HTML adds one Go dependency, `golang.org/x/net`.
 
-**A JSON API for every app, and agents that act for a person (breaking
-upgrade for generated apps and for code that reads `Actor`).** A
-manifest resource can now be served as JSON at `/api/v1`. A person
+**Added: stop background work by a deadline.** `Group.Shutdown(ctx)` stops a `background.Group` as `Stop` does, but waits only until `ctx` ends, and returns `ctx.Err()` if work is still running. Only the wait has a deadline; the work carries on until it returns or the process exits. `Group.Running()` names the work running now, so you can log what held a shutdown up. Use them when a deploy is waiting for your process to exit: `Stop` waits as long as the work takes, which kept one app's socket closed for 71 seconds. `Stop` still waits that long, and `Serve` still calls it, so an app on `Options.Background` waits as long as before; giving `Serve` a deadline is #699. One change to `Stop`: a `Loop` no longer starts another pass once its group is stopping. See [background](/docs/reference/background#stopping).
+
+**Fixed: `budget test -require` judges subtests.** `-require` only ever saw top-level tests pass, so a required subtest (`TestHeadless/4c_rebase`) always read as "did not pass in this run", even when it passed. Now any test or subtest named in full counts. A required test must pass every time it ran in the stream: one that failed or skipped in any of its runs is refused, even with a pass beside it. This changes top-level names too: under v0.61.0 one pass anywhere in the run was enough, and now a required top-level test that failed or skipped in any of its runs is refused. Require the full name, for example `TestHeadless/4c_rebase`. If that subtest skips, the requirement fails even when `TestHeadless` passes. Requiring only `TestHeadless` still checks only the parent. Timing records still cover only top-level tests.
+
+## v0.61.0
+
+**Changed: a Rastrillo upgrade makes a security review due only when the newly required release has a security advisory the reviewed version does not cover.** Before, every minor upgrade did. `rastrillo security` now names that release when it says a review is due. The other times a review is due have not changed. In an app made earlier, change "on each Rastrillo minor upgrade" to "on a Rastrillo security upgrade" in `AGENTS.md`, or in `README.md` for a bare app.
+
+## v0.60.0
+
+**Fixed: a press on a busy proof-of-work button could do nothing.** This affects forms that solve their proof before they are sent, such as the email sign-in form in apps made by `rastrillo new`. If somebody pressed the spinner on the button and it disappeared before they let go, the form was not sent and they had to press again. Upgrade and deploy; nothing else changes.
+
+**Added: your own line of help under the sign-in card's email field.** Pass `EmailHelp` to `signin` or `signin-view`, for example when some addresses sign in a different way. It shows only while the card asks for an email address. Nothing changes if you don't pass it. See [The sign-in screen](/docs/reference/ui#the-sign-in-screen).
+
+## v0.59.0
+
+**Fixed (security): the JavaScript crypto files check every public key.** Severity: medium. `seal`, `open` and `verify` from `crypto.JS()` now check that a public key is a valid point on its curve before using it, as Go already did. `keyring.JS()` and `vault.JS()` use the same file, so upgrade if you serve any of the three:
+
+1. `go get amadan.net/rastrillo/rastrillo@v0.59.0`, then `go mod tidy`.
+2. If you copied `crypto.mjs` into your own `static/`, copy it again.
+3. Deploy, so that browsers get the new file.
+
+An invalid key now throws `rastrillo/crypto: not a P-256 public key`, and `verify` returns `false`. Data you have already sealed still opens, and you do not need to encrypt it again.
+
+**Upgrade: give an existing app the new icons and link previews.** New apps have them from the start (below). For an app made by v0.58.0 or earlier, in order:
+
+1. Upgrade the module, then run `go mod tidy` and install the `rastrillo` command at the same version.
+2. Commit your work, then run `rastrillo doctor -fix`. In your layouts it adds a call to the `site-head` partial. In your Go code it adds the app's name, a placeholder description and its origin. In `static/` it draws any of the seven files that are missing. It edits only code it recognises as `rastrillo new`'s, and prints what to add by hand for the rest. A sign-in page that still matches `rastrillo new`'s gains the app's icon.
+3. Read the diff. Write your own description in `Site.Description`, and run `rastrillo brand --logo <file>` if you have a logo.
+4. Run `rastrillo generate`. Until you do, `rastrillo generate --check` fails. In a `bare` app, run `go mod tidy` after it.
+
+Nothing changes in your pages until you run step 2.
+
+**Upgrade: some names now belong to Rastrillo.** If your app uses one of these for something else, rename yours:
+
+- The template function `siteHead`. `ui.NewPages` refuses an app function with that name.
+- The template `site-head`. One of your own replaces Rastrillo's partial.
+- The templates `description`, `image`, `image-alt`, `share-title` and `share-path`. Once your layout calls `site-head` and your `ui.Site` has a `Name`, it reads a template by one of these names as what the page shares, such as its description.
+
+`doctor -fix` does not add `site-head` while your app has one of these.
+
+**Upgrade: check your own link-preview tags.** If a layout or a page already writes an `og:` or `twitter:` tag or a description, `doctor -fix` does not add `site-head`, because a chat app would read its tags before yours. `doctor` lists each tag and the block it becomes. Move them, then add `{{template "site-head" .}}` after the viewport tag yourself.
+
+**Added: every new app has a favicon, icons and link previews.** `rastrillo new` draws a mark from the app's name, in its theme's colours, and writes a favicon, a home-screen icon, a web manifest and a 1200 by 630 preview card to `static/`. Every page's head links them, and has a description, `theme-color` and the Open Graph and Twitter card tags a chat app makes a preview from. The tab shows the app's name instead of "Hello". The name and description are `ui.Site` in `render.go`.
+
+- A page changes what it shares with the blocks `description`, `image`, `image-alt`, `share-title` and `share-path`. [Icons and link previews](/docs/templates#icons-and-link-previews) has examples.
+- A preview picture that is not a static file, such as an upload, needs its full `https://` address. Written as a path, it is left out.
+- `og:url` never carries the query string.
+- `og:locale` is left out when the page's language has no known region, as with plain `en`.
+- Previews need the app's public address. New apps pass it with `ui.WithOrigin`, from `<APP>_ORIGIN`, or from the instance's own hostname on CARLOS.
+- A link to a page behind sign-in previews with the app's name and links to its home page. The sign-in page now shows the app's mark.
+- An app made with `--design-system=false` gets a title, a description and an inline favicon, and no preview.
+
+**Added: `rastrillo brand` puts your logo on your app.** `rastrillo brand --logo <file>` makes every icon and the preview card from an SVG, or from a PNG or JPEG of at least 512 px on its short side. `rastrillo brand --redraw` draws them again from the app's name, after a rename or a change of theme. See [brand](/docs/reference/brand).
+
+**Added: post-quantum encryption and signatures in Go.** They are designed to hold against a quantum computer. Encrypt to somebody's public key with `crypto.SealV2` and `OpenV2`, and sign with `SignV2` and `VerifyV2`. Use them for anything new; `Seal`, `Open`, `Sign` and `Verify` still work. Sealing combines ML-KEM-1024 with P-384, so an attacker has to break both, and signing uses ML-DSA-65. They arrived in v0.56.0, whose notes left them out. The output is larger, so check your columns, headers and body limits. Sealing adds 1,683 bytes, up from 93, and a signature is 3,311 bytes, up from 64.
+
+**Added: `crypto.JSV2`, the same functions in the browser.** Serve its files, let your Content-Security-Policy run them, and import `/crypto/crypto-v2.mjs`. There is no build step. [The crypto reference](docs/site/reference/crypto.md) has the rest, and `skill/encrypt.md` covers it for coding agents.
+
+```go
+mux.Handle("GET /crypto/", http.StripPrefix("/crypto/",
+	http.FileServerFS(crypto.JSV2())))
+
+return rastrillo.Serve(rastrillo.Options{
+	Mux:      mux,
+	CSPAllow: crypto.JSV2CSPAllow(nil),
+})
+```
+
+The browser's own ML-KEM and ML-DSA are used where they exist and pass a check. Otherwise the page loads `@noble/post-quantum` 0.7.1, a JavaScript library that comes with Rastrillo and has not been independently audited. Chromium always needs it to seal and open. In Chromium 159 slowed four times to stand in for a phone, the first seal took about 60 ms and later ones about 4 ms. With the library doing all the work, as in a browser without ML-KEM, those were about 150 ms and 7 ms. We have not measured a real phone.
+
+`JSV2CSPAllow` lets the page run that one library file, by its SHA-256 hash. Three policies need more:
+
+- If yours relies on `'unsafe-inline'` for scripts, allow your inline scripts by hash too. Browsers ignore `'unsafe-inline'` beside a hash.
+- If a module worker uses these files, add `blob:` to the worker's own policy.
+- If yours has `require-trusted-types-for 'script'`, add a default Trusted Types policy whose `createScriptURL` returns the library's `blob:` URL.
+
+**Changed: `rastrillo doctor` reminds you of a drawn icon or a placeholder description.** If the app is for a real organisation or product, ask for its logo and a description. This is advice: it never changes the exit code.
+
+**Changed: `Assets.Handler` serves a `.webmanifest` file as `application/manifest+json`.** Before, a server with no MIME table of its own sent it as plain text.
+
+**Changed: `basepathtest.Leaks` checks `og:url` and `og:image`.** A preview address that starts with a single `/` and is outside the app's base path now counts as a leak. A full `https://` address is not checked.
+
+- New dependency: `github.com/srwiley/oksvg` v0.1.0 and `github.com/srwiley/rasterx`, with `golang.org/x/image` v0.48.0. Only the `rastrillo` command uses them, to draw the icons. They are not built into your app.
+
+## v0.58.0
+
+**Changed: page weight no longer fails your build unless you ask it to.** `make perf` still weighs the framework CSS and JS each page loads. A page over its limit is now reported, with the files that make it heavy. If any page was reported without failing, one line at the end counts the pages over and names the heaviest. Nothing needs to change when you upgrade.
+
+- To have it fail, add `weight * <bytes> <reason>` to `.rastrillo/budgets.txt`. Every page without a record of its own is then held to that many bytes.
+- A weight record for one page still fails that page when it is over. If you added records only to get past the 16 kB default, you can delete them.
+- When a page gets much lighter than its record, `make perf` suggests lowering or deleting the record. That no longer fails the build. Before, a record far above its page's weight, or for a page back under the default, failed the build.
+- These still fail: a page that uses a style its own slice of the stylesheet left out, a weight record for a page that no longer exists, and `perftest.FirstLoad`, if you call it yourself.
+
+**Fixed: a failed `make perf` no longer prints its list of measurements twice.** The list came once above the failure and once below it. Now it comes only below.
+
+**Fixed: the steps for linking a page's own slice of the stylesheet load `fiesta.js` once.** They now say to remove its tag, which would otherwise load it a second time.
+
+## v0.57.0
+
+**Upgrade: raise your Go toolchain to 1.27.5.** In order:
+
+1. `go get amadan.net/rastrillo/rastrillo@v0.57.0`, then `go mod tidy`.
+2. Raise `GOTOOLCHAIN` in your Makefile to `go1.27.5`; new apps pin it. Go 1.27.4 has six standard-library advisories that Rastrillo's code reaches, and `make govulncheck` fails on them.
+3. Commit your work, then run `GOTOOLCHAIN=go1.27.5 go install amadan.net/rastrillo/rastrillo/cmd/rastrillo@v0.57.0` and `rastrillo doctor -fix`. Doctor copies Fiesta 2.2.0's files into `static/`, over any change of yours to those files that `vendoredIsMine` does not list, so read the diff. Until you run it, `TestVendoredAssetsMatchTheLibrary` fails in an app that has it.
+4. If your app has compiled templates, run `go tool rastrillo generate`. Until you do, `rastrillo generate --check` fails.
+
+An app made with `--scaffold bare` has no Makefile, no `vendoredIsMine` and no `rastrillo` tool line. Set `GOTOOLCHAIN` where you build it, and skip step 4. If it was also made with `--design-system=false`, skip step 3.
+
+**Upgrade: two partials read new names from your data.** Check these if you pass a partial your own struct or map:
+
+- `list-row-action` reads `Date` and `DateLabel`. A row that already has a `time.Time` named `Date` now shows it.
+- `api-tokens` reads `Confirm`. If you already pass anything but false, zero or empty by that name, each revoke becomes a link to a page your app may not have.
+- `api-tokens` calls `Revocable` on `Page`. `apitoken.PageData` has it. A struct of your own needs a `Revocable() bool` method or a `Revocable bool` field, or it fails to render, and a map needs a `Revocable` key or it shows no revoke buttons under the list.
+- `ui.Funcs` gains `optTime`. Do not give a template function of your own that name.
+
+**Upgrade: Go 1.27.5 reads some unusual form headers differently.** Browsers send none of these, so the forms on your pages are not affected. Check any other client that posts forms to your app, such as a script:
+
+- A `Content-Type` that gives two different values for a parameter Go does not use, such as `charset`, was refused. It is now read.
+- A multipart `Content-Type` with two different `boundary=` values is still a 400 from `action.ReadBody`. Code that calls `ParseForm` instead, generated create and edit actions included, now sees an empty form.
+- A multipart boundary sent only as `boundary*=` or `boundary*0=` is now a 400 from `action.ReadBody`.
+- A field name sent as `name*=` or `name*0=` is ignored. A part that also has a plain `name` now uses that one. A part that does not is skipped, with no error.
+- A part whose file name is sent only in pieces, as `filename*0=` and `filename*1=`, is read as a text field, not a file. `filename*=` still works.
+- A part whose `Content-Disposition` gives two different values for a parameter Go does not use was skipped. It is now read, so it can change which value you get when two parts share a name.
+
+**Fixed: sign-in routes pass `rastrillo routes --check`.** `signin.Mount` now marks every route it registers with `route.PageOnly`. Before, an app that called `op.Define` failed the check on those routes and could not mark them, and `paritytest.Routes` failed on them too. If you filter them out of a parity test, remove the filter. The sign-in routes in your own `auth.go` are still yours to mark.
+
+**Added: `list-row-action` takes a date.** Pass `Date`, a `time.Time` or a `*time.Time`, and the line under the name starts with a `<time>` whose title is the full date in the page's language. Pass your own words for it, such as "in 6 days", as `DateLabel`; without them it shows the date in the page's language. `Sub` follows the date. A zero time, or one before year 1, shows no date.
+
+**Added: API token revokes can go through a confirm page.** Pass `"Confirm" true` to the `api-tokens` partial and each revoke becomes a link to the path it used to post to, with `?id=` for one token, `?agent=` for an agent and nothing for Revoke all. Mount a GET at each path that shows `confirm-form`, posting the same `id` or `agent` to your existing handler. If you set `RevokePath` or the other two paths, leave out any query or fragment. Without `Confirm`, revokes post straight from the list, as before.
+
+**Fixed: the API token page offers Revoke all only when there is something to revoke.** `apitoken.PageData.Revocable()` says so: it is true for a live token or a connected agent. A token page at `/` now revokes at `/revoke`; it used to write `//revoke`, which a browser reads as another site.
+
+**Fixed: an optional key behind a nil embedded pointer no longer fails the page.** The partial now reads it as missing.
+
+**Changed: Rastrillo uses Fiesta 2.2.0.** In the API token list, a long name or token ID wraps instead of running under the Expired or Revoked pill. On a phone, that pill sits on its own line, so the row's height changes. An enhanced date or time field tells a screen reader when it is required or invalid. In a data table you write yourself, a status pill in a `<td>` stays on one line and the table scrolls instead, unless the pill is too wide to fit.
+
+**Changed: the skill covers two mistakes agents made.** `skill/design.md` now says that utilities such as `rst-sr-only` are classes, not attributes, and that linked records on a phone want `list-row-action` rows rather than a table.
+
+## v0.56.0
+
+**Upgrade: Rastrillo now needs Go 1.27.** After `go get`:
+
+1. `go mod tidy`. It raises the `go` line in your `go.mod` to at least `1.27.0`.
+2. Raise `GOTOOLCHAIN` in your Makefile to a Go 1.27 release; new apps pin `go1.27.4`. With an older one, the build stops with `requires go >= 1.27.0`.
+3. If your Makefile still pins Staticcheck v0.7.0, change its `STATICCHECK` line to `honnef.co/go/tools/cmd/staticcheck@v0.8.2`. v0.7.0 cannot read Go 1.27's packages and fails on every one.
+4. If your app has compiled templates, run `go tool rastrillo generate`. It runs the `rastrillo` your `go.mod` now requires. A `rastrillo` installed before the upgrade prints `templates not compiled` and leaves them as they were. If `go.mod` has no `tool` line for `rastrillo`, install the command at your new version first, with `go install amadan.net/rastrillo/rastrillo/cmd/rastrillo@<version>`, and run `rastrillo generate`. Until the templates are generated again, `rastrillo generate --check` fails and those pages render through `html/template`.
+5. If your app was made with sign-in and `make fix-check` now fails on `signin_test.go`, run `go fix -tags browser,perf ./...`, then rename the `v` it writes to `body`, or `make code` fails.
+
+**Added: transactional mail as text plus HTML, and a branded sign-in email.** `mail.SendMessage(ctx, sender, mail.Message{To, Subject, Text, HTML})` sends the text and the HTML as `multipart/alternative`, text first, each part UTF-8 and quoted-printable, through SMTP and CARLOS mail submission. A `Sender` that only implements `Send`, such as a wrapper of your own, gets the text, and `mail.Logged` logs the text alone. Build the HTML with `mail.Transactional(brand, content)`, which lays out a `mail.Content` (a heading, paragraphs, a button to a link and the link printed under it) in a `mail.Brand` (a name or logo, an accent colour for the button, a footer) with Fiesta's transactional email layout. Give it the same words as the text. Set `auth.Config.Brand` and the sign-in email goes out this way, with your `Subject` as the heading, your `Body`'s paragraphs and a Sign in button in the request's language, drawn only when `Body` shows the link standing alone; its text part is unchanged. Nothing changes unless you set `Brand` or call `SendMessage`. `SendList` stays text. The [mail reference](/docs/reference/mail#html-for-one-person) has the rules for logos and colours. A program that imports `mail` but not `ui` now links Fiesta's files, which took a mail-only program from 7.7 MB to 10.6 MB.
+
+**Changed: Rastrillo uses Fiesta 2.1.0.** It adds the email layout. Every stylesheet and script Rastrillo serves is unchanged.
+
+**Changed: first-load weights are measured at gzip level 8.** On Go 1.27, gzip's default level writes up to 7% more than it did on Go 1.26 for the framework's CSS. `perftest.FirstLoad` now weighs at level 8, which on Go 1.27 is within 1% of Go 1.26's default for every framework file, so weights and budgets read as they did. CARLOS's edge is built with Go 1.26 today and compresses at the default level, so a file it compresses weighs what `FirstLoad` reports. Built with Go 1.27 at the same level, it would send up to 7% more CSS than that. When the edge moves to Go 1.27, its level has to be chosen again and these weights compared with what it sends.
+
+## v0.55.1
+
+**Added:** a [security reviews](/docs/security) page explaining when a review is due, where to find the review log in `.rastrillo/security-reviews.txt`, and how to run `make security`.
+
+**Fixed:** `outbox.Box.Transaction` signals `Changed` after a commit that enqueues work, including when `fn` enqueues through a transaction with a swapped context.
+
+## v0.55.0
+
+### Security advisory
+
+v0.55.0 fixes 51 findings from Rastrillo's December 2026 security review, a three-model review (Fable, Astra and GLM-5.3) of the library, of twelve apps built with it, and of its skill and docs. Two are high, 31 medium and 18 low; none is critical.
+
+- **Affected:** `amadan.net/rastrillo/rastrillo` v0.54.0 and earlier, and apps made by `rastrillo new` at those versions.
+- **Fixed in:** v0.55.0. Upgrade with the steps that follow.
+- **High, F029:** a visitor who had not signed in could read, create, change and delete the records of a generated resource with no owner scope, mounted as the manifest guide showed.
+- **High, F075:** whoever held an `S3.PresignPut` upload address could replace the bytes of any stored blob, including with a page that runs script.
+
+The full advisory, with each finding's impact, fix and upgrade action, and the review's scope and limits: [docs/security-reviews/2026-12.md](https://github.com/rastrilloorg/rastrillo/blob/v0.55.0/docs/security-reviews/2026-12.md).
+
+### Upgrading and what changed
+
+A security release. It fixes what Rastrillo's first security review found, and gives apps a review log of their own and `rastrillo security` to say when a review is due. Several fixes change behaviour or need a change in your app; they come first. Most apps need only steps 1 to 4:
+
+1. `go get amadan.net/rastrillo/rastrillo@v0.55.0` and `go install amadan.net/rastrillo/rastrillo/cmd/rastrillo@v0.55.0`.
+2. `rastrillo doctor -fix`. It gives the test session in the scaffold's `api_test.go` a sign-in time, which that test now needs.
+3. If the app has generated code (`gen/`), `rastrillo generate`. Until you run it, the app does not build.
+4. `rastrillo security -init`, to start the app's review log.
+5. With OAuth: wire `apitoken.Config.End` and `Connected`, and rename `oauth.Config.Hops` to `TrustedProxyHops`.
+6. With a Microsoft `oidc` connection: set `AllowedDomains`, or release Entra's `xms_edov` claim.
+7. Off CARLOS behind a proxy of your own: set `TrustedProxyHops` in `auth.Config` and `signin.Config`, and `live.Config.Viewer`.
+8. With an SMTP relay on another host that offers no STARTTLS: give it TLS, or set `<APP>_SMTP_PLAINTEXT=1`.
+9. With `S3.PresignPut`: move to `PresignUpload` and `CommitUpload`, wait out the longest TTL you gave `PresignPut` or rotate the bucket's credentials, and check that stored objects hold the bytes their keys name.
+
+**Upgrade: run `rastrillo generate`; a visitor who has not signed in can no longer use a resource with no owner scope.** `op.DefaultPolicy` now refuses an anonymous caller every operation, reads included, on a resource with no owner scope. The app itself (the zero `Actor`) and signed-in people keep access, and tokens stay refused as before. A page that serves such a resource to visitors, generated or through `op.Check`, now answers 403: mount it behind sign-in, allow it in `Authorize`, or wrap your policy with the new `op.PublicReads(policy, resources...)`, which lets page callers read the named resources and sends everything else to `policy` (nil means `DefaultPolicy`). `sessions.ActorFrom` is removed, so a `gen/router.go` generated before this release does not build until you run `rastrillo generate`; `make ci`'s `generate --check` flags it too. Code that called it uses `sessions.PageActor(request, rastrillo.Actor{})` or `sessions.Current`. A visitor is now `rastrillo.Actor{Anonymous: true}`, not the zero `Actor`, and `Actor.String()` writes `anonymous` for it, so audit entries for visitors read `anonymous`, not `app`. A hand-written `action.Routes` handler that tests `actor == rastrillo.Actor{}` for "not signed in" must test `actor.Anonymous`. A stamped or factory actor that names nobody no longer overrides the session. New apps' `api.go` lets only the people listed in `<APP>_ADMINS` (comma-separated) use a resource with no scope; set it when you deploy. Existing apps keep their own `authorize`, where any signed-in person still passes `DefaultPolicy` on an unscoped resource: add a role check like the scaffold's if only admins should. The manifest guide now mounts generated screens behind the session guard, and sends an app without sign-in to add it first.
+
+**Upgrade: `S3.PresignPut` is replaced by `PresignUpload` and `CommitUpload`, and presigned GETs download.** `PresignUpload(size, ttl)` signs a PUT of exactly `size` bytes to a staging key under `<prefix>uploads/` and returns an `Upload{ID, URL, Size}`; it refuses a size over the store's `MaxSize` with `ErrTooLarge`. Keep the `Upload` with the person it was made for. After the client's PUT, `CommitUpload(ctx, upload, contentType)` reads the staged bytes, stores them with `Put` under their own hash, deletes the staged object and returns the `Ref`. It returns `ErrNotFound` when nothing is staged or the upload was already committed (a plain error instead when the credentials lack `s3:ListBucket`, since S3 then answers 403), and the new `ErrUploadSize` when the staged bytes are not `Size` long. A commit copies the bytes from the bucket through the app and back once, and needs the temporary disk `Put` uses. Code that called `PresignPut` no longer compiles. Addresses `PresignPut` signed before the upgrade stay valid until they expire: wait out the longest TTL you gave it, or rotate the bucket's credentials. If you used `PresignPut`, check that every object under your prefix hashes to its key, and quarantine any that does not; [the blobs reference](/docs/reference/blobs) says how. Add a lifecycle rule that expires `<prefix>uploads/`, once you have checked nothing else is stored there. `PresignGet` now signs `response-content-disposition=attachment`, so a presigned GET opened as a page downloads instead of showing, whatever type the object was stored with; `<img>`, `<video>` and `<audio>` still show it. Check that your S3 backend honours that override, on ranged (206) answers as well as whole ones.
+
+**Upgrade: a session is recent only by its `AuthTime`.** `sessions.Fresh`, and so `sessions.RequireFresh`, `auth.RequireFreshSession` and OAuth approval, no longer fall back to the time the session row was made. A zero `AuthTime`, oidc's mark for an unknown sign-in time, or a time in the future is never recent. A session from a passkey that did not verify the person's identity (`passkey.MethodUnverified`) is not recent, however new, and nor is one where such a passkey finished a Keymail or OpenID sign-in at the second-factor gate. It proves that the person holds the key, not who they are, so they must prove their identity another way, such as with an emailed link, which the step-up now offers. Every Rastrillo way in records `AuthTime`. If your own sign-in code calls `SignIn` or `Mint`, set `AuthTime: time.Now()` when the credential checks out, or every freshness gate refuses the session and sends the person back through that same code. The scaffold's `api_test.go` mints a session with no `AuthTime` behind `RequireFresh` and fails after upgrading: `rastrillo doctor -fix` adds `AuthTime: time.Now()` and imports `time`, and points out any other session in that file it cannot edit. Sessions minted before the upgrade without `AuthTime` are asked to sign in again at the next freshness gate. A Keymail sign-in whose server reports no `auth_time` now has no `AuthTime` either, so freshness gates and OAuth approval send that person to sign in by emailed link (`force=1`). New `sessions.StepUp(sess)` returns the query a freshness gate adds to the sign-in address, and `sessions.ReauthByLink(sess)` says when only a link can prove a time.
+
+**Upgrade: an `apitoken` store with `Grant` needs `End` and `Connected`.** Wire them to the `oauth` server beside `Grant`: `End: func(ctx context.Context, subject string, agent apitoken.AgentName) error { return server.EndAgent(ctx, subject, agent) }` and `Connected: func(ctx context.Context, subject string) ([]string, error) { return server.ConnectedAgents(ctx, subject) }`. `apitoken.New` refuses `Grant` without both. The agent is an `apitoken.AgentName` (`apitoken.AllAgents` for every connection), so wiring written for a connection ID does not compile. `RevokeAll` and `RevokeAgent`, and so the token page's revoke buttons, now end the person's OAuth connections, those for that agent or all of them, as well as revoking their tokens; a connection approved but not yet exchanged for its first token ends too, and one that fails to end does not stop the rest. The token page now offers a revoke button for each connected agent, even when the person has no personal token.
+
+**Upgrade: a Microsoft `oidc` connection needs `AllowedDomains` or Entra's `xms_edov` claim.** Entra's tokens do not say whether an address is verified. `Admitted` now refuses an address whose verification the token does not state unless its domain is one of `Connection.AllowedDomains` (exact, case-insensitive, no subdomains), or the new `Identity.DomainVerified` is `Asserted`. Set `AllowedDomains` on each Microsoft connection to the tenant's verified domains, or release the `xms_edov` optional claim from the app registration, which fills `DomainVerified` for an address from `email`. Until you do, every Microsoft sign-in is refused. `DomainVerified` admits; it never sets `AddressVerified`. Key `Admit` on `(Issuer, Subject)`, and never link a new pair to an existing account by address: link only a pair the operator provisioned, or one the person confirms while signed in another way.
+
+**Upgrade: `oauth.Config.Hops` is now `TrustedProxyHops`, a `*int`.** It works as `auth`'s does: nil means 1 on CARLOS and 0 elsewhere, so on CARLOS the registration limit and the device flow's code requests now count each visitor instead of the edge. Behind a proxy of your own, pass the value you give `auth`. A registration whose body is not valid metadata, or a device request whose form cannot be read, no longer counts toward the limit.
+
+**Added: `<APP>_TRUSTED_PROXY_HOPS` in new apps with sign-in.** A new app's `auth.go` reads it and gives the number to `auth.Config` and `signin.Config` as `TrustedProxyHops`, and to its live hub as `Viewer`, so behind a proxy of your own, each visitor has their own sign-in budget and share of live streams. Unset keeps the old behaviour: 1 hop on CARLOS, 0 elsewhere. A value that is not a whole number of zero or more is logged and ignored. Existing apps behind their own proxy should set `TrustedProxyHops` to the same number in both configs, and `live.Config.Viewer` to `live.ViewerByAddress` with that number; Hosting elsewhere says how.
+
+**Upgrade: new apps no longer sign in with an authenticator code alone, and `signin.New` refuses that way on an instance key made up per run.** The scaffold's `newSignins` now turns on `signin.Passkey | signin.Passphrase`; an authenticator app still works as a second factor. Existing apps keep the ways their `auth.go` names; to match new apps, take `signin.Authenticator` out of `newSignins`. Signing in with a code alone is now an opt-in, and the sign-in guide says what it risks. New `signin.Config.EphemeralKey` says the instance key was made up for this run; with it set, `signin.New` refuses `signin.Authenticator` and names `<APP>_INSTANCE_KEY` as the setting to add, since every enrolled authenticator would stop working at the next start. New apps pass it. Without the authenticator way, a made-up key is still accepted.
+
+**Upgrade: mail refuses to send in the clear to a relay on another host.** An SMTP relay that is not `localhost` or a loopback address must offer STARTTLS, or the send fails. If you trust the network between the app and the relay, set `<APP>_SMTP_PLAINTEXT=1`, which `mail.FromEnv` and `FromCarlos` read. CARLOS's own mail, relays you sign in to (which already needed TLS) and relays on loopback are unaffected. `mail.SMTP` has no opt-out.
+
+**Upgrade: the scheme and locale switchers read a small form, and wait 10 seconds for it.** `POST /_theme` and `POST /_locale` accept only `application/x-www-form-urlencoded` (415 otherwise) and at most 4 KiB (413), and a form that has not arrived within 10 seconds gets 400. The framework's own switcher partials already post that way.
+
+**Upgrade: `db.Open` and `eventlog.Open` refuse a database that does not store text as UTF-8.** UTF-8 is SQLite's default, and `db.Open` has always created UTF-8 databases, so a UTF-16 file was made by something else. Keep such a file and open an issue. Do not convert it with `.dump` or `.recover`, which cut text at its first NUL. The db reference's "A UTF-16 database" section says more.
+
+**Upgrade: `rastrillo dev` serves on 127.0.0.1:8080, and logged mail shows its text only under `rastrillo dev` on loopback.** With no SMTP relay configured, `mail.Logged` (what `mail.FromEnv` and `auth` fall back to) prints a message's text, and a list message's unsubscribe address, only while the app runs under `rastrillo dev`, which sets `RASTRILLO_DEV=1`, and listens on loopback addresses alone. Anywhere else it logs `(not shown: …)`, including a live app on 127.0.0.1 behind its own proxy, and once a process listens anywhere but loopback it withholds for good. `rastrillo.Serve` tells `mail` where it listens through the new `mail.ListeningOn`; an app that serves some other way shows nothing until it calls that. A deployed app with no relay therefore no longer prints sign-in links: configure SMTP. So that local sign-in keeps working, `rastrillo dev` now passes `-addr 127.0.0.1:8080` to the app unless `-addr`, `-socket` or `$PORT` says otherwise. To reach a dev server from another device, give the app an address after `--`, such as `rastrillo dev -- -addr 192.0.2.10:8080`; links are then withheld.
+
+**Upgrade: live streams are limited per viewer.** `live.Config.MaxStreamsPerViewer` caps one viewer's open streams (default 32, or half of `MaxStreams` when that is smaller); past it a stream answers 429. `Config.Viewer` says who the viewer is. The default is the client's address, trusting one hop on CARLOS and none elsewhere, with IPv6 grouped by /64. Off CARLOS behind a proxy of your own, every visitor has the proxy's address and shares 32 streams until you set `Viewer: live.ViewerByAddress(1)`, or the number of proxies you run.
+
+**Upgrade: a `blobs` store refuses an upload over 32 MiB.** `Put` returns the new `ErrTooLarge` past `blobs.MaxSize` (32 MiB); set `S3Config.MaxSize` to allow more on S3. `Inline` and `Sealed` stores cap too (`Sealed` takes 28 bytes less plaintext). `S3` and `Dir` stores now spool an upload to a temporary file while hashing it instead of holding it in memory, so `S3.Put` needs a writable temporary directory.
+
+**Added: `blobs.Serve`. Serve uploads with it.** `blobs.Serve(response, request, store, ref)` answers with the blob. An image, plain text, audio or video is served inline as itself when its first bytes are that type; anything else, PDF included, is served as `application/octet-stream` and a download. Every answer carries `nosniff` and a sandboxing Content-Security-Policy. An app that serves blobs with `Get` and `ref.ContentType` should move to `Serve`. AVIF, and MP3 without an ID3 tag, download, because Go cannot recognise their bytes. `Put` now records one spelling of a type: lower case, `charset` the only parameter, `application/octet-stream` when it cannot be parsed. An S3 `Put` no longer overwrites a stored object: it sends `If-None-Match: *`, and when the object exists, reads it back and replaces it only if its bytes or label are wrong, so a duplicate upload may cost one GET. It labels an object with its type only when `Serve` would show it, so a presigned GET of any other file downloads. Identical uploads share one blob: delete a hash only when no other row holds it, under a lock that also covers inserts (the blobs reference says how).
+
+**Changed: the API gate reads a request's body before the handler runs, then checks the credential again.** After `Verify`, the gate reads the whole body (up to `MaxBody`), then calls `Recheck`, or `Verify` again for a verifier that is not a `Rechecker`, compares the holder, and on the tree runs `Admit` again. A refusal is the gate's own 401, 403 or 503 and no handler runs, on the JSON door and MCP alike. Otherwise the handler, `op.Check` and MCP's calls run as the fresh actor, and read the body from memory, so each request holds up to `MaxBody` in memory before its handler runs. The gate holds the cap itself on the bytes it reads, whatever a `Before` middleware did to the body, and answers a body over it with 413, before a handler's own 415 check. A body that is cut off is answered with 422, never handed to a handler. Only `http.NoBody` skips the check; an HTTP/2 stream can say its length is 0 and stay open. This costs one more `Recheck` (or `Verify`) for each request with a body.
+
+**Upgrade: `make release` in new apps reads the version as a value, and refuses one with other characters.** The scaffold's Makefile hands `VERSION` to `release` and `version-check` through the environment, and the recipes read `"$$VERSION"`. `version-check` refuses a version with anything but letters, digits and `. _ + -`, so `make release VERSION=release/1` now stops. If your app's `release` target reads `$(VERSION)`, copy the `VERSION` lines and the `release` and `version-check` targets from a new app's Makefile; the README's release section shows them.
+
+**Changed: Rastrillo's releases check their binaries against the signed tag's source.** `make release TAG=` refuses a tag that is not a version (`v1.2.3`, `v1.2.3-rc.1`), checks that the tag's signature names that tag, and, through the new `hack/modsum`, refuses a binary whose module hash, `go.mod` or dependencies differ from the signed commit's. Copying a release from one forge to the other checks the signature and each platform's binary before anything is unpacked or uploaded. The published files are made as before.
+
+**Changed: one guess budget per account for every authenticator code.** `totp` keeps a budget per account in the new `totp_guesses` table (migration `totp/0002_guesses`, applied at start): five guesses, then one more every 20 minutes. A right code costs nothing, the budget never locks anyone out, and the emailed link never touches it. Every check of an authenticator code draws on it: the second-factor sign-in, `StepUp` (which loses its own 10-per-15-minutes limit), `Check`, and the new `CheckAs(account, subject, code)`; each returns the new `ErrSlowed` when no guess is due, and confirm pages get `?totp=wait` (say something like "Too many tries. Wait a few minutes and try again."). signin's code door draws on the same budget, so after five wrong codes the next one waits 20 minutes, where before the account paused for 15; passphrases keep that pause. `secondfactor.Gate.Guess` spends one of a half-session's five attempts before the proof is checked, and gives it back when the check fails with an error; totp and the recovery form use it, and `Complete` refuses an expired half-session. `Strike` stays for other factors. `Handlers.Sweep`, which `Signins.Sweep` calls, forgets full budgets.
+
+**Changed: adding a passkey and enrolling with the vault need a recent sign-in.** `passkey.Config.RegisterWithin` (default 10 minutes): `RegisterBegin` and `RegisterFinish` answer 401 `re-authentication required` for an older session, or for one from a passkey without user verification. Mount your add-passkey page behind `RequireFresh` with the same age, so people confirm before they press. signin's own add page already worked this way. A passkey can no longer confirm a sign-in that a passkey started; that answers 400. `vault.Handoff.EnrolWithin` (default 10 minutes) refuses `Enrol` from an older session with 403. The token `Enrol` hands out is now a copy of the session, made with the new `sessions.MintFor`: it has the session's method and sign-in time, expires no later, and ends when the session signs out, rotates or is revoked. That adds a `parent_hash` column to `sessions` (migration `sessions/0002_parent`, applied at start).
+
+**Changed: sign-in forms read at most 64 KiB.** `auth`'s form handlers (`Begin`, the link's `Verify`, sign-out, sign-out everywhere and `Forget`), signin's doors and `password`'s sign-in and sign-up read at most 64 KiB of a body; a longer one reads as a malformed form. The vault's `Restore` reads at most 16 KiB.
+
+**Fixed: signin's sweep clears abandoned passkey challenges.** `Signins.Sweep` now runs `passkey.Sweep` too when passkeys are on, so the scaffold's sweep loop clears them with no change. If you mount `passkey`'s discover pair yourself, call `passkey.Sweep` from your sweep.
+
+**Changed: the API tree runs the policy before a route's `Handle`.** It calls `op.Check` with the route's operation and `Config.Authorize` first, and answers its refusal, so a hand-written `api.Route` no longer has to call `op.Check` itself. Generated routes and `api.Operations` already checked first; they now check twice.
+
+**Changed: an OAuth registration's redirect addresses may total 4,096 bytes.** `POST /oauth/register` refuses more with `invalid_redirect_uri`.
+
+**Added: `auth.Allowed`, so suspending someone can stop their API tokens.** In records mode, suspending a person stops their sign-in and cookies, but not tokens, until you wire this. Set `apitoken.Config.Allowed` to `auth`'s `Allowed`, and call it from `oauth.Config.Allowed`: it refuses a suspended or unknown user in records mode, and allows everyone with a database.
+
+**Changed: a live fragment sends only regions the page shows.** `live.Render` (and so `ui.Pages.Render`) runs the page's entry template and sends each requested region as the element with that id in the page, so a region the page does not show is never sent, and one the page skips never runs. A region whose root element lacks an `id` equal to its name is not sent; live.js already needed that id. When the page shows none of the requested regions, a GET gets 204 and `Rastrillo-Location`, so live.js reloads the page, and a form gets the whole page with its status. A page nested deeper than 512 elements is answered the same way. `ExecuteRegions`, `WriteRegions` and `Pages.WriteRegions` still render a region alone; their documentation says so.
+
+**Changed: `Assets.Handler` answers 404 for a path with a `..` element.** It splits on `/` and `\` and refuses before cleaning the path, so it stays inside an embedded file system such as the scaffold's. An `os.DirFS` still follows symbolic links, so a link under `static/` serves its target.
+
+**Changed: `eventlog.EventsByPrefix` matches the prefix byte for byte.** Case counts, and `%` or `_` in a stream name is only itself. Generated stores use lowercase prefixes and are unaffected; hand-written code that relied on a case-insensitive prefix now gets only streams with the exact case.
+
+**Added: `rastrillo security` and a security review log.** New apps have `.rastrillo/security-reviews.txt`, one line per review. `rastrillo security [--strict] [--init] [dir]` prints whether a review is due: none is recorded, the last full one is 90 days old or more, or the app now requires a different minor version of Rastrillo than the one reviewed. It also prints the last full review's date, version and open findings. `--strict` exits 1 when a review is due; `--init` writes the log for an app made before this release. `make ci` in new apps runs it through a `make security` target that never fails the gate, and `rastrillo doctor` ends its report with the same line. New apps' AGENTS.md (README for bare apps) tells an agent to run `make security` at the start of a session and offer a review when one is due. In an existing app, run `rastrillo security -init`, and copy the `security` target and its place in `ci` from a new app's Makefile.
+
+**Added: `skill/security.md`.** It says when an app needs a review and how to record one, and gives the brief for a capable model from a different provider to review the app against: data scoped to its owner, every operation through `op.Check` and its policy, pages and forms inside `csrf.Protect`, no long-lived credential in a URL, bounded and type-checked uploads, parameterised SQL, no `template.HTML` from input, outbound fetches through the guarded fetcher, and limits on work anyone can trigger. SKILL.md tells agents to check at the start of a session. The data, forms, API, live, MCP and sign-in topics now carry what the review taught: shared rows checked inside the write, upload quotas per owner, blob deletes only under a lock, and budgets for public forms.
+
+**Added: the `ratelimit` package, a budget for public forms.** `ratelimit.Schema` adds the `ratelimit_hits` table; merge it into `BootSchema`. `ratelimit.New(db, window)` builds a `Limiter`, and `Limiter.Take(ctx, now, budgets...)` counts one request against every `Budget{Key, Limit}`, or, when any is spent, counts nothing and returns false, in one transaction, so parallel requests cannot all get in. Give a form anyone can post to one budget per visitor (`"ip:"` and the visitor's address) and one per target (`"team:"` and its id), and sweep from the app's sweep loop. Each count is deleted when its own window ends, so sweeping any one limiter is enough, and an hourly sweep leaves a daily budget whole. It counts with the same code as `signin`'s sign-in limit, which now lives in one place.
+
+**Added: `clientip.Hops`.** It turns a `TrustedProxyHops` setting into the count `clientip.From` takes, the way `auth`, `signin` and `oauth` do (nil is 1 on CARLOS, 0 elsewhere), so an app's own limits count the same visitor as sign-in.
+
+**Added: a daily vulnerability check, and a review cadence for Rastrillo itself.** Rastrillo's CI runs `make govulncheck` every day, not only when a commit is pushed. CONTRIBUTING now has Rastrillo reviewed by three models from different providers every quarter, keeps findings private until they are fixed, and ships high and critical fixes in a release with an advisory.
+
+## v0.54.0
+
+**Added: the OAuth device flow (RFC 8628), off by default.** Upgrading breaks custom `Store` implementations, which must add `SaveDevice`, `DeviceByUser`, `AnswerDevice` and `PollDevice`, and the `oauth/0002_devices` migration runs even when devices are off. With `oauth.Config.Devices`, an agent that is not the person's browser can connect: it posts to `/oauth/device_authorization` for a device code and an eight-letter user code, the person types the code at `/oauth/device` (or opens `verification_uri_complete`) and approves it on the same approval page, and the agent polls `/oauth/token` with the `urn:ietf:params:oauth:grant-type:device_code` grant. `/oauth/token` issues tokens for a device code once; a second request with that code fails and ends the connection. The server metadata gains `device_authorization_endpoint`. Dynamic client registration accepts the device grant without `redirect_uris`. `Routes` adds three routes, two of them `Browser`. `Page` gains the kinds `"device"` and `"approved"` and the fields `Device` and `UserCode`: an app that turns devices on must draw them. The migration adds the `oauth_devices` table and `oauth_pending.device`.
+
+**Added: the `outbox` package, a durable outbox.** `outbox.Schema` adds the `rastrillo_outbox` table: one row per delivery, with an id that is never reused, a unique `(kind, key)`, a state, an attempt count, and Unix-second times. Merge it into `BootSchema`. The table is declared personal, owned by its `owner` column, erased by deleting the row, and left out of the audit log. `outbox.New` opens a `Box`; `outbox.Register` declares a kind of delivery (name, `Send`, retry waits, attempt limit, timeout, and what to do when the outcome is unknown); `Queue.Enqueue` writes the row inside your transaction, with `Owner` and `At` options and a unique key per kind that makes retries safe; `Box.Transaction` runs your change and kicks the drain after commit. `Box.Drain` runs one delivery pass. It settles sends whose lease expired: the row is held or queued again according to the kind's `Uncertain` policy. If no kind on the box handles the row, it is held. The pass then claims due rows for registered kinds, one at a time under a lease. It calls `Send` outside any transaction and records each result. A lease prevents two passes from claiming the same row at once. If a send outlasts its lease, another pass can claim the row while the first send is still running. `Send` can return `Permanent`, `Uncertain`, `RetryAfter`, `Pause` or `Skip` to say what happens next; a plain error is retried with backoff until `MaxAttempts`, while `RetryAfter` and `Pause` always queue the row again. A panic in `Send` counts as `Uncertain`, and a payload that no longer decodes fails the row. `Box.Start` settles expired leases, then starts a pass on `Config.Background` without waiting for it, so sending the backlog does not delay the app's start; that pass delivers what came due while the instance slept. Further passes run on the group: after each commit through `Box.Transaction` (or `Box.Kick`), on a timer for the earliest future due time, and every minute. The minute pass also deletes `sent` and `cancelled` rows 30 days after they finished, up to 500 at a time; `failed` and `held` rows stay. Stopping the group lets the send in progress finish and leaves the rest queued. `Box.NextDue` says when the box next has work (a paused kind's rows count from the end of the pause), and `Box.Changed` signals when it may have moved: after a commit through `Box.Transaction` that enqueued, after each claim, and after a pass that moved it. `Box.Operations(authorize)` returns `outbox.list`, `outbox.retry` and `outbox.cancel` for `api.Operations` and `mcp.New`, so people and agents can see held and failed work and act on it; each calls your `authorize` first, and a nil one panics. List shows held and failed items first and never returns payloads; retry sends a held or failed item once, now, under the same lease as a pass, and a failure ends it as `failed` or `held` without another backoff run, and a retry cut off by a crash is `held` once its lease runs out; cancel stops a queued, held or failed item. `outbox.Mail(box, sender)` registers a ready-made `mail` kind for `outbox.Message{To, Subject, Body}`: a rate limit retries after a minute, a cap, pause or unavailable mailer pauses the kind for 15 minutes, a refusal fails the item, and a send that may have gone out is held. The new outbox guide explains when to use it instead of `jobs` and how to wire it in.
+
+**Added: `mail.ErrMaybeSent`.** Both mail transports return it, wrapped with the cause, when a failed send may nevertheless have been delivered: the submit transport after the request was written or when a 200's answer cannot be read, SMTP when the end of DATA gets no answer. If the relay replies with an error code there, such as `451`, the sender returns it as is, so the send is retried. An SMTP `QUIT` failure after the relay's `250` is no longer an error.
+
+**Added: `carlos.PushNextDue`.** `PushNextDue(ctx, t)` tells the platform when the instance next has work (`PUT /next-due` on the control socket; the zero time means nothing is due), so a hibernating instance wakes for it. It refuses a time past `MaxAhead` without dialling. `carlos.ErrNoNextDuePush` means the platform predates the verb.
+
+**Added: `Options.NextDueChanged` and `rastrillo.EarliestDue`.** Send on `NextDueChanged` when `NextDue`'s answer may have changed, or pass an outbox's `Changed()`. On CARLOS, `Serve` then pushes `NextDue`'s answer to the platform: at start, after each signal, and once more at shutdown, after `Background` has stopped and before the database closes, so the last push includes what the final sends settled. It skips a value the platform already has, stops for good when the platform predates the push, and logs other failures and tries again on the next signal. `Serve` and `Handler` refuse `NextDueChanged` without `NextDue`. `EarliestDue(box.NextDue, reminders.Next)` combines several next due times into one `NextDue`.
+
+## v0.53.0
+
+**Upgrade: run `rastrillo doctor -fix` after `go get`, or pages are unstyled.** Rastrillo now uses Fiesta 2.0.0. Fiesta 2 replaces `tokens.css` with `core.css` and `extras.css`, and `shell.css` with one file for each shell. Pages are unstyled between `go get` and `doctor -fix`. Upgrade in this order:
+
+1. `go get amadan.net/rastrillo/rastrillo@v0.53.0`
+2. `go install amadan.net/rastrillo/rastrillo/cmd/rastrillo@v0.53.0`. `doctor -fix` refuses to run when the CLI's version is not your app's.
+3. `rastrillo doctor -fix`
+4. If your app has compiled templates, `rastrillo generate`. Until you run it, `rastrillo generate --check` fails.
+5. Open a page in each shell your app uses at 390px wide, and check the account menu, a row's menu and the way back to the index.
+
+`TestVendoredAssetsMatchTheLibrary` fails until step 3. In an app made before this release, its message may say to add the missing file to `vendoredIsMine`. Run `rastrillo doctor -fix` instead.
+
+`doctor -fix` makes the whole upgrade as one change. If any part fails, it puts every file back as it was. It:
+
+- writes `core.css`, `extras.css`, `shell-console.css`, `shell-sidebar.css` and `shell-topbar.css` into `static/` and re-copies other vendored files that changed; every app gets all three shell files and can delete a shell file no page links to if it adds the file's name to `vendoredIsMine` in `vendored_test.go`;
+- removes `static/tokens.css` and `static/shell.css` only if each is an unchanged copy written by a Rastrillo release and no template links it. It keeps a changed copy, a copy recorded in `vendoredIsMine`, or a copy it could not read. It prints a line explaining why;
+- updates every app template (`.html`, `.htm`, `.gohtml`, `.tmpl`) with the scaffold's `shell.css` link line, deleting that line and its scaffold comment, and adding the scaffold's `pageComponentStylesheets` line after the theme's link if missing;
+- edits the scaffold's tests so the lines that name `tokens.css` name `core.css`.
+
+It edits a line only when it matches the scaffold's line, allowing for whitespace. An unrecognised line stays as it is. `doctor` prints the file, the line and what to change. This can be a link to `shell.css` or `tokens.css` in another form or template, a layout where `doctor` cannot tell where the `pageComponentStylesheets` line goes, or a test line that names `tokens.css`. Read the diff before you commit it. If restoring a file fails or the run is killed, the original remains beside it in a hidden file such as `.tokens.css.old-1234`. The next `rastrillo doctor` lists those files. Check them, then delete them.
+
+**Upgrade: a shell layout rendered outside `ui.Pages` binds its own shell stylesheet.** If your app renders a topbar, sidebar or console layout through its own template tree with `ui.Funcs`, the default `pageComponentStylesheets` now links `extras.css` and `data.css` but no shell file, so the shell is unstyled. Bind your own `pageComponentStylesheets` that returns `extras.css`, `static/shell-<kind>.css` and `data.css`, in that order, linked after the theme. Apps made with `rastrillo new` render through `ui.Pages` and need nothing.
+
+### Added: Fiesta 2.0.0
+
+Rastrillo now uses Fiesta 2.0.0. Fiesta splits its stylesheet into tiers: `core.css` for what every page has, `extras.css` for what fewer pages use (menus, pickers, pagination, the modal and others), and one file for each shell. A page still links one stylesheet URL. It carries the `core.css` and `extras.css` rules the page shows, and its shell's rules, sliced as `tokens.css` was. Pages in the topbar, sidebar and console shells are a little lighter: a sidebar list page loads 16,223 bytes of framework CSS and JS, gzipped, down from 16,436.
+
+Fiesta 2 styles markup in the attribute spelling only, such as `rst-btn="primary"`, apart from seven utility classes such as `rst-sr-only`. Markup in the class spelling is unstyled. Rastrillo's partials and layouts already wrote only attributes, so they look the same. If your own templates still use the class spelling, run `rastrillo markup --fix` before step 3.
+
+On a phone, the shells now slide only between an index and its pages: by a link, the back control or the browser's Back. Every other navigation is instant, and nothing cross-fades.
+
+### Changed: Go API
+
+- `ui.TokensCSS()` is gone. `ui.CoreCSS()` and `ui.ExtrasCSS()` return Fiesta's two files. If you serve them yourself, serve `core.css` before `extras.css`.
+- `ui.ShellCSS()` is now `ui.ShellCSS(kind)`. It returns one shell's whole file, and false for a kind that is not a shell. `ui.ShellNames()` lists the kinds.
+- `ui.VendoredAssets` and `ui.VendoredNames` list the new files in place of `tokens.css` and `shell.css`.
+- `Assets.StylesheetWith(name, also, hooks)` is new: `Stylesheet` with more files joined to the slice under one URL. `ui.Pages` uses it to put a page's shell rules in its `core.css` slice.
+
+## v0.52.1
+
+### Security advisory
+
+v0.52.1 brings the fixes for the 51 findings of Rastrillo's December 2026 security review, the same ones v0.55.0 fixes, to apps that stay on Fiesta 1. The review was a three-model review (Fable, Astra and GLM-5.3) of the library, of twelve apps built with it, and of its skill and docs. Two findings are high, 31 medium and 18 low; none is critical.
+
+- **Affected:** `amadan.net/rastrillo/rastrillo` v0.54.0 and earlier, v0.52.0 included, and apps made by `rastrillo new` at those versions.
+- **Fixed in:** v0.52.1 for apps on Fiesta 1, and v0.55.0. Upgrade with the steps that follow.
+- **High, F029:** a visitor who had not signed in could read, create, change and delete the records of a generated resource with no owner scope, mounted as the manifest guide showed.
+- **High, F075:** Anyone holding an `S3.PresignPut` URL could replace any stored blob's bytes, including with a page that runs script. If you used `PresignPut`, follow step 9 after upgrading to address existing URLs and check stored objects.
+
+The full advisory, with each finding's impact, fix and upgrade action, and the review's scope and limits: [docs/security-reviews/2026-12.md](https://github.com/rastrilloorg/rastrillo/blob/v0.52.1/docs/security-reviews/2026-12.md). [docs/security-reviews/2026-12-v0.52.1.md](https://github.com/rastrilloorg/rastrillo/blob/v0.52.1/docs/security-reviews/2026-12-v0.52.1.md) lists where each fix is on this line.
+
+This release is based on v0.52.0 and adds the security fixes and OAuth device flow for apps that stay on Fiesta 1. It does not include the Fiesta 2 upgrade from v0.53.0 or the outbox from v0.54.0.
+
+### Upgrading and what changed
+
+Several fixes change behaviour or need a change in your app; they come first. Do steps 1 to 4, then follow every later step that applies to your app.
+
+1. `go get amadan.net/rastrillo/rastrillo@v0.52.1` and `go install amadan.net/rastrillo/rastrillo/cmd/rastrillo@v0.52.1`.
+2. If the app's `api_test.go` mints its test session in `signedInTokenPage` with no `AuthTime`, add `AuthTime: time.Now()` there and import `time`. That test now needs a sign-in time.
+3. If the app has generated code (`gen/`), `rastrillo generate`. Until you run it, the app does not build.
+4. `rastrillo security -init`, to start the app's review log.
+5. With OAuth: wire `apitoken.Config.End` and `Connected`, and rename `oauth.Config.Hops` to `TrustedProxyHops`.
+6. With a Microsoft `oidc` connection: set `AllowedDomains`, or release Entra's `xms_edov` claim.
+7. Off CARLOS behind a proxy of your own: set `TrustedProxyHops` in `auth.Config` and `signin.Config`, and `live.Config.Viewer`.
+8. With an SMTP relay on another host that offers no STARTTLS: give it TLS, or set `<APP>_SMTP_PLAINTEXT=1`.
+9. With `S3.PresignPut`: move to `PresignUpload` and `CommitUpload`, wait out the longest TTL you gave `PresignPut` or rotate the bucket's credentials, and check that stored objects hold the bytes their keys name.
+
+**Upgrade: run `rastrillo generate`; a visitor who has not signed in can no longer use a resource with no owner scope.** `op.DefaultPolicy` now refuses an anonymous caller every operation, reads included, on a resource with no owner scope. The app itself (the zero `Actor`) and signed-in people keep access, and tokens stay refused as before. A visitor request to such a resource now gets 403, whether the page is generated or calls `op.Check`. Protect the route with sign-in, permit it in `Authorize`, or wrap the policy in the new `op.PublicReads(policy, resources...)`. The wrapper lets page callers read the named resources and sends other requests to `policy`; if `policy` is nil, it uses `DefaultPolicy`. `sessions.ActorFrom` is removed, so a `gen/router.go` generated before this release does not build until you run `rastrillo generate`; `make ci`'s `generate --check` flags it too. Code that called it uses `sessions.PageActor(request, rastrillo.Actor{})` or `sessions.Current`. A visitor is now `rastrillo.Actor{Anonymous: true}`, not the zero `Actor`, and `Actor.String()` writes `anonymous` for it, so audit entries for visitors read `anonymous`, not `app`. A hand-written `action.Routes` handler that tests `actor == rastrillo.Actor{}` for "not signed in" must test `actor.Anonymous`. A stamped or factory actor that names nobody no longer overrides the session. New apps' `api.go` lets only the people listed in `<APP>_ADMINS` (comma-separated) use a resource with no scope; set it when you deploy. Existing apps keep their own `authorize`, where any signed-in person still passes `DefaultPolicy` on an unscoped resource: add a role check like the scaffold's if only admins should. The manifest guide now mounts generated screens behind the session guard, and sends an app without sign-in to add it first.
+
+**Upgrade: `S3.PresignPut` is replaced by `PresignUpload` and `CommitUpload`, and presigned GETs download.** `PresignUpload(size, ttl)` signs a PUT of exactly `size` bytes to a staging key under `<prefix>uploads/` and returns an `Upload{ID, URL, Size}`; it refuses a size over the store's `MaxSize` with `ErrTooLarge`. Keep the `Upload` with the person it was made for. After the client's PUT, `CommitUpload(ctx, upload, contentType)` reads the staged bytes, stores them with `Put` under their own hash, deletes the staged object and returns the `Ref`. It returns `ErrNotFound` when nothing is staged or the upload was already committed (a plain error instead when the credentials lack `s3:ListBucket`, since S3 then answers 403), and the new `ErrUploadSize` when the staged bytes are not `Size` long. A commit copies the bytes from the bucket through the app and back once, and needs the temporary disk `Put` uses. Code that called `PresignPut` no longer compiles. Addresses `PresignPut` signed before the upgrade stay valid until they expire: wait out the longest TTL you gave it, or rotate the bucket's credentials. If you used `PresignPut`, check that every object under your prefix hashes to its key, and quarantine any that does not; [the blobs reference](/docs/reference/blobs) says how. Add a lifecycle rule that expires `<prefix>uploads/`, once you have checked nothing else is stored there. `PresignGet` now signs `response-content-disposition=attachment`, so a presigned GET opened as a page downloads instead of showing, whatever type the object was stored with; `<img>`, `<video>` and `<audio>` still show it. Check that your S3 backend honours that override, on ranged (206) answers as well as whole ones.
+
+**Upgrade: a session is recent only by its `AuthTime`.** `sessions.Fresh`, and so `sessions.RequireFresh`, `auth.RequireFreshSession` and OAuth approval, no longer fall back to the time the session row was made. A zero `AuthTime`, oidc's mark for an unknown sign-in time, or a time in the future is never recent. A session from a passkey that did not verify the person's identity (`passkey.MethodUnverified`) is not recent, however new, and nor is one where such a passkey finished a Keymail or OpenID sign-in at the second-factor gate. It proves that the person holds the key, not who they are, so they must prove their identity another way, such as with an emailed link, which the step-up now offers. Every Rastrillo way in records `AuthTime`. If your own sign-in code calls `SignIn` or `Mint`, set `AuthTime: time.Now()` when the credential checks out, or every freshness gate refuses the session and sends the person back through that same code. The scaffold's `api_test.go` mints a session with no `AuthTime` behind `RequireFresh` and fails after upgrading: add `AuthTime: time.Now()` to that session in `signedInTokenPage`, and import `time`. On this line `rastrillo doctor -fix` does not make that edit; v0.55.0's does. Sessions minted before the upgrade without `AuthTime` are asked to sign in again at the next freshness gate. A Keymail sign-in whose server reports no `auth_time` now has no `AuthTime` either, so freshness gates and OAuth approval send that person to sign in by emailed link (`force=1`). New `sessions.StepUp(sess)` returns the query a freshness gate adds to the sign-in address, and `sessions.ReauthByLink(sess)` says when only a link can prove a time.
+
+**Upgrade: an `apitoken` store with `Grant` needs `End` and `Connected`.** Wire them to the `oauth` server beside `Grant`: `End: func(ctx context.Context, subject string, agent apitoken.AgentName) error { return server.EndAgent(ctx, subject, agent) }` and `Connected: func(ctx context.Context, subject string) ([]string, error) { return server.ConnectedAgents(ctx, subject) }`. `apitoken.New` refuses `Grant` without both. The agent is an `apitoken.AgentName` (`apitoken.AllAgents` for every connection), so wiring written for a connection ID does not compile. `RevokeAll` and `RevokeAgent`, and so the token page's revoke buttons, now end the person's OAuth connections, those for that agent or all of them, as well as revoking their tokens; a connection approved but not yet exchanged for its first token ends too, and one that fails to end does not stop the rest. The token page now offers a revoke button for each connected agent, even when the person has no personal token.
+
+**Upgrade: a Microsoft `oidc` connection needs `AllowedDomains` or Entra's `xms_edov` claim.** Entra's tokens do not say whether an address is verified. `Admitted` now refuses an address whose verification the token does not state unless its domain is one of `Connection.AllowedDomains` (exact, case-insensitive, no subdomains), or the new `Identity.DomainVerified` is `Asserted`. Set `AllowedDomains` on each Microsoft connection to the tenant's verified domains, or release the `xms_edov` optional claim from the app registration, which fills `DomainVerified` for an address from `email`. Until you do, every Microsoft sign-in is refused. `DomainVerified` admits; it never sets `AddressVerified`. Key `Admit` on `(Issuer, Subject)`, and never link a new pair to an existing account by address: link only a pair the operator provisioned, or one the person confirms while signed in another way.
+
+**Upgrade: `oauth.Config.Hops` is now `TrustedProxyHops`, a `*int`.** It works as `auth`'s does: nil means 1 on CARLOS and 0 elsewhere, so on CARLOS the registration limit and the device flow's code requests now count each visitor instead of the edge. Behind a proxy of your own, pass the value you give `auth`. A registration whose body is not valid metadata, or a device request whose form cannot be read, no longer counts toward the limit.
+
+**Added: `<APP>_TRUSTED_PROXY_HOPS` in new apps with sign-in.** A new app's `auth.go` reads it and gives the number to `auth.Config` and `signin.Config` as `TrustedProxyHops`, and to its live hub as `Viewer`, so behind a proxy of your own, each visitor has their own sign-in budget and share of live streams. Unset keeps the old behaviour: 1 hop on CARLOS, 0 elsewhere. A value that is not a whole number of zero or more is logged and ignored. Existing apps behind their own proxy should set `TrustedProxyHops` to the same number in both configs, and `live.Config.Viewer` to `live.ViewerByAddress` with that number; Hosting elsewhere says how.
+
+**Upgrade: new apps no longer sign in with an authenticator code alone, and `signin.New` refuses that way on an instance key made up per run.** The scaffold's `newSignins` now turns on `signin.Passkey | signin.Passphrase`; an authenticator app still works as a second factor. Existing apps keep the ways their `auth.go` names; to match new apps, take `signin.Authenticator` out of `newSignins`. Signing in with a code alone is now an opt-in, and the sign-in guide says what it risks. New `signin.Config.EphemeralKey` says the instance key was made up for this run; with it set, `signin.New` refuses `signin.Authenticator` and names `<APP>_INSTANCE_KEY` as the setting to add, since every enrolled authenticator would stop working at the next start. New apps pass it. Without the authenticator way, a made-up key is still accepted.
+
+**Upgrade: mail refuses to send in the clear to a relay on another host.** An SMTP relay that is not `localhost` or a loopback address must offer STARTTLS, or the send fails. If you trust the network between the app and the relay, set `<APP>_SMTP_PLAINTEXT=1`, which `mail.FromEnv` and `FromCarlos` read. CARLOS's own mail, relays you sign in to (which already needed TLS) and relays on loopback are unaffected. `mail.SMTP` has no opt-out.
+
+**Upgrade: the scheme and locale switchers read a small form, and wait 10 seconds for it.** `POST /_theme` and `POST /_locale` accept only `application/x-www-form-urlencoded` (415 otherwise) and at most 4 KiB (413), and a form that has not arrived within 10 seconds gets 400. The framework's own switcher partials already post that way.
+
+**Upgrade: `db.Open` and `eventlog.Open` refuse a database that does not store text as UTF-8.** UTF-8 is SQLite's default, and `db.Open` has always created UTF-8 databases, so a UTF-16 file was made by something else. Keep such a file and open an issue. Do not convert it with `.dump` or `.recover`, which cut text at its first NUL. The db reference's "A UTF-16 database" section says more.
+
+**Upgrade: `rastrillo dev` serves on 127.0.0.1:8080, and logged mail shows its text only under `rastrillo dev` on loopback.** With no SMTP relay configured, `mail.Logged` (what `mail.FromEnv` and `auth` fall back to) prints a message's text, and a list message's unsubscribe address, only while the app runs under `rastrillo dev`, which sets `RASTRILLO_DEV=1`, and listens on loopback addresses alone. Anywhere else it logs `(not shown: …)`, including a live app on 127.0.0.1 behind its own proxy, and once a process listens anywhere but loopback it withholds for good. `rastrillo.Serve` tells `mail` where it listens through the new `mail.ListeningOn`; an app that serves some other way shows nothing until it calls that. A deployed app with no relay therefore no longer prints sign-in links: configure SMTP. So that local sign-in keeps working, `rastrillo dev` now passes `-addr 127.0.0.1:8080` to the app unless `-addr`, `-socket` or `$PORT` says otherwise. To reach a dev server from another device, give the app an address after `--`, such as `rastrillo dev -- -addr 192.0.2.10:8080`; links are then withheld.
+
+**Upgrade: live streams are limited per viewer.** `live.Config.MaxStreamsPerViewer` caps one viewer's open streams (default 32, or half of `MaxStreams` when that is smaller); past it a stream answers 429. `Config.Viewer` says who the viewer is. The default is the client's address, trusting one hop on CARLOS and none elsewhere, with IPv6 grouped by /64. Off CARLOS behind a proxy of your own, every visitor has the proxy's address and shares 32 streams until you set `Viewer: live.ViewerByAddress(1)`, or the number of proxies you run.
+
+**Upgrade: a `blobs` store refuses an upload over 32 MiB.** `Put` returns the new `ErrTooLarge` past `blobs.MaxSize` (32 MiB); set `S3Config.MaxSize` to allow more on S3. `Inline` and `Sealed` stores cap too (`Sealed` takes 28 bytes less plaintext). `S3` and `Dir` stores now spool an upload to a temporary file while hashing it instead of holding it in memory, so `S3.Put` needs a writable temporary directory.
+
+**Added: `blobs.Serve`. Serve uploads with it.** `blobs.Serve(response, request, store, ref)` answers with the blob. An image, plain text, audio or video is served inline as itself when its first bytes are that type; anything else, PDF included, is served as `application/octet-stream` and a download. Every answer carries `nosniff` and a sandboxing Content-Security-Policy. An app that serves blobs with `Get` and `ref.ContentType` should move to `Serve`. AVIF, and MP3 without an ID3 tag, download, because Go cannot recognise their bytes. `Put` now records one spelling of a type: lower case, `charset` the only parameter, `application/octet-stream` when it cannot be parsed. An S3 `Put` no longer overwrites a stored object: it sends `If-None-Match: *`, and when the object exists, reads it back and replaces it only if its bytes or label are wrong, so a duplicate upload may cost one GET. It labels an object with its type only when `Serve` would show it, so a presigned GET of any other file downloads. Identical uploads share one blob: delete a hash only when no other row holds it, under a lock that also covers inserts (the blobs reference says how).
+
+**Changed: the API gate reads a request's body before the handler runs, then checks the credential again.** After `Verify`, the gate reads the whole body (up to `MaxBody`), then calls `Recheck`, or `Verify` again for a verifier that is not a `Rechecker`, compares the holder, and on the tree runs `Admit` again. A refusal is the gate's own 401, 403 or 503 and no handler runs, on the JSON door and MCP alike. Otherwise the handler, `op.Check` and MCP's calls run as the fresh actor, and read the body from memory, so each request holds up to `MaxBody` in memory before its handler runs. The gate holds the cap itself on the bytes it reads, whatever a `Before` middleware did to the body, and answers a body over it with 413, before a handler's own 415 check. A body that is cut off is answered with 422, never handed to a handler. Only `http.NoBody` skips the check; an HTTP/2 stream can say its length is 0 and stay open. This costs one more `Recheck` (or `Verify`) for each request with a body.
+
+**Upgrade: `make release` in new apps reads the version as a value, and refuses one with other characters.** The scaffold's Makefile hands `VERSION` to `release` and `version-check` through the environment, and the recipes read `"$$VERSION"`. `version-check` refuses a version with anything but letters, digits and `. _ + -`, so `make release VERSION=release/1` now stops. If your app's `release` target reads `$(VERSION)`, copy the `VERSION` lines and the `release` and `version-check` targets from a new app's Makefile; the README's release section shows them.
+
+**Changed: Rastrillo's releases check their binaries against the signed tag's source.** `make release TAG=` refuses a tag that is not a version (`v1.2.3`, `v1.2.3-rc.1`), checks that the tag's signature names that tag, and, through the new `hack/modsum`, refuses a binary whose module hash, `go.mod` or dependencies differ from the signed commit's. Copying a release from one forge to the other checks the signature and each platform's binary before anything is unpacked or uploaded. The published files are made as before.
+
+**Changed: one guess budget per account for every authenticator code.** `totp` keeps a budget per account in the new `totp_guesses` table (migration `totp/0002_guesses`, applied at start): five guesses, then one more every 20 minutes. A right code costs nothing, the budget never locks anyone out, and the emailed link never touches it. Every check of an authenticator code draws on it: the second-factor sign-in, `StepUp` (which loses its own 10-per-15-minutes limit), `Check`, and the new `CheckAs(account, subject, code)`; each returns the new `ErrSlowed` when no guess is due, and confirm pages get `?totp=wait` (say something like "Too many tries. Wait a few minutes and try again."). signin's code door draws on the same budget, so after five wrong codes the next one waits 20 minutes, where before the account paused for 15; passphrases keep that pause. `secondfactor.Gate.Guess` spends one of a half-session's five attempts before the proof is checked, and gives it back when the check fails with an error; totp and the recovery form use it, and `Complete` refuses an expired half-session. `Strike` stays for other factors. `Handlers.Sweep`, which `Signins.Sweep` calls, forgets full budgets.
+
+**Changed: adding a passkey and enrolling with the vault need a recent sign-in.** `passkey.Config.RegisterWithin` (default 10 minutes): `RegisterBegin` and `RegisterFinish` answer 401 `re-authentication required` for an older session, or for one from a passkey without user verification. Mount your add-passkey page behind `RequireFresh` with the same age, so people confirm before they press. signin's own add page already worked this way. A passkey can no longer confirm a sign-in that a passkey started; that answers 400. `vault.Handoff.EnrolWithin` (default 10 minutes) refuses `Enrol` from an older session with 403. The token `Enrol` hands out is now a copy of the session, made with the new `sessions.MintFor`: it has the session's method and sign-in time, expires no later, and ends when the session signs out, rotates or is revoked. That adds a `parent_hash` column to `sessions` (migration `sessions/0002_parent`, applied at start).
+
+**Changed: sign-in forms read at most 64 KiB.** `auth`'s form handlers (`Begin`, the link's `Verify`, sign-out, sign-out everywhere and `Forget`), signin's doors and `password`'s sign-in and sign-up read at most 64 KiB of a body; a longer one reads as a malformed form. The vault's `Restore` reads at most 16 KiB.
+
+**Fixed: signin's sweep clears abandoned passkey challenges.** `Signins.Sweep` now runs `passkey.Sweep` too when passkeys are on, so the scaffold's sweep loop clears them with no change. If you mount `passkey`'s discover pair yourself, call `passkey.Sweep` from your sweep.
+
+**Changed: the API tree runs the policy before a route's `Handle`.** It calls `op.Check` with the route's operation and `Config.Authorize` first, and answers its refusal, so a hand-written `api.Route` no longer has to call `op.Check` itself. Generated routes and `api.Operations` already checked first; they now check twice.
+
+**Changed: an OAuth registration's redirect addresses may total 4,096 bytes.** `POST /oauth/register` refuses more with `invalid_redirect_uri`.
+
+**Added: `auth.Allowed`, so suspending someone can stop their API tokens.** In records mode, suspending a person stops their sign-in and cookies, but not tokens, until you wire this. Set `apitoken.Config.Allowed` to `auth`'s `Allowed`, and call it from `oauth.Config.Allowed`: it refuses a suspended or unknown user in records mode, and allows everyone with a database.
+
+**Changed: a live fragment sends only regions the page shows.** `live.Render` (and so `ui.Pages.Render`) runs the page's entry template and sends each requested region as the element with that id in the page, so a region the page does not show is never sent, and one the page skips never runs. A region whose root element lacks an `id` equal to its name is not sent; live.js already needed that id. When the page shows none of the requested regions, a GET gets 204 and `Rastrillo-Location`, so live.js reloads the page, and a form gets the whole page with its status. A page nested deeper than 512 elements is answered the same way. `ExecuteRegions`, `WriteRegions` and `Pages.WriteRegions` still render a region alone; their documentation says so.
+
+**Changed: `Assets.Handler` answers 404 for a path with a `..` element.** It splits on `/` and `\` and refuses before cleaning the path, so it stays inside an embedded file system such as the scaffold's. An `os.DirFS` still follows symbolic links, so a link under `static/` serves its target.
+
+**Changed: `eventlog.EventsByPrefix` matches the prefix byte for byte.** Case counts, and `%` or `_` in a stream name is only itself. Generated stores use lowercase prefixes and are unaffected; hand-written code that relied on a case-insensitive prefix now gets only streams with the exact case.
+
+**Added: `rastrillo security` and a security review log.** New apps have `.rastrillo/security-reviews.txt`, one line per review. `rastrillo security [--strict] [--init] [dir]` prints whether a review is due: none is recorded, the last full one is 90 days old or more, or the app now requires a different minor version of Rastrillo than the one reviewed. It also prints the last full review's date, version and open findings. `--strict` exits 1 when a review is due; `--init` writes the log for an app made before this release. `make ci` in new apps runs it through a `make security` target that never fails the gate, and `rastrillo doctor` ends its report with the same line. New apps' AGENTS.md (README for bare apps) tells an agent to run `make security` at the start of a session and offer a review when one is due. In an existing app, run `rastrillo security -init`, and copy the `security` target and its place in `ci` from a new app's Makefile.
+
+**Added: `skill/security.md`.** It says when an app needs a review and how to record one, and gives the brief for a capable model from a different provider to review the app against: data scoped to its owner, every operation through `op.Check` and its policy, pages and forms inside `csrf.Protect`, no long-lived credential in a URL, bounded and type-checked uploads, parameterised SQL, no `template.HTML` from input, outbound fetches through the guarded fetcher, and limits on work anyone can trigger. SKILL.md tells agents to check at the start of a session. The data, forms, API, live, MCP and sign-in topics now carry what the review taught: shared rows checked inside the write, upload quotas per owner, blob deletes only under a lock, and budgets for public forms.
+
+**Added: the `ratelimit` package, a budget for public forms.** `ratelimit.Schema` adds the `ratelimit_hits` table; merge it into `BootSchema`. `ratelimit.New(db, window)` builds a `Limiter`, and `Limiter.Take(ctx, now, budgets...)` counts one request against every `Budget{Key, Limit}`, or, when any is spent, counts nothing and returns false, in one transaction, so parallel requests cannot all get in. Give a form anyone can post to one budget per visitor (`"ip:"` and the visitor's address) and one per target (`"team:"` and its id), and sweep from the app's sweep loop. Each count is deleted when its own window ends, so sweeping any one limiter is enough, and an hourly sweep leaves a daily budget whole. It counts with the same code as `signin`'s sign-in limit, which now lives in one place.
+
+**Added: `clientip.Hops`.** It turns a `TrustedProxyHops` setting into the count `clientip.From` takes, the way `auth`, `signin` and `oauth` do (nil is 1 on CARLOS, 0 elsewhere), so an app's own limits count the same visitor as sign-in.
+
+**Added: a daily vulnerability check, and a review cadence for Rastrillo itself.** Rastrillo's CI runs `make govulncheck` every day, not only when a commit is pushed. CONTRIBUTING now has Rastrillo reviewed by three models from different providers every quarter, keeps findings private until they are fixed, and ships high and critical fixes in a release with an advisory.
+
+**Added: the OAuth device flow (RFC 8628), off by default.** With `oauth.Config.Devices`, an agent that is not the person's browser can connect: it posts to `/oauth/device_authorization` for a device code and an eight-letter user code, the person types the code at `/oauth/device` (or opens `verification_uri_complete`) and approves it on the same approval page, and the agent polls `/oauth/token` with the `urn:ietf:params:oauth:grant-type:device_code` grant. A device code gives tokens once; asking again ends the connection. The server metadata gains `device_authorization_endpoint`, and registration takes the device grant with no `redirect_uris`. `Routes` adds three routes, two of them `Browser`. `Page` gains the kinds `"device"` and `"approved"` and the fields `Device` and `UserCode`: an app that turns devices on must draw them. Migration `oauth/0002_devices` adds the `oauth_devices` table and `oauth_pending.device`, and runs whether or not devices are on. `Store` gains `SaveDevice`, `DeviceByUser`, `AnswerDevice` and `PollDevice`, so another `Store` implementation must add them.
+
+## v0.52.0
+
+**Upgrade order: sites first, then the root sends plans.** A roster snapshot can now carry the account's plan, when it last lapsed and when the plan stops granting. A receiver older than this release refuses a snapshot that sets any of these fields. Release this version, upgrade every instance, and only then let the root put these fields in snapshots. A snapshot with all three fields zero has the same bytes as before, so older sites still accept it.
+
+**Added: the roster carries the account's plan.** `roster.Snapshot` gains `Plan`, `LapsedAt` and `PlanUntil`. The receiver stores them with the sequence. A newer snapshot without these fields clears their stored values. Read the current plan with `Receiver.Plan`, or use `roster.StoredPlan` to read the same row without a receiver. Set `Config.OnPlan` to run code when an applied snapshot changes the stored plan name, lapse time or deadline. The hook takes no arguments because calls can run out of order. An empty `Plan` with zero `LapsedAt` and `PlanUntil` means no plan is stored; your app can treat that as its free plan. Enforce `Plan.Effective(now)`: at or after `Until`, it returns no plan, so a roster that never arrives cannot keep a plan granting. The new migrations add three columns to `roster_state`. They run at boot wherever `roster.Schema` is merged into `BootSchema`. `handofftest.Root.RosterPlan` signs a snapshot with a plan for your tests.
+
+**Added: the sign-in screen can remember Google.** `lastsignin.ProviderGoogle` joins `ProviderOficina` as a supported provider for remembered sign-ins. Previously, `Remember` silently discarded Google records and `?way=google` was ignored. Set `Provider: lastsignin.ProviderGoogle` on your `auth.FederatedDoor`. When your Google sign-in creates its session, call `RememberJar().EndAttempt(w)`, then `RememberJar().Remember(w, lastsignin.Record{Method: lastsignin.MethodFederated, Provider: lastsignin.ProviderGoogle, Address: address})`, before writing the response. `EndAttempt` clears an address typed earlier in that browser, so the email field does not show it again. On its next sign-in visit, that browser gets Google's button alone. If you roll back to an older Rastrillo build, it treats the remembered Google record as invalid and clears it.
+
+**Added: an instance can ask the root for a recent sign-in.** Send the person to `handoff.EnterPath` with `max_age`, in seconds: `/_carlos/enter?next=/export&max_age=600`. `Enter` passes `max_age` to the root's `/assert` when it contains digits and is not zero. Values over 86400 are sent as 86400. Empty values, zero, signs, decimal points, and letters are ignored. A root that supports `max_age` can force a fresh sign-in if its session's sign-in is older; plaza treats values under 60 as 60. The assertion already carries `auth_time`, and `Consume` already sets the session's `AuthTime` from it, so `sessions.Fresh` uses the root's sign-in time. A root that ignores `max_age` can still sign the person in with an older `AuthTime`. The wire format does not change. `handofftest.Root.AssertAt` signs an assertion with the `auth_time` you give it and ignores `max_age`.
+
+**Fixed: a reused roster sequence no longer changes the custom origin.** A snapshot with the same sequence as the stored one still updates the members, but keeps the stored origin and plan and calls neither hook.
+
+**Fixed: `field-check` honours `Required`.** The partial dropped the key without a word, so a box that had to be ticked before a form could go, such as an acknowledgement, let the form go unticked. `Required` now puts `required` on the checkbox, and the browser refuses the submission with or without scripts. Your handler still has to refuse an unticked box, because a request need not come from the form.
+
+## v0.51.0
+
+**Upgrade: add one line to your layout so data tables and charts are styled.** The five shell layouts now link Fiesta's `data.css` on a page that shows a data table or a chart, with `{{range pageComponentStylesheets}}<link rel="stylesheet" href="{{path $ .}}">{{end}}` after the theme's link. An app made with `rastrillo new` has its own copy of its layout. Add the line to it before you use the new partials below, or they are unstyled. Then run `rastrillo doctor -fix` to copy `data.css` into `static/`. Until the file is there, no page links it. `rastrillo doctor` names a layout without the line when one of your pages shows a table or a chart.
+
+**Added: a data table and three charts.** `data-table` is a table of figures in a card. On a phone, scroll the card sideways to see every column. Row headers stay in view. Mark number columns with `Num`, link a column's head to sort by it, and add a row of totals with `Foot`. `chart-bar` draws values of zero or more as a table with a name, bar and value in each row. `chart-line` draws one series over evenly spaced points, with an optional goal line, and puts every value in a table under the plot. `sparkline` is a small line beside a caption you write. The charts are SVG drawn on the server, with no script, so a strict Content Security Policy does not block them. Pass numbers, not formatted text. The partials format each number for the page's language and round it only when you set `Places`. A missing value reads "No data" and is never drawn as 0. Each partial takes a dict, or a `chart.Table`, `chart.Bars`, `chart.Line` or `chart.Spark` from the new `chart` package as `Chart`. See Tables and charts in the templates guide.
+
+A page that shows none of them does not load `data.css`. A page that shows one links only the part of `data.css` it needs. That keeps pages in the column and stage shells within the 16 kB first-load budget. In the column shell, a list with a 25-row table weighs 12.9 kB, and a dashboard with two stats, a line and bars weighs 13.1 kB. In the topbar, sidebar and console shells, such a page is allowed its `data.css` slice on top of 16 kB. `perftest.FirstLoad` now weighs the slice, and fails a page whose slice misses a table or chart hook it shows, or that shows one and links no `data.css`. A live page that links `data.css` is allowed 2,000 bytes more; one that does not keeps its 34,700-byte budget.
+
+### Added: Fiesta 1.10.0
+
+Rastrillo now uses Fiesta 1.10.0. This release adds `data.css` and includes Fiesta 1.9.0's changes: an empty state has no dashed border, a card placed directly in a page has 16px of space above and below it, a disabled pagination step has no border, and a destructive menu item uses the danger colour. Apps that keep their own `tokens.css` get these changes with `rastrillo doctor -fix`.
+
+The API token list keeps Fiesta 1.8's markup for now. Fiesta 1.9 adds table roles to it for screen readers, which need three new strings; they will come in a later release.
+
+## v0.50.0
+
+**Upgrade: the newer `golang.org/x` modules this release needs can break code that uses them directly.** Upgrading Rastrillo raises `x/crypto` to v0.59.0 and `x/net` to v0.63.0 in your app. `x/crypto` v0.59.0 removes `openpgp` and its subpackages, and no longer parses DSA SSH keys. In `x/net`, `quic.ApplicationError` is now `ConnectionCloseError`, `StreamErrorCode` is now `StreamError`, and several stream methods now return errors. Before upgrading, replace OpenPGP with a maintained package, stop parsing DSA SSH keys, and update any code that uses the renamed `quic` types or changed stream methods.
+
+**Fixed: templates compile on Go 1.27.** On Go 1.27, `rastrillo new` scaffolded the app but printed `templates not compiled … export data version 5 is greater than maximum supported version 4`, and `rastrillo generate` failed with the same error. Rastrillo now requires `golang.org/x/tools` v0.53.0, which reads Go 1.27's export data. Upgrade Rastrillo in your app, install the new `rastrillo` command (`go install amadan.net/rastrillo/rastrillo/cmd/rastrillo@latest`), then run `rastrillo generate`. An older `rastrillo` binary still fails on Go 1.27, whatever your app requires.
+
+**Added: `Options.CSPAllow` adds sources to the content-security policy.** To load images, fonts or scripts from another host, an app used to replace the whole policy with `Options.CSP` and copy two framework style hashes into it. Leaving one out showed pow's hidden trap field on forms and left auth's confirm page unstyled. Now set `CSPAllow: map[string][]string{"img-src": {"https://logos.example.com"}}`, and every other directive keeps what it allowed. It adds to `Options.CSP` too, when you set one. A directive the policy lacks starts with the sources the browser would otherwise use, usually `default-src`'s, so adding `script-src` keeps `'self'`. `Serve` refuses to start on a source that is not a host, scheme, quoted keyword or hash, on a nonce, on a name that is not a directive that takes sources, and on an `Options.CSP` with a comma. The default policy is now exported as `rastrillo.DefaultCSP`.
+
+### Docs
+
+- Connecting claude.ai, ChatGPT, Claude Code or Codex to `/api/v1/mcp` by its address uses OAuth, and OAuth needs sign-in: a signed-in person approves each connection. An app with no sign-in adds it first, with `skill/add-signin.md`, or starts from `rastrillo new --auth=signin`. `skill/mcp.md`, `skill/port.md`, the skill's index and the MCP and `oauth` docs pages now say so. They also say never to put a secret in the MCP URL, even for a connector that cannot send a header. A URL ends up in logs, browser history and `Referer` headers, and you cannot end one person's access without changing it for everyone.
+- A new app's `AGENTS.md` says the same under Growing. In an app without sign-in, its sign-in line now points at `skill/add-signin.md`, the steps for adding sign-in to an app that has none. To update an older app, copy the line about claude.ai and ChatGPT from a fresh scaffold.
+
+## v0.49.0
+
+**Upgrade: add a `head-early` block to your own layouts, then put `signin-view-head` in it.** The five ui shell layouts now call a `head-early` block before their stylesheets. If your app keeps its own copy of a layout, add `{{block "head-early" .}}{{end}}` just before its first `<link rel="stylesheet">`. Apps made with `rastrillo new --auth=signin` own a copy at `templates/stage.html`; it does not have this block until you add it. In `templates/signin.html`, change the `signin-view-head` definition from `{{define "head"}}` to `{{define "head-early"}}`. If your app renders `signin` itself, move `signin-head` the same way. Add the block first. A template definition for a block the layout never calls renders nothing.
+
+In v0.48.0, the instructions said to put the script in `head`, after the stylesheets. There it waits for them, so on a slow connection the sign-in card can move once. The script still works in `head`.
+
+**Fixed: proof of work no longer moves the form.** Every pow form showed "If this form doesn't respond, reload the page." under its submit button until `pow.js` loaded and hid it, moving everything below up. On the centred sign-in screen, Continue moved 46px at 320px wide. The words now sit in a live region that only screen readers read. `Form.Script` now loads `pow-hint.js` from `pow.Assets()` before `pow.js`. The words appear on the page only if `pow.js` fails to load or its worker fails. The button shows a spinner while the proof runs. `aria-busy` marks it busy. Under forced colours, the button shows no spinner. If you serve the pow assets yourself, serve `pow-hint.js` beside `pow.js`. If you write the script tag yourself, render `{{.Proof.Script}}` instead. The hidden region uses `rst-sr-only` from `tokens.css`.
+
+**Fixed: a failed passkey sign-in no longer moves the form.** The failure message, such as "No passkey was used. Try again, or use your email.", used to take its own line and move Continue down 28px at 320px wide. It now appears in a note beside the passkey button, without taking up space. When the button comes before the form, as on the returning-passkey and one-way screens, the note opens above the button. It never covers the email field, Continue or Other ways to sign in. Escape or the close button hides it. It also clears when someone tries again or sends the form. Screen readers hear the message as before. This needs Fiesta 1.8.0's `tokens.css`, below.
+
+### Added: Fiesta 1.8.0
+
+Rastrillo pins Fiesta 1.8.0. Its `tokens.css` styles the passkey note. Under reduced motion, a busy button keeps its label still and the spinner takes its place, as it already does with motion. Fiesta 1.8.0 also includes Fiesta 1.7.0's stack changes. The `error-page` partial now writes `rst-error rst-stack` and adds `rst-actions` to the link row, so the stack's table spaces the lines. Apps that vendor `tokens.css` get these changes with `rastrillo doctor -fix`. With an older `tokens.css`, the passkey message still takes its own line and moves the form.
+
+## v0.48.0
+
+**Fixed: malformed passkey registrations could crash the request.** The WebAuthn CBOR reader panicked on some short attestation objects. A body of just 4 bytes was enough. It also accepted a second spelling of the ES256 algorithm and followed nested data without a limit. A 1 MiB body could use 256 MiB of stack space. Any signed-in person could send one of these objects while registering a passkey. The server recovered from each panic, returned a 500 error, and stayed up. The reader now rejects all three cases.
+
+**Fixed: `apitoken.Store.Redact` could log a token's secret.** If one token followed another token's public ID with nothing in between, the second token's secret was not redacted. Both public IDs now stay in the log, and every secret is replaced.
+
+### Changed: `mail.FromEnv` uses CARLOS mail when submission is enabled
+
+When CARLOS sets `CARLOS_MAIL=submit` for an app, `mail.FromEnv` sends
+through the platform, as `mail.FromCarlos` does, and needs no SMTP
+settings. CARLOS sets this variable only when submission is on (`carlos
+email submission on`) and the app's build declares `--mail submit`;
+`carlos email enable` alone still delivers SMTP settings, which
+`FromEnv` reads as before. New apps use `FromEnv`, so their sign-in
+links can go through either the platform or SMTP without code changes.
+Without `CARLOS_MAIL=submit`, nothing changes: `FromEnv` uses SMTP
+settings from `<prefix>_SMTP_*`, or logs the message. If platform mail
+is on but incomplete, `FromEnv` logs a warning and falls back instead of
+refusing to start. Use `FromCarlos` to refuse to start.
+
+**Upgrade: put `signin-view-head` in your sign-in page's `head` block so the passkey button stops moving the page.** A small script in `<head>` now shows the button before the page is first drawn. Before, the button appeared after its module loaded and moved the email form's Continue button by about 50px. A tap aimed at Continue could land on the email field. Without this line, the button still works, but appears late and moves Continue. The browser console says what to add. In an app made with `rastrillo new --auth=signin`, add this line to `templates/signin.html`: `{{define "head"}}{{$L := localizer $}}{{template "signin-view-head" (dict "L" $L "View" .View)}}{{end}}`. An app that renders `signin` itself should put `signin-head` there instead, serve `passkey.ProbeJS()`, and set its URL as `auth.PasskeyDoor.ProbeURL`. The `signin` package serves the script and sets the URL for you.
+
+**Fixed: a press on a passkey button before its script loaded did nothing.** The press now starts the passkey prompt when the module is ready. If the person sends the email form or leaves the page first, the press is dropped. No prompt appears later. If the script fails to load because of a network failure or the site's Content Security Policy, pressing the button says passkeys don't work here. On the one-way screen, it then opens the email way. The passkey button on that screen is enabled before the page is first drawn. With JavaScript off, it stays hidden, and the line saying a passkey needs JavaScript remains. The passkey add page's button is also enabled before the page is first drawn.
+
+**Upgrade: rerun `rastrillo generate` if your app has manifest stores.** The generator now writes a `declare.go` in each store package, holding the table's `Declaration`. Declare it on the set that wraps the store's migrations. `generate --check` fails until you rerun `generate`, and your schema test fails until you declare the table. Resource names `declaration` and `declarations` are no longer allowed because the generated package already uses that name.
+
+### Added: table declarations
+
+- `migrate.Set.Declare` records, beside a table's migrations, whose data it holds, how to find a person's rows and how erasure treats them. The core packages declare their own tables, and `eventlog.Schema` carries eventlog's, so an app with mergeable stores needs it in `BootSchema`. `Set.Retire` ends the declaration of a table that another package's migration drops. See [Declaring tables](/docs/audit).
+- `audit.CheckSchema(t, set)` fails an app's test for an undeclared table or a declaration that does not fit its table. Boot does not refuse yet: `migrate.Apply` returns the same problems on `Result.Problems`.
+- `privacy.Identity` holds every identifier for one person, and `auth.Auth.Identify` builds it.
+- `rastrillo audit exemptions` lists each table left out of the audit log or kept on erasure, with its reason.
+- There is no audit log, export or erasure in this version. Data outside the database is out of scope.
+
+### Added: fuzz tests for the security packages
+
+- Fuzz tests cover sessions, CSRF, WebAuthn, passkeys, crypto, keyring, TOTP, second factor, grant tokens, API tokens, OAuth, sealed cookies, and the proof-of-work check. Their seed inputs run with every `go test`.
+
+### Added: SBOMs on releases
+
+- Each release now carries a CycloneDX SBOM for each CLI tarball and one for the module, and `checksums.txt` covers them. [Getting started](/docs/getting-started) says how to check a download, and [Writing an addon](/docs/writing-addons) has the recipe for addon releases.
+
+### Added: signed releases
+
+- Releases after v0.47.0 are signed with Rastrillo's release SSH key. The signature in `checksums.txt.sig` covers `checksums.txt`, and the same key signs the release's Git tag. The public key is in `hack/allowed_signers`. [Getting started](/docs/getting-started) explains how to verify a download.
+
+### Changed: go fix and golangci-lint in a new app's gate
+
+- `rastrillo new` adds two lanes to `make ci` and `.amadan/ci.d/`. `fix-check` fails when `go fix` would change the code; `go fix -tags browser,perf ./...` applies the changes. `lint` runs golangci-lint v2.15.0 with errcheck, errorlint, forcetypeassert and wastedassign, set in the new `.golangci.yml`. errcheck ignores `Close` and `WriteTo`. To add these lanes to an existing app, copy the two targets, their steps and `.golangci.yml` from a fresh scaffold.
+- `make release` in a new app prints a `carlos deploy` command with the
+  version it stamped, in place of `carlos ship`, which uploads without
+  putting the build live.
+- The scaffold passes both lanes. Its perf test checks the error from `closeAll`, the sign-in tests' `TestMain` checks the one from `os.Setenv`, and the migration check builds its message with a `strings.Builder`.
+
+### Docs
+
+- The chat tour follows today's scaffold: `rastrillo new --scaffold
+  accounts`, the current `make ci` lanes, and `carlos deploy` with
+  `carlos email enable`. Its test now checks each lesson's paths,
+  `rastrillo` commands, flags and code names against the app, and runs
+  the finished app's whole `make ci`.
+- The `crypto` docs now say that sealed blob bytes are not unique, so they must not stand for the plaintext as a key or a replay check. Signing a blob is still fine. The format is unchanged.
+
+## v0.47.0
+
+**Upgrade order: sites first, then the root sends grants.** A receiver older than v0.47.0 refuses a roster snapshot that holds `grants`, and the root does not retry a refused snapshot. Release v0.47.0, deploy every hosted site on it, and only then let the root put grant IDs in snapshots. A snapshot with no grants is unchanged, so old sites still accept it.
+
+**`roster.Member` is no longer comparable with `==`.** It gained a `Grants` slice. Code that compares members with `==`, or uses one as a map key, no longer compiles. Compare the fields you need.
+
+### Added: grant tokens
+
+- `granttoken` lets an agent act for one person on one hosted site. The root signs a bearer token that names the person, the agent, the site and read or write access. Build a verifier with `granttoken.NewVerifier`, make a door with `NewDoor`, and set `door.Or(tokens)` as `api.Config.Verify` and its `Redact` as `api.Config.Redact`. See [granttoken](/docs/reference/granttoken).
+- `roster.Member` gains `Grants`, the IDs of the grants a person holds, and `Receiver.GrantActive` says whether one is still listed. Ending a grant at the root cuts the agent off when the site applies the next snapshot. `Store.Put` is not called when only a member's grants change.
+- `Actor.String` shows a grant token's actor as `agent:<agent> for user:<sub> grant:<gid>`.
+- `handofftest.Root.GrantToken` signs a grant token for tests.
+
+## v0.46.0
+
+With the new `oauth` package, a person can connect Claude Code, Codex,
+claude.ai or ChatGPT to an app with only its MCP address. It is an
+addition: an app that doesn't mount it sees no change.
+
+### Added: OAuth for agents
+
+- `oauth` makes the app its own OAuth authorization server, as the MCP authorization specification (2026-07-28) describes. A client finds it from a 401. The person signs in and approves on the app's own page, and the client keeps and renews its own token. Merge `oauth.Schema` into `BootSchema`, build the server with `oauth.New`, then register its `Routes` or call `Mount`. List a person's connections with `Server.Connections`, and end one with `Server.End`. See [oauth](/docs/reference/oauth).
+- `apitoken` gains connection tokens, which belong to an OAuth connection. Set `Config.Grant` to the server's `Grant`; without it, every connection token is refused. A connection token's actor carries a `Grant` and the session `oauth:<connection ID>`. `List` leaves connection tokens out, `RevokeConnection` revokes a connection's tokens, and `ConnectionOf` names a token's connection. `apitoken.Schema` gains a migration that adds the `connection` column, and it applies with your boot set.
+- `api` gains `Challenge`, on `Config` and `Gate`. When it is set, a 401's `WWW-Authenticate` points the client at the app's OAuth metadata. The zero value keeps the bare `Bearer`. When a verifier sets a session for an actor with a `Grant` and the request sends no `Agent-Session`, the gate now keeps it, so an OAuth client's writes pass `RequireAgentSession`.
+
+## v0.45.0
+
+### Added: a default sign-in for new apps
+
+`rastrillo new --auth=signin` and the accounts scaffold now give apps a familiar sign-in flow. `--auth=magic` remains supported as the old name.
+
+- Users sign in with a link sent to their email. If the address is a Keymail inbox, Keymail's own sign-in starts instead. The sign-in flow never shows the word "Keymail".
+- After their first sign-in, users can add a passkey, authenticator app, or passphrase. Each method works on its own. They can choose "Not now" and won't be asked again.
+- Next time, the screen leads with the method they used last, with "Other ways to sign in" below it.
+- Users can add or remove methods on the Sign-in options page. The email link always stays available.
+- Your app can add sign-up steps, such as asking for a name. They run after the email address is verified.
+
+The new `signin` package handles the flow, and the scaffold sets it up in one call. Wrong codes and passphrases are limited to 5 per account and 30 per client IP every 15 minutes. An unknown address gets the same response as a wrong code or passphrase. See `docs/site/signin.md` for details.
+
+Keymail is now enabled by default in new apps. When the app server looks up a Keymail address or exchanges a token, it connects only to public internet addresses, never to localhost or a private network. Set `auth.Config.KeymailServers` to limit it to the servers you list.
+
+The authenticator app's QR code has a screen-reader label in the page's language. `totp.Enrolment.LabelledQR` draws a QR code with a label you provide.
+
+### Added: Fiesta 1.6.0, the stack and the spacing gates
+
+Rastrillo pins Fiesta 1.6.0, so `tokens.css` carries `rst-stack`: a column
+that spaces a page's blocks by one table, by what each block is and what it
+follows (close under a heading, wider before a section, always clear above a
+row of buttons). `rst-section` marks a child that opens a section, and
+`rst-actions` is a wrapping row of buttons. Markup that doesn't use them
+renders as it did. Fiesta's DESIGN.md, "The stack", has the table.
+
+Two gates come with it, for an app's own checks. `go tool fiesta spacing
+internal/app/static` (after `go get -tool amadan.net/rastrillo/fiesta/cmd/fiesta`)
+refuses every margin, padding and gap that isn't a `var(--rst-sp-N)` step,
+with a `/* spacing-allow: why */` comment for the exceptions.
+`amadan.net/rastrillo/fiesta/check/rhythm` is an audit for a browser test:
+`chromedp.Evaluate(rhythm.Expression("main", rhythm.Options{}), &found)`
+reports off-scale gaps, text touching a control, and a heading further from
+its content than from the block before it. An app vendoring `tokens.css`
+takes the stack with `rastrillo doctor -fix`.
+
+### Changed: Fiesta 1.6.1
+
+Fiesta 1.6.1 updates its three Keymail sign-in examples so they don't display the name Keymail, matching what Rastrillo now renders.
+
+## v0.44.1
+
+This release is v0.44.0 with the passkey registration fix below, and
+nothing else.
+
+### Fixed
+
+- `register()` in `webauthn.mjs` now fetches the PRF output under the
+  `rpId` you pass it. Some browsers, such as Safari with iCloud Keychain,
+  return no PRF output when the passkey is made, so `register()` asks for
+  it with a second prompt. That prompt left out the `rpId`, so the browser
+  used the page's host instead. If your app registers passkeys under a
+  parent domain, for example `example.com` from pages on
+  `acct.example.com`, the second prompt found no passkey and `register()`
+  failed. The person was left with a passkey your app never recorded.
+  Serve `webauthn.JS()` from this release to get the fix.
+
+## v0.44.0
+
+A root app can call its instances with `rootcall`, and `roster` can keep
+members' emails out of its own row with `Config.RecordRolesOnly`. Both are
+additions: an app that does not use them sees no change.
+
+### Added: root calls
+
+- `rootcall` lets a root app call one of its instances, for example to push the account's plan or read its daily usage. The root signs each request with `rootcall.Caller.NewRequest`. On the instance, wrap the handler with `rootcall.New(...).Wrap(handler)`. It runs the handler only for a request signed for this instance, with this method, path, query and body. The call lives at most 120 seconds and can run the handler only once. Merge `rootcall.Schema` into `BootSchema`: it holds the IDs of calls already used. See [rootcall](/docs/reference/rootcall).
+- A call is signed under its own context, `rastrillo/rootcall/v1`. A handoff assertion or roster snapshot signed by the same root key is not accepted as a call, and a call is not accepted as either.
+- Use `handofftest.Root.Call` to sign a call as the fake root in tests.
+
+### Added: a roster row without emails
+
+- Set `roster.Config.RecordRolesOnly` to keep members' emails and names out of the receiver's own row, `roster_state.members`. It then holds only subjects and roles. Set it if your instance's database must not hold an email address. Your `Store` still gets every field. The default is unchanged. See [Keep emails out of the receiver's row](/docs/reference/roster).
+
+## v0.43.2
+
+### Added
+
+- `api.Config.MaxResponse` sets the response size limit, and `Config.Gate`
+  passes it to the gate. Zero keeps the 2 MiB default. Previously, only a
+  hand-built `Gate` could raise the limit. An app using `api.New` could accept
+  a large write, store the record, then refuse to return it on a read with
+  `response_too_large`.
+
+## v0.43.1
+
+### Fixed
+
+- MCP now accepts request bodies up to the API's `MaxBody` limit. It
+  previously capped them at 4 MiB. An app with `MaxBody` set to 16 MiB could
+  accept a 10 MB upload through the API but reject it over MCP. Requests with
+  bodies over the limit now receive the API's JSON 413 response with code
+  `too_large`.
+
+## v0.43.0
+
+If your app does not call `op.Define`, the additions do not affect it.
+The changes in the Changed section still apply.
+
+### Changed
+
+- The API and MCP now refuse a read-only token's write as `forbidden`,
+  not `invalid`, even if the request has no `Agent-Session` header. The
+  access check now runs before the agent-session check. If a client
+  retries with the header after an `invalid` answer, it now gets
+  `forbidden`: the token can't write, with or without the header.
+- MCP checks the caller before it decodes a call's arguments. An agent
+  that sent bad arguments to a tool it may not call used to get a field
+  error and now gets the refusal. `Invoke` is not called until the caller
+  is allowed.
+- Every API answer to a request that matches one of its routes carries
+  `Rastrillo-Operation: <id>`, a 401 included. A request that matches no
+  route doesn't have it.
+
+### Added
+
+- Named operations. `op.Define` declares an operation from an ID, a
+  `Spec` and a function. The page calls `Call`, and the API and MCP serve
+  its `Descriptor`, with JSON Schema derived from the Go types. See
+  [Named operations and parity](/docs/operations).
+- `api.Operations` builds a route for each descriptor, as a POST or, for
+  a read with `Spec.InQuery`, a GET. `op.None` is the result of an
+  operation that returns nothing.
+- `api.Served` and `mcp.Served` return what a handler serves, so a test
+  can compare what the API and MCP serve.
+- Human-only operations. `Spec.HumanOnly` and `Operation.HumanOnly` mark
+  an operation only a person may call. Every token is refused, as the new
+  `human_only` code (403), before any other check, and MCP hides the tool.
+- `route`, a recorder for page routes over chi or `ServeMux`, with
+  `route.Operation` and `route.PageOnly` marks. `action.Routes` takes the
+  marks on `Get`, `Post` and `Handle`.
+- `paritytest`: `Routes` checks that the page table, the API and MCP
+  offer the same operations, and `Run` drives a scenario through the page,
+  the API and MCP and compares the answers and the stored state.
+- `rastrillo routes --check` fails a route with no mark, once the module
+  calls `op.Define`. An app that doesn't is held to nothing new.
+
+## v0.42.0
+
+`rastrillo migration` can now identify the app package when other packages
+are also under `internal/`. This release fixes package detection. No upgrade
+steps are needed.
+
+### Fixed
+
+- `rastrillo migration` identifies the app package under `internal/` by
+  finding the package that declares all three variables: `Schema`,
+  `BootSchema` and `Models`. Other packages under `internal/` that do not
+  declare all three variables, including end-to-end test packages, no
+  longer make the command refuse to run. When it can't choose the app's
+  package, it lists the candidates. Every migration command accepts
+  `-package <name>` to choose a directory under `internal/`, and flags can
+  now go after `[dir]` too. `rastrillo dev`'s drift warning uses the same
+  package detection rule (discussion #326).
+
+## v0.41.0
+
+Apps can stop `Serve` and `Run` themselves with `Options.Stop`, and `handoff`
+can map the root's subject to the one the app's sessions use with
+`Config.SubjectFor`. Both are additions: leave them nil and nothing changes.
+
+### Added: `Options.Stop`
+
+- `Options.Stop` lets an app stop `Serve` and `Run` itself. Closing the channel shuts the server down as SIGTERM does: it waits up to 10 seconds for in-flight requests to finish. `Serve` returns nil when they finish in time, and `context.DeadlineExceeded` when a request outlives the wait. With a nil channel, SIGTERM and SIGINT remain the only signals that request a graceful shutdown. The instance and roster guides now show how to use it to restart on a new custom origin.
+
+### Added: `handoff.Config.SubjectFor`
+
+- `handoff.Config.SubjectFor` maps the root's subject to the one the app's sessions carry, such as a row ID that `sessions.UserID` reads. `Consume` calls it after the checks pass and before it marks the assertion as used. If `SubjectFor` returns an error or an empty subject, `Consume` shows the refusal page without marking the assertion as used or clearing the nonce cookie. The person can retry while the assertion is valid. A used assertion is refused before `SubjectFor` runs, but two first uses can race and both call it, so `SubjectFor` must be idempotent. Nil keeps the root's subject.
+
+## v0.40.0
+
+Instances can serve accounts on their own domains. Signed roster snapshots carry the custom origin, and `provision` can attach, verify and detach domains. Deploy this release to every instance before any root sends a custom origin: older receivers reject snapshots with `Origin`. `provision.Create` now reports when a create may have reached the platform despite an error.
+
+### Added: custom domains for instances
+
+- Deploy this release to every instance before any root sends a custom origin. An older receiver rejects a snapshot with `Origin` during `Verify` and returns 403. If `Origin` is absent, the snapshot has the same bytes as before.
+- `roster.Snapshot.Origin` carries the account's custom origin. `Sign` and `Verify` accept only an `https://` origin with a lower-case host and no port, and refuse the issuer's own origin.
+- The receiver stores the origin alongside the sequence in a new column, added by `roster` migration 0002. `Receiver.Origin` reads it, and `roster.StoredOrigin` reads it at boot. `Config.OnOrigin` runs after the receiver applies and answers a snapshot that changes the origin. The app can then shut down and restart on the new origin.
+- `instance.ServingOrigin` returns the stored origin or a fallback. `instance.RedirectToOrigin` returns an error unless the origin uses `https://` and has a host. It redirects requests for other hosts there with status 307, except requests to `/_carlos/*`, `/api/version` and `/healthz`. Keep the roster verifier's audience on the platform host.
+- `provision.Console` gains `AttachDomain`, `Domain` and `DetachDomain`, and uses `DNSRecord`, `Attached`, `Domain` and the `Domain*` states. Repeating an attach verifies a domain.
+- `provisiontest` serves the three domain endpoints, with `DomainProof`, `ProveDomain`, `DNSReady` and `CertLive`. Its edge serves a verified domain as the instance it names.
+- `handofftest.Root.RosterOrigin` signs a snapshot with an origin.
+
+### Added: `Created.MayHaveLanded`
+
+- `provision.Console.Create` sets `Created.MayHaveLanded` beside an error when it sent a create request but received no answer. A 4xx from the following POST does not prove the create failed: the reconciling GET may have found nothing while the first request was still in progress. Keep the host and call again with `Resume: true`.
+
+## v0.39.0
+
+Records mode can suspend people, `provision` can list an app's instances
+with their health, and the `signin` partial can leave out its brand. One
+behaviour change: a `SubjectFor` that returns `sessions.ErrNoUser` now
+reaches `Refused` in every mode. Before, it was a 500 outside
+`BlindLinks`. No other upgrade steps are needed.
+
+### Changed: an unknown subject is refused in every mode
+
+A `SubjectFor` that returns `sessions.ErrNoUser` now reaches `Refused` in
+every mode, as `ResolveSubject` already did with `BlindLinks`. Before, it
+was a 500 outside `BlindLinks`.
+
+### Added: suspending people in records mode
+
+- `auth` can suspend and resume a person (`SetSuspended`), look one up by email address (`UserByEmail`), create one ahead of sign-in (`EnsureUser`) and page through all of them (`Users`). A suspended person cannot sign in and their cookies stop refreshing.
+- `SessionCurrent` checks a session against the user's current epoch and suspension, for callers that need suspension to take effect before the 15-minute cookie expires.
+- `Config.Now` sets the clock used by `auth` for links and signed sessions.
+- `sessions.Sessions.CookieEpoch` reports the epoch a valid signed cookie carries.
+
+### Added: listing instances with their health
+
+- `provision.Console.List` reads a page of the app's instances with the console's health status for each, without probing the instances. It never retries; a 429 or 5xx is a `RetryError`.
+- `provisiontest` gains the list route, `Sleep`, `Fail`, `CatchAll`, `ScriptList` and `MakeReady`.
+- `sessions.SigningKey.Keypair` returns the key for signing assertions.
+
+### Added: `HideBrand` on the `signin` partial
+
+Pass `HideBrand: true` to the `signin` partial to leave out its brand
+column (mark, name and pitch) when your page draws the app's mark and
+name around the card itself, as estilo's Oficina door does. Drop any CSS
+rule you used to hide `[rst-signin-brand]`. `Brand.Name` is still
+required: the heading and `signin-title` name the app with it. Without
+the key the screen is byte for byte what it was.
+
+## v0.38.0
+
+One way in on the sign-in screen, one header row on a phone, and
+Fiesta 1.5.0. Three changes need you before you upgrade. First, the
+phone shells draw one header row, and `scheme-menu` is three icon
+buttons instead of a dropdown that no longer takes `MenuGroup`. Second,
+`Taround` is a new locale template function, so an app that defines its
+own must rename it. Third, `lastsignin.Record` and `auth.Remembered` gain
+a field, so a positional literal such as `Record{method, address}` no
+longer compiles: name the fields. A passkey record may now carry an
+address, so code that took "passkey" to mean "no address" should read
+`Address` instead. Fiesta 1.5.0 also draws one focus ring on every field.
+An app with its own catalog for a
+language rastrillo does not ship must add the seven new
+`rastrillo.ui.signin_*` keys, or `generate --check` fails.
+
+### Changed: one header row on a phone, and an icon scheme control
+
+`scheme-menu` is now three icon buttons, Light (sun), Dark (moon) and
+System (monitor), instead of a dropdown of words. A layout from an
+earlier release shows the icons where its dropdown was. It no longer
+takes `MenuGroup`; callers that pass it have that argument ignored.
+`Taround` is a new locale template function. An app that defines its
+own `Taround` must rename it.
+
+On a phone, the `topbar`, `console` and `sidebar` layouts now show one
+header row: the way back, the app's name and the person's avatar. All
+three show the sections as an index page, so no section sits behind a
+Menu button. The avatar opens the account card, which holds who is
+signed in, Appearance, Language and the account links, in that order. An
+app's own `layout.html` does not change. To adopt the new one, follow
+"Upgrading to one header row" in the templates guide.
+
+- In `topbar`, the index is a Menu page at `/menu`, marked with
+  `view`, and every other page goes up to it. `rastrillo new --shell=topbar` writes `templates/menu.html`, the
+  `/menu` route and its action.
+- A new `upLabel` block names a page's parent when it is not the
+  index. `topbar` gains `profile`, `view` and `up`, so the three
+  shells now share one set of blocks.
+- `topbar` loads `shell.js` and `shell.css` instead of `transition.js`,
+  and `Serve`'s speculation rules prerender its navigation as they do
+  for `sidebar` and `console`.
+- `locale-menu` takes `Card`: inside the account card it is a Language
+  row whose list opens as a sheet on a phone.
+- `rastrillo doctor` names a layout that still has the old phone menu
+  card or back strip.
+- Under `--auth=magic`, Sign in and Sign out are the account card's
+  last item. The card's Sign out form opts out of `busy.js` with
+  `data-busy="false"`. A page whose only form opts out of `busy.js` no
+  longer loads it.
+- `ui.Attributes` reads the attributes of every start tag in a
+  template, with comments left out.
+- Rastrillo pins Fiesta 1.4.0.
+- The components gallery and its shell demos use the one header row,
+  and the `topbar` demo has a Menu page. `ui.Styleguide`'s shell
+  samples are Fiesta 1.4.0's.
+- `examples/blog` is a `topbar` app with a Menu page, written without
+  scripts. Its `go.mod` has `ignore ./actions`, because `go mod tidy`
+  cannot read an action directory named `[id]` as a package.
+
+### Changed: the gallery is Rastrillo components, at `/components/`
+
+The gallery at rastrillo.org/design-system is now called Rastrillo
+components and moves to rastrillo.org/components/. Each partial is
+shown there beside the Go call that renders it. The look is Fiesta's,
+so the parts Fiesta owns are now documented only on Fiesta's design
+system: the tokens, the UI primitives (markup you write by hand, such
+as buttons, cards, data grids and the modal), and what each stylesheet
+and script is for. Each is linked from the gallery, in the theme and language you are
+reading.
+
+On "Dates, numbers and names", the `date`, `number` and `money` calls
+are now shown beside the examples, and each example is that call's
+output for the page's language. No other sample renders differently.
+
+Old addresses keep working. `dsgen -redirect-from /design-system` adds
+a `_redirects` file that answers every address the gallery published
+there with one 301: to the same page under `/components/`, or to
+Fiesta's page for the tokens and UI primitives. dsgen's default
+`-mount` is now `/components`, so if you run dsgen without `-mount`,
+your tree moves there too. Passing `-mount /design-system` keeps that
+address, but the tokens and UI primitives pages are gone either way:
+without `-redirect-from`, their old addresses answer 404.
+
+rastrillo.org switches at its next sync. Its build runs dsgen with
+`-mount /components -redirect-from /design-system` and publishes
+`_redirects` at the site root. The homepage's links and labels change
+to the new name and address. Until that sync, the site still serves the
+gallery at `/design-system/`.
+
+### Added: one way in per screen, behind `auth.Config.SigninOneWay`
+
+The shipped sign-in screen can now offer one way in per page: the way
+this browser used last, with **Other ways to sign in** below it. That
+opens a chooser page (`?ways=1`), whose rows each open one way's own
+page (`?way=email`, `?way=passkey`, or `?way=` a federated provider).
+The option is off by default, and off, the screen is byte for byte what
+it was. It needs `SigninScreen`.
+
+On that screen:
+
+- `SigninState.Federated` (an `auth.FederatedDoor`) is a sign-in another
+  service runs, such as Oficina ID. The page sets it, as it sets
+  `Passkey`.
+- `SigninState.AppProblem` shows a problem only your app can name, such
+  as a refusal, and can draw the email field instead of a one-tap. It
+  works with the option off too.
+- A problem, `force=1` or a refusal draws the email field. Sent,
+  Continue and Confirm are unchanged, and Sent keeps **Use a different
+  email**.
+- A step-up offers only ways that sign in here, never the federated one.
+- Every chooser link, **Back** and **Use a different email** keep
+  `return_to`.
+- The passkey button is drawn disabled until its script enables it, so
+  the page does not move. Where a passkey can't work, the script opens
+  the email way.
+- With a passkey door, the email field offers saved passkeys in its
+  autofill.
+
+Seven new strings, `rastrillo.ui.signin_ways`, `signin_ways_title`,
+`signin_way_email`, `signin_back`, `signin_federated`,
+`signin_passkey_noscript` and `signin_passkey_unavailable`, are in all
+twelve catalogs. An app with its own catalog for a language rastrillo
+does not ship must add them, or `generate --check` fails.
+
+The one-way door is styled by Fiesta 1.5.0, which Rastrillo now pins:
+every button on it is a pill, its small controls are quiet text
+buttons with a chevron, the chooser is a box of compact rows, and every
+field has one focus ring instead of two. The door carries
+`rst-signin-door="one-way"` and its rows sit in `rst-signin-ways`.
+
+### Added: `lastsignin` remembers a federated sign-in
+
+`lastsignin.MethodFederated` records a sign-in another service vouched
+for, with a `Provider` from a closed set (`lastsignin.ProviderOficina`).
+A passkey or federated record may carry the address of the person who
+just signed in, when the caller has resolved it. `Remember` still writes
+only what it is given. `Config.AttemptCookie` is now optional. An older
+build reads the new records as invalid and clears them.
+
+### Added: conditional mediation in `webauthn.mjs`
+
+`authenticate()` takes `mediation` and `signal`. With `mediation:
+"conditional"` it offers passkeys in the autofill of a field marked
+`autocomplete="username webauthn"`. It refuses to run where the browser
+lacks conditional mediation (`conditionalAvailable()`) or when a
+`legacyRpId` is set. A call without either is the same request as
+before.
+
+### Added: instances under a root app
+
+- `instance` reads from the environment whether an app runs under a root app or standalone, and refuses to start if neither or both are set.
+- `handoff` signs members in from the root: `Enter`, `Consume`, `Renew` and `Sweep`, with a refusal page the app can brand.
+- `roster` receives signed snapshots of the full roster from the root. A database lease coordinates applies across processes, and `Suspended` reports the instance's state.
+- `handoff/handofftest` is a fake root for tests.
+
+### Added: `rastrillo new --scaffold` picks the app's shape
+
+`single`, the default, is the app `rastrillo new` used to write, with
+two changes:
+
+- Its tests sit beside the code in `internal/<app>/`, as package
+  `<app>_test`, instead of in `internal/<app>test/`.
+- The migration check is a test, `TestModelsMatchMigrations`, so
+  `go test ./...` runs it. `make ci` has no `migration-check` step, and
+  `modeldiff` and `TestModelsMatchMigrations` are refused as app names.
+
+`accounts` is `single` with sign-in by emailed link, the app
+`--auth=magic` writes. `bare` is a page and a route on Go's
+`http.ServeMux`, with no database, no sign-in and no `Makefile`: its
+gate is `go test ./...`, and `--design-system=false` leaves out its
+templates and static files. `home` and `hub` are not built yet. Apps you
+already have change nothing.
+
+Two commands now work on a `bare` app:
+
+- `rastrillo dev` skips `generate` in an app with no `manifest/`,
+  `actions/` or `gen/`, and only rebuilds.
+- `rastrillo doctor` on an app with no design system says there is
+  nothing to compare and runs its other checks.
+
+### Added: `perftest.Screens` takes a list of routes
+
+Set `ScreenConfig.Patterns` to your `http.ServeMux` routes instead of
+`Routes`, which needs a chi router. A trailing `{$}` is dropped, so
+`"/{$}"` is the screen `GET /`. A subtree pattern such as `"/admin/"` is
+a mount and fails, like chi's `/*`, until an `Opaque` group lists its
+screens or a record skips it. Apps that set `Routes` change nothing.
+
+### Fixed
+
+- `rastrillo migration` finds an app whose name ends in `test`. It used
+  to skip that package as if it were the old test directory.
+
+## v0.37.0
+
+Numbers and dates in the reader's language. Two changes alter what an
+existing app does without a compile error, so read them before you
+upgrade. First, `{{number}}` and `displayValue` now draw from the CLDR 48
+packs, and some figures change: Spanish and European Portuguese no
+longer group four digits, French groups with U+202F, Swedish writes
+U+2212, and NaN and the infinities are localised. Second, `date` is a
+new locale template function, so an app that defines its own `date`
+must rename it. An app with its own catalog for a language rastrillo
+does not ship must also add the five `rastrillo.ui.number_*` keys, or
+`generate --check` fails.
+
+### Changed: `{{number}}` writes CLDR 48, from the packs
+
+`{{number}}` and `displayValue` now format from the same CLDR packs as
+`money`, instead of `golang.org/x/text`, whose data was older. Some
+figures change, toward what CLDR 48 and browsers write: `es` and
+`pt-PT` leave four digits ungrouped (`1234`, was `1.234`); French
+groups with U+202F (was U+00A0); Swedish writes U+2212 for minus. A
+locale whose pack is not linked formats in the app's default locale, as
+money does, not in English, and logs once which pack to import. NaN and
+the infinities are written in the locale's symbols and pattern, as ICU
+writes them (`−∞` in Swedish, `epäluku` in Finnish; English is
+unchanged). Check any test that pins a formatted number.
+
+### Added: dates in the reader's language
+
+`{{date $L .At "dayYear"}}` writes a `time.Time` in the locale's CLDR
+48 pattern: "Friday, 20 November 2026", "Freitag, 20. November 2026",
+"9:09 PM". The kinds are `day`, `dayYear`, `short`, `date`, `dateYear`,
+`monthYear`, `month`, `year`, `time` and `stamp`. The new `dates`
+package gives the same in Go (`dates.For(locale).Format`), with the
+first day of the week, a calendar's column heads, and how a date typed
+in numbers is ordered and separated. `dates.Assets()` serves
+`dates.mjs`, which draws the same patterns in the browser, byte for
+byte. The patterns are in the language packs, so linking a language
+links its dates; 418 of the 429 shipped locales have them, and
+`hack/cldrdates/coverage.tsv` says why the other eleven do not (another
+calendar, chiefly). Those write ISO dates; among them is `zh-Hant`, so
+`zh-TW` readers too. Moved from Mapa, whose semantics are kept. Each
+pack's binary grows by its dates (en, the largest, by about 75 KB of
+source). `date` is a new locale function, so an app that defines its
+own `date` template function must rename it. Years 1 to 9999 are
+drawn (`dates.FirstYear`, `dates.LastYear`); outside them, and for a
+locale with no dates, Go and `dates.mjs` both write ISO 8601, and
+`dates.mjs`'s `order()` falls back to `ymd` as Go does (Mapa's copy
+said `dmy`).
+
+### Added: exact decimals, places and percent in `{{number}}`
+
+`{{number $L v}}` takes a `number.Decimal` ("1200.5") and writes it
+exactly, never rounding. Words after the value set the format:
+`"plain"` (no group marks), `"places" 2`, `"percent"`. A plain string
+is still formatted only when it is an integer. In Go, the new `number`
+package has `Format`, `FormatFloat` and `InputValue`. `make money-cldr` now holds
+`number.Format` to ICU in every shipped locale.
+
+### Added: a number field that reads as money does
+
+`form.Number` reads a plain number in the page's locale, exactly, by
+money's rules: one plausible reading is taken, the page's own group
+mark wins (`1,500` is 1500 in English, `1.500` in German), and text
+with two readings (`1.500` in English) is refused with both named.
+Read it with `parsed.Number`, a `number.Decimal`; seed it with
+`form.SeedNumber`; draw it with the new `field-number` partial.
+`LocaleEcho`, `Strict` and `Negative` work as for money, and
+`StoredNumber`, the value the form was drawn with, keeps an unchanged
+seed. The readings are
+`number.ParseNormalized` and `number.Parse`. Five new keys,
+`rastrillo.ui.number_*`, are translated in the twelve shipped
+catalogs: an app with its own catalog for another language must add
+them, or `generate --check` fails. Money's reading moved into a shared
+internal package so the two cannot drift; money reads exactly as
+before.
+
+### Added: the browser's locale from the header alone
+
+`Locales.NegotiateHeader(header)` is the declared locale an
+`Accept-Language` header asks for, or the default. It ignores the
+`/xx/` prefix and the `rastrillo_locale` cookie that `Middleware` and
+`Negotiate` honour first, for an app with one language that formats
+for each reader's browser. Apps no longer build a bare request to get
+this.
+
+## v0.36.0
+
+### Changed: a GET is no longer held for its spinner
+
+`busy.js` used to hold every submit for at least 650ms so its spinner
+could be seen, so a search answered in 10ms took about 700ms. A GET now
+goes at once, and its form still refuses a second submit. Its button
+shows the spinner only if the page is still there 500ms later; a faster
+answer shows nothing. A POST is unchanged. The submitter's `formmethod`
+beats the form's `method`, and a form with no method is a GET. The rule
+comes from Fiesta 1.3.0. `busy.js` is app-owned: `rastrillo doctor
+--fix` takes the new copy.
+
+### Added: an option to sync each commit to storage
+
+Pass `db.DurableCommits()` to `db.Open`, or set
+`Options.DurableCommits` when `Serve` opens the database, to use
+`synchronous(FULL)`. SQLite waits for a disk sync after each commit,
+helping preserve recent commits through a power loss or operating system
+crash. With the default `NORMAL` setting, an app crash does not lose
+committed data, but a power loss or operating system crash can lose
+recent commits without corrupting the database.
+
+In the v0.34.0 benchmark, the toggle rate fell from about 5,700 per
+second with `NORMAL` to about 182 with `FULL`. The default remains
+`NORMAL`. `rastrillo.OpenDB` and `dbtest` always use `NORMAL`.
+Requested in
+[discussion #261](https://amadan.net/rastrillo/rastrillo/-/discussion/261).
+
+### Added: mail through the CARLOS platform, with no credential
+
+`mail.FromCarlos(prefix, logger)` sends through the platform's mail verb
+when the CARLOS agent sets `CARLOS_MAIL=submit`. The From address is
+`<prefix>_MAIL_FROM`. Without `CARLOS_MAIL`, it uses `<prefix>_SMTP_*`,
+as `FromEnv` does. With neither, it returns an error: call it where the
+app refuses to start without mail. `FromEnv` is unchanged.
+
+A refusal is a `*mail.SubmitError` with `RetryAfter`. A 429 is never
+retried; a 503 is retried 3 times within the caller's deadline. A 200
+without a message id is `mail.ErrUnconfirmed`, and is not retried.
+Under submit, non-ASCII headers are RFC 2047 encoded, long headers are
+folded, and the body is quoted-printable.
+
+### Added: blind email-link storage
+
+Set `auth.Config.BlindLinks` to use your own link store and resolve its
+opaque lookup key to a session subject after redemption. The store holds
+only token hashes, lookup keys, purposes and expiry times. This addresses
+issue #2 for apps that must never store an email address, including an
+encrypted one. Apply `sessions.Schema` and your link schema; `auth.Schema`
+is not needed.
+
+Use a mailer that delivers without keeping or logging recipients.
+`BlindLinks` disables Keymail and cookies that remember addresses. It
+omits log attributes and underlying error text. Match configuration and
+operation failures with `errors.Is` and `auth.ErrBlindConfiguration` or
+`auth.ErrBlindOperation`.
+
+Existing SQL and records sign-in behavior stays the same. Before switching
+an app, stop old writers, invalidate pending links, and migrate or revoke
+address-based sessions and their related records. This option does not
+scrub old database files, WAL files or backups. `secure_delete` cannot
+erase earlier WAL frames. Legacy `Config.Blind` still stores decryptable
+link addresses. One records-mode log label changes from “user for address”
+to “subject for address”.
+
+See the [blind auth store spec](docs/superpowers/specs/2026-11-13-blind-auth-store.md)
+for the store contract and Contra/Home setup.
+
+### Fixed: importing `password` no longer leaves about 19 MB of idle heap
+
+`password` used to compute its decoy hash, which sign-in checks for an
+unknown email, when a program started. Every program that imported
+`password` ran a full Argon2id hash, even if it never served sign-in,
+and kept about 19 MB of heap while idle. The decoy is now a precomputed
+constant. Unknown emails still take as long to check as known ones. A
+test fails if the Argon2id parameters change without updating the
+decoy.
+
+## v0.35.0
+
+### Security: Go 1.26.11
+
+Go 1.26.11 fixes GO-2026-6859 in `net/http`. Rastrillo's gate now runs
+on it, and `rastrillo new` writes it into a new app's Makefile. Under Go
+1.26.10, `govulncheck` reports GO-2026-6859 and `make ci` fails.
+
+In an app made before this release, replace the Makefile's
+`export GOTOOLCHAIN = go1.26.10` with `export GOTOOLCHAIN = go1.26.11`,
+then run `make ci`.
+
+### Added: `rastrillo csp` finds markup the default CSP blocks
+
+Rastrillo's default Content-Security-Policy blocks `style` attributes,
+`<style>` blocks, inline scripts, `on*` handler attributes and
+`javascript:` URLs. The browser drops them without an error on the
+page, so the page just looks or behaves wrong. `rastrillo csp` reads an
+app's templates, the string literals in its Go files and its scripts,
+and names each of these with what to write instead.
+
+A new app runs it as `make csp`, which `make ci` includes. To add it to
+an app made before this release:
+
+1. Add a `csp` target to the Makefile that runs `rastrillo csp`, and add
+   `csp` to the `ci` target's list.
+2. Add an executable `.amadan/ci.d/18-csp` containing:
+
+   ```sh
+   #!/bin/sh
+   exec make csp
+   ```
+
+### Fixed: framework markup the default CSP blocked
+
+`rastrillo csp` found two places where the framework itself used markup
+the default CSP blocks.
+
+- The confirm page `auth` shows when a person opens the link from a
+  sign-in email styled itself with a `<style>` block that the default
+  CSP blocked, so it showed unstyled. The default `style-src` now allows that block by its
+  hash.
+- The gallery's list-grid and people samples set `--rst-cols` in a
+  `style` attribute. Both now use a class. If your app copied either
+  sample, `rastrillo csp` finds the copy.
+
+### Changed: the size gate says how to split
+
+When a directory goes over 5,000 lines, `rastrillo budget size` now says
+where each feature goes and where shared code goes, and to record an
+exemption only if the split must wait. The old message offered the split
+and the exemption as equal choices, and agents took the exemption.
+
+"Splitting by feature" in `docs/site/testing.md` now matches the
+scaffold: a feature package has a `Deps` struct and
+`Mount(routes *action.Routes, deps *Deps)`, and shared models move to
+`internal/<app>/core`. The old page put them in the app package, which
+the features can't import without an import cycle. The scaffold's
+`AGENTS.md` and `skill/screens.md` say the same.
+
+## v0.34.0
+
+### Changed: most commits skip a disk sync
+
+`rastrillo.OpenDB`, `db.Open` and `dbtest` now open SQLite with
+`synchronous(NORMAL)`. SQLite's default, `FULL`, syncs the write-ahead
+log to disk on every commit. `NORMAL` skips that sync on most commits.
+In a one-core TodoMVC benchmark, toggles rose from about 182 to an
+average of about 5,700 per second.
+
+This changes what survives a power cut. A power cut or an operating
+system crash can now undo recent commits. `NORMAL` does not corrupt the
+database, and an app crash does not lose committed transactions. No
+setting brings back `FULL` yet. If your app needs every commit on disk
+before it returns, stay on v0.33.0 and say so on
+[#261](https://amadan.net/rastrillo/rastrillo/-/discussion/261).
+
+### Changed: the look comes from Fiesta 1.2.0
+
+Rastrillo's stylesheets, themes and most of its scripts now come from
+[Fiesta](https://fiesta.rastrillo.org) 1.2.0, the design system that
+began as Rastrillo's `ui/`. Rastrillo no longer keeps its own
+`tokens.css`, `shell.css`, themes or the scripts Fiesta ships:
+`rastrillo new`, `doctor` and the gallery use Fiesta's files. A change
+to the look is now a Fiesta release and a new pin in `go.mod`. Pages
+look the same, apart from the column shell's menus, below.
+
+Rastrillo keeps two scripts of its own. `live.js` is unchanged.
+`rastrillo.js` is now the fragment shim behind `data-poll`, and it
+writes the `rastrillo_scheme` cookie when someone picks a colour scheme.
+Closing menus on Escape or a click elsewhere, dragging a switch, the
+pressed state on iOS and applying a scheme without a reload move to
+Fiesta's `fiesta.js`. If you delete `rastrillo.js`, menus and the
+scheme menu still work, but the scheme choice is lost on the next
+reload.
+
+Fiesta's scripts bring these fixes:
+
+- A select that is disabled, or sits in a disabled fieldset, now
+  disables its searchable box too.
+- Resetting a form redraws its selects' boxes.
+- A read-only date field refuses edits.
+- Resetting a form no longer races a date field saving its value as it
+  loses focus.
+- The select and date scripts read each string from its attribute,
+  then from Fiesta's table for the page's language if the page loads
+  one, then, for the labels they show, from English.
+
+Two files join the ones `rastrillo new` copies into `static/`:
+
+- `fiesta.js` loads first on every page, through `pageScripts`. An app
+  without `PagesConfig.Assets`, or a page rendered outside `ui.Pages`,
+  asks for `static/fiesta.js` whether the app has it or not. If it
+  doesn't, that request is a 404, which breaks nothing.
+- `copy.js` runs the Copy button on `rst-snippet` and loads on a page
+  that shows one. It also loads on every live or polling page and every
+  page rendered outside `ui.Pages`, because those pages load every
+  script. No partial writes a snippet yet.
+
+The calendar is now `window.fiestaCalendar`; it was
+`window.rastrilloCalendar`. If your own script calls it, rename the
+call.
+
+Each page's CSS is smaller. On a page that runs no script of its own,
+the page's slice of `tokens.css` now drops the rules for a hook's
+variants the page never writes, and the class forms, such as `.rst-btn`
+beside `[rst-btn]`, that it can never match. A page with a script that
+isn't the framework's, an inline script, an `on*` handler or a
+`javascript:` URL keeps them all, and so does a live page. Treat a
+framework script you edit as your own: a page that loads it keeps
+every rule. Markup built
+in Go, a function or data value returning `template.HTML`, already asks
+for the hooks it shows with `needs`. It now asks for the hooks it writes
+as classes too: `{{needs "rst-btn"}}` keeps the rules for both
+spellings. `make perf` names any hook a page is missing.
+
+A live page may now weigh 34.7 kB before its component scripts, up
+from 33 kB: its limit counts every framework file, including
+`fiesta.js`.
+
+The column shell's language and scheme menus move from the top of
+`<main rst-page>` to a footer row after the content, because a dropdown
+belongs in a row beside what it acts on, not on a line of its own. The
+other shells don't change. A new app gets the new column layout. Your
+app's own copy keeps its menus where they are. To move them, make this
+edit to `templates/layout.html`, after `doctor --fix` (the footer row's
+style is in the new `tokens.css`):
+
+```diff
+ <main rst-page id="main">
+-{{block "locale" .}}{{$L := localizer $}}{{template "locale-menu" dict "L" $L "Items" (opt $ "Locales") "Return" (opt $ "Return") "Action" (path $ "/_locale")}}{{end}}{{block "scheme" .}}{{$L := localizer $}}{{template "scheme-menu" dict "L" $L "Scheme" (opt $ "Scheme") "Return" (opt $ "Return") "Action" (path $ "/_theme")}}{{end}}
+ {{template "region:notice" .}}
+ {{template "content" .}}
++<footer rst-page-foot>
++{{block "locale" .}}{{$L := localizer $}}{{template "locale-menu" dict "L" $L "Items" (opt $ "Locales") "Return" (opt $ "Return") "Action" (path $ "/_locale")}}{{end}}{{block "scheme" .}}{{$L := localizer $}}{{template "scheme-menu" dict "L" $L "Scheme" (opt $ "Scheme") "Return" (opt $ "Return") "Action" (path $ "/_theme")}}{{end}}
++</footer>
+ </main>
+```
+
+If your line differs, move the one you have.
+
+To upgrade:
+
+1. After upgrading, run `go mod tidy`. Fiesta's module brings small
+   bumps to `golang.org/x/text`, `x/mod`, `x/tools`, `x/sync` and
+   `x/crypto`.
+2. Run `rastrillo doctor --fix` to take the new files. Until you do,
+   the app's vendored-files test fails.
+
+   `doctor` refreshes two pairs together: `rastrillo.js` with
+   `fiesta.js`, and `datetime.js` with `calendar.js`. Running the old
+   `rastrillo.js` beside `fiesta.js` isn't supported, and the old
+   `datetime.js` looks for `rastrilloCalendar`. If you own one file of
+   a pair, `--fix` leaves both and says why. Add the other to
+   `vendoredIsMine` too, or pass `--force` to refresh both.
+3. If a layout links each script by hand and has no
+   `{{range pageScripts}}`, add this line right after its
+   `rastrillo.js` tag:
+
+   ```html
+   <script defer src="{{path $ (asset "static/fiesta.js")}}"></script>
+   ```
+
+   `doctor` names each layout that needs it. Without it, menus stop
+   closing on Escape and switches can't be dragged. A layout with
+   `{{range pageScripts}}` already loads `fiesta.js`. You can instead
+   replace the layout's script tags with `{{range pageScripts}}`, as
+   v0.31.0's "each page sends only the CSS it can show" explains.
+4. Optionally, move the column menus as above.
+
+Also changed:
+
+- The gallery at rastrillo.org/design-system offers `fiesta.js` and
+  `copy.js` for download.
+- Rastrillo's own size checks on `select.js` and `datetime.js` are
+  gone. Fiesta owns and checks those files.
+
+### Added: a read pool for sessions, off by default
+
+`db.DB.Reader()` returns the read pool, and `sessions.Config` and
+`auth.Config` accept an optional `Reader`. When set, session lookups and
+`sessions.List` use the read pool. Nothing sets it for you. On one core
+under heavy mixed load, writes were 2–6x slower. On four cores it helped
+both reads and writes. Leave it nil unless a mixed-load test on your
+instance shows it helps. Signed-mode `sessions` and records-mode `auth`
+refuse a `Reader`.
+
+## v0.33.0
+
+### Changed: live pages let a hibernating instance sleep
+
+`live.js` now opens its stream with `carlos_hold=1`. On a CARLOS route
+that hibernates, the edge holds a marked stream while the instance
+sleeps (carlos/platform#432, platform v0.33.7), so an open live page no
+longer keeps the instance awake, and live pages can go on any route.
+The edge strips the marker; off CARLOS the stream handler ignores it.
+When the instance wakes, each open page fetches its regions once.
+
+`live.js` also waits longer between reconnects when a stream ends as
+soon as it opens, which is how the edge answers once its stream limit
+is reached. Before, it reconnected every second.
+
+After upgrading, run `rastrillo doctor --fix` to re-copy `live.js`.
+Until you do, the app's vendored-files test fails, and a hibernating
+instance with an open live page stays awake. If you set
+`live.Config.Lifetime`, keep it at 30 seconds or more.
+
+### Changed: an app with no `-addr` listens on `$PORT`
+
+`rastrillo.Serve` now reads the `PORT` variable that Render, Railway,
+Heroku-like hosts and Cloud Run set. It listens on the first of: a
+socket systemd hands over (`LISTEN_FDS`), `-socket`, `-addr` or
+`Options.Addr`, `:$PORT`, then `:8080` as before. On CARLOS nothing
+changes: the platform hands the app its listener, which comes first.
+
+Two cases behave differently. An app started without `-addr` from a
+shell or host that sets `PORT` now listens there instead of on 8080.
+And a `PORT` that is not a number from 1 to 65535 stops the app with an
+error naming the value, where it used to be ignored. Pass `-addr` to
+keep the old address either way.
+
+### Added: hosting elsewhere
+
+[Hosting elsewhere](docs/site/hosting-elsewhere.md) covers running an
+app off CARLOS: what the platform did that you then provide, a systemd
+unit with Caddy and Litestream, a container image, container platforms
+and Kubernetes.
+
+## v0.32.0
+
+### Changed: a base path refuses the instance's own host as its origin
+
+`basepath.FromEnv` now returns an error when the origin is
+`CARLOS_HOST`, the instance's own hostname, because that hostname never
+points at the hub. A path-routed tenant whose `<APP>_ORIGIN` names its
+own host now stops at start and says to set the hub's origin instead:
+the `https://` host the hub is served at.
+
+### Changed: a new app finds its address on CARLOS
+
+A new app's `main.go` gets its origin from the new `rastrillo.Origin`,
+which reads `<APP>_ORIGIN` when it is set. When that is unset on CARLOS,
+the origin is now `https://$CARLOS_HOST`, the instance's own hostname,
+and the app logs that it used it. It used to be `http://localhost:8080`,
+so the CSRF check refused every form post and sign-in emails linked to
+localhost until someone set the variable. Off CARLOS nothing changes:
+the origin is `http://localhost:8080`, with the warning.
+
+Behind a custom domain, set `<APP>_ORIGIN` to it: `CARLOS_HOST` is still
+the platform hostname there. Under a hub's `/<slug>`, set it to the
+hub's origin. A unit tenant (`carlos-app@`) gets no `CARLOS_HOST` from
+the platform and keeps the localhost default.
+
+`rastrillo doctor` never edits the `main.go` that `rastrillo new` wrote,
+so an existing app changes it by hand. To pick this up in an existing
+app, replace `originFrom(logger)` in `cmd/<app>/main.go` with
+`rastrillo.Origin("<APP>_ORIGIN", logger)`, using your app's variable,
+and delete `originFrom`. An app that already sets `<APP>_ORIGIN`
+everywhere it runs needs nothing.
+
+### Changed: the agent skill plans ports, enhances pages and asks first
+
+The skill an agent reads gains three topics. `skill/port.md`: asked to
+port an app, the agent takes the operator's reason as given, lists the
+gains they may not have counted, maps each feature, then names the
+costs, the plan and the questions. `skill/scripts.md`: pages are links
+and forms first, enhanced with vanilla scripts as richly as the product
+needs, through ES modules, an import map under a CSP hash, and esbuild
+when the code outgrows that. `skill/screens.md` opens with what to ask
+before the first screen: how polished, the personality (a logo,
+colours, typefaces, three words for the feel), a screenshot of a key
+flow, and an offer of mockups. `SKILL.md` no longer tells new work to
+reach for a manifest first.
+
+## v0.31.1
+
+### Fixed: the chat tour's second step runs as shown
+
+The tour at rastrillo.org/tour showed `rastrillo new chat -auth magic`,
+which refuses the flag: Go reads flags only before the app's name. It
+now shows `rastrillo new --auth=magic chat`, and its test runs the
+command exactly as the page shows it.
+
+## v0.31.0
+
+### Changed: a new app comes ready for live pages
+
+`rastrillo new` now wires [live pages](docs/site/live.md) for you.
+`Router` builds the hub, with no topics yet, and the stream is served
+at `/live`. `render.go` draws every page through `pages.Render`, so
+`live.js` can ask for one region, and the layout carries the live head
+tag and the notice. To make part of a page live, declare a topic, mark
+a region and call `Notify` after the write: the live guide's "In a new
+app" section shows the four edits. A page with no region opens no
+stream, so an app on a route that hibernates still sleeps.
+
+A new app's `New` and `Router` now return the hub as well, and
+`Configure` takes it and sets `Options.Live`. The notice shows the
+flash, which a new app did not show before. Screens generated from a
+manifest do not get `Live` or the flash yet: they bring their own page
+data. With `-auth magic`, the stream sits behind sign-in.
+
+The five shell layouts call two new `ui` partials: `live-head` in the
+head, which writes the live meta tag when the page data carries `Live`,
+and `region:notice` just before the content, which shows the page
+data's `Notice`. An app's own define of either replaces it. An app owns
+the copy `rastrillo new` gave it, so nothing changes in an existing
+app. To wire one by hand, follow the rest of the live guide.
+
+### Changed: a live page may weigh 33 kB before its scripts
+
+A live page links the styles for every page's hooks, so it grew with
+each screen an app added and failed the first-load check once an app
+had a few forms. Its limit is now the most it could ever link, 33 kB
+gzipped in every shell, plus `live.js` and the component scripts as
+before. A `weight` record in `budgets.txt` for a live page may no
+longer be needed: `make perf` says so when it is stale.
+
+### Fixed: no uncaught error when a form's redirect lands on a column, stage or topbar page
+
+A form's redirect to a column, stage or topbar page could log
+`AbortError: Transition was skipped` as an uncaught error. These layouts
+now load `transition.js` before styles to handle the skipped transition.
+
+After upgrading, run `rastrillo doctor --fix`. It adds `transition.js`
+and re-copies `shell.js`. In each column, stage and topbar layout your
+app copied, add this before the first stylesheet:
+
+```html
+<script src="{{path $ (asset "static/transition.js")}}"></script>
+```
+
+Sidebar and console apps may delete `transition.js`. Add
+`"transition.js": true` to `vendoredIsMine` in `vendored_test.go` so the
+test allows the missing file.
+
+Chromium versions without `document.activeViewTransition` still log the
+error. It is harmless and your app remains safe to use.
+
+### Changed: each page sends only the CSS it can show
+
+Each page now links a slice of your `static/tokens.css` with the
+rules for the hooks its templates show, plus the rules every page
+needs. It also loads `busy.js`, `live.js`, `light.js` and `anchor.js`
+only where it uses them. A page looks the same and downloads only the
+CSS and scripts its templates call for. Your `tokens.css` stays one
+commented file, and an edit to it reaches every slice.
+
+To upgrade:
+
+1. In `render.go`, add `Assets: assets` to the `ui.PagesConfig` that
+   `newPages` builds. If your app signs people in, add it to the one
+   in `auth.go`'s `newSigninPages` too.
+2. In each layout in `templates/`, replace the `static/tokens.css`
+   line with:
+
+   ```html
+   <link rel="stylesheet" href="{{path $ pageStylesheet}}">
+   ```
+
+   Then replace the `<script>` lines for `busy.js`, `live.js`,
+   `light.js` and `anchor.js`, and the `neededScripts` line (or the
+   `select.js`, `calendar.js` and `datetime.js` lines), with one:
+
+   ```html
+   {{range pageScripts}}<script defer src="{{path $ (asset .)}}"></script>{{end}}
+   ```
+
+   Keep the `rastrillo.js` and `shell.js` lines. Make both edits
+   together: a page that links its slice expects the scripts
+   `pageScripts` gives it.
+3. Run `rastrillo generate` and commit the result.
+4. Run `make perf`. A hook in HTML your Go code builds, or in markup
+   your own script adds, may be missing a rule from the page's slice.
+   `make perf` fails such a page and names the hook. Ask for it in the
+   page's template with `{{needs "rst-card"}}`.
+
+An app that makes neither edit keeps working. Its pages link the whole
+`tokens.css`, and `make perf` keeps holding them to 40 kB.
+
+What changed:
+
+- New field `ui.PagesConfig.Assets`. With it, `ui.Pages` reads each
+  page's templates when it starts for the hooks they show, adds the
+  hooks the page's scripts create, and links the slice for them. Pages
+  with the same hooks share a slice. A live or polling page links the
+  slice for every page's hooks, because HTML it swaps in later may
+  carry any of them. `pageScripts` never lists an optional script the
+  app has deleted.
+- New template functions `pageStylesheet` and `pageScripts`, which the
+  five shells' layouts use. Outside `ui.Pages`, `pageStylesheet` is the
+  whole `tokens.css` and `pageScripts` is every script. See
+  [Templates](/docs/templates#the-page-s-stylesheet-and-scripts).
+- `needs` also takes a hook, such as `{{needs "rst-card"}}`, and the
+  scripts `busy.js`, `live.js`, `light.js` and `anchor.js`.
+- New `rastrillo.Assets.Stylesheet`, which slices a framework
+  stylesheet to a set of hooks and serves the slice fingerprinted and
+  immutable, and `Assets.Has`.
+- A `tokens.css` the slicer cannot read, such as one that uses CSS
+  nesting, is linked whole on every page, and `Assets` logs a warning.
+  `theme.css` is never sliced.
+- `perftest.FirstLoad` holds a page that links its slice to 16,000
+  bytes, plus each component script it loads. A live page has its
+  shell's own limit, never under 16,000, with `live.js` on top. A page
+  that links the whole `tokens.css` keeps 40,000, and its report names
+  the two edits above, or says why the file can't be sliced. A page that
+  shows a hook whose rule is in the whole `tokens.css` but missing from
+  its slice fails, naming the hook and the `needs` to add. See
+  [perftest](/docs/reference/perftest#firstload).
+- `.rastrillo/budgets.txt` takes `weight GET /path <bytes> <reason>`
+  for a page that can't be lighter.
+- New apps pass `Assets` in `render.go` and to the sign-in pages.
+- New `tmpl.Template.InspectNamed`, which also says which template each
+  node is in.
+
+### Changed: API answers are held and checked again as they go out; test the API through a server
+
+The JSON API now holds each answer until the handler has finished, then
+sends it. An answer is at most 2 MiB. A bigger one is refused with 422
+`response_too_large`, whose message tells the client to ask for a
+smaller result, such as with a smaller `limit`. When `api.Config.Verify`
+is also an `api.Rechecker`, as `apitoken`'s store now is, the API checks
+the token, gate and route checks again before the headers and before
+each 64 KiB of the body. A token revoked while an answer is going out
+turns the answer into a 401, or cuts the connection once the headers
+have gone. See [JSON API](/docs/api#checking-again-as-the-answer-goes-out).
+
+To upgrade:
+
+1. Move tests that send API requests through `httptest.ResponseRecorder`
+   onto `httptest.NewServer`. With `apitoken`'s store, every API answer
+   through a recorder is now 503 `unavailable`, because a recorder can't
+   take a write deadline. Use a client that doesn't follow redirects,
+   not `server.Client()`, so a test still sees a 303 or 307 as the
+   answer. Tests of your pages can keep their recorders. See
+   [Testing the API](/docs/api#testing-the-api).
+2. If one of your API handlers answers more than 2 MiB, make it page
+   its results.
+3. If one of your API handlers writes an `encoding/json` `json.Number`,
+   clients now get a JSON number where they got a string. Make sure
+   they expect one. An empty `json.Number`, or one that isn't a number,
+   now gets a 500.
+4. A test that compares an `op.DecodeInput` error with
+   `reflect.DeepEqual` against `op.Invalid{Fields: ...}` must add
+   `AsSent: true`.
+
+What changed:
+
+- New in `api`: `Gate`, the request pipeline the tree and MCP share,
+  with `Validate`, `Wrap` and `Admit`; `Config.Gate`; `Rechecker`;
+  `Disclosed`; `Refusal`; and `IsAgentSessionRefusal`. The tree now
+  runs on `Gate`.
+- New error code `response_too_large`, 422.
+- `apitoken.Store` gains `Recheck`, a lookup that writes nothing, and
+  is an `api.Rechecker`.
+- Each 64 KiB chunk of a rechecked answer gets its own write deadline
+  of at most 5 seconds, so your server's `WriteTimeout` no longer bounds
+  the whole answer.
+- `api.Write` writes an `encoding/json` `json.Number` as the number it
+  holds, not as a string.
+- New `api.Encode` returns the bytes `Write` sends. MCP uses it to
+  encode each tool result.
+- New field `op.Invalid.AsSent`. `op.DecodeInput` sets it, and the API
+  and MCP keep field names as the client sent them.
+- When the API answers 503 `unavailable` while an answer is going out,
+  it logs `api: answer withheld` at Warn, with the cause. Middleware
+  outside the API that wraps the response writer needs an
+  `Unwrap() http.ResponseWriter` method. Without it, every rechecked
+  answer is 503.
+
+### Added: MCP for every app, at `/api/v1/mcp`
+
+New package `mcp` serves an app's operations as MCP tools, behind the
+JSON API's token check and policy. Claude Code and Codex connect with a
+personal token. See [MCP](/docs/mcp).
+
+To add it to an existing app:
+
+1. Run `rastrillo generate`, and commit `gen/` and `api/v1.json`.
+2. Build MCP from your API's config and mount it at `/api/v1/mcp`, as
+   [MCP](/docs/mcp#mounting) shows.
+3. Add `perf  GET /api/v1/mcp/*  skip  the MCP endpoint` to
+   `.rastrillo/budgets.txt`.
+4. Run `go mod tidy`.
+
+What changed:
+
+- New package `mcp`: `New`, `Config` and `ToolName`.
+- A tool call checks your policy with `Admit` and `op.Check` before
+  `Invoke` runs. The endpoint refuses a JSON-RPC `id` it can't keep
+  exact: a number that isn't a plain integer, or is outside
+  ±(2^53−1). A result that isn't an object, when the tool's `Result` is
+  an object schema, is an `internal` tool error.
+- `op.Descriptor` gains `Destructive` and `Idempotent`, which MCP sends
+  to clients as hints. New `op.CheckFlags` and `op.FenceVerbs`, which
+  require writes named for undoing or sending something to be
+  `Destructive`, and `op.ResponseGuard`, the app's check of what an
+  answer discloses.
+- `rastrillo.Actor` gains `Grant`, a connection service's grant, and
+  there is a new type `rastrillo.Grant`. With a grant, `Actor.String`
+  ends in `grant:<id>`, and `LogAttrs` adds `grant_issuer`,
+  `identity_issuer` and `grant_audience`.
+- `rastrillo generate` sets `Destructive` and `Idempotent` on every
+  generated descriptor, and writes `gen.ExposedOperations()`.
+- `api/v1.json` gains `destructive` and `idempotent` for each
+  operation. The first regeneration of an older file only adds them,
+  with no notes. After that, `generate` notes an operation that turns
+  destructive. A flag change is never a breaking change.
+- New apps serve MCP: `newDoors` builds the API and MCP from one
+  config, `Routes` mounts `/api/v1/mcp`, and the README gives the
+  Claude Code command. The scaffold's comments that restated the code
+  were cut.
+- New dependency: `github.com/modelcontextprotocol/go-sdk` v1.8.0. It
+  brings `github.com/google/jsonschema-go`,
+  `github.com/segmentio/encoding` and `github.com/segmentio/asm`,
+  `github.com/yosida95/uritemplate/v3`, `golang.org/x/oauth2` and
+  `golang.org/x/time`.
+
+### Changed: pages download less
+
+`rastrillo.Assets` now serves the framework's files in `static/`
+minified and gzipped, so every page is lighter with no change to your
+app. Your copies keep their comments. Your own files are served as
+written.
+
+To upgrade:
+
+1. No action is needed for the smaller files.
+2. To load `select.js`, `calendar.js` and `datetime.js` only on pages
+   that use them, replace their three `<script>` lines in
+   `templates/layout.html` with one:
+
+   ```html
+   {{range neededScripts}}<script defer src="{{path $ (asset .)}}"></script>{{end}}
+   ```
+
+   A layout that keeps the three lines still works and loads all
+   three on every page. Fields you wrote yourself, or field partials
+   you redefined, load their scripts if their markup carries the
+   `data-rst-*` attribute; if the attribute comes from your data, add
+   `{{needs "select.js"}}` (or `"datetime.js"`) to that template.
+3. Run `rastrillo generate` and commit the result. The field partials
+   changed, so their compiled code changed too.
+4. `make perf` now checks how much framework CSS and JS each page
+   loads, and fails on every machine, not only on CI. If it fails, it
+   lists files that grew, if any. `rastrillo doctor --fix` puts back a
+   file you did not mean to change.
+
+What changed:
+
+- `Assets` serves each vendored file under `static/` minified, with
+  gzip for a browser that accepts it. Its URL hash is of the bytes
+  sent. A file the minifier cannot read is served as written.
+- New template functions `needs` and `neededScripts`. The field
+  partials call `needs`, and `ui.Pages` works out each page's scripts
+  when it starts, from those calls and from the `data-rst-*`
+  attributes in the page's markup. A page with a live region or a
+  polling fragment loads all three scripts. See
+  [Templates](/docs/templates).
+- The four shells' layouts load component scripts with
+  `neededScripts`.
+- New `perftest.FirstLoad`, which `perftest.Screens` also runs: 40 kB
+  of framework CSS and JS, gzipped, for a column or topbar page, plus
+  each component script it loads. See
+  [perftest](/docs/reference/perftest).
+- New `tmpl.Template.Inspect`, which visits each template and its
+  nodes.
+- New dependency: `github.com/tdewolff/minify/v2` v2.24.19.
+
+## v0.30.2
+
+### Fixed: the console rail's current item draws its ring and shadow whole
+
+The console rail's current item draws its ring and shadow whole. Before, the rail cut them off at its edges. Apps own their tokens.css, so copy it again to get the fix.
+
+## v0.30.1
+
+### Fixed: no uncaught error when the browser skips a page transition
+
+Navigating with motion on could log `AbortError: Transition was skipped` as an uncaught error in the browser console, and browser tests built on the harness failed on it. The browser skips a page transition in some cases and rejects its promises, and the shell never handled them. The shell now handles them and ignores only that skip. Other errors still show. Upgrade and run `go mod tidy`, then follow the asset and layout upgrade steps in the release above that fixes skipped transitions on column, stage and topbar pages.
+
+## v0.30.0
+
+Compiled templates, serving an app under a path on a hub's domain, live pages, routes you can list and check, sign-in with Microsoft Entra ID or Google Workspace, a PDF writer, and builds on Go 1.27. Rastrillo now needs Go 1.26. The first four sections include upgrade steps for existing apps. Read them before you upgrade. If you build browser tests with `-tags browser`, port them for chromedp v0.21.
+
+### Changed: Go 1.27 builds; run `go mod tidy` after upgrading
+
+Apps that use rastrillo failed to build with Go 1.27. Go 1.27 enables the `jsonv2` experiment by default. The pinned `github.com/go-json-experiment/json` version did not compile with it. Rastrillo now pins a version that compiles with Go 1.27 and requires Go 1.26. After upgrading rastrillo, run `go mod tidy`. It updates the `go` line in your `go.mod` to at least `1.26.0`.
+
+The new version handles several JSON tag options differently. Check types used by `op.DecodeInput` or `api.Write`. A named field tagged `,inline` or `,unknown` is now nested under its field name. Embed the field to keep its members flat. A `format:` tag makes input decoding refuse the member and makes `api.Write` panic. Remove the `format:` tag. Implement the formatting in JSON methods on the field's type. `,string` now works only on fields encoded as numbers. Remove it from slices, maps, and structs.
+
+### Changed: compile templates; `rastrillo generate` runs your app to capture them
+
+`rastrillo generate` now compiles your templates to Go. A compiled page
+renders the same bytes as `html/template`, faster. It writes
+`rastrillo_templates_gen.go` into each package that builds a template
+set; commit those files. A template it cannot compile renders through
+`html/template` as before, and `generate` prints a line naming it. A
+template you changed since the last `generate` renders through
+`html/template` too, and the app logs a warning, so a page never shows
+old HTML. See [tmpl](/docs/reference/tmpl).
+
+`generate` now starts your app to find its templates. It builds each
+program under `cmd/` whose `func main` calls `rastrillo.Run` or
+`rastrillo.Serve` and runs it in a scratch directory, where
+`rastrillo.Serve` builds the app and exits before it listens. Anything
+its `main` does before that call runs too, such as writing a file or
+calling another service. It never starts any other program, so a
+migration or a mail-out under `cmd/` does not run; `generate` names it
+on one line, and its templates render through `html/template`. The
+program it starts gets only `PATH`, `HOME`, `TMPDIR` and `LANG` from
+your environment. A database it opens through `rastrillo.OpenDB` or
+`db.Open` is a new file in the scratch directory, whatever path is
+configured, so capture never opens a real one.
+
+To upgrade:
+
+1. An app on `ui.Pages` changes nothing. An app that parses its own
+   templates imports `tmpl` under the old name:
+   `template "amadan.net/rastrillo/rastrillo/tmpl"`. `tmpl` has the
+   part of `html/template` that Rastrillo apps use. It has no
+   `AddParseTree`, no `Tree` field and no package helpers such as
+   `HTMLEscapeString`, so keep `html/template` for code that needs them.
+2. Run `rastrillo generate` once after upgrading and commit the new
+   files. Until you do, `generate --check` fails and names each one.
+3. Set `RASTRILLO_TEMPLATE_SHADOW=1` in your tests. Each compiled page
+   then renders through `html/template` too, and fails on any
+   difference.
+
+What changed:
+
+- New package `tmpl`: a template set with the part of
+  `*html/template.Template`'s API that Rastrillo apps use, plus `IsCompiled`, `ShadowEnv` and `DevEnv`,
+  and the capture types `rastrillo generate` reads.
+- `ui.Pages` builds its pages with `tmpl`.
+- `live.Render`, `Has`, `ExecuteRegions` and `WriteRegions` take
+  `live.Templates`, which a `*template.Template` and a `*tmpl.Template`
+  both satisfy.
+- `rastrillo generate` compiles templates for every app, manifests or
+  not. `--templates=false` skips that step. `--check` fails when a
+  compiled file is missing or out of date with its templates.
+- `rastrillo new` runs `go mod tidy` and compiles the new app's
+  templates, so a new app passes `generate --check` from the start.
+- `rastrillo dev` leaves compiled templates out: it skips the step and
+  builds with `-tags rastrillo_dev`, so pages render from the files on
+  disk and a stale compiled file cannot break the build. It sets
+  `RASTRILLO_DEV=1` for your app.
+
+### Changed: serve an app under a path on a hub's domain; update `flash.Set` calls and add `path` to custom FuncMaps
+
+Set `Options.BasePath` and the whole app answers under `/<slug>` on another app's origin, such as `https://example.com/acme`. Redirects get the base added for you. Links in a page go through the new `path` template function, or `basepath.Path` in Go. The instance's own hostname sends visitors to the product path, or shows a read-only view with `basepath.ServeDirect`. Sign-in does not run under a base path: the hub signs people in. An app that does not set `BasePath` works as before. See [basepath](/docs/reference/basepath).
+
+To upgrade:
+
+1. Change every `flash.Set(w, kind, message)` to `flash.Set(w, r, kind, message)`.
+2. The screens `rastrillo generate` writes, and a new app's token page, call a new template function, `path`. `ui.Funcs` includes it. If you build your own FuncMap without `ui.Funcs`, add it, or the templates fail to parse.
+3. To serve an existing app under a base path, copy the `basepath.FromEnv` lines from a new app's `cmd/<app>/main.go` into yours, add `Base` to the page data in `render.go`'s `render` and to your error page's data, run `rastrillo generate`, and write each root-absolute URL in your own templates and layouts through `path`. On the token page, pass `Path` through `path`, as in `"Path" (path $ "/tokens")`, and any `RevokePath`, `RevokeAgentPath` or `RevokeAllPath` you set. Check the pages with `basepathtest.Leaks`. Copied layouts keep working at the root without this.
+
+What changed:
+
+- New package `basepath`: `Config` with `Handler`, `Enabled` and `Validate`; `FromEnv` and `SlugFromHost`; `Join`, `Path`, `Base` and `Original`; `OnDirectHost`, `PathRouted`, `PlatformCall` and `ProductURL`; and `RedirectDirect` and `ServeDirect`.
+- New package `basepath/basepathtest`: `Leaks` finds links in a page that would break under a base path.
+- New option `Options.BasePath`. `Handler` refuses to start with a value `basepath` cannot serve. The framework's own routes, `/healthz` and `/api/version` among them, answer under the base.
+- New template function `path`, in `ui.Funcs` and `ui.Pages`, and new field `ui.Localized.Base`, which `ui.ForRequest` fills.
+- New method `pow.Form.At` gives a form whose script and worker URLs carry the request's base.
+- New error `sessions.ErrPathRouted`. Under a base path, and on the direct host, the row-backed store signs nobody in and never clears the cookie.
+- `flash.Set` takes the request. Under a base path the cookie is `rastrillo_flash_<slug>` at `Path=/<slug>`; at the root it is still `rastrillo_flash` at `Path=/`.
+- The shells, generated screens, job pages, pow forms and the language and scheme switchers link through `path`.
+- `auth`, `password`, `passkey`, `secondfactor`, `totp` and `vault` answer 404 under a base path and on the direct host, and log an error. `auth.SigninState` gains `Unavailable`, and the `signin` partial renders nothing for it.
+- New apps read `RASTRILLO_SLUG` or `RASTRILLO_SLUG_FROM_HOST` at boot, and their README says how to deploy one as a tenant.
+
+### Changed: `rastrillo budget size` skips generated Go files; lower or remove exemptions that no longer apply
+
+`rastrillo budget size` skips Go files marked as generated, including `rastrillo_templates_gen.go` and generated files under `gen/`. A directory's count can fall, so an exemption in `.rastrillo/budgets.txt` can now fail the gate because it is too high, no longer needed, or for a directory with no Go files left to count. Run `rastrillo budget size` after upgrading, and lower or delete each exemption it names.
+
+### Changed: `rastrillo new` writes actions on a route table, and its `make ci` runs `make code` and `make routes`
+
+New apps get an exported `App`, a `New` constructor, and one `Routes` function in `routes.go`. Pages are actions, such as `func (app *App) home(visit *action.Visit)`, and answer with `visit.Render`. The `AGENTS.md` file lists the code rules. The `make ci` gate runs two new lanes: `make code` (`rastrillo budget code`) and `make routes` (`rastrillo routes --check`). Static files and the JSON API are mounted outside the page group, so the API gets no CSRF check or page middleware.
+
+Existing apps do not change, and upgrading adds nothing to `make ci`. Follow these rules for new code. Leave working code as it is. To add the gates:
+
+1. Run `rastrillo budget code --init` and commit `.rastrillo/code.txt`. It records the offences the code has today, so the gate fails only on new ones.
+2. Add a `code` lane that runs `rastrillo budget code` to `make ci`, and a step for it if your CI runs steps.
+3. Add a `routes` lane that runs `rastrillo routes --check` only once the app has a `Routes` function. Until then, `routes --check` fails because it cannot find one. It runs only on Linux and macOS, and refuses an app inside a Go workspace. Run it as `GOWORK=off rastrillo routes --check`.
+
+What changed:
+
+- `rastrillo new` writes `routes.go`. `New` takes the place of `App(...)`, with the same arguments in the same order.
+- An `--auth=magic` app keeps its owned pages in a group behind `app.auth.RequireSession`, and its rows go through `app.owned(request)`.
+- `manifest/README.md` mounts a manifest's generated screens in `Routes`.
+- `SKILL.md` and `skill/` teach this shape.
+
+### Changed: browser tests move to chromedp v0.21; port code built with `-tags browser`
+
+chromedp rewrote its API around generics between v0.15 and v0.21, and `harness` follows it. An app's ordinary build and tests are unaffected; only its browser tests change.
+
+To upgrade:
+
+1. Update rastrillo. It requires chromedp v0.21.0 and cdproto v0.158.6. Run `go mod tidy` to update your app's dependency versions, including the newer `go-json-experiment/json` they need.
+2. Port your browser tests with chromedp's [migration guide](https://github.com/chromedp/chromedp/blob/v0.21.0/docs/MIGRATION.md). Most changes take one of two shapes. A selector names its kind, so `chromedp.WaitVisible("#save", chromedp.ByQuery)` becomes `chromedp.WaitVisible(chromedp.CSS("#save"))`. An action returns its value, so `chromedp.Evaluate(script, &count)` becomes `count := harness.Evaluate[int](rig, script)`, or `harness.Into(&count, chromedp.Evaluate[int](script))` inside a longer `rig.Run`.
+3. A new app's browser test needs no change: `rig.Run(chromedp.Navigate(rig.Origin + "/"))` still compiles.
+
+What changed:
+
+- `harness.Rig.Run` takes `chromedp.Action[chromedp.Void]` steps.
+- New functions `harness.Read`, `harness.Evaluate` and `harness.Into` read values from the page. `Read` and `Evaluate` fail the test the way `Run` does.
+- New function `harness.Listen` hands a tab's events over in the order the browser sent them, before the next command returns. chromedp's own `chromedp.Events` hands them over on another goroutine, often later, so use `Listen` to check that something did not happen.
+- `chromedp.Evaluate` fails when a script returns `null` where Go expects a string, number, boolean or struct. It used to give the zero value. Return a fallback from the script, or ask for a pointer.
+- chromedp starts Chromium over a pipe instead of a websocket, and needs only the standard library and cdproto, so `gobwas/ws`, `gobwas/httphead`, `gobwas/pool` and `chromedp/sysutil` leave your module.
+
+### Added: `rastrillo routes` lists an app's routes, and `--check` finds an action no route mounts
+
+New command `rastrillo routes` prints every route of the app: the method, the full path, the action and the guards, in the order they are registered. It does not start the app. It calls the app's `Routes` function with an empty `App` and a table that only records. Nothing is written into the app, and `go.mod` and `go.sum` stay as they are. With `--check` it also fails for each action no route mounts. A new app's `make ci` runs it as `make routes`. See [CLI](/docs/cli#rastrillo-routes).
+
+It reads routes registered with the `action` package, which is new in this release. How `action` registers routes:
+
+- Register every route in one function, `func Routes(routes *action.Routes, app *App)`, in a package under `internal/`. It must only register routes.
+- Every path is the full path, inside a `Route` too. Inside `Route("/admin", ...)`, write `"/admin/tags"`, not `"/tags"`. A path that does not start with the prefix panics, and the message gives the full path to write.
+- New type `action.Path`. Name a path once, register the route with it, and fill it with `For` to redirect: `visit.Redirect(tagPage.For(id))`.
+- New function `action.NewRecorder`: a route table that records what you register and serves nothing.
+- `action.Route` gains `Action`, the action's full name, such as `example.com/app/internal/app.(*App).tagRename`.
+- `PathValue` gives back a value that `For` filled as it was given, even one with `/` or `%` in it.
+
+You don't need to rewrite existing handlers: write new routes this way, and move old ones when you change them.
+
+See [action](/docs/reference/action).
+
+### Added: sign in with Microsoft Entra ID or Google Workspace
+
+New package `oidc` signs people in through OpenID Connect into the same `sessions` as `password` and `auth`. The app lists the tenants and Workspace domains it accepts, and maps each verified identity to one of its own users with `Config.Admit`, which has no default. ID tokens are checked with the standard library alone: RS256 only, https only, and no refresh token is kept. It has not yet been tried against real Entra and Google tenants; `oidc/INTEROP.md` is the checklist for doing that. Under a base path it answers 404, like the other sign-in packages. See [oidc](/docs/reference/oidc).
+
+- New method `sessions.Sessions.Signed` reports whether sessions run in Signed (hub) mode.
+
+### Added: live pages; vendor `live.js` and re-copy `busy.js`
+
+A live page updates when its data changes. After a write, call `Notify` with a topic. Each open page showing that topic fetches the changed part through its own URL, as that viewer. A form marked `data-live-form` updates the regions in the response without reloading the page. With scripts off, pages and forms work as before. Keep live pages off CARLOS routes that hibernate: an open stream keeps the instance awake. See [Live pages](/docs/live).
+
+Run `rastrillo doctor --fix` to vendor `live.js` and re-copy `busy.js`. Every layout now links `live.js` after `busy.js`; add the tag to yours. It does nothing until a page opts in.
+
+New catalog keys `rastrillo.ui.live.paused` and `rastrillo.ui.live.unconfirmed`. If you ship your own locale, add translations for them.
+
+### Added: one call to render a live page, and updates at a time
+
+`ui.Pages.Render` answers a page whole or as the regions a live page
+asks for, in the order that keeps a flash message from being lost.
+Your function builds the page data and is told whether to take the
+flash. `live.Render` does the same for an app with its own template
+map. The functions it is built from stay as they are.
+
+`Hub.NotifyAt` updates open pages at a time rather than after a write,
+for a post that goes live at its time. Call it at boot for each stored
+future time and whenever a schedule changes.
+
+### Added: `rastrillo/pdf`, a dependency-free PDF writer
+
+Flow headings, paragraphs, field lists, tables and callouts onto a page and get deterministic bytes back. No sidecar, no headless browser, no system font: CARLOS ships an app as one binary, and there is nowhere on the platform to run any of those.
+
+Tables paginate on their own and repeat their column headings on each page. `KeepTogether` keeps a heading on the same page as what follows it. `Produced` draws a closing line into the last page's footer, so it never ends up alone on a page of its own. An optional stamp overlays an approval mark on every page.
+
+`Options.Size` sets the page size: `A4` (the default), `A3`, `A5`, `Letter`, `Legal`, `Tabloid`, or your own dimensions. `Options.Landscape` turns the page on its side, for a wide table. `Measure`, `Wrap` and `Encode` are exported for drawing onto something this package does not lay out, such as a blank form.
+
+See [pdf](/docs/reference/pdf).
+
+### Added: `money.Amount`, currency-checked arithmetic and `AllocateProRata`, in `money/v0.2.0`
+
+`Amount` is a count of minor units in one currency. `Add`, `Sub` and `Cmp` refuse to mix currencies (`ErrCurrencyMismatch`). `Add`, `Sub` and `MulInt` return `ErrOverflow` instead of wrapping. `AllocateProRata` splits an amount by integer weights, such as share counts, into parts that always add up to the total: each part is rounded down, and the minor units left over go to the parts that lost most to rounding. See [money](/docs/reference/money).
+
+### Fixed: a select list fixed or anchored out of a scrolling bar opens full height; re-vendor `select.js`
+
+A searchable select in a toolbar that scrolls sideways opened to a list 10px tall when your stylesheet fixed the list to the screen or anchored it to its box. `select.js` took the toolbar for the edge of the room, although the toolbar does not cut such a list off. It now counts only the boxes that really cut the list off. A list positioned inside a scrolling box, as `tokens.css` places it, is still held to that box.
+
+### Fixed: `crypto.MarshalKeypair` refuses a keypair it cannot store
+
+`MarshalKeypair` now returns an error if a key is missing, the signing key is incomplete, or either key is not P-256. It used to panic or return data that `UnmarshalKeypair` rejected or read as a different key.
+
+### Added: `data-rst-select-ceiling` keeps a select list out from under a sticky header; re-vendor `select.js`
+
+Mark a header that stays pinned above your form with `data-rst-select-ceiling`, as you mark a bar below it with `data-rst-select-floor`. A list then never opens upward behind the header: when the header leaves less room above the field than there is below, the list opens down.
+
+### Added: `rastrillo budget code` holds Go code to readable limits
+
+New command `rastrillo budget code` holds a module's Go code to 80 columns, 400-line files, 40-line functions (15 for an action) and no single-letter names. Run it with `--init` once to record the offences the code already has in `.rastrillo/code.txt`. From then on a new offence fails, and records only go down: run it with `--lower` as the code improves. A record you add or raise on a branch needs a reason after its count. Rastrillo's own gate runs it as `make code`, and so does a new app's `make ci`. See [CLI](/docs/cli).
+
+### Added: write an action as one function, with `action`
+
+New package `action`. An action takes one `*action.Visit` and does four things with it: read the input, run one operation, answer a refusal, say what success looks like. `Visit` has a method for each step: `ReadForm`, `PathID`, `Render`, `Flash`, `Redirect`, and `Refused` or `RefusedShowing` to answer an error. `action.NewRoutes` mounts your actions on a chi router, and `List` returns the routes it mounted, with their guards, so a test can check them without serving a request. Nothing existing changes. See [action](/docs/reference/action).
+
+## v0.29.1
+
+Apps can now start on first boot with migrations, even when Litestream replicates their database.
+
+### Fixed: migrations run on databases replicated by Litestream
+
+Litestream adds `_litestream_seq` and `_litestream_lock` tables to databases it replicates. On an app's first boot, `migrate` treated those tables as extras during adoption and refused to start. A new database containing only Litestream's tables was also treated as non-empty, so its migrations did not run. The `migrate` package now ignores tables whose names start with `_litestream_`, as it already does for SQLite's `sqlite_` tables. Apps can now adopt existing databases and run migrations on new ones.
+
+## v0.29.0
+
+A JSON API with agents that act for a person, money in any currency, a colour-scheme switch, a new look for `day`, and sign-in without a database. The first seven sections change what an existing app does without a compile error: the JSON API, the colour-scheme switch, money, sign-in's return to the page, pagination, hand-edited migrations and `job-status`. Read them before you upgrade.
+
+### Changed: a JSON API for every app, and agents that act for a person; run `rastrillo generate` and change code that reads `Actor`
+
+A manifest resource can now be served as JSON at `/api/v1`. A person
 makes a token for an agent on the app's token page, the agent calls the
 API with it, and every call is recorded as "Claude for Paul". The pages
 and the API call the same generated operation for each action, so both
@@ -75,7 +2019,7 @@ What changed:
 - New package `api`: the `/api/v1` handler tree, its error shape, and `Decode`, `Write` and `Refuse` for a handler you write yourself.
 - New package `apitoken`: personal tokens for a named agent, verified by SHA-256, and the token page's handlers. Add `apitoken.Schema` to `BootSchema`.
 - New function `sessions.ActorFrom` gives the signed-in person as an `Actor`.
-- New function `view.Refuse` answers an operation's refusal on a page: 404 or 403.
+- New function `view.Refuse` answers an operation's refusal on a page: 404 for `op.NotFound` and 403 for `op.Forbidden`. Anything else is a 500, `op.Invalid` and `op.Conflict` included, so handle those before you call it.
 - New template function `actor` and variable `ui.ActorName`, and new function `rastrillo.ActorPhrase`, write "Claude for Paul".
 - New partials `actor`, which writes the same words in a span for a list cell or a detail row, and `api-tokens`, the token page's body from `apitoken.PageData`; see [Templates](/docs/templates#the-partials). `apitoken.Row` gains `Revoked` and `Expired`, `PageData` gains `Agents`, and `Token` gains `Actor()`.
 - New catalog keys `rastrillo.ui.agent_for` and `rastrillo.ui.api_tokens_*`; a locale you ship yourself must translate them.
@@ -88,63 +2032,9 @@ What changed:
 - The API logs one line for every request that reaches a handler, with the actor and the agent's session and harness.
 - New apps get `internal/<app>/api.go`, which mounts the API, `tokens.go` and `templates/tokens.html` for the token page, and a `.gitleaks.toml` rule that finds the app's tokens in a commit.
 
-**`csrf.Exempt` lets a machine POST to a named path.** A payment provider's webhook and a `carlos schedule` tick are POSTs with no `Sec-Fetch-Site`, `Origin` or `Referer`, so `csrf.Protect` refused them. `csrf.Protect(origin, csrf.Exempt("/stripe/webhook"))` now lets those exact paths through. The middleware checks nothing on an exempt path, so its handler must check its own credential, such as a webhook signature or `carlos.Tick`. A path matches only when it is exactly `r.URL.Path`, and `Exempt` panics on an empty or relative path. `Protect(origin)` calls compile and behave as before. See [csrf](/docs/reference/csrf#exempt).
+### Changed: a colour-scheme switch in every shell, at `POST /_theme`; copy the `scheme` block into your layout to show it
 
-**`day` looks different; your app's copy does not change until you
-re-copy it.** The default theme now has a point of view: near-greyscale
-neutrals with hairline borders, cobalt for anything that acts, 6px and
-4px corners, and natural depth lit from above. Buttons are a touch proud
-of the page and press in, then slowly lift; cards rest on the page; the
-switch's knob is lit in both schemes; rows and menu items lift quietly
-on hover. A new vendored script, `light.js`, lights the page from the
-hour, puts a sheen under the pointer, and can be deleted for the still
-design. `plain` and `signal` render as they did. An existing app keeps
-its copies until `rastrillo doctor --fix` re-copies `tokens.css`,
-`theme.css` and `rastrillo.js` and writes `light.js`; a theme of your
-own keeps rendering as it did, because every new token is read through
-a fallback that is today's value.
-
-- New vendored file `light.js`, optional. `rastrillo doctor --fix` writes it; link it after `busy.js` in your layout, as the shipped shells do. To turn it off, delete the file, delete its tag, and name it in `vendoredIsMine` in the scaffold's `vendored_test.go`; `doctor` then lists it as yours, a recorded edit, and `--fix` leaves it alone. See [Templates](/docs/templates#the-light).
-- New theme tokens, declared by every theme: the fills and their edges, the control face and borders, the depth tokens (`--rst-depth-hl`, `-contact`, `-ambient`, `-face`, `--rst-press-drop`), the switch's knob and track, the tints and the focus pair, the light's colours, the press strengths, and the title, heading, label and rail choices. See [Your app's design system](/docs/design-system).
-- `tokens.css` registers `--rst-press` and reads every new token with a fallback to the old behaviour.
-- `rastrillo.js` registers a passive `touchstart` listener so iOS applies `:active` on tap.
-- Hover tints and lifts on buttons, dropdown summaries, menu rows, options, locale and scheme buttons, linked rows, media tiles and the desktop rail items now sit behind `(hover: hover)`, in every theme, so a tap no longer leaves a tint behind on a touch screen. The phone index rows keep their tap tint on purpose.
-- Sidebar and console rail items fade their hover over 0.2s, and linked rows and media tiles over 0.25s, in every theme.
-- In `day`, overriding `--rst-accent` alone recolours everything: the primary button's fill, its hover and edges, the link hover, the soft ground, the hover and press tints, the focus edge and halo, a plain button's sheen and a card's lit rim are all derived from it in `day.css`. The fills take the accent's hue at day's own lightness, with the accent's chroma scaled and capped (`oklch(from var(--rst-accent) L C h)`): a grey accent gives a grey button, and the white label clears 4.5:1 for every hue, measured at twelve hues and three greys in both schemes. The rest are `color-mix()` shares of the accent. With the default accent each derived value lands within two units per channel of the hex it replaced, and the contrast rows that name them are recomputed. Relative colour needs Firefox 128, above the floor, so the fills and the soft ground are declared as day's cobalt and derived inside `@supports (color: oklch(from red l c h))`: an older engine keeps the cobalt button and loses only its following of the accent. `plain` and `signal` work as before: their fills (`--rst-accent-fill` and its `-hover`, `-edge` and `-edge-hover`) read `--rst-accent` and `--rst-accent-strong`, and every other new token reads the semantic token `tokens.css` read in its place before (`--rst-accent-soft` for the tints and the current nav item, `--rst-surface-2` for linked rows, `--rst-line-strong` for control borders, `--rst-tone-negative-fg` for the danger button, and so on), so an app that overrides those on `:root` still reaches what it reached before.
-- A card's hairline is painted as a background layer. An app stylesheet that sets `background` on a card loses the hairline, and one that sets `background-color` paints under the face and shows nothing; set `--rst-surface` on the card instead, which also recolours the surfaces inside it.
-- Dropdowns in a shell's tail, meaning the locale and scheme menus and any app dropdown placed there, wear no button face in `day`.
-- The colour-scheme switch lands in one frame: `rastrillo.js` cancels running CSS transitions on a flip, so text and ground change together.
-- Forced colours and print get their own blocks, in every theme: real borders, no shadows, filled buttons as outlined text.
-
-**An image grid for an app's Images page.** `media-grid` draws one tile
-per picture in an even 4:3 frame, so a tall screenshot and a wide
-banner sit in one grid without stretching their tiles; a tall picture
-shows its top, and `Fit "contain"` letterboxes a logo or a banner. The
-name, a two-line description and a meta line sit under the frame. A
-tile can link, carry the select checkbox a `bulk-bar` form collects,
-and a `row-menu` kebab. One column on a phone; no JavaScript. Take the
-new `tokens.css`.
-
-- New partial `media-grid`; see [Templates](/docs/templates#the-partials).
-- New catalog keys `rastrillo.ui.media_select` and `rastrillo.ui.no_description`; a locale you ship yourself must translate them.
-
-**Create tenant instances from your own app.** The new `provision` package lets a home or a hub create instances through the CARLOS console, tell when each one is serving, publish a hub's path map, and check that each tenant's path reaches it. It keeps no records: your app writes them, following the rules on its reference page. Every tenant it creates must set `Options.NameInstance`.
-
-- New package `provision`: `Console` with `Create`, `Instance` and `PublishPaths`; `NewLabel`; the probes `Ready`, `WaitReady`, `CheckRoute` and `WaitRouted`; and the errors to branch on, among them `ErrHostTaken`, `RetryError` and `ErrEmptyMap`.
-- New package `provision/provisiontest`, a fake console and edge with the platform's own answers, for testing code that uses `provision`.
-- New option `Options.NameInstance` names the instance on `GET /api/version` in the `Rastrillo-Host` header. It is off by default, because anyone can read the header.
-- New function `carlos.Host`, the instance's platform hostname, and constant `carlos.HostHeader`, the header `NameInstance` names it in.
-
-**Sign-in without a database.** Set `auth.Config.Records` to keep users and sign-in links in an `objrec` store instead of SQLite. The session becomes a signed cookie that lasts 15 minutes, renewed at `/_carlos/refresh` until the 30-day session ends. Apps on the same origin check it with the hub's public key and keep no sessions. Set `Blind` to store only a hash of each address. This mode has no second factors. Nothing changes for an app that does not set it.
-
-- New in `sessions`: `Config.Signed` and `Config.Now`; the `Signed` and `SigningKey` types; `NewSigningKey`, `ParseSigningKey` and `ParsePublicKeys`; `Sessions.Refresh` and `RefreshIfExpired`; `SignedLifetime` and `DefaultRefreshPath`; and `ErrSigned`, `ErrVerifyOnly` and `ErrNoUser`.
-- New in `auth`: `Config.Records`, `Signed`, `Pepper` and `Blind`; the `User` type; `Auth.User`, `EndSessions`, `SignoutEverywhere` and `Refresh`; and `ErrRecords`.
-
-**A nonce store with no database.** `pow.RecordNonces` keeps spent nonces in an `objrec` store, for a hub with no database. Pass the same store on every instance. Nothing changes for an app that does not set it.
-
-**`rastrillo session-key`.** `rastrillo session-key <kid>` prints a new signing key for signed sessions: a `secret` line for the hub and a `public` line for its tenants. Nothing changes for an app that does not use it.
-
-**A colour-scheme switch in every shell.** Readers get Light, Dark and
+Readers get Light, Dark and
 System beside the language menu, with or without JavaScript. The
 framework mounts `POST /_theme`, which stores the choice in the
 `rastrillo_scheme` cookie and clears it for System; the layouts write
@@ -163,11 +2053,12 @@ yours (it sits beside the `locale` block) and take the new
 - New option `Options.NoSchemeSwitch`, for an app whose router (chi, say) handles `/_theme` where the mux cannot see it.
 - Both switchers now refuse a return path with a backslash or a control character anywhere, not only at its start; before, `/a/../\evil.example/` and a tab reached `Location` and left the site.
 - New function `rastrillo.LocalePrefix`, the locale segment the middleware stripped from the path.
-- `rastrillo.js` grew a section for the switch and its cap rose from 16KB to 17KB.
+- `rastrillo.js` grew a section for the switch. With the rest of this release, its size cap rose from 16 KiB to 19 KiB.
 - New catalog keys `rastrillo.ui.shell_scheme`, `scheme_light`, `scheme_dark` and `scheme_system`; a locale you ship yourself must translate them.
 
-**Multi-currency money (breaking upgrade for apps with money).** Money
-is now stored with its currency, and the locale data that formats it
+### Changed: money in any currency; run `rastrillo doctor`, and take a backup first if your app stores money
+
+Money is now stored with its currency, and the locale data that formats it
 comes from language packs.
 1. Run `rastrillo doctor`. It lists every template and Go file the new
    template calls affect, and what to change in each. Run
@@ -225,20 +2116,143 @@ To keep the old, exact format for a field, set `Strict: true`.
 - New method `(*rastrillo.Locales).Negotiate` picks a request's language without the middleware, for an error page.
 - New functions `rastrillo.RetagOf` and `rastrillo.Retagged` list the codes the framework moved: Portuguese is now `pt-PT`, and `pt` addresses, cookies and catalogs keep working.
 - New command `rastrillo migrate-templates` adds `$L` to an app's templates and lists what is left to do by hand.
+- `rastrillo migrate-templates -write` changes a template only when the result is the original with the localizer added. If a rewrite would move or swap anything, such as two partial calls trading their data, it leaves the file as it was and says so.
 - New flag `rastrillo new --locale` picks the one language a new app starts with.
 - `rastrillo doctor` now checks templates and locales too, and exits 6 for templates in the old syntax and 7 for a locale configuration that would stop the app starting. It does not run your app. `rastrillo doctor --probe` also builds the app and runs it with `RASTRILLO_CHECK_CONFIG=1`, which runs your app's own code.
 - Removed: `rastrillo generate --default-locale`. The default now comes from `default_locale` in `manifest/app.toml`.
 - `rastrillo generate` now deletes files in `gen/` that an earlier run generated and this run does not. Keep files you edit by hand outside `gen/`. `rastrillo generate --check` names what a run would delete.
 - `rastrillo generate` refuses a filter on a money field, because an amount means nothing without its currency. Remove the filter.
 - `rastrillo generate` refuses a field named like a money field's generated fields, such as `PriceCurrency` beside a money field `Price`, and a field named `EventVersion` or `Now`. Rename the field.
-
-### Fixed: `rastrillo generate` finds the sqlc tool under Go 1.27
-
-Under Go 1.27, `rastrillo generate` said the sqlc tool directive was missing from `go.mod` even when it was there, and stopped. Go 1.27 changed how `go tool` lists tools. Update rastrillo before you build an app with Go 1.27.
+- `rastrillo generate` refuses `currency` or `[legacy]` on a resource with no money field. Give a field `kind = "money"`, or remove the setting.
+- `manifest/app.toml` must list the app's languages. `rastrillo generate` and `rastrillo doctor` refuse a file with no `locales` and say what to add. For an English-only app, delete the file instead.
 
 ### Changed: sign-in lands back on the page that asked for it; post `return_to` from your own sign-in page
 
 `RequireSession` and `RequireFreshSession` now send a signed-out visitor to `SigninPath?return_to=<the page>`, and once they sign in they land back on that page. Before, they always landed on `SignedInPath`. The shipped sign-in screen carries the destination for you. If you render your own sign-in page, add a hidden `return_to` field set to `SigninState(r).ReturnTo` to each form, and use `SigninState(r).PasskeyFinish()` as the passkey button's finish URL. Without them, your visitors still land on `SignedInPath`.
+
+### Changed: pagination fits one line on a phone; mark Previous and Next with `Rel`, and add `paginationItems` if you build your own FuncMap
+
+Give the Previous item `"Rel" "prev"` and the Next item `"Rel" "next"`. On a phone or touch screen, those two become chevron buttons that still say Previous and Next to a screen reader, and the strip shows only the first page, the current page and the last, spread across one line: ‹ 1 … 4 … 9 ›. A strip without `Rel` renders as it did before. Apps made with `rastrillo new` get `Rel` when they regenerate their list pages.
+
+The partial now calls a new template function, `paginationItems`. `ui.Funcs` includes it. If you build your own FuncMap without `ui.Funcs`, add it, or the partial fails to parse.
+
+Chip styles in `tokens.css` now apply only to the strip's direct children. If your own markup nests a link deeper, move it up a level. Re-vendor `tokens.css`.
+
+### Changed: `rastrillo generate` refuses a hand-edited `gen/store/<name>/migrations.go`; restore it, or write each statement as a string literal
+
+`rastrillo generate` reads the statements a store has already released from its `gen/store/<name>/migrations.go`. If `Migrations` there is not a list of string literals, it cannot read them, so it stops and names the file. Restore the generated file, or write each statement as a string literal, then run `rastrillo generate` again. A mergeable store's file is read as before.
+
+### Changed: `job-status` speaks the page's language; add `strong` if you build your own FuncMap
+
+The partial's five sentences now come from the catalog, in the page's language. The job's name is still bold. In English, the progress after a running job's name now follows a colon instead of a dash.
+
+The partial calls a new template function, `strong`. `ui.Funcs` includes it. If you build your own FuncMap without `ui.Funcs`, add it, or the partial fails to parse.
+
+- New catalog keys `rastrillo.ui.job_running`, `job_running_progress`, `job_failed`, `job_failed_error` and `job_finished`; a locale you ship yourself must translate them.
+
+### Added: `csrf.Exempt` lets a machine POST to a named path
+
+A payment provider's webhook and a `carlos schedule` tick are POSTs with no `Sec-Fetch-Site`, `Origin` or `Referer`, so `csrf.Protect` refused them. `csrf.Protect(origin, csrf.Exempt("/stripe/webhook"))` now lets those exact paths through. The middleware checks nothing on an exempt path, so its handler must check its own credential, such as a webhook signature or `carlos.Tick`. A path matches only when it is exactly `r.URL.Path`, and `Exempt` panics on an empty or relative path. `Protect(origin)` calls compile and behave as before. See [csrf](/docs/reference/csrf#exempt).
+
+### Changed: `day` looks different; run `rastrillo doctor --fix` to take the new look
+
+The default theme now has a point of view: near-greyscale
+neutrals with hairline borders, cobalt for anything that acts, 6px and
+4px corners, and natural depth lit from above. Buttons are a touch proud
+of the page and press in, then slowly lift; cards rest on the page; the
+switch's knob is lit in both schemes; rows and menu items lift quietly
+on hover. A new vendored script, `light.js`, lights the page from the
+hour, puts a sheen under the pointer, and can be deleted for the still
+design. `plain` and `signal` render as they did. An existing app keeps
+its copies until `rastrillo doctor --fix` re-copies `tokens.css`,
+`theme.css` and `rastrillo.js` and writes `light.js`; a theme of your
+own keeps rendering as it did, because every new token is read through
+a fallback that is today's value.
+
+- New vendored file `light.js`, optional. `rastrillo doctor --fix` writes it; link it after `busy.js` in your layout, as the shipped shells do. To turn it off, delete the file, delete its tag, and name it in `vendoredIsMine` in the scaffold's `vendored_test.go`; `doctor` then lists it as yours, removed on purpose, and `--fix` leaves it alone. See [Templates](/docs/templates#the-light).
+- New theme tokens, declared by every theme: the fills and their edges, the control face and borders, the depth tokens (`--rst-depth-hl`, `-contact`, `-ambient`, `-face`, `--rst-press-drop`), the switch's knob and track, the tints and the focus pair, the light's colours, the press strengths, and the title, heading, label and rail choices. See [Your app's design system](/docs/design-system).
+- `tokens.css` registers `--rst-press` and reads every new token with a fallback to the old behaviour.
+- `rastrillo.js` registers a passive `touchstart` listener so iOS applies `:active` on tap.
+- A switch inside a toggle block's body now draws its own state, and a toggle block nested inside another no longer switches the outer one on or opens its body. Only pages with a switch or a block inside a block's body look different.
+- A hovered row, media tile or rail item takes a scheme change on the next frame, as everything at rest already did. The hover tint rides two registered percentages, `--rst-hover` and `--rst-pressed`, instead of a background-colour transition; a theme of your own needs nothing.
+- Hover tints and lifts on buttons, dropdown summaries, menu rows, options, locale and scheme buttons, linked rows, media tiles and the desktop rail items now sit behind `(hover: hover)`, in every theme, so a tap no longer leaves a tint behind on a touch screen. The phone index rows keep their tap tint on purpose.
+- Sidebar and console rail items fade their hover over 0.2s, and linked rows and media tiles over 0.25s, in every theme.
+- In `day`, overriding `--rst-accent` alone recolours everything: the primary button's fill, its hover and edges, the link hover, the soft ground, the hover and press tints, the focus edge and halo, a plain button's sheen and a card's lit rim are all derived from it in `day.css`. The fills take the accent's hue at day's own lightness, with the accent's chroma scaled and capped (`oklch(from var(--rst-accent) L C h)`): a grey accent gives a grey button, and the white label clears 4.5:1 for every hue, measured at twelve hues and three greys in both schemes. The rest are `color-mix()` shares of the accent. With the default accent each derived value lands within two units per channel of the hex it replaced, and the contrast rows that name them are recomputed. Relative colour needs Firefox 128, above the floor, so the fills and the soft ground are declared as day's cobalt and derived inside `@supports (color: oklch(from red l c h))`: an older engine keeps the cobalt button and loses only its following of the accent. `plain` and `signal` work as before: their fills (`--rst-accent-fill` and its `-hover`, `-edge` and `-edge-hover`) read `--rst-accent` and `--rst-accent-strong`, and every other new token reads the semantic token `tokens.css` read in its place before (`--rst-accent-soft` for the tints and the current nav item, `--rst-surface-2` for linked rows, `--rst-line-strong` for control borders, `--rst-tone-negative-fg` for the danger button, and so on), so an app that overrides those on `:root` still reaches what it reached before.
+- A card's hairline is painted as a background layer. An app stylesheet that sets `background` on a card loses the hairline, and one that sets `background-color` paints under the face and shows nothing; set `--rst-surface` on the card instead, which also recolours the surfaces inside it.
+- Dropdowns in a shell's tail, meaning the locale and scheme menus and any app dropdown placed there, wear no button face in `day`.
+- The colour-scheme switch lands in one frame: `rastrillo.js` cancels running CSS transitions on a flip, so text and ground change together.
+- Forced colours and print get their own blocks, in every theme: real borders, no shadows, filled buttons as outlined text.
+
+### Added: `media-grid`, an image grid for an app's Images page; re-vendor `tokens.css`
+
+`media-grid` draws one tile
+per picture in an even 4:3 frame, so a tall screenshot and a wide
+banner sit in one grid without stretching their tiles; a tall picture
+shows its top, and `Fit "contain"` letterboxes a logo or a banner. The
+name, a two-line description and a meta line sit under the frame. A
+tile can link, carry the select checkbox a `bulk-bar` form collects,
+and a `row-menu` kebab. One column on a phone; no JavaScript. Take the
+new `tokens.css`.
+
+- New partial `media-grid`; see [Templates](/docs/templates#the-partials).
+- New catalog keys `rastrillo.ui.media_select` and `rastrillo.ui.no_description`; a locale you ship yourself must translate them.
+
+### Added: `provision` creates tenant instances from your own app
+
+The new `provision` package lets a home or a hub create instances through the CARLOS console, tell when each one is serving, publish a hub's path map, and check that each tenant's path reaches it. It keeps no records: your app writes them, following the rules on its reference page. Every tenant it creates must set `Options.NameInstance`.
+
+- New package `provision`: `Console` with `Create`, `Instance` and `PublishPaths`; `NewLabel`; the probes `Ready`, `WaitReady`, `CheckRoute` and `WaitRouted`; and the errors to branch on, among them `ErrHostTaken`, `RetryError` and `ErrEmptyMap`.
+- New package `provision/provisiontest`, a fake console and edge with the platform's own answers, for testing code that uses `provision`.
+- New option `Options.NameInstance` names the instance on `GET /api/version` in the `Rastrillo-Host` header. It is off by default, because anyone can read the header.
+- New function `carlos.Host`, the instance's platform hostname, and constant `carlos.HostHeader`, the header `NameInstance` names it in.
+
+### Added: `rastrillo/objrec` keeps records in the object store
+
+A central app can now keep its records in its object store instead of a
+database. `Create` succeeds once per key, `Update` succeeds only against
+the version you read, and `Mutate` re-reads and retries. It reads the same
+`CARLOS_STORE_*` variables as `blobs`, under its own `records/` prefix.
+`objrec.Dir` is the local stand-in for tests and development.
+
+The SigV4 signer `blobs` used moved to `internal/sigv4` so both packages
+share one copy. Nothing changes for an app that uses `blobs`.
+
+### Added: sign-in without a database, with `auth.Config.Records`
+
+Set `auth.Config.Records` to keep users and sign-in links in an `objrec` store instead of SQLite. The session becomes a signed cookie that lasts 15 minutes, renewed at `/_carlos/refresh` until the 30-day session ends. Apps on the same origin check it with the hub's public key and keep no sessions. Set `Blind` to store only a hash of each address in user records. A pending sign-in link still stores its address, encrypted with a key made from the instance key. This mode has no second factors. Nothing changes for an app that does not set it.
+
+- New in `sessions`: `Config.Signed` and `Config.Now`; the `Signed` and `SigningKey` types; `NewSigningKey`, `ParseSigningKey` and `ParsePublicKeys`; `Sessions.Refresh` and `RefreshIfExpired`; `SignedLifetime` and `DefaultRefreshPath`; and `ErrSigned`, `ErrVerifyOnly` and `ErrNoUser`.
+- New in `auth`: `Config.Records`, `Signed`, `Pepper` and `Blind`; the `User` type; `Auth.User`, `EndSessions`, `SignoutEverywhere` and `Refresh`; and `ErrRecords`.
+
+### Added: `pow.RecordNonces`, a nonce store with no database
+
+`pow.RecordNonces` keeps spent nonces in an `objrec` store, for a hub with no database. Pass the same store on every instance. Nothing changes for an app that does not set it.
+
+### Added: `rastrillo session-key` prints a key for signed sessions
+
+`rastrillo session-key <kid>` prints a new signing key for signed sessions: a `secret` line for the hub and a `public` line for its tenants. Nothing changes for an app that does not use it.
+
+### Added: `auth.SendLink` sends a sign-in link from your code
+
+`Begin` sends a sign-in link only from its form, and refuses a POST from a server. `SendLink(ctx, address, ipKey)` sends the same link from code, for a caller your app already trusts, such as another service passing on a sign-in request. It uses the same link, the same email and the same limits as the form. It checks no proof of work. Pass a fixed name for the channel as `ipKey`, such as `"relay"`, never an IP address the caller reports. The whole channel then shares one limit of 20 links per 15 minutes. A refusal comes back as `auth.ErrRateLimited` or `auth.ErrBadAddress`. Log it, and give the caller the same answer either way, so the answer says nothing about the address. See [Magic links](/docs/magic-links#sending-a-link-from-code).
+
+### Added: `rastrillo new --auth=magic` starts an app with sign-in by email
+
+`rastrillo new --auth=magic <name>` makes an app that signs people in with a link sent by email. You get the magic links plugin and its sign-in screen, with proof of work in front of it, a Sign in and Sign out control in the header, and an example page only a signed-in person can open. Rows belong to the signed-in address, through the `owned` seam in `auth.go`. Until you set `<APP>_SMTP_HOST` and `<APP>_SMTP_FROM`, each link is written to the log instead of sent. The app's own tests sign in through the emailed link, so `make ci` passes from the first commit. Without `--auth`, `rastrillo new` makes the same app as before. See [CLI](/docs/cli).
+
+- New catalog keys `rastrillo.ui.account_signin` and `rastrillo.ui.account_signout`; a locale you ship yourself must translate them.
+
+### Fixed: `rastrillo generate` finds the sqlc tool under Go 1.27
+
+Under Go 1.27, `rastrillo generate` said the sqlc tool directive was missing from `go.mod` even when it was there, and stopped. Go 1.27 changed how `go tool` lists tools. Update rastrillo before you build an app with Go 1.27. Staticcheck v0.7.0 cannot read Go 1.27's packages and fails on every one, so a new app's Makefile now pins v0.8.2. In an app made earlier, change the `STATICCHECK` line in its Makefile to `honnef.co/go/tools/cmd/staticcheck@v0.8.2` before you move it to Go 1.27.
+
+### Added: `rastrillo generate` warns when a resource becomes `scope = "user"`
+
+Rows and records saved before the change have no owner, so once the app runs they are shown to nobody. `rastrillo generate` now says so, once, on the run that first sees the change. For a SQL store, give the rows owners in a migration of your own, made with `rastrillo migration new`. For a mergeable store, append an updated event that carries `owner` to each record's stream.
+
+### Changed: a new app's `make ci` runs on Go 1.26.10; move your app's pin to match
+
+`rastrillo new` now writes `export GOTOOLCHAIN = go1.26.10` in the Makefile, up from `go1.26.6`. Go 1.26.9 fixes advisories in `net/http`, `crypto/tls`, `html/template` and `net/textproto`, which govulncheck reports under `go1.26.6`. Go 1.26.10 stops trusting eight eMudhra intermediate certificates whose private keys were compromised. In an app made earlier, change the `GOTOOLCHAIN` line in its Makefile to `go1.26.10`.
 
 ### Changed: buttons come in an even scale, and Small is drawn smaller than its tap area; re-vendor `tokens.css`
 
@@ -256,15 +2270,21 @@ A dropdown is now as wide as its button, and its menu opens under it. Where neit
 
 In browsers that support `field-sizing`, a textarea grows as you type, up to half the screen, then scrolls. There, `Rows` no longer sets its height. Elsewhere it stays a fixed box you can resize.
 
-### Changed: a switch can be dragged; re-copy `rastrillo.js`
+### Changed: a switch can be dragged, and `day` draws it larger; re-copy `rastrillo.js` and re-vendor `tokens.css`
 
-Drag a switch's knob and it follows, then snaps to the nearer end. A tap still toggles it, and a vertical swipe still scrolls the page. In a right-to-left page the switch now mirrors.
+Drag a switch's knob and it follows. Let go and it settles at the nearer end; from half way, it is on. A tap still toggles it, and a vertical swipe still scrolls the page. A toggle block's head drags the same way. In a right-to-left page the switch now mirrors. A disabled switch does not move, nor does one in a disabled fieldset.
+
+In `day` the switch is larger: a 40×23 track with a 19px knob under a mouse, and 51×31 with a 27px knob on a touch screen or in a narrow window. The track sits in, the knob stands on a deeper dome that lifts on hover, and the on colour follows the knob as it moves. Six theme tokens set the sizes: `--rst-switch-w`, `-h`, `-knob` and their `-touch-` set. `--rst-shadow-knob-hover` sets the lift. `plain` and `signal` keep their switch, and a theme of your own keeps today's size and depth until it declares the tokens.
+
+`tokens.css` registers `--rst-switch-p` and `--rst-switch-on`, which `rastrillo.js` writes as the knob moves. `rastrillo doctor --fix` re-copies both files, and `theme.css` with them.
 
 ### Changed: clicking into a combobox selects its value; re-copy `select.js`
 
 Typing or Delete then replaces the whole value. A second click places the cursor.
 
 ### Fixed: a filter chip's remove link fills the chip's end; re-vendor `tokens.css`
+
+The × now runs to the chip's edge, so its hover colour fills the end of the chip. Before, a gap after it made it look like a second, smaller button.
 
 ### Changed: a row menu sits at the trailing edge of whatever holds it
 
@@ -281,14 +2301,6 @@ On a phone, the back strip, the index page's header and the topbar and console b
 ### Changed: put "Use your email instead" inside `rst-signin-providers`
 
 Make the link back to the email form the last child of `rst-signin-providers`. There it is as easy to tap as the provider buttons. An app that keeps the link after the list looks as it did before, with a link 19px tall.
-
-### Changed: pagination fits one line on a phone; mark Previous and Next with `Rel`, and add `paginationItems` if you build your own FuncMap
-
-Give the Previous item `"Rel" "prev"` and the Next item `"Rel" "next"`. On a phone or touch screen, those two become chevron buttons that still say Previous and Next to a screen reader, and the strip shows only the first page, the current page and the last, spread across one line: ‹ 1 … 4 … 9 ›. A strip without `Rel` renders as it did before. Apps made with `rastrillo new` get `Rel` when they regenerate their list pages.
-
-The partial now calls a new template function, `paginationItems`. `ui.Funcs` includes it. If you build your own FuncMap without `ui.Funcs`, add it, or the partial fails to parse.
-
-Chip styles in `tokens.css` now apply only to the strip's direct children. If your own markup nests a link deeper, move it up a level. Re-vendor `tokens.css`.
 
 ### Fixed: the bulk bar's text stays on one line on a phone; re-vendor `tokens.css`
 
@@ -309,6 +2321,14 @@ The bar keeps one row when everything fits. When it does not, the close button, 
 On CARLOS, the platform will make an instance key before your app first starts and back it up. A key your app makes itself can be lost with the box before a backup carries it, leaving data nobody can read.
 
 `carlos.InstanceKey(own)` returns your app's own key if it has one, then `$CARLOS_INSTANCE_KEY`. On CARLOS with neither, it returns `ErrNoInstanceKey`: don't start. Off CARLOS it returns `ErrNotOnCarlos`: load or make a key as before. Nothing changes until you call it.
+
+### Added: a guide to writing an addon
+
+[Writing an addon](/docs/writing-addons) helps you decide whether shared code belongs in rastrillo or in an addon. It says what an addon costs to keep, how to ask for a hook in rastrillo first, and what an addon's repository, gate, `SKILL.md`, module path and releases need. Read it before you start one. The old advice to serve an addon's `SKILL.md` at a URL is gone.
+
+### Changed: the skill is a short core and topic files; update `AGENTS.md` in an app made earlier
+
+`SKILL.md` is 7 KB, down from 32 KB. It covers what every task needs and names the file in `skill/` to read before each kind of work: sign-in, screens, partials, design, forms, data, background work and the CLI. `skill/partials.md` lists every partial and the keys its template reads; keys a Go helper reads for it are in the template's own comment. A new app's `AGENTS.md` gives the exact command for its own copy of the skill. An app made earlier still points at the module cache, where an older copy can wait: replace everything above `## Layout` in its `AGENTS.md` with what `rastrillo new` writes now.
 
 ## v0.28.0
 
@@ -505,17 +2525,6 @@ staticcheck:
 ```
 
 A first run on an older app may report findings its gate never looked for. Rastrillo's own `make ci` runs staticcheck too.
-
-### Added: `rastrillo/objrec` keeps records in the object store
-
-A central app can now keep its records in its object store instead of a
-database. `Create` succeeds once per key, `Update` succeeds only against
-the version you read, and `Mutate` re-reads and retries. It reads the same
-`CARLOS_STORE_*` variables as `blobs`, under its own `records/` prefix.
-`objrec.Dir` is the local stand-in for tests and development.
-
-The SigV4 signer `blobs` used moved to `internal/sigv4` so both packages
-share one copy. Nothing changes for an app that uses `blobs`.
 
 ### Fixed: a date button that opens the browser's panel claims no popup
 

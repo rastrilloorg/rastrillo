@@ -7,6 +7,8 @@ It is the framework's turnkey option. You get the whole flow (link
 minting, single-use redemption, rate limiting, sessions and CSRF) and a
 sign-in screen to use as it is or replace with your own.
 
+Starting a new app? `rastrillo new --scaffold accounts <name>` sets all of this up, along with the passkey and passphrase people can add later: see [The default sign-in](/docs/signin). This page is for adding links to an app you already have, and for how they work.
+
 If you read nothing else on this page, read
 [the trap](#the-trap-do-not-use-sessions-userid-here). It costs people
 a working app.
@@ -78,6 +80,7 @@ signinPage = func(w http.ResponseWriter, r *http.Request) {
 		FinishPath: "/passkey/discover/finish",
 		ModuleURL:  "/passkey/webauthn.mjs", // serves webauthn.JS()
 		ScriptURL:  "/passkey/signin.mjs",   // serves passkey.JS()
+		ProbeURL:   "/passkey/probe.js",     // serves passkey.ProbeJS()
 	}
 	a.PrepareSigninResponse(w, st)
 	data := map[string]any{"L": signinPages.LocalizerFor(r), "Signin": st, "Brand": map[string]any{"Name": "Harbour"}}
@@ -89,6 +92,7 @@ r.Get("/signin", signinPage)
 r.Post("/signin/forget", a.Forget)
 r.Get("/passkey/webauthn.mjs", serveJS(webauthn.JS()))
 r.Get("/passkey/signin.mjs", serveJS(passkey.JS()))
+r.Get("/passkey/probe.js", serveJS(passkey.ProbeJS()))
 ```
 
 ```go
@@ -105,6 +109,7 @@ func serveJS(b []byte) http.HandlerFunc {
 
 ```html
 {{define "title"}}{{$L := localizer $}}{{template "signin-title" (dict "L" $L "State" .Signin "Brand" .Brand)}}{{end}}
+{{define "head-early"}}{{$L := localizer $}}{{template "signin-head" (dict "L" $L "State" .Signin)}}{{end}}
 {{define "content"}}{{$L := localizer $}}{{template "signin" (dict "L" $L "State" .Signin "Brand" .Brand)}}{{end}}
 ```
 
@@ -123,7 +128,7 @@ signinPages, err := ui.NewPages(ui.PagesConfig{
 
 Set `Remember` to a pointer to `false` to keep the screen and stop remembering, for a kiosk or a shared computer. It also deletes anything remembered before. The remembered cookie is a hint for the screen and nothing else: it signs nobody in, and a one-tap is checked from scratch like a typed address.
 
-If you use passkeys, serve `passkey.JS()` beside `webauthn.JS()` and set both addresses on the page's `Passkey` door, as above; the screen loads the passkey script only when it shows the door. Pass `a.RememberJar()` as `passkey.Config.Remember`: a passkey sign-in then clears an address typed earlier in the same browser, and the next visit offers the passkey first.
+If you use passkeys, serve `passkey.JS()` and `passkey.ProbeJS()` beside `webauthn.JS()`, and set their addresses on the page's `Passkey` door, as above. Put `signin-head` in the page's `head-early` block, before the stylesheets. Its script shows the passkey button before the page is first drawn, so a tap does not land on a moving form. The screen loads these scripts only when it shows the door. Pass `a.RememberJar()` as `passkey.Config.Remember`: a passkey sign-in then clears an address typed earlier in the same browser, and the next visit offers the passkey first.
 
 The `stage` shell is made for this page: one card over a generated backdrop. Redefine its `backdrop` block for a pattern or a picture of your own.
 
@@ -170,7 +175,7 @@ So the sign-in form needs JavaScript. That's deliberate: if a post without a pro
 
 A refusal redirects to `?err=check&rec=1`. The shipped screen shows "Your browser couldn't finish a security check. Try again." on the ask step with the address filled in, and `rec=1` makes `SigninState` mint a recovery challenge, one without the honeypot, so a visitor whose password manager filled the trap gets through next time. Every other error redirect from `Begin` keeps `rec=1` when the post was itself a recovery, so the trap doesn't come back after a mistyped address. And every redirect keeps `force=1` when the post had it: a visitor who chose "send a link instead" after a failed keymail approval, and was then refused, still gets their link instead of being sent back to the provider that just failed them.
 
-`SigninState(r).Proof` is the page's challenge. It's set whenever `Proof` is, with the screen on or off. The `signin` partial renders it on whichever Begin form the state shows (the fields, a disabled button the module enables, the status line, a `<noscript>` line, and the script once), and the Forget form carries none of it. A sign-in page of your own renders `.Proof` as [the pow reference](/docs/reference/pow#rendering-a-form) shows, renders the hidden `force` input when `.Force` is true, and must not be cached: call `PrepareSigninResponse`, which sets `Cache-Control: no-store`, or set the header yourself.
+`SigninState(r).Proof` is the page's challenge. It's set whenever `Proof` is, with the screen on or off. The `signin` partial renders it on whichever Begin form the state shows (the fields, a disabled button the module enables, a hidden status, a `<noscript>` line, and the scripts once), and the Forget form carries none of it. A sign-in page of your own renders `.Proof` as [the pow reference](/docs/reference/pow#rendering-a-form) shows, renders the hidden `force` input when `.Force` is true, and must not be cached: call `PrepareSigninResponse`, which sets `Cache-Control: no-store`, or set the header yourself.
 
 `Begin` logs each refusal at debug level with its reason. Right after an upgrade, `missing` is a sign-in page that was open before the deploy, and the visitor gets in on their second try.
 
@@ -186,7 +191,14 @@ attributes.
 
 `Mailer` is a `mail.Sender`. Leave it nil and you get `mail.Logged` with
 a warning on every send, because an emailed link is a live credential
-and logging it is a development-only convenience.
+and logging it is a development-only convenience: the link is in the
+log only under `rastrillo dev`, while the app listens on loopback. A
+live app behind a proxy on the same server logs no link, and nobody
+can sign in by link until you give it a real `Mailer`.
+
+Set `Brand`, a `*mail.Brand` with your name and colour, and the email
+goes out as HTML as well as text, with a Sign in button. The
+[reference](/docs/reference/auth) has the details.
 
 `Authorize func(address string) bool` is the admission gate: given a
 verified address, may it have a session? Nil admits every verified
@@ -396,4 +408,18 @@ reach your sign-in page — `?err=keymail` when an approval fails, and
 `Config.Origin` doubles as the OAuth `client_id` that keymail validates
 redirects against.
 
-By default any keymail server an address's own domain names is trusted. That is keymail's design: whoever controls a domain chooses its server, the same person who controls its mail and could receive a link anyway, and a server cannot vouch for anyone else's address, because the address it returns must match the one that was typed. To trust a closed set instead, list them in `KeymailServers` (host or host:port). An address whose server is not listed gets an ordinary link, and its server is never contacted, either to check the address or to finish a sign-in. The list applies with the screen on or off.
+Keymail is on by default, in a new app as in `auth.New`. Your server
+connects to the keymail server an address's domain names, to check the
+address and to finish the sign-in, and every one of those connections
+may only reach a public address. Loopback, private and link-local
+addresses are refused, and so are 100.64.0.0/10 (carrier-grade NAT, and
+Tailscale's range), multicast and unspecified addresses. The check runs
+as each connection opens, after DNS has answered, so a name that
+resolves somewhere private, or changes its answer between lookups,
+cannot get past it, and it applies to every redirect too. A
+`KeymailServers` list, below, replaces the rule with the list. The
+visitor's own browser going to the server is not limited: the domain's
+owner sends it there, the same party that decides where a link to that
+address is delivered.
+
+Any keymail server an address's own domain names is trusted. That is keymail's design: whoever controls a domain chooses its server, the same person who controls its mail and could receive a link anyway, and a server cannot vouch for anyone else's address, because the address it returns must match the one that was typed. To trust a closed set instead, list them in `KeymailServers` (host or host:port). An address whose server is not listed gets an ordinary link, and its server is never contacted, either to check the address or to finish a sign-in. The list applies with the screen on or off.

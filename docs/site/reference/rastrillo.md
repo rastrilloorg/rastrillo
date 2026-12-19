@@ -48,6 +48,18 @@ app this way.
 app use [`db.Open`](/docs/reference/db), which returns the two-pool
 handle.
 
+```go
+func Origin(variable string, logger *slog.Logger) string
+```
+
+`Origin` is your app's external origin, which the CSRF check compares
+with and emailed links start with. It is the environment variable named
+`variable`, such as `NOTES_ORIGIN`. When that is unset on CARLOS, it is
+`https://$CARLOS_HOST`, the instance's own hostname, and the app logs at
+info level that it used it. Elsewhere it is `http://localhost:8080`,
+with a warning. Behind a custom domain or under a hub's `/<slug>`, set
+the variable: people reach the app at another host.
+
 `BuildVersion` is the version string `GET /api/version` reports,
 overridden at build time; it defaults to `"dev"`.
 
@@ -72,23 +84,89 @@ a boot error.
 settings that have to be right. Blank it before `Serve` when your app
 opened its own handle.
 
+**`DurableCommits`** — opens `DBPath` with `synchronous(FULL)` instead
+of `NORMAL`. SQLite syncs the WAL after each commit, helping preserve
+recent commits through a power loss or operating system crash. An app
+that opens its own handle passes
+[`db.DurableCommits()`](/docs/reference/db#durablecommits) to `db.Open`.
+
 **`Migrations`** — applied in order at boot, idempotently. This is the
 older additive-only mechanism. In a new app use
 [`migrate`](/docs/reference/migrate) instead.
 
-**`Socket`** and **`Addr`** — the platform's activation contract. Both
-empty, `Serve` checks for a systemd-activated listener (`LISTEN_FDS`)
-before falling back to `:8080`.
+**`Socket`** and **`Addr`** — the platform's activation contract. A
+systemd-activated listener (`LISTEN_FDS`) wins over both. Both empty,
+`Serve` listens on `:$PORT` when `PORT` is set, and refuses to start
+when it is not a port; otherwise on `:8080`.
+[Hosting elsewhere](/docs/hosting-elsewhere#where-the-app-listens) has
+the order.
+
+**`Stop`** — lets your app stop `Serve` itself. When the channel
+closes, `Serve` shuts down as it does on SIGTERM: the same 10-second
+drain, then `Background` and the database. It returns nil when the
+drain finishes in time, and `context.DeadlineExceeded` when a request
+outlives the 10 seconds. A SIGTERM that arrives while `Background`
+drains does not cut the cleanup short. Use it
+when the app must restart, as on a new custom origin. Pass a context's
+`Done()` and call its cancel func, which is safe to call twice; closing
+a channel twice panics. If `Stop` is nil, only SIGTERM and SIGINT stop
+`Serve`.
 
 **`Locales`**, **`DefaultLocale`**, **`LocaleFS`** — the locale set and
 its catalogs.
 
-**`CSP`** — swaps the baseline content-security policy. The baseline
-allows no inline styles or scripts. The framework sets baseline security
-headers outermost, and your own `Set` or `Del` wins.
+**`CSP`** — swaps the baseline content-security policy, `DefaultCSP`.
+The baseline allows no inline styles or scripts. The framework sets
+baseline security headers outermost, and your own `Set` or `Del` wins.
+
+**`CSPAllow`** — adds sources to the policy in force, `CSP` or
+`DefaultCSP`. Use it to allow another source, such as `CSPAllow: map[string][]string{"img-src": {"https://logos.example.com"}}`. With the default policy, the framework's hashes remain.
+A directive the policy lacks starts with the sources the browser would
+otherwise use, usually `default-src`'s, so adding `script-src` keeps
+`'self'`. Directives that fell back past the new one are written out,
+so every directive keeps what it allowed.
+
+`'unsafe-inline'`, `'unsafe-eval'` and `*` weaken the policy.
+`'strict-dynamic'` or a hash in `script-src` changes what its other
+sources allow, rather than only adding to them.
+
+`Serve` refuses to start on:
+
+- a name that is not a directive that takes sources;
+- a source that is not a host, scheme, quoted keyword or hash;
+- a nonce, which would be the same on every response;
+- a `CSP` with a comma, which holds two policies;
+- `form-action`, `base-uri` or `frame-ancestors` when the policy has
+  none, because it already allows every source there.
 
 **`NextDue`** — answers the activator's `GET /api/next-due` scheduled-wake
 poll. Unset, the route does not exist.
+
+**`NextDueChanged`** — signal that `NextDue`'s answer may have changed;
+`Serve` then pushes it to the platform. On CARLOS, `Serve` pushes
+`NextDue`'s answer at start, after each signal and once more at
+shutdown, after `Background` has stopped and before the database
+closes. That last push includes what any send still running at
+shutdown left behind. A hibernating instance then wakes for its work
+even when the platform's poll fails. It skips a value the
+platform already has, and stops for good when the platform does not
+take the push. Other failures are logged and tried again on the next
+signal. Elsewhere it pushes nothing. `Serve` and `Handler` refuse
+`NextDueChanged` without `NextDue`. Use a buffered channel that is sent
+to without blocking, such as an outbox's `Changed()`.
+
+```go
+func EarliestDue(dues ...func() time.Time) func() time.Time
+```
+
+`EarliestDue` combines several next due times into one `NextDue`: the
+earliest non-zero time any of them returns, or zero when none has
+anything due.
+
+```go
+opts.NextDue = rastrillo.EarliestDue(box.NextDue, reminders.Next)
+opts.NextDueChanged = box.Changed()
+```
 
 **`Sidecar`** — the app's sidecar pass, run in a loop when the platform
 spawns `<binary> sidecar run`. See [Agents](/docs/agents).
@@ -98,13 +176,7 @@ spawns `<binary> sidecar run`. See [Agents](/docs/agents).
 the last request finishes and before the database closes, so work still
 running does not lose its database.
 
-**`ErrorPage`** — your own error page, for a failure your app never saw.
-The framework recovers a panicking handler outermost of all — outside
-the security headers, so outside your middleware too — logs the stack
-with a reference, and calls this to render the body at 500. Unset, the
-response is a plain "Something went wrong.". `http.ErrAbortHandler`
-goes straight back up, and a panic *after* the first byte still leaves a
-broken page: the status is long gone by then, exactly as in `net/http`.
+**`ErrorPage`**: your own error page, for a failure your app never saw. The framework recovers a panicking handler outside the security headers, so outside your middleware too. Only `BasePath` sits further out, so the error page still gets the request's base. It logs the stack with a reference and calls this to render the body at 500. Unset, the response is a plain "Something went wrong.". `http.ErrAbortHandler` goes straight back up, and a panic *after* the first byte still leaves a broken page: the status is long gone by then, exactly as in `net/http`.
 
 ```go
 type ErrorPageFunc func(w http.ResponseWriter, r *http.Request, status int, ref string)
@@ -124,11 +196,7 @@ the user saw to what you grep for. The alphabet has no `0`, `1`, `8` or
 `l` or a `B`. `view.Fail` mints one too; `NewRef` is exported for a
 hand-written handler doing the same job.
 
-**`NoSpeculationRules`**: turns off prerendering. By default every
-response names `SpeculationRulesPath`, where `Serve` answers with rules
-that prerender the navigation in this release's sidebar and console
-layouts. A content-security policy does not turn it off; this field
-does, or deleting the `Speculation-Rules` header in a handler.
+**`NoSpeculationRules`**: turns off prerendering. By default every response names `SpeculationRulesPath`, under the base path when there is one, where `Serve` answers with rules that prerender the navigation in this release's topbar, sidebar and console layouts. A content-security policy does not turn it off; this field does, or deleting the `Speculation-Rules` header in a handler.
 
 ```go
 const SpeculationRulesPath = "/_speculation-rules"
@@ -144,6 +212,12 @@ under `/` cannot be seen through the mux, so an app that routes
 
 ```go
 NameInstance bool
+```
+
+**`BasePath`**: serves your whole app under `/<slug>` on a shared product origin, such as `https://example.com/acme`. The framework's own routes, `/healthz` and `/api/version` among them, answer under it too. The zero value is off and costs nothing. Fill it with `basepath.FromEnv`, and set `DirectHost` in code: it is your app's choice. With `ServeDirect`, the instance's own hostname is read-only. `Handler` refuses a value `basepath` cannot serve. See [`basepath`](/docs/reference/basepath).
+
+```go
+BasePath basepath.Config
 ```
 
 ## Ctx and RenderFunc
@@ -166,8 +240,9 @@ Passed to every generated action: your own wiring, built once by your
 ctx factory. `Authorize` is the app's one policy for who may do what;
 nil means the default policy. `Actor` is the one per-request value. The
 router copies it from the request context (`WithActor`). If there is
-none and your factory left `Actor` empty, the router uses the signed-in
-person (`sessions.ActorFrom`). The signed-in user is
+none and your factory's `Actor` names nobody, the router uses the signed-in
+person, or an anonymous actor when nobody has signed in
+(`sessions.PageActor`). The signed-in user is
 `sessions.Current(r)` and locale is `LocaleFrom(r)`.
 
 `Render` is the manifest system's seam. A generated action cannot call
@@ -214,6 +289,7 @@ const SchemeSwitchPath = "/_theme"
 ```go
 func FormatLocale(r *http.Request) string
 func (l *Locales) Negotiate(r *http.Request) string
+func (set *Locales) NegotiateHeader(header string) string
 func RetagOf(code string) (string, bool)
 func Retagged() map[string]string
 ```
@@ -228,6 +304,12 @@ default.
 request (path prefix, cookie, `Accept-Language`, default) without
 changing it. Use it where the middleware has not run, such as an error
 page after a panic.
+
+`Locales.NegotiateHeader` is the language an `Accept-Language` header
+asks for, or the default, ignoring the path prefix and the cookie. A
+one-language app that writes numbers and dates in each reader's own
+formats reads the browser's locale with it; see
+[Localization](/docs/localization#formats-for-the-browser-with-no-prefix-or-cookie).
 
 `RetagOf` and `Retagged` are the codes the framework moved: today only
 `pt`, now `pt-PT`. They are exported for the framework's own tools; see
@@ -272,6 +354,12 @@ path through the same guard `/_locale` uses. `Serve` mounts it unless
 your app already handles the path; see `Options.NoSchemeSwitch`. The
 cookie is a display preference and nothing else reads it.
 
+Both switch routes take only a urlencoded form of up to 4 KiB, the
+kind the partials' forms send: they answer 415 to any other body and
+413 to a larger one, and stop reading a form that has not arrived
+within 10 seconds. `Serve` mounts them outside `Options.Wrap`, so they
+cap their own bodies.
+
 [Localization](/docs/localization) has the resolution order and the
 caveats.
 
@@ -280,6 +368,10 @@ caveats.
 ```go
 func NewAssets(fsys fs.FS) *Assets
 func (a *Assets) Path(name string) string
+func (a *Assets) Stylesheet(name string, hooks []string) string
+func (a *Assets) StylesheetWith(name string, also, hooks []string) string
+func (a *Assets) Has(name string) bool
+func (a *Assets) ReadFile(name string) ([]byte, error)
 func (a *Assets) Handler() http.Handler
 ```
 
@@ -287,6 +379,30 @@ Fingerprints static files so they cache forever and still update on an
 ordinary reload. `Path` maps a file to a URL carrying its content hash;
 `Handler` serves it with an immutable `Cache-Control`. Mount at
 `GET /static/` with no `StripPrefix`. See [Assets](/docs/assets).
+`Handler` answers 404 to a path with a `..` segment in it, escaped or
+not, split on `/` and `\`. With an embedded FS, such as the scaffold's,
+that keeps it inside the directory it is mounted for, even when the FS
+also holds your templates. An `os.DirFS` follows symbolic links, so a
+link under `static/` still serves whatever it points to.
+
+`Stylesheet` returns the URL of a slice of a framework stylesheet, such
+as `static/core.css`: only the rules a page showing `hooks` can use,
+fingerprinted like `Path`'s URLs and served by `Handler`. A slice of
+`core.css` carries `extras.css`'s rules too, after its own. For a file
+that is not a framework stylesheet, or one that is missing, it returns
+`Path(name)`. A file joined to the slice that is there but cannot be
+read is left out, and the slice is sent uncached. Files it can read but
+not slice, such as CSS with nesting, are linked whole, joined under one
+fingerprinted URL.
+`StylesheetWith` is `Stylesheet` with more files joined to the slice
+under the same URL: `ui.Pages` passes a page's shell file,
+`static/shell-sidebar.css` for example, so the shell's rules share
+`core.css`'s download. Only the shell files join `core.css`; any other
+name in `also` is left out. `Has` reports
+whether the app has the file. `ui.Pages` calls both when
+`PagesConfig.Assets` is set. `ReadFile` returns a file as it is in your
+app, before `Handler` minifies it. `Handler` serves a `.webmanifest`
+file as `application/manifest+json`.
 
 ## Icons
 
@@ -312,19 +428,30 @@ type Operation struct {
 	ID, Resource string
 	Scoped       bool
 	Access       Access
+	HumanOnly    string
 }
 ```
 
 `Read` observes and never changes state. `Write` changes state. The zero
 `Access` is invalid: set one explicitly. `Access.String` is `"read"`,
 `"write"` or `"invalid"`, and `Access.Valid` is true for `Read` and
-`Write`. An `Operation` is what `Ctx.Authorize` is asked about.
+`Write`. An `Operation` is what `Ctx.Authorize` is asked about. Set
+`HumanOnly` to the reason only a person may call the operation, such as
+creating a token. Leave it empty if an agent may call it too. Every
+token is refused when it calls a human-only operation, a person's own
+included, and this check runs first.
 
 ```go
 type Actor struct {
 	Subject, Agent, Credential string
 	Access                     Access
 	Session, Harness           string
+	Grant                      *Grant
+	Anonymous                  bool
+}
+type Grant struct {
+	ID, Issuer, IdentityIssuer, Audience string
+	Teams, Scopes                        []string
 }
 func (a Actor) String() string
 func (a Actor) LogAttrs() []slog.Attr
@@ -334,17 +461,31 @@ func ActorFromContext(ctx context.Context) (Actor, bool)
 func ActorPhrase(a Actor, name func(subject string) string, t func(key string, args ...any) string) string
 ```
 
-Every action's caller is attributed, never anonymous, so an audit trail
-can say who did what. `Subject` is the person, `Agent` is the agent
-acting for them (empty when they act directly), and `Credential` is the
-token's public ID (empty for a browser session). The zero `Actor` is the
-app itself. `Actor.String` is the audit form: `app`, `user:<subject>`,
+Every action's caller is attributed, so an audit trail can say who did
+what. `Subject` is the person, `Agent` is the agent acting for them
+(empty when they act directly), and `Credential` is the token's public
+ID (empty for a browser session). The zero `Actor` is the app itself.
+`Anonymous` is set on a page request from a visitor who has not signed
+in, so a policy can tell them from the app. `Actor.String` is the audit
+form: `app`, `anonymous`, `user:<subject>`,
 `user:<subject> token:<id>` or `agent:<name> for user:<subject>
-token:<id>`. It is what `eventlog` stores on every appended event, so a
-stream says who did what without importing this package.
-`Actor.LogAttrs` returns the same as `slog` attributes, plus
-`agent_session` and `agent_harness` when the client sent them.
-`Actor.IsToken` is true when `Credential` is set.
+token:<id>`, with ` grant:<id>` at the end when there is a grant. It is
+what `eventlog` stores on every appended event, so event readers can
+identify the actor without importing this package. `Actor.LogAttrs`
+returns the same as `slog` attributes, plus `agent_session` and
+`agent_harness` when the client sent them, and `grant_issuer`,
+`identity_issuer` and `grant_audience` for a grant. `Actor.IsToken` is
+true when `Credential` is set.
+
+`Grant` is nil for a browser session and a personal token. A verifier
+for a connection service's tokens sets it, and nothing else does. `ID`
+is the grant the token belongs to: revoking the grant ends every token
+under it. `Issuer` is the connection service that issued it,
+`IdentityIssuer` the identity provider that says who `Subject` is, and
+`Audience` the app the token is for. An empty `Teams` or `Scopes` means
+the grant names none. The framework records a grant and never reads
+`Teams` or `Scopes`; your `Authorize` does. [MCP](/docs/mcp) says what
+such a verifier must check.
 
 `ActorPhrase` is the words a page shows for an actor: nothing for the
 app, the person's name, or `Claude for Paul` for an agent. `name` turns

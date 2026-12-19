@@ -5,6 +5,7 @@ import (
 	"net/url"
 	"sync"
 
+	"amadan.net/rastrillo/rastrillo/basepath"
 	"amadan.net/rastrillo/rastrillo/lastsignin"
 	"amadan.net/rastrillo/rastrillo/pow"
 	"amadan.net/rastrillo/rastrillo/sessions"
@@ -45,6 +46,12 @@ const (
 	// ProblemCheck: the front door refused the submission. The page
 	// shows it on the ask step with a recovery challenge.
 	ProblemCheck SigninProblem = "check"
+	// A wrong code, a wrong passphrase, and an address resting after too
+	// many of either, from the secret doors, which draw them on
+	// themselves (keepsSecretDoor).
+	ProblemCode       SigninProblem = "code"
+	ProblemPassphrase SigninProblem = "passphrase"
+	ProblemPaused     SigninProblem = "paused"
 )
 
 // SigninState is everything ui's signin partial needs, as plain data.
@@ -98,35 +105,42 @@ type SigninState struct {
 	// Passkey is set by the app, which knows whether and where it
 	// mounted passkey discovery; auth cannot. Nil means no passkey door.
 	Passkey *PasskeyDoor
+	// Unavailable is true under a base path or on its direct host,
+	// where a tenant has no sign-in of its own: the hub signs people
+	// in. The state is otherwise empty, and the partial renders nothing.
+	Unavailable bool
+
+	// OneWay draws one way in per page, with the others on a chooser
+	// (Config.SigninOneWay; oneway.go). Way is the way picked from it,
+	// read by ChooseWay, and SigninPath is the page its links go to.
+	OneWay     bool
+	Way        SigninWay
+	SigninPath string
+	// Reauth is a step-up, kept apart from Problem because an error
+	// replaces the reauth problem; ChooseWay reads it.
+	Reauth bool
+	// Federated, Authenticator and Passphrase are set by the page, like
+	// Passkey: nil means the app offers no such way in. Only the
+	// one-way screen draws them.
+	Federated     *FederatedDoor
+	Authenticator *SecretDoor
+	Passphrase    *SecretDoor
+	// AppProblem is set by the page for a problem only the app can
+	// name, such as its refusal of a verified address.
+	AppProblem *AppProblem
 
 	// clear names cookies SigninState found present and unbelievable:
 	// how the read-only half tells PrepareSigninResponse what to delete.
 	clear []string
 }
 
-// Remembered is the way in this browser used last. Address is "" for a
-// passkey.
+// Remembered is the way in this browser used last. Address is "" when
+// the sign-in had none to remember, as a passkey's usually has not.
+// Provider is set for a federated sign-in only.
 type Remembered struct {
-	Method  string
-	Address string
-}
-
-// PasskeyDoor is where the app mounted passkey discovery (BeginPath,
-// FinishPath), where it serves webauthn.JS() (ModuleURL, the WebAuthn
-// helper) and passkey.JS() (ScriptURL, the door's own script, which the
-// partial loads only when it renders the door), and
-// passkey.Config.LegacyRPID, if any.
-type PasskeyDoor struct {
-	BeginPath, FinishPath string
-	// ModuleURL must be an absolute path ("/static/webauthn.mjs"), not a
-	// relative one. The door's script import()s it, and import() resolves
-	// "./x.mjs" against the importing module's own URL, not the page's,
-	// and refuses "static/x.mjs" as a bare specifier: either way the
-	// import fails and the button stays hidden on every page, with no
-	// error anyone sees.
-	ModuleURL  string
-	ScriptURL  string
-	LegacyRPID string
+	Method   string
+	Address  string
+	Provider string
 }
 
 // advisoryOnce makes the screen-off advisory fire once per process, as
@@ -151,6 +165,12 @@ const advisoryText = "rastrillo/auth: SigninScreen is off: under the default CSP
 // With SigninScreen off it reads only the query, marks nothing, and
 // logs the advisory once per process.
 func (a *Auth) SigninState(r *http.Request) SigninState {
+	if basepath.PathRouted(r) {
+		// Before any cookie: on a shared origin they may be the hub's,
+		// and PrepareSigninResponse would clear what this marked. No
+		// paths either, as every door they name answers 404 here.
+		return SigninState{Unavailable: true}
+	}
 	q := r.URL.Query()
 	st := SigninState{BeginPath: a.cfg.BeginPath, ForgetPath: a.cfg.ForgetPath, Force: q.Get("force") == "1"}
 	// Before the proof and the cookies: the confirm step posts to
@@ -176,13 +196,7 @@ func (a *Auth) SigninState(r *http.Request) SigninState {
 		return st
 	}
 
-	rec, res := a.jar.Read(r)
-	switch res {
-	case lastsignin.Valid:
-		st.Remembered = &Remembered{Method: rec.Method, Address: rec.Address}
-	case lastsignin.Invalid:
-		st.clear = append(st.clear, a.jar.CookieName())
-	}
+	st.Remembered = a.remembered(r, &st)
 	at, atState := a.openAttempt(r)
 	if atState == cookieInvalid {
 		st.clear = append(st.clear, a.attemptCookie())
@@ -198,6 +212,8 @@ func (a *Auth) SigninState(r *http.Request) SigninState {
 		}
 	}
 	st.Step, st.Problem = outcome(q, st.Remembered != nil)
+	st.OneWay, st.SigninPath = a.cfg.SigninOneWay, a.oneWayPath()
+	st.ChooseWay(q)
 
 	// A prefill is the visitor's own input and stays editable, so the
 	// latest attempt wins even if another tab made it.
@@ -235,6 +251,8 @@ func outcome(q url.Values, remembered bool) (SigninStep, SigninProblem) {
 		return StepAsk, ProblemKeymail
 	case "check":
 		return StepAsk, ProblemCheck
+	case "code", "passphrase", "paused":
+		return StepAsk, SigninProblem(q.Get("err"))
 	case "1":
 		return StepAsk, ProblemGeneric
 	}
@@ -274,30 +292,27 @@ func (a *Auth) PrepareSigninResponse(w http.ResponseWriter, st SigninState) {
 // a state change on GET is one a link prefetcher can make; same-origin
 // only, as Begin is.
 func (a *Auth) Forget(w http.ResponseWriter, r *http.Request) {
+	if a.pathRouted(w, r) {
+		return
+	}
 	if r.Method != http.MethodPost {
 		w.Header().Set("Allow", http.MethodPost)
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
-	if !a.sameOrigin(r) {
-		http.Error(w, "cross-origin form submission refused", http.StatusForbidden)
+	if !a.acceptsForm(w, r) {
 		return
 	}
 	a.jar.Clear(w)
 	a.jar.EndAttempt(w)
-	// A different address is still going to the same page.
-	to := a.cfg.SigninPath
-	if dest := postedReturnTo(r); dest != "" {
-		to += "?return_to=" + url.QueryEscape(dest)
-	}
-	a.redirect(w, r, to)
+	a.redirect(w, r, a.afterForget(r))
 }
 
 // PasskeyFinish is the passkey door's finish URL, with ReturnTo on its
 // query: the finish request's body is the assertion's JSON, so the
 // query is the one place passkey's sessions.SafeReturn can read it.
 func (s SigninState) PasskeyFinish() string {
-	if s.Passkey == nil {
+	if s.Passkey == nil || s.Unavailable {
 		return ""
 	}
 	u, err := url.Parse(s.Passkey.FinishPath)
@@ -315,9 +330,10 @@ func (s SigninState) PasskeyFinish() string {
 // Door is which way in the page offers, derived here rather than in the
 // template so the rules are Go and tested: "sent", "continue" and
 // "confirm" for those steps; "ask" for any error problem, so the visitor
-// can correct what they typed; for Returning, the remembered method's
-// one-tap — "keymail", "link", or "passkey" when the app wired a passkey
-// door — and "ask" otherwise.
+// can correct what they typed, except a secret door's own problem,
+// which keeps its door; on the one-way screen, oneWayDoor's answer; for
+// Returning, the remembered method's one-tap — "keymail", "link", or
+// "passkey" when the app wired a passkey door — and "ask" otherwise.
 func (s SigninState) Door() string {
 	switch s.Step {
 	case StepSent:
@@ -327,8 +343,12 @@ func (s SigninState) Door() string {
 	case StepConfirm:
 		return "confirm"
 	}
-	if s.Problem != ProblemNone && s.Problem != ProblemReauth {
+	if s.Problem != ProblemNone && s.Problem != ProblemReauth &&
+		!s.keepsSecretDoor() || s.AppProblem != nil && s.AppProblem.Ask {
 		return "ask"
+	}
+	if s.OneWay {
+		return s.oneWayDoor()
 	}
 	if s.Step == StepReturning && s.Remembered != nil {
 		switch s.Remembered.Method {
@@ -352,18 +372,26 @@ func (s SigninState) Door() string {
 // callout for any other error; the one-tap for a keymail or link
 // Returning door, and Confirm's Sign in button, which is the only thing
 // a person who just opened their link came to press; the email field for Ask; nothing for the passkey door,
-// Sent and Continue, whose new title is the announcement.
+// Sent and Continue, whose new title is the announcement; on a secret
+// door, the code or passphrase ("secret") when the address is already
+// filled in, and the email field when it is not.
 func (s SigninState) Focus() string {
 	switch {
 	case s.Problem == ProblemAddress:
 		return "field"
-	case s.Problem != ProblemNone && s.Problem != ProblemReauth:
+	case s.Problem != ProblemNone && s.Problem != ProblemReauth,
+		s.AppProblem != nil:
 		return "callout"
 	}
 	switch s.Door() {
-	case "keymail", "link", "confirm":
+	case "keymail", "link", "confirm", "federated":
 		return "onetap"
 	case "ask":
+		return "field"
+	case "authenticator", "passphrase":
+		if s.Address != "" {
+			return "secret"
+		}
 		return "field"
 	}
 	return ""

@@ -70,7 +70,11 @@ func TestAPITokensListsEveryToken(t *testing.T) {
 		`<span rst-tokens-fact><span rst-tokens-fact-label>` + defaultTf("rastrillo.ui.api_tokens_expires") + `</span>` + defaultTf("rastrillo.ui.api_tokens_expiry_never") + `</span>`,
 		`<form method="post" action="/tokens/revoke"><input type="hidden" name="id" value="k3Jx9QpL2mWa"><button type="submit">` + defaultTf("rastrillo.ui.api_tokens_revoke") + `</button></form>`,
 		`<summary aria-label="` + template.HTMLEscapeString(defaultTf("rastrillo.ui.row_menu", "name", "Claude for Paul")) + `">`,
-		`<form method="post" action="/tokens/revoke-agent"><input type="hidden" name="agent" value="Claude"><button rst-btn type="submit">` + defaultTf("rastrillo.ui.api_tokens_revoke_agent") + `: Claude</button></form>`,
+		`<form method="post" action="/tokens/revoke-agent">` +
+			`<input type="hidden" name="agent" value="Claude">` +
+			`<button rst-btn type="submit"><span>` +
+			defaultTf("rastrillo.ui.api_tokens_revoke_agent") +
+			`: <bdi>Claude</bdi></span></button></form>`,
 		`<form method="post" action="/tokens/revoke-all"><button rst-btn="danger" type="submit">` + defaultTf("rastrillo.ui.api_tokens_revoke_all") + `</button></form>`,
 	} {
 		if !strings.Contains(got, want) {
@@ -195,7 +199,7 @@ func TestAPITokensRevokePathsFollowPath(t *testing.T) {
 
 // Every attribute the partial emits itself has a rule in tokens.css.
 func TestAPITokensAttributesAreStyled(t *testing.T) {
-	css := string(TokensCSS())
+	css := string(everyFiestaRule())
 	for _, name := range []string{"rst-tokens", "rst-tokens-list", "rst-tokens-fact", "rst-tokens-fact-label", "rst-tokens-state", "rst-tokens-secret", "rst-tokens-revoke"} {
 		if !tokensStyle(css, name) {
 			t.Errorf("tokens.css has no selector for %q", name)

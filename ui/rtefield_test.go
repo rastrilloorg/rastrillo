@@ -300,7 +300,7 @@ func TestRTEStylesUseRealTokens(t *testing.T) {
 		}
 		return out
 	}
-	inTokens := defined(TokensCSS())
+	inTokens := defined(CoreCSS())
 	var themes []map[string]bool
 	for _, name := range ThemeNames() {
 		b, _ := ThemeCSS(name)

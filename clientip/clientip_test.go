@@ -152,3 +152,19 @@ func TestParseHopsRefusesNonsense(t *testing.T) {
 		}
 	}
 }
+
+// A value set wins, 0 included. Unset trusts the CARLOS edge's one hop
+// there and nothing elsewhere, where no proxy is known to be.
+func TestHopsTrustsTheEdgeOnlyWhenUnsetOnCarlos(t *testing.T) {
+	none, two := 0, 2
+	t.Setenv("CARLOS_CONTROL_SOCKET", "")
+	if Hops(nil) != 0 || Hops(&two) != 2 {
+		t.Errorf("off CARLOS: Hops(nil) = %d, Hops(&2) = %d; want 0, 2",
+			Hops(nil), Hops(&two))
+	}
+	t.Setenv("CARLOS_CONTROL_SOCKET", "/run/carlos/control.sock")
+	if Hops(nil) != DefaultHops || Hops(&none) != 0 {
+		t.Errorf("on CARLOS: Hops(nil) = %d, Hops(&0) = %d; want %d, 0",
+			Hops(nil), Hops(&none), DefaultHops)
+	}
+}

@@ -3,13 +3,11 @@ package apitoken
 import (
 	"context"
 	"crypto/sha256"
-	"crypto/subtle"
 	"database/sql"
 	"errors"
 	"fmt"
 	"net/http"
 	"regexp"
-	"strings"
 	"time"
 
 	rastrillo "amadan.net/rastrillo/rastrillo"
@@ -28,9 +26,35 @@ type Config struct {
 	// suspended or deleted account is refused even with a live token.
 	// Nil allows everyone. An error answers 503, not 401.
 	Allowed func(ctx context.Context, subject string) (bool, error)
+	// Grant says what a connection's token may do, given the token's
+	// own access, and is called on every check of a token that has a
+	// connection. An error wrapping api.ErrUnauthorized refuses the
+	// token, as when the connection has ended; any other error answers
+	// 503. Nil refuses every connection token, so a store the oauth
+	// package is not wired to fails closed.
+	Grant func(
+		ctx context.Context, connection string, access rastrillo.Access,
+	) (*rastrillo.Grant, error)
+	// End ends subject's OAuth connections held by agent, or all of
+	// them when agent is AllAgents, so their refresh tokens cannot mint
+	// another token: wire oauth's Server.EndAgent. RevokeAgent and
+	// RevokeAll call it. Required with Grant.
+	End func(ctx context.Context, subject string, agent AgentName) error
+	// Connected names the agents holding subject's live OAuth
+	// connections, so the token page offers to revoke them: wire
+	// oauth's Server.ConnectedAgents. Required with Grant.
+	Connected func(ctx context.Context, subject string) ([]string, error)
 	// Now is the clock. Default time.Now.
 	Now func() time.Time
 }
+
+// AgentName is the agent a token is for, as Mint stored it. It is a
+// type of its own so that End, which once took a connection ID, cannot
+// be wired to a function that still expects one.
+type AgentName string
+
+// AllAgents is End's agent for every connection the person has.
+const AllAgents AgentName = ""
 
 // Token is one row of api_tokens: everything about a token except its
 // secret, which is never stored.
@@ -63,6 +87,9 @@ type MintInput struct {
 	Access rastrillo.Access
 	// TTL is how long the token lives. 0 means it never expires.
 	TTL time.Duration
+	// Connection is the OAuth connection the token belongs to. Only the
+	// oauth package sets it. It needs an Agent and refuses ForSelf.
+	Connection string
 }
 
 // Store mints, verifies and revokes tokens. Build one per process.
@@ -78,6 +105,12 @@ func New(cfg Config) (*Store, error) {
 	}
 	if !prefixRE.MatchString(cfg.Prefix) {
 		return nil, fmt.Errorf("rastrillo/apitoken: Config.Prefix %q must match %s; DerivePrefix makes one from the app name", cfg.Prefix, prefixRE)
+	}
+	if cfg.Grant != nil && (cfg.End == nil || cfg.Connected == nil) {
+		return nil, errors.New("rastrillo/apitoken: Config.End and " +
+			"Connected are required with Grant: wire oauth's " +
+			"Server.EndAgent and ConnectedAgents, so revoking an " +
+			"agent's tokens ends its connections too")
 	}
 	if cfg.Now == nil {
 		cfg.Now = time.Now
@@ -135,6 +168,10 @@ func (s *Store) Mint(ctx context.Context, subject string, in MintInput) (string,
 	if in.TTL < 0 {
 		return "", Token{}, errors.New("rastrillo/apitoken: Mint TTL is negative; use 0 for never")
 	}
+	if in.Connection != "" && in.ForSelf {
+		return "", Token{}, errors.New("rastrillo/apitoken: Mint has a " +
+			"connection and ForSelf; a connection's token is for an agent")
+	}
 	agent := ""
 	if in.ForSelf {
 		if in.Agent != "" {
@@ -146,28 +183,45 @@ func (s *Store) Mint(ctx context.Context, subject string, in MintInput) (string,
 			return "", Token{}, errors.New("rastrillo/apitoken: Mint needs an agent name of 1 to 40 letters, digits, spaces, hyphens and dots, or ForSelf")
 		}
 	}
-	id, err := random(idLen)
-	if err != nil {
-		return "", Token{}, err
-	}
-	secret, err := random(secretLen)
+	id, secret, err := newCredential()
 	if err != nil {
 		return "", Token{}, err
 	}
 	hash := sha256.Sum256([]byte(secret))
 	t := Token{ID: id, Subject: subject, Agent: agent, Access: in.Access, CreatedAt: s.now()}
 	var expires any
-	if in.TTL > 0 {
-		e := t.CreatedAt.Add(in.TTL)
-		t.ExpiresAt = &e
-		expires = formatTime(e)
+	if t.ExpiresAt = expiry(t.CreatedAt, in.TTL); t.ExpiresAt != nil {
+		expires = formatTime(*t.ExpiresAt)
 	}
-	if _, err := s.cfg.DB.ExecContext(ctx,
-		`INSERT INTO api_tokens (id, subject, agent, access, secret_hash, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-		id, subject, agent, in.Access.String(), hash[:], formatTime(t.CreatedAt), expires); err != nil {
+	if _, err := s.cfg.DB.ExecContext(ctx, `INSERT INTO api_tokens
+		 (id, subject, agent, access, secret_hash, created_at, expires_at,
+		  connection) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+		id, subject, agent, in.Access.String(), hash[:],
+		formatTime(t.CreatedAt), expires, in.Connection); err != nil {
 		return "", Token{}, fmt.Errorf("rastrillo/apitoken: Mint: %w", err)
 	}
 	return s.cfg.Prefix + "_" + id + "_" + secret, t, nil
+}
+
+// newCredential makes a token's random id and secret.
+func newCredential() (id, secret string, err error) {
+	if id, err = random(idLen); err != nil {
+		return "", "", err
+	}
+	if secret, err = random(secretLen); err != nil {
+		return "", "", err
+	}
+	return id, secret, nil
+}
+
+// expiry is when a token made at created with ttl expires: nil, never,
+// for a ttl of 0.
+func expiry(created time.Time, ttl time.Duration) *time.Time {
+	if ttl <= 0 {
+		return nil
+	}
+	expires := created.Add(ttl)
+	return &expires
 }
 
 // Verify implements api.Verifier: it turns the request's bearer token
@@ -190,75 +244,9 @@ func (s *Store) Mint(ctx context.Context, subject string, in MintInput) (string,
 // and bcrypt's 50 to 100ms on every API call would spend most of the
 // first-byte budget.
 func (s *Store) Verify(ctx context.Context, r *http.Request) (rastrillo.Actor, error) {
-	// Only the Authorization header: never a cookie, so a page cannot
-	// be made to call the API with the browser's credentials, and
-	// never the query string, so tokens stay out of access logs.
-	hs := r.Header.Values("Authorization")
-	if len(hs) != 1 {
-		return rastrillo.Actor{}, fmt.Errorf("%w: want one Authorization header, got %d", api.ErrUnauthorized, len(hs))
-	}
-	scheme, token, _ := strings.Cut(hs[0], " ")
-	if !strings.EqualFold(scheme, "Bearer") {
-		return rastrillo.Actor{}, fmt.Errorf("%w: not a Bearer token", api.ErrUnauthorized)
-	}
-	id, secret, ok := s.parse(strings.TrimLeft(token, " "))
-	if !ok {
-		return rastrillo.Actor{}, fmt.Errorf("%w: not a %s token", api.ErrUnauthorized, s.cfg.Prefix)
-	}
-
-	var (
-		subject, agent, access string
-		hash                   []byte
-		lastUsed, expires      sql.NullString
-		revoked                sql.NullString
-	)
-	err := s.cfg.DB.QueryRowContext(ctx,
-		`SELECT subject, agent, access, secret_hash, last_used, expires_at, revoked_at FROM api_tokens WHERE id = ?`, id).
-		Scan(&subject, &agent, &access, &hash, &lastUsed, &expires, &revoked)
-	if errors.Is(err, sql.ErrNoRows) {
-		return rastrillo.Actor{}, fmt.Errorf("%w: no token %s", api.ErrUnauthorized, id)
-	}
+	found, err := s.lookup(ctx, r)
 	if err != nil {
-		return rastrillo.Actor{}, fmt.Errorf("%w: apitoken: looking up %s: %w", api.ErrUnavailable, id, err)
-	}
-	// Constant time on the 32-byte hashes, so how long the comparison
-	// takes says nothing about how much of a guessed secret was right.
-	sum := sha256.Sum256([]byte(secret))
-	if subtle.ConstantTimeCompare(sum[:], hash) != 1 {
-		return rastrillo.Actor{}, fmt.Errorf("%w: wrong secret for %s", api.ErrUnauthorized, id)
-	}
-	if revoked.Valid {
-		return rastrillo.Actor{}, fmt.Errorf("%w: %s is revoked", api.ErrUnauthorized, id)
-	}
-	// A column this package could not have written is a storage
-	// failure, so 503 like any other: a 401 would tell the agent its
-	// token is dead when the fault is in the database. It still grants
-	// nothing. These checks come after the secret, so only the token's
-	// holder can learn that its row is damaged.
-	exp, err := parseTime(expires)
-	if err != nil {
-		return rastrillo.Actor{}, fmt.Errorf("%w: apitoken: %s expires_at: %w", api.ErrUnavailable, id, err)
-	}
-	last, err := parseTime(lastUsed)
-	if err != nil {
-		return rastrillo.Actor{}, fmt.Errorf("%w: apitoken: %s last_used: %w", api.ErrUnavailable, id, err)
-	}
-	acc, err := parseAccess(access)
-	if err != nil {
-		return rastrillo.Actor{}, fmt.Errorf("%w: apitoken: %s: %w", api.ErrUnavailable, id, err)
-	}
-	now := s.now()
-	if exp != nil && !now.Before(*exp) {
-		return rastrillo.Actor{}, fmt.Errorf("%w: %s expired", api.ErrUnauthorized, id)
-	}
-	if s.cfg.Allowed != nil {
-		allowed, err := s.cfg.Allowed(ctx, subject)
-		if err != nil {
-			return rastrillo.Actor{}, fmt.Errorf("%w: apitoken: Allowed(%s): %w", api.ErrUnavailable, subject, err)
-		}
-		if !allowed {
-			return rastrillo.Actor{}, fmt.Errorf("%w: the owner of %s is not allowed", api.ErrUnauthorized, id)
-		}
+		return rastrillo.Actor{}, err
 	}
 	// At most once a minute, so a busy agent's reads do not each
 	// become a write on SQLite's single writer. The Go check skips the
@@ -269,22 +257,26 @@ func (s *Store) Verify(ctx context.Context, r *http.Request) (rastrillo.Actor, e
 	// moving last_used back past a newer one's time. The strings
 	// compare in time order because parseTime admits only formatTime's
 	// fixed-width UTC form.
-	if last == nil || now.Sub(*last) >= time.Minute {
+	id, now := found.actor.Credential, found.now
+	if found.lastUsed == nil || now.Sub(*found.lastUsed) >= time.Minute {
 		if _, err := s.cfg.DB.ExecContext(ctx,
 			`UPDATE api_tokens SET last_used = ? WHERE id = ? AND (last_used IS NULL OR last_used <= ?)`,
 			formatTime(now), id, formatTime(now.Add(-time.Minute))); err != nil {
 			return rastrillo.Actor{}, fmt.Errorf("%w: apitoken: last_used for %s: %w", api.ErrUnavailable, id, err)
 		}
 	}
-	return rastrillo.Actor{Subject: subject, Agent: agent, Credential: id, Access: acc}, nil
+	return found.actor, nil
 }
 
 // List returns every token subject owns, newest first, including
-// revoked and expired ones: RevokedAt and ExpiresAt say which.
+// revoked and expired ones: RevokedAt and ExpiresAt say which. It leaves
+// out the hourly tokens of OAuth connections: the page lists the
+// connections themselves.
 func (s *Store) List(ctx context.Context, subject string) ([]Token, error) {
 	rows, err := s.cfg.DB.QueryContext(ctx,
 		`SELECT id, agent, access, created_at, last_used, expires_at, revoked_at FROM api_tokens
-		 WHERE subject = ? ORDER BY created_at DESC, id DESC`, subject)
+		 WHERE subject = ? AND connection = ''
+		 ORDER BY created_at DESC, id DESC`, subject)
 	if err != nil {
 		return nil, fmt.Errorf("rastrillo/apitoken: List: %w", err)
 	}
@@ -344,23 +336,35 @@ func (s *Store) Revoke(ctx context.Context, subject, id string) error {
 	return nil
 }
 
-// RevokeAgent ends every live token subject made for agent, and returns
-// how many. The name is matched as stored, after the same trimming
-// Mint does. An empty name is refused: it would otherwise revoke the
-// person's own tokens, which is not what a per-agent kill switch says.
+// RevokeAgent ends every live token subject made for agent, and every
+// OAuth connection that agent holds, and returns how many tokens. The
+// name is matched as stored, after the same trimming Mint does. An
+// empty name is refused: it would otherwise revoke the person's own
+// tokens, which is not what a per-agent kill switch says.
 func (s *Store) RevokeAgent(ctx context.Context, subject, agent string) (int64, error) {
 	name, ok := ValidAgentName(agent)
 	if !ok {
 		return 0, errors.New("rastrillo/apitoken: RevokeAgent needs an agent name")
 	}
-	return s.revoke(ctx, `UPDATE api_tokens SET revoked_at = ? WHERE subject = ? AND agent = ? AND revoked_at IS NULL`,
+	revoked, err := s.revoke(ctx, `UPDATE api_tokens SET revoked_at = ?
+		 WHERE subject = ? AND agent = ? AND revoked_at IS NULL`,
 		formatTime(s.now()), subject, name)
+	if err != nil {
+		return revoked, err
+	}
+	return revoked, s.endConnections(ctx, subject, AgentName(name))
 }
 
-// RevokeAll ends every live token subject owns, and returns how many.
+// RevokeAll ends every live token subject owns, and every OAuth
+// connection, and returns how many tokens.
 func (s *Store) RevokeAll(ctx context.Context, subject string) (int64, error) {
-	return s.revoke(ctx, `UPDATE api_tokens SET revoked_at = ? WHERE subject = ? AND revoked_at IS NULL`,
+	revoked, err := s.revoke(ctx, `UPDATE api_tokens SET revoked_at = ?
+		 WHERE subject = ? AND revoked_at IS NULL`,
 		formatTime(s.now()), subject)
+	if err != nil {
+		return revoked, err
+	}
+	return revoked, s.endConnections(ctx, subject, AllAgents)
 }
 
 func (s *Store) revoke(ctx context.Context, query string, args ...any) (int64, error) {
@@ -369,4 +373,19 @@ func (s *Store) revoke(ctx context.Context, query string, args ...any) (int64, e
 		return 0, fmt.Errorf("rastrillo/apitoken: revoke: %w", err)
 	}
 	return res.RowsAffected()
+}
+
+// RevokeConnection ends every live token of an OAuth connection. An
+// empty connection is refused: every personal token has it.
+func (store *Store) RevokeConnection(
+	ctx context.Context, connection string,
+) error {
+	if connection == "" {
+		return errors.New("rastrillo/apitoken: RevokeConnection " +
+			"needs a connection")
+	}
+	_, err := store.revoke(ctx, `UPDATE api_tokens SET revoked_at = ?
+		 WHERE connection = ? AND revoked_at IS NULL`,
+		formatTime(store.now()), connection)
+	return err
 }

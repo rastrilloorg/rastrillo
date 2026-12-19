@@ -168,3 +168,38 @@ func TestFlashShownOnce(t *testing.T) {
 		t.Fatalf("second render flash count = %d, want 0; body=%s", strings.Count(secondBody, "Note created."), secondBody)
 	}
 }
+
+// Both layouts carry the app's icon and preview. A crawler has no session,
+// so a link to the home page previews from /signin, which names the home.
+func TestHomeHasAnIconAndAPreview(t *testing.T) {
+	ts := newApp(t)
+	signedOut := newClient(t, ts)
+	wantPreview(t, signedOut, "/", "/")
+
+	member := newClient(t, ts)
+	member.signup("frank@example.com", "hunter2222").Body.Close()
+	wantPreview(t, member, "/", "/")
+	wantPreview(t, member, "/bookmarks", "/bookmarks")
+}
+
+func wantPreview(t *testing.T, visitor *client, path, shared string) {
+	t.Helper()
+	response := visitor.get(path)
+	defer response.Body.Close()
+	page := body(t, response)
+	for _, want := range []string{
+		`<link rel="icon" type="image/svg+xml" href="/static/favicon.`,
+		`<meta property="og:title" content="Notes">`,
+		`<meta property="og:url" content="` + visitor.base + shared + `">`,
+		`content="` + visitor.base + `/static/og.`,
+	} {
+		if !strings.Contains(page, want) {
+			t.Errorf("GET %s has no %s in:\n%s", path, want, page)
+		}
+	}
+	icon := visitor.get("/static/favicon.svg")
+	defer icon.Body.Close()
+	if icon.StatusCode != http.StatusOK {
+		t.Errorf("GET /static/favicon.svg = %d, want 200", icon.StatusCode)
+	}
+}

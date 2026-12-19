@@ -302,6 +302,73 @@ func TestEventsByPrefix(t *testing.T) {
 	}
 }
 
+// A prefix built from a case-sensitive id must not read the streams of
+// an id that differs only in case: they belong to someone else.
+func TestEventsByPrefixMatchesCase(t *testing.T) {
+	ctx := context.Background()
+	log := openLog(t, "edge-a")
+	log.Append(ctx, "users/Ab3/notes/1", "created", "human", nil)
+	log.Append(ctx, "users/ab3/notes/1", "created", "human", nil)
+
+	events, err := log.EventsByPrefix(ctx, "users/ab3/")
+	if err != nil {
+		t.Fatalf("EventsByPrefix: %v", err)
+	}
+	for _, event := range events {
+		if event.Stream != "users/ab3/notes/1" {
+			t.Errorf("prefix %q matched another case's stream %q",
+				"users/ab3/", event.Stream)
+		}
+	}
+	if len(events) != 1 {
+		t.Errorf("got %d events, want users/ab3's one", len(events))
+	}
+}
+
+// The prefix range is byte order, which SQLite's text order is only in
+// UTF-8: "users/ab3į/" sorts between "users/ab3/" and "users/ab30" in
+// UTF-16. On UTF-8 it holds only the prefix's own streams.
+func TestEventsByPrefixHoldsOnlyItsOwnStreams(t *testing.T) {
+	ctx := context.Background()
+	log := openLog(t, "edge-a")
+	for _, stream := range []string{
+		"users/ab3/notes/1", "users/ab3\u012f/notes/1", "users/ab30/1",
+	} {
+		if _, err := log.Append(ctx, stream, "created", "human",
+			nil); err != nil {
+			t.Fatal(err)
+		}
+	}
+	events, err := log.EventsByPrefix(ctx, "users/ab3/")
+	if err != nil {
+		t.Fatalf("EventsByPrefix: %v", err)
+	}
+	if len(events) != 1 || events[0].Stream != "users/ab3/notes/1" {
+		t.Errorf("prefix users/ab3/ read %v", events)
+	}
+}
+
+// A UTF-16 database is refused at Open, so the byte-order range is
+// never asked to hold in an encoding where it does not.
+func TestOpenRefusesAUTF16Database(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "log.db")
+	raw, err := sql.Open("sqlite", path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer raw.Close()
+	_, err = raw.Exec(`PRAGMA encoding = 'UTF-16le';
+		CREATE TABLE fixes_the_encoding (x)`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = Open(raw, "edge-a")
+	if err == nil || !strings.Contains(err.Error(), "UTF-16") {
+		t.Errorf("Open on a UTF-16 database: %v, want a refusal naming it",
+			err)
+	}
+}
+
 // TestEventsByPrefixCustomOrder: Log.Order replaces the default
 // comparator per stream group, matching Events' own semantics — events
 // of one stream reorder among themselves, never across streams.

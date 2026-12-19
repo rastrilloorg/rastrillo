@@ -121,9 +121,19 @@ components:
   holding a light-dark() pair, so a single-value frontmatter slot cannot
   hold it; .impeccable/design.json carries both halves per token under
   extensions.colorMeta. Do not treat a hex here as the only value.
-  Source of truth: ui/tokens.css (structure) and ui/themes/*.css (colour,
-  type family, shape).
+  Source of truth: Fiesta's css/core.css and css/extras.css (structure) and
+  css/themes/*.css (colour, type family, shape), at the version go.mod
+  pins. Rastrillo keeps no copy of them.
 -->
+
+Rastrillo's look comes from Fiesta (fiesta.rastrillo.org), at the
+version `go.mod` pins. Fiesta owns the stylesheets, the themes, the
+Lucide icons and most of the client scripts. Fiesta's DESIGN.md is the
+source for this one. Rastrillo owns the `ui` partials that write the markup, the
+routes behind the language and colour-scheme menus, `rastrillo.js` and
+`live.js`, and Rastrillo components, the gallery of its Go calls at
+rastrillo.org/components. To change the look, change Fiesta, release
+it and bump the pin.
 
 ## Overview
 
@@ -160,6 +170,8 @@ is the one thing this system exists not to do.
   four-tone palette.
 - Every colour is a `light-dark()` pair, so light and dark are one
   declaration rather than two stylesheets.
+- The CSS floor is Chrome 123, Safari 17.5, Firefox 121, set by
+  `light-dark()`; anything at or below it is used with no fallback.
 - Works with JavaScript off. Scripts are enhancement and each is
   deletable on its own.
 
@@ -182,7 +194,7 @@ both schemes.
 - **Danger Fill** (`#c62f2f` light, `#c43232` dark): the danger button's
   fill, the same way, with a white label.
 - **Interface Blue Deep** (`#1844ac` light, `#a3c0ff` dark): kept for a
-  theme written before the fills; `tokens.css` reads it only as the
+  theme written before the fills; `core.css` reads it only as the
   primary hover's fallback.
 - **Interface Blue Wash** (`#ecf1ff` light, `#16234a` dark): the tint
   behind a current menu item, and the fallback for the hover and press
@@ -282,7 +294,7 @@ sets one property.
 
 ### Steps outside the roles
 
-Four literal sizes appear in `tokens.css` outside the roles above, and
+Four literal sizes appear in Fiesta's stylesheets outside the roles above, and
 they are recorded rather than tidied away — two have since become roles,
 which is what recording them was for:
 
@@ -344,6 +356,10 @@ Each language's formatting data is a pack an app links only when it offers that 
 A single centred content column, capped at **64rem** with `1.5rem 1rem
 2.5rem` of padding, holding every screen. The column is markup an app
 emits (`rst-page`); no partial brings its own.
+
+The column ends with a footer row (`rst-page-foot`) for the language and
+colour-scheme menus: muted, under a hairline, with the menus at the
+inline end. The page header stays the first thing on screen.
 
 **Spacing** is a six-step rem scale — 0.25 / 0.5 / 0.75 / 1 / 1.5 /
 2.5rem — and screens stack vertically in reading order: page header,
@@ -411,8 +427,8 @@ page.
 It does not run under reduced motion, does nothing under forced colours,
 reads no sensor, and never captures the pointer. For the still design,
 delete the file and its script tag, and name it in `vendoredIsMine` in
-the app's pin test; `rastrillo doctor` then lists it as yours, a
-recorded edit, and `--fix` leaves it alone.
+the app's pin test; `rastrillo doctor` then lists it as yours, removed
+on purpose, and `--fix` leaves it alone.
 
 ## Shapes
 
@@ -430,8 +446,8 @@ surfaces, and a distinctly darker 1px edge on anything operable. Focus
 is a 2px accent outline offset 2px, never a border swap, so focus never
 changes an element's size.
 
-**Known gap, recorded rather than smoothed over.** `tokens.css` also
-hard-codes 9px, 7px, 4px, 10px and 14px radii in a handful of places —
+**Known gap, recorded rather than smoothed over.** Fiesta's stylesheets
+also hard-code 9px, 7px, 4px, 10px and 14px radii in a handful of places —
 the combobox and date-picker lists, and a few small chrome pieces — that
 do not resolve through `var(--rst-radius*)`. A theme that changes its
 corner language does not change those. It is a real limit on the
@@ -514,7 +530,12 @@ by `aria-current` in the markup; a hovered item is the thumb's
 half-raised preview. Below 800px the rail collapses into a
 `<details>` disclosure with a menu icon. Menus are
 `<details name="rst-menus">`, so opening one closes the rest with no
-script; `rastrillo.js` adds outside-click and Escape as enhancement.
+script; `fiesta.js` adds outside-click and Escape as enhancement.
+
+**The Row Rule.** A dropdown never sits on a line of its own. Put it in
+a row, beside what it acts on: a page header, a section head, a list's
+toolbar, a bar, or the footer row. A menu above a page's title pushes
+the title down and reads as the page's first action.
 
 ### Status Pill
 
@@ -574,3 +595,5 @@ because a falling number is good about as often as it is bad.
 - **Don't** compose a heading, a paragraph and a button side by side in a
   flex row. Screens stack vertically; horizontal arrangement is reserved
   for the idioms that ship it.
+- **Don't** put a dropdown on a line of its own, or above a page's title.
+  Put it in a row beside what it acts on.

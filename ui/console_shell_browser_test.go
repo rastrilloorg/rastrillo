@@ -170,16 +170,14 @@ const consoleControlCSS = `
   }
 }`
 
-// consolePage renders the console shell with a given nav, direction
-// and extra defines (the view, say), and returns the page and its
-// control twin.
+// consolePage renders the console shell as 0.37 shipped it (oldLayout:
+// the Menu card and the back strip, which an app's own layout.html
+// still has and Fiesta still draws) with a given nav, direction and
+// extra defines (the view, say), and returns the page and its control
+// twin. The one-row console is phone_shells_browser_test.go's.
 func consolePage(t *testing.T, nav, dir string, defs ...string) (page, control string) {
 	t.Helper()
-	src, ok := Layout("console")
-	if !ok {
-		t.Fatal("no console layout")
-	}
-	return consolePageFrom(t, src, nav, dir, defs...)
+	return consolePageFrom(t, oldLayout(t, "console"), nav, dir, defs...)
 }
 
 // legacyConsolePage is consolePage through the console layout as it was
@@ -191,10 +189,8 @@ func legacyConsolePage(t *testing.T, nav, dir string) (page, control string) {
 
 func consolePageFrom(t *testing.T, src []byte, nav, dir string, defs ...string) (page, control string) {
 	t.Helper()
-	tmpl := template.Must(template.New("layout").Funcs(Funcs()).Funcs(template.FuncMap{
-		"asset":      func(p string) string { return "/" + strings.TrimPrefix(p, "static/") },
-		"iconAssets": func() template.HTML { return "" },
-	}).Parse(string(src)))
+	tmpl := template.Must(template.New("layout").Funcs(Funcs()).
+		Funcs(fixtureFuncs()).Parse(string(src)))
 	// ui's partials, as an app parses them: the locale block calls locale-menu.
 	template.Must(tmpl.ParseFS(Templates(), "*.html"))
 	template.Must(tmpl.Parse(`{{define "content"}}<p>Content.</p>{{end}}`))
@@ -287,17 +283,19 @@ func TestTheConsoleFoldsItsBarAndIndexesItsRail(t *testing.T) {
 	ctx, cancel := context.WithTimeout(rig.Context(), 120*time.Second)
 	defer cancel()
 
-	at := func(t *testing.T, w, h int, path string, before ...chromedp.Action) consoleReading {
+	at := func(t *testing.T, w, h int, path string,
+		before ...chromedp.Action[chromedp.Void]) consoleReading {
 		t.Helper()
-		acts := []chromedp.Action{
+		acts := []chromedp.Action[chromedp.Void]{
 			chromedp.EmulateViewport(int64(w), int64(h)),
 			chromedp.Navigate(rig.Origin + path),
-			chromedp.WaitVisible(`[rst-shell-bar]`, chromedp.ByQuery),
+			chromedp.WaitVisible(chromedp.CSS(`[rst-shell-bar]`)),
 		}
 		acts = append(acts, before...)
 		var raw string
-		acts = append(acts, chromedp.Evaluate(consoleMeasure, &raw))
-		if err := chromedp.Run(ctx, acts...); err != nil {
+		measure := chromedp.Evaluate[string](consoleMeasure)
+		acts = append(acts, harness.Into(&raw, measure))
+		if err := chromedp.Do(ctx, acts...); err != nil {
 			t.Fatalf("driving %s at %dx%d: %v", path, w, h, err)
 		}
 		return readConsole(t, raw)
@@ -372,8 +370,8 @@ func TestTheConsoleFoldsItsBarAndIndexesItsRail(t *testing.T) {
 	// 3. One click reveals the tail card, and not the rail: on a
 	//    content page the rail is the index's, behind the back control.
 	open := at(t, 390, 780, "/",
-		chromedp.Click(`[rst-shell-menu] > summary`, chromedp.ByQuery),
-		chromedp.WaitVisible(`[rst-shell-tail] [rst-shell-account] > summary`, chromedp.ByQuery),
+		chromedp.Click(chromedp.CSS(`[rst-shell-menu] > summary`)),
+		chromedp.WaitVisible(chromedp.CSS(`[rst-shell-tail] [rst-shell-account] > summary`)),
 	)
 	if !open.TailShown {
 		t.Error("opening the Menu did not reveal the bar's tail")
@@ -388,14 +386,14 @@ func TestTheConsoleFoldsItsBarAndIndexesItsRail(t *testing.T) {
 	// 4. The trap: the account menu must not close the disclosure it
 	//    sits behind, and opening it must not bring the rail in.
 	var trapRaw string
-	if err := chromedp.Run(ctx,
+	if err := chromedp.Do(ctx,
 		// Settle rather than WaitVisible: the failure this step exists
 		// for is the account menu never appearing, because it closed the
 		// disclosure it lives behind. Waiting would report that as a
 		// timeout, and a timeout says nothing about <details name>.
-		chromedp.Click(`[rst-shell-account] > summary`, chromedp.ByQuery),
+		chromedp.Click(chromedp.CSS(`[rst-shell-account] > summary`)),
 		chromedp.Sleep(250*time.Millisecond),
-		chromedp.Evaluate(consoleMeasure, &trapRaw),
+		harness.Into(&trapRaw, chromedp.Evaluate[string](consoleMeasure)),
 	); err != nil {
 		t.Fatalf("opening the account menu inside the collapsed console: %v", err)
 	}
@@ -424,11 +422,11 @@ func TestTheConsoleFoldsItsBarAndIndexesItsRail(t *testing.T) {
 	atIndex := func(w, h int) consoleReading {
 		t.Helper()
 		var raw string
-		if err := chromedp.Run(indexCtx,
+		if err := chromedp.Do(indexCtx,
 			chromedp.EmulateViewport(int64(w), int64(h)),
 			chromedp.Navigate(indexRig.Origin+"/"),
-			chromedp.WaitVisible(`[rst-shell-bar]`, chromedp.ByQuery),
-			chromedp.Evaluate(consoleMeasure, &raw),
+			chromedp.WaitVisible(chromedp.CSS(`[rst-shell-bar]`)),
+			harness.Into(&raw, chromedp.Evaluate[string](consoleMeasure)),
 		); err != nil {
 			t.Fatalf("driving the console's index at %dx%d: %v", w, h, err)
 		}
@@ -442,8 +440,8 @@ func TestTheConsoleFoldsItsBarAndIndexesItsRail(t *testing.T) {
 	// 5. The smallest viewport the shells promise, with the card open on
 	//    a content page: the tail, the back control, no rail.
 	tiny := at(t, 320, 640, "/",
-		chromedp.Click(`[rst-shell-menu] > summary`, chromedp.ByQuery),
-		chromedp.WaitVisible(`[rst-shell-tail] [rst-shell-account] > summary`, chromedp.ByQuery),
+		chromedp.Click(chromedp.CSS(`[rst-shell-menu] > summary`)),
+		chromedp.WaitVisible(chromedp.CSS(`[rst-shell-tail] [rst-shell-account] > summary`)),
 	)
 	if tiny.Overflow > 1 {
 		t.Errorf("the opened console spills %dpx sideways at 320px", tiny.Overflow)
@@ -466,11 +464,11 @@ func TestTheConsoleFoldsItsBarAndIndexesItsRail(t *testing.T) {
 	rtlCtx, rtlCancel := context.WithTimeout(rtlRig.Context(), 60*time.Second)
 	defer rtlCancel()
 	var rtlRaw string
-	if err := chromedp.Run(rtlCtx,
+	if err := chromedp.Do(rtlCtx,
 		chromedp.EmulateViewport(1280, 900),
 		chromedp.Navigate(rtlRig.Origin+"/"),
-		chromedp.WaitVisible(`[rst-shell-bar]`, chromedp.ByQuery),
-		chromedp.Evaluate(consoleMeasure, &rtlRaw),
+		chromedp.WaitVisible(chromedp.CSS(`[rst-shell-bar]`)),
+		harness.Into(&rtlRaw, chromedp.Evaluate[string](consoleMeasure)),
 	); err != nil {
 		t.Fatalf("driving the mirrored console: %v", err)
 	}
@@ -531,19 +529,22 @@ func TestTheConsoleRailFitsTheViewport(t *testing.T) {
 
 	measureAt := func(t *testing.T, path string, scroll bool) consoleReading {
 		t.Helper()
-		acts := []chromedp.Action{
+		acts := []chromedp.Action[chromedp.Void]{
 			chromedp.EmulateViewport(w, h),
 			chromedp.Navigate(rig.Origin + path),
-			chromedp.WaitVisible(`[rst-shell-rail] [rst-shell-nav] a`, chromedp.ByQuery),
+			chromedp.WaitVisible(chromedp.CSS(`[rst-shell-rail] [rst-shell-nav] a`)),
 		}
 		if scroll {
 			acts = append(acts,
-				chromedp.Evaluate(`window.scrollTo(0, document.documentElement.scrollHeight); "ok"`, new(string)),
+				harness.Into(new(string), chromedp.Evaluate[string](
+					`window.scrollTo(0, document.documentElement.scrollHeight);
+					"ok"`)),
 				chromedp.Sleep(250*time.Millisecond))
 		}
 		var raw string
-		acts = append(acts, chromedp.Evaluate(consoleMeasure, &raw))
-		if err := chromedp.Run(ctx, acts...); err != nil {
+		measure := chromedp.Evaluate[string](consoleMeasure)
+		acts = append(acts, harness.Into(&raw, measure))
+		if err := chromedp.Do(ctx, acts...); err != nil {
 			t.Fatalf("driving %s at %dx%d (scrolled=%v): %v", path, w, h, scroll, err)
 		}
 		return readConsole(t, raw)
@@ -691,7 +692,7 @@ func stripHas(css string) (string, int) {
 // hidden. If the rail reads visible on both, the visibility is the
 // fixture's and not the degradation's.
 func TestTheConsoleDegradesTheWayItSaysItDoesWithoutHas(t *testing.T) {
-	real := string(TokensCSS())
+	real := string(everyFiestaRule())
 	legacy, dropped := stripHas(real)
 
 	// Control on the instrument before anything is measured with it.
@@ -712,13 +713,22 @@ func TestTheConsoleDegradesTheWayItSaysItDoesWithoutHas(t *testing.T) {
 	page, _ := legacyConsolePage(t, `<a href="#" aria-current="page">Posts</a><a href="#">Drafts</a><a href="#">Settings</a>`, "ltr")
 	newPage, _ := consolePage(t, `<a href="#" aria-current="page">Posts</a><a href="#">Drafts</a><a href="#">Settings</a>`, "ltr")
 	newIndex, _ := consolePage(t, `<a href="#" aria-current="page">Posts</a><a href="#">Drafts</a><a href="#">Settings</a>`, "ltr", `{{define "view"}}index{{end}}`)
-	stripped := func(p string) string { return strings.Replace(p, `href="/tokens.css"`, `href="/legacy-tokens.css"`, 1) }
+	// The legacy layout links tokens.css, the 0.37 one pageStylesheet's
+	// core.css: each is every rule, real or stripped.
+	toLegacy := strings.NewReplacer(
+		`href="/tokens.css"`, `href="/legacy-tokens.css"`,
+		`href="/core.css"`, `href="/legacy-tokens.css"`)
+	stripped := toLegacy.Replace
 
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /tokens.css", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "text/css")
-		fmt.Fprint(w, real)
-	})
+	for _, name := range []string{"/tokens.css", "/core.css"} {
+		mux.HandleFunc("GET "+name, func(
+			writer http.ResponseWriter, _ *http.Request,
+		) {
+			writer.Header().Set("Content-Type", "text/css")
+			fmt.Fprint(writer, real)
+		})
+	}
 	mux.HandleFunc("GET /legacy-tokens.css", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/css")
 		fmt.Fprint(w, legacy)
@@ -756,11 +766,11 @@ func TestTheConsoleDegradesTheWayItSaysItDoesWithoutHas(t *testing.T) {
 	at := func(t *testing.T, w, h int, path string) consoleReading {
 		t.Helper()
 		var raw string
-		if err := chromedp.Run(ctx,
+		if err := chromedp.Do(ctx,
 			chromedp.EmulateViewport(int64(w), int64(h)),
 			chromedp.Navigate(rig.Origin+path),
-			chromedp.WaitVisible(`[rst-shell-bar]`, chromedp.ByQuery),
-			chromedp.Evaluate(consoleMeasure, &raw),
+			chromedp.WaitVisible(chromedp.CSS(`[rst-shell-bar]`)),
+			harness.Into(&raw, chromedp.Evaluate[string](consoleMeasure)),
 		); err != nil {
 			t.Fatalf("driving %s at %dx%d: %v", path, w, h, err)
 		}

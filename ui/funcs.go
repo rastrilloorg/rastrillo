@@ -5,11 +5,13 @@ import (
 	"encoding/json"
 	"fmt"
 	"html/template"
+	"maps"
 	"net/url"
 	"reflect"
 	"strings"
 
 	"amadan.net/rastrillo/rastrillo"
+	"amadan.net/rastrillo/rastrillo/basepath"
 	"amadan.net/rastrillo/rastrillo/form"
 	"amadan.net/rastrillo/rastrillo/rte"
 )
@@ -36,11 +38,11 @@ type config struct {
 // Both functions are taken because neither can be derived from the
 // other: assets is the <head> markup cdn and js delivery need, and an app
 // that supplied only icon would leave those two modes silently broken. A
-// nil for either leaves the framework default in place.
+// nil, or a slug icon draws as "", gets the framework's (iconfallback.go).
 func WithIcons(icon func(string) template.HTML, assets func() template.HTML) Option {
 	return func(c *config) {
 		if icon != nil {
-			c.icon = icon
+			c.icon = iconOrFramework(icon)
 		}
 		if assets != nil {
 			c.assets = assets
@@ -106,8 +108,8 @@ func WithT(t func(key string, args ...any) string) Option {
 // escaped and isolated in <bdi> so an address in a right-to-left script
 // cannot reorder the sentence around it.
 //
-// stageArt draws the stage shell's default backdrop from a seed (see
-// its own comment).
+// stageArt draws the stage shell's default backdrop from a seed, optTime
+// reads an optional date, and siteHead is what the head tags need.
 //
 // rowMenuItems checks the row-menu partial's Items and hands the partial
 // one ready-to-render item each, stopping the render on an item it
@@ -124,8 +126,8 @@ func WithT(t func(key string, args ...any) string) Option {
 //
 //	{{with safeHref .Site}}<a href="{{.}}" rel="noopener noreferrer">{{displayURL .}}</a>{{end}}
 //
-// T, Tf, Tbdi, number, displayValue, dateWords, money and actor
-// (LocaleFuncs) take an optional leading $L, the request's *Localizer:
+// T, Tf, Tbdi, Taround, number, displayValue, dateWords, money, actor
+// and date (LocaleFuncs) take an optional leading $L, the request's *Localizer:
 // {{T $L "key"}} uses that localizer's catalog and formatting locale.
 // The form is decided by the first argument's type, so the legacy
 // {{T "key"}} and a $L that is nil (the data carried no L) both answer
@@ -134,11 +136,26 @@ func WithT(t func(key string, args ...any) string) Option {
 // finds $L in the data ({{$L := localizer $}}), and withL adds it to a
 // map passed to a partial. actor is rastrillo.ActorPhrase in the
 // page's language, naming people through ActorName:
-// {{actor $L .Actor}} is "Claude for Paul".
+// {{actor $L .Actor}} is "Claude for Paul"; {{date $L .At "time"}} 9:09 PM.
+//
+// ui.Pages binds pageStylesheet, pageComponentStylesheets, pageScripts
+// and neededScripts per page. Outside it, the first two are core.css,
+// and extras.css then data.css, whole and unhashed, with no shell file:
+// a render in a shell layout binds its own pageComponentStylesheets,
+// after the theme: extras.css, static/shell-<kind>.css, data.css.
+// pageScripts is fiesta.js and every optional script, neededScripts the
+// component scripts. Bind your own pageStylesheet to link the hashed
+// file or a slice (Assets.Stylesheet), as designsystem's shellAssets does.
+//
+// path puts the page's base path in front of a root-absolute URL:
+// {{path $ (asset "static/theme.css")}}, {{path $ "/"}}. The base comes
+// from the data's Base (ui.Localized carries it), not from a func bound
+// per request, because this map is built once and shared by every
+// request (see Localizer). With no Base, path returns its argument.
 //
 // An app is free to add its own entries on top; it must not drop these
-// twenty-four. The shipped partials and shells stop parsing without most
-// of them, and the docs promise the rest.
+// thirty-eight. The shipped partials and shells stop parsing without
+// most of them, and the docs promise the rest.
 func Funcs(opts ...Option) template.FuncMap {
 	c := config{
 		icon:   rastrillo.Icon,
@@ -152,17 +169,17 @@ func Funcs(opts ...Option) template.FuncMap {
 	m := template.FuncMap{
 		"dict": dict, "list": list, "menuGroup": menuGroup, "searchClear": searchClear,
 		"icon": c.icon, "iconAssets": c.assets,
-		"opt":        opt,
-		"stageArt":   stageArt,
+		"opt": opt, "stageArt": stageArt,
 		"displayURL": form.DisplayURL, "safeHref": form.SafeHref,
 		"rowMenuItems": rowMenuItems, "paginationItems": paginationItems,
 		"rteEditor": rteEditor,
 		"localizer": localizer, "withL": withL,
-		"strong": strong,
+		"strong": strong, "path": pathFunc, "optTime": optTime,
 	}
-	for name, fn := range localeFuncs(c) {
-		m[name] = fn
-	}
+	maps.Copy(m, localeFuncs(c))
+	maps.Copy(m, scriptFuncs())
+	maps.Copy(m, dataFuncs())
+	maps.Copy(m, siteFuncs())
 	return m
 }
 
@@ -382,7 +399,11 @@ func optKey(data any, key string) reflect.Value {
 			got = v.MapIndex(reflect.ValueOf(key).Convert(v.Type().Key()))
 		}
 	case reflect.Struct:
-		got = v.FieldByName(key)
+		// FieldByName panics on a field promoted through a nil embedded
+		// pointer; that data merely lacks the key, as in localizer.
+		if field, ok := v.Type().FieldByName(key); ok {
+			got, _ = v.FieldByIndexErr(field.Index)
+		}
 	}
 	if !got.IsValid() {
 		return reflect.Value{}
@@ -426,6 +447,15 @@ func optPairs(data any, key string) [][2]string {
 		pairs = append(pairs, [2]string{name.String(), value.String()})
 	}
 	return pairs
+}
+
+// pathFunc is the path template func: basepath.Join with the Base the
+// data carries, read the way opt reads a key (a struct field, embedded
+// included, or a map key). It calls Join rather than restating the rule,
+// because a second copy would drift, and one that prefixed //host/x
+// would turn a link to another site into a path on the hub.
+func pathFunc(data any, p string) string {
+	return basepath.Join(optString(data, "Base"), p)
 }
 
 // opt is optKey for templates: the value, or nil for an absent key, an
@@ -620,7 +650,7 @@ const searchQueryName = "q"
 // specified to do: it clears the input's VALUE. A GET form submits on
 // submit, so nothing else happens — the results stand and the address
 // bar still carries ?q=. The affordance looks like it worked and did
-// not. tokens.css suppresses that button and the partial renders this
+// not. extras.css suppresses that button and the partial renders this
 // link in its place: a real navigation, so it works with JavaScript
 // off, it is bookmarkable, and Back behaves.
 //

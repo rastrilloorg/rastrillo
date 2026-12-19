@@ -315,15 +315,7 @@ func Router(module string, actions []Action, booted bool) ([]byte, error) {
 	}
 	b.WriteString(")\n\n")
 
-	b.WriteString("// Router builds the app's mux. ctxFactory constructs the *rastrillo.Ctx\n")
-	b.WriteString("// a request runs with; see cmd/<app>/main.go. Each request gets a copy\n")
-	b.WriteString("// of what the factory returns, so a factory may hand every request the\n")
-	b.WriteString("// same Ctx. An actor stamped on the request context (rastrillo.WithActor,\n")
-	b.WriteString("// the API tree's doing) lands on Ctx.Actor after the factory runs.\n")
-	b.WriteString("// Failing that, a factory that left Actor zero gets the signed-in person\n")
-	b.WriteString("// (sessions.ActorFrom), so op.Check sees the subject the scoped store\n")
-	b.WriteString("// filters by and the caller is attributed even when the factory never\n")
-	b.WriteString("// thinks about actors.\n")
+	b.WriteString(strings.TrimPrefix(routerDoc, "\n"))
 	if booted {
 		b.WriteString("//\n")
 		b.WriteString("// b is gen.Boot's result for the database the app serves. Router\n")
@@ -372,19 +364,9 @@ const routerHandle = `	handle := func(r *http.Request) *rastrillo.Ctx {
 const routerCopy = `		c := *ctxFactory(r)
 `
 
-// routerActor is how both routers pick the action's actor. A stamped
-// actor wins: the API tree verified it. A factory's own actor comes
-// next, because an app that sets one knows something the router does
-// not. Only then the session: a page request's actor is the signed-in
-// person, and without it op.Check would refuse a scoped operation to
-// its own owner for having no subject.
-const routerActor = `		if a, ok := rastrillo.ActorFromContext(r.Context()); ok {
-			c.Actor = a
-		} else if c.Actor == (rastrillo.Actor{}) {
-			if a, ok := sessions.ActorFrom(r); ok {
-				c.Actor = a
-			}
-		}
+// routerActor is how both routers pick the action's actor; PageActor
+// holds the order, shared with action.Routes so the two cannot drift.
+const routerActor = `		c.Actor = sessions.PageActor(r, c.Actor)
 `
 
 // bootedRouterHead's 500 is the text recoverPanics already sends, so a

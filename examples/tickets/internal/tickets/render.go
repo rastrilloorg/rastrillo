@@ -1,7 +1,8 @@
 // Package tickets is the whole hand-written half of this example: the
 // Ctx.Render seam every generated action calls into (internal/
-// generate/actions.go's package doc), and the one layout every screen
-// shares. Nothing else lives here — no store code, no view models, no
+// generate/actions.go's package doc), the one layout every screen
+// shares, and the schema as a set for the audit check (schema.go).
+// Nothing else lives here — no store code, no view models, no
 // formatting helpers — because there is nothing else to write: this
 // app declares its one resource in manifest/ticket_types.toml and
 // ships whatever `rastrillo generate` produced for it, unedited and
@@ -27,6 +28,16 @@ import (
 
 //go:embed templates/layout.html
 var layoutFS embed.FS
+
+// Assets fingerprints the embedded static files. The layout's icons and
+// main.go's /static/ mount share it, so every URL a page links is served.
+var Assets = rastrillo.NewAssets(ticketsassets.StaticFS)
+
+// site names the app in link previews and on a home screen.
+var site = ui.Site{
+	Name:        "Tickets",
+	Description: "Ticket types and announcements for an event.",
+}
 
 // App is this app's one template set and its render seam: a single
 // ui.Pages built once at NewApp, in every locale cfg offers. Unlike
@@ -104,6 +115,8 @@ func NewApp(cfg locales.Config) (*App, error) {
 		Pages:   pages,
 		Locale:  cfg,
 		Catalog: genlocales.BaseCatalog,
+		Assets:  Assets,
+		Site:    site,
 	})
 	if err != nil {
 		return nil, err

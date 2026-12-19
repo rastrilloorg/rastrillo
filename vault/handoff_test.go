@@ -1,19 +1,24 @@
 package vault_test
 
 import (
+	"bytes"
 	"context"
 	"database/sql"
 	"encoding/json"
+	"io"
+	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"amadan.net/rastrillo/rastrillo/crypto"
 	"amadan.net/rastrillo/rastrillo/db"
 	"amadan.net/rastrillo/rastrillo/migrate"
+	"amadan.net/rastrillo/rastrillo/passkey"
 	"amadan.net/rastrillo/rastrillo/sessions"
 	"amadan.net/rastrillo/rastrillo/vault"
 )
@@ -89,7 +94,9 @@ func TestEnrolHandlerMintsVaultRow(t *testing.T) {
 
 	// A signed-in request: SignIn, carry the cookie, stash via Middleware.
 	w0 := httptest.NewRecorder()
-	if err := s.SignIn(w0, httptest.NewRequest("POST", "/", nil), sessions.Session{Subject: "7", Method: "password"}); err != nil {
+	if err := s.SignIn(w0, httptest.NewRequest("POST", "/", nil),
+		sessions.Session{Subject: "7", Method: "password",
+			AuthTime: time.Now()}); err != nil {
 		t.Fatalf("SignIn: %v", err)
 	}
 	cookie := w0.Result().Cookies()[0]
@@ -118,12 +125,13 @@ func TestEnrolHandlerMintsVaultRow(t *testing.T) {
 		t.Fatalf("payload = %+v, want the app origin and a nonce", payload)
 	}
 
-	// The minted token resolves to a Method:"vault" row for the same subject.
+	// The minted token resolves to a copy of the enrolling session.
 	rr := httptest.NewRequest("GET", "/", nil)
 	rr.AddCookie(&http.Cookie{Name: s.CookieName(), Value: payload.Entry.Token})
 	sess, ok := s.From(rr)
-	if !ok || sess.Method != "vault" || sess.Subject != "7" {
-		t.Fatalf("vault row = %+v ok=%v, want Subject 7 Method vault", sess, ok)
+	if !ok || sess.Method != "password" || sess.Subject != "7" {
+		t.Fatalf("vault row = %+v ok=%v, want Subject 7 Method password",
+			sess, ok)
 	}
 }
 
@@ -164,4 +172,180 @@ func TestRestoreHandlerAdoptsAndFallsBack(t *testing.T) {
 	if len(w.Result().Cookies()) != 0 {
 		t.Fatal("dead-token restore set a cookie")
 	}
+}
+
+// Enrol hands out a new credential for the account, so a session
+// proved too long ago, a stolen one say, must not get one.
+func TestEnrolRefusesAStaleSession(t *testing.T) {
+	store, _ := testSessions(t)
+	handoff := vault.Handoff{Sessions: store, Home: "https://home.test",
+		Origin: "http://app.test"}
+	stale := signedInCookie(t, store, time.Now().Add(-29*24*time.Hour))
+
+	request := httptest.NewRequest("POST", "/vault/enrol", nil)
+	request.AddCookie(stale)
+	response := httptest.NewRecorder()
+	store.Require(http.HandlerFunc(handoff.Enrol)).ServeHTTP(response, request)
+	if response.Code == http.StatusOK {
+		t.Fatalf("Enrol answered 200 to a session proved 29 days ago: %s",
+			response.Body)
+	}
+}
+
+// A passkey that verified nobody proved possession only, so its session
+// mints no second way in, however recent.
+func TestEnrolRefusesAPresenceOnlyPasskey(t *testing.T) {
+	store, _ := testSessions(t)
+	handoff := vault.Handoff{Sessions: store, Home: "https://home.test",
+		Origin: "http://app.test"}
+	cookie := cookieFor(t, store, sessions.Session{Subject: "7",
+		Method: passkey.MethodUnverified, AuthTime: time.Now()})
+
+	request := httptest.NewRequest("POST", "/vault/enrol", nil)
+	request.AddCookie(cookie)
+	response := httptest.NewRecorder()
+	store.Require(http.HandlerFunc(handoff.Enrol)).ServeHTTP(response, request)
+	if response.Code == http.StatusOK {
+		t.Fatalf("Enrol answered 200 to a presence-only passkey: %s",
+			response.Body)
+	}
+}
+
+// The token Enrol mints copies the session, so it is worth no more than
+// the session: the same method and proof time, so any policy reading
+// them, signin's for adding a way in say, decides both alike.
+func TestEnrolledTokenIsWorthNoMoreThanItsSession(t *testing.T) {
+	store, _ := testSessions(t)
+	proved := time.Now().Add(-5 * time.Minute).Truncate(time.Second)
+	cookie := cookieFor(t, store, sessions.Session{Subject: "7",
+		Method: passkey.Method, AuthTime: proved})
+	parent, _ := store.From(withCookie(cookie))
+	copied, ok := store.From(withCookie(enrol(t, store, cookie)))
+	if !ok || copied.Method != parent.Method ||
+		!copied.AuthTime.Equal(parent.AuthTime) {
+		t.Fatalf("the minted token is %q proved at %v, want the "+
+			"session's own %q at %v", copied.Method, copied.AuthTime,
+			parent.Method, parent.AuthTime)
+	}
+}
+
+// The minted token is a copy of the session, so it ends when the
+// session does: signing the session out ends it too.
+func TestEnrolledTokenEndsWhenItsSessionSignsOut(t *testing.T) {
+	store, _ := testSessions(t)
+	cookie := signedInCookie(t, store, time.Now())
+	minted := enrol(t, store, cookie)
+	store.SignOut(httptest.NewRecorder(), withCookie(cookie))
+	if _, ok := store.From(withCookie(minted)); ok {
+		t.Fatal("the minted token outlived its session's sign-out")
+	}
+}
+
+// Nor can the copy outlive the session's own expiry: a session an hour
+// from its end mints a token that ends with it, not one with a new TTL.
+func TestEnrolledTokenExpiresWithItsSession(t *testing.T) {
+	store, database := testSessions(t)
+	cookie := signedInCookie(t, store, time.Now())
+	ends := time.Now().Add(time.Hour).UTC().Format(time.RFC3339)
+	if _, err := database.Exec(`UPDATE sessions SET expires_at = ?`,
+		ends); err != nil {
+		t.Fatal(err)
+	}
+	minted := enrol(t, store, cookie)
+	var expires string
+	err := database.QueryRow(`SELECT expires_at FROM sessions
+		WHERE token_hash = ?`, sessions.HashToken(minted.Value)).
+		Scan(&expires)
+	if err != nil || expires > ends {
+		t.Fatalf("the minted token expires at %q (%v), after its "+
+			"session's %q", expires, err, ends)
+	}
+}
+
+// Restore is posted before anyone is known, so it must stop reading a
+// body far larger than a token: a multipart one would spill to disk.
+func TestRestoreReadsASmallBodyAtMost(t *testing.T) {
+	t.Setenv("TMPDIR", t.TempDir())
+	store, _ := testSessions(t)
+	handoff := vault.Handoff{Sessions: store, Home: "https://home.test",
+		Origin: "http://app.test"}
+	var form bytes.Buffer
+	writer := multipart.NewWriter(&form)
+	_ = writer.WriteField("token", "x")
+	part, _ := writer.CreateFormFile("junk", "junk.bin")
+	_, _ = part.Write(bytes.Repeat([]byte{'z'}, 2<<20))
+	_ = writer.Close()
+	body := &countingBody{reader: &form}
+	request := httptest.NewRequest("POST", "/vault/restore", body)
+	request.Header.Set("Content-Type", writer.FormDataContentType())
+	handoff.Restore(httptest.NewRecorder(), request)
+	if request.MultipartForm != nil {
+		_ = request.MultipartForm.RemoveAll()
+	}
+	if body.read > 1<<20 {
+		t.Fatalf("Restore read %d bytes of a stranger's post, want at "+
+			"most 1 MiB", body.read)
+	}
+}
+
+// countingBody is a request body that counts what the handler read.
+type countingBody struct {
+	reader io.Reader
+	read   int64
+}
+
+func (body *countingBody) Read(into []byte) (int, error) {
+	count, err := body.reader.Read(into)
+	body.read += int64(count)
+	return count, err
+}
+
+// enrol runs Enrol behind RequireFresh for cookie's session and returns
+// the minted token as a session cookie.
+func enrol(
+	t *testing.T, store *sessions.Sessions, cookie *http.Cookie,
+) *http.Cookie {
+	t.Helper()
+	handoff := vault.Handoff{Sessions: store, Home: "https://home.test",
+		Origin: "http://app.test"}
+	request := httptest.NewRequest("POST", "/vault/enrol", nil)
+	request.AddCookie(cookie)
+	response := httptest.NewRecorder()
+	store.RequireFresh(10*time.Minute)(http.HandlerFunc(handoff.Enrol)).
+		ServeHTTP(response, request)
+	var answer vault.EnrolAnswer
+	if err := json.Unmarshal(response.Body.Bytes(), &answer); err != nil {
+		t.Fatalf("Enrol answered %d: %s", response.Code, response.Body)
+	}
+	return &http.Cookie{Name: store.CookieName(), Value: answer.Entry.Token}
+}
+
+func withCookie(cookie *http.Cookie) *http.Request {
+	request := httptest.NewRequest("GET", "/", nil)
+	request.AddCookie(cookie)
+	return request
+}
+
+// signedInCookie signs subject 7 in by link, proved at proved, and
+// returns the session cookie.
+func signedInCookie(
+	t *testing.T, store *sessions.Sessions, proved time.Time,
+) *http.Cookie {
+	t.Helper()
+	return cookieFor(t, store, sessions.Session{Subject: "7",
+		Method: "magiclink", AuthTime: proved})
+}
+
+// cookieFor signs session in and returns its cookie.
+func cookieFor(
+	t *testing.T, store *sessions.Sessions, session sessions.Session,
+) *http.Cookie {
+	t.Helper()
+	response := httptest.NewRecorder()
+	err := store.SignIn(response, httptest.NewRequest("POST", "/", nil),
+		session)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return response.Result().Cookies()[0]
 }

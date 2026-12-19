@@ -58,7 +58,7 @@ func JS() []byte
 
 The vendored ES module helper — `loadVectors` and `canonical` — that
 scaffolded apps copy to `test/vectors.mjs` and own from then on, on the
-same terms as `tokens.css` and the shim.
+same terms as `core.css` and the shim.
 
 `loadVectors(path)` reads and parses a `vectors.json` written by
 `rastrillo vectors`. Resolve the path from your suite's own URL with

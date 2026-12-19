@@ -35,6 +35,19 @@ export function available() {
   return typeof PublicKeyCredential !== "undefined" && !!navigator.credentials;
 }
 
+// conditionalAvailable says whether this browser offers passkeys in a
+// field's autofill (conditional mediation). Any failure is "no": the
+// field still works, and the person can pick a passkey another way.
+export async function conditionalAvailable() {
+  try {
+    return available() &&
+      typeof PublicKeyCredential.isConditionalMediationAvailable === "function" &&
+      (await PublicKeyCredential.isConditionalMediationAvailable()) === true;
+  } catch (err) {
+    return false;
+  }
+}
+
 export class NoPRF extends Error {
   constructor() {
     super("this authenticator does not support the PRF extension");
@@ -54,7 +67,7 @@ function prfExtension(prfSalt) {
 // is missing (and a salt was asked for) an assertion runs immediately to
 // fetch it. Two prompts on those platforms — worse, but honest, and
 // better than storing a credential that turns out to open nothing
-// (kass's rule, kept).
+// (kass's rule, kept). Safari with iCloud Keychain is one of them.
 export async function register({ challenge, rpId, rpName, userId, userName, prfSalt }) {
   const credential = await navigator.credentials.create({
     publicKey: {
@@ -71,7 +84,7 @@ export async function register({ challenge, rpId, rpName, userId, userName, prfS
   let prf;
   if (prfSalt) {
     prf = credential.getClientExtensionResults()?.prf?.results?.first;
-    if (!prf) prf = await prfByAssertion(credential.rawId, prfSalt);
+    if (!prf) prf = await prfByAssertion(rpId, credential.rawId, prfSalt);
     prf = new Uint8Array(prf);
   }
 
@@ -93,10 +106,25 @@ export async function register({ challenge, rpId, rpName, userId, userName, prfS
 // old name is what keeps existing members signing in across the move —
 // the mirror of the Go Config.LegacyRPID, which accepts it for
 // assertions and never for registration.
-export async function authenticate({ challenge, rpId, legacyRpId, prfSalt }) {
-  let assertion = await getAssertion(rpId, challenge, prfSalt);
+//
+// mediation: "conditional" offers passkeys in the autofill of a field
+// marked autocomplete="username webauthn" instead of opening a prompt,
+// and signal (an AbortSignal) cancels the request, which the page must do
+// when the form is sent another way. Conditional mediation runs only
+// where conditionalAvailable() says so, and never with a legacyRpId: the
+// request waits on the person, so there is no "nothing offered" answer
+// to fall through on, and asking a second relying party would mean a
+// second request racing the first. Both refusals throw before anything
+// is asked.
+export async function authenticate({ challenge, rpId, legacyRpId, prfSalt, mediation, signal }) {
+  if (mediation === "conditional") {
+    if (legacyRpId) throw new Error("conditional mediation cannot use a legacy relying party");
+    if (!(await conditionalAvailable())) throw new Error("conditional mediation is not available");
+  }
+  const how = { mediation, signal };
+  let assertion = await getAssertion(rpId, challenge, prfSalt, how);
   if (!assertion && legacyRpId && legacyRpId !== rpId) {
-    assertion = await getAssertion(legacyRpId, challenge, prfSalt);
+    assertion = await getAssertion(legacyRpId, challenge, prfSalt, how);
   }
   if (!assertion) throw new Error("no passkey was offered");
 
@@ -116,17 +144,22 @@ export async function authenticate({ challenge, rpId, legacyRpId, prfSalt }) {
   };
 }
 
-async function getAssertion(rpId, challenge, prfSalt) {
+async function getAssertion(rpId, challenge, prfSalt, how) {
+  const options = {
+    publicKey: {
+      rpId,
+      challenge: fromB64url(challenge),
+      allowCredentials: [],
+      userVerification: "required",
+      extensions: prfExtension(prfSalt),
+    },
+  };
+  // Only when asked: a browser that predates either member must see
+  // exactly the request it always saw.
+  if (how && how.mediation) options.mediation = how.mediation;
+  if (how && how.signal) options.signal = how.signal;
   try {
-    return await navigator.credentials.get({
-      publicKey: {
-        rpId,
-        challenge: fromB64url(challenge),
-        allowCredentials: [],
-        userVerification: "required",
-        extensions: prfExtension(prfSalt),
-      },
-    });
+    return await navigator.credentials.get(options);
   } catch (err) {
     // NotAllowedError covers both "nothing here" and "the person
     // dismissed the prompt" — deliberately indistinguishable so a site
@@ -137,9 +170,14 @@ async function getAssertion(rpId, challenge, prfSalt) {
   }
 }
 
-async function prfByAssertion(rawId, prfSalt) {
+// prfByAssertion must ask under the rpId the passkey was made with.
+// Without one the browser uses the page's host, which finds nothing when
+// the app registers under a parent domain (pages on acct.example.com, the
+// passkey under example.com), and setup fails after the passkey exists.
+async function prfByAssertion(rpId, rawId, prfSalt) {
   const assertion = await navigator.credentials.get({
     publicKey: {
+      rpId,
       challenge: crypto.getRandomValues(new Uint8Array(32)),
       allowCredentials: [{ type: "public-key", id: rawId }],
       userVerification: "required",

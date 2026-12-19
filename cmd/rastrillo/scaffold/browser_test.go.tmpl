@@ -1,0 +1,93 @@
+//go:build browser
+
+// The browser drive: the whole app in a real Chromium, loud on any
+// console error or failed request. With no browser it fails, unless
+// RASTRILLO_BROWSER_OPTIONAL is set. README.md says how to run it.
+package %[2]s_test
+
+import (
+	"io"
+	"log/slog"
+	"net/http"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"amadan.net/rastrillo/rastrillo/basepath"
+	"amadan.net/rastrillo/rastrillo/db"
+	"amadan.net/rastrillo/rastrillo/harness"
+	"github.com/chromedp/chromedp"
+
+	"%[1]s/internal/%[2]s"
+)
+
+// newRig opens the whole app under base, such as /acme, or at the root.
+func newRig(t *testing.T, base string) *harness.Rig {
+	t.Helper()
+	return harness.New(t, func(origin string) http.Handler {
+		logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+		path := filepath.Join(t.TempDir(), "app.db")
+		database, err := db.Open(path, logger)
+		if err != nil {
+			t.Fatalf("db.Open: %%v", err)
+		}
+		t.Cleanup(func() { database.Close() })
+		mux, _, err := %[2]s.New(
+			database, origin, logger)
+		if err != nil {
+			t.Fatalf("New: %%v", err)
+		}
+		if base == "" {
+			return mux
+		}
+		return basepath.Config{Origin: origin, Slug: base[1:]}.Handler(mux)
+	})
+}
+
+// TestBrowserWalk opens the home screen. Each screen a flow reaches gets
+// a Screen line, and each expected probe, such as a 401, a rig.Allow.
+func TestBrowserWalk(t *testing.T) {
+	rig := newRig(t, "")
+	rig.Run(chromedp.Navigate(rig.Origin + "/"))
+	rig.Screen("body", "home")
+}
+
+// headFiles fetches every file the head names, as sorted lines of role,
+// address, status and type. The address is whole but for its fingerprint,
+// so a wrong origin or a query shows, and a relative card throws.
+const headFiles = `Promise.all([...document.querySelectorAll(
+	"[rel=icon],[rel=apple-touch-icon],[rel=manifest],[property='og:image']"
+)].map(async (tag) => {
+	const url = new URL(tag.getAttribute("content") || tag.href);
+	const got = await fetch(url);
+	return [tag.rel || tag.getAttribute("property"),
+		url.href.replace(/\.[0-9a-f]{16}\./, "."), got.status,
+		got.headers.get("Content-Type")].join(" ");
+})).then((lines) => lines.sort().join("\n"))`
+
+// The icons, manifest and card load, at the root and under a base path:
+// a person sees a broken one only where the app's link is shared.
+func TestHeadServesItsFiles(t *testing.T) {
+	for _, base := range []string{"", "/acme"} {
+		rig := newRig(t, base)
+		rig.Run(chromedp.Navigate(rig.Origin + base + "/"))
+		got := harness.Evaluate[string](rig, headFiles,
+			chromedp.EvalAwaitPromise)
+		// The .ico's type is the machine's to name, one of two.
+		got = strings.Replace(got, "vnd.microsoft.icon", "x-icon", 1)
+		want := strings.ReplaceAll(`
+apple-touch-icon BASE/apple-touch-icon.png 200 image/png
+icon BASE/favicon.ico 200 image/x-icon
+icon BASE/favicon.svg 200 image/svg+xml
+manifest BASE/site.webmanifest 200 application/manifest+json
+og:image BASE/og.png 200 image/png`, "BASE", rig.Origin+base+"/static")
+		if "\n"+got != want {
+			t.Errorf("the head under %%q links:\n%%s", base, got)
+		}
+		url := harness.Evaluate[string](rig,
+			`document.querySelector("[property='og:url']").content`)
+		if url != rig.Origin+base+"/" {
+			t.Errorf("og:url under %%q is %%s", base, url)
+		}
+	}
+}

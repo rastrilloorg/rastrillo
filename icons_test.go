@@ -2,8 +2,12 @@ package rastrillo
 
 import (
 	"html/template"
+	"os"
+	"slices"
 	"strings"
 	"testing"
+
+	"amadan.net/rastrillo/fiesta/v2"
 )
 
 // Every vendored icon is one self-contained, colour-inheriting,
@@ -26,17 +30,22 @@ func TestVendoredIconsAreSelfContained(t *testing.T) {
 		}
 		// Real vector content, not an empty shell -- most icons draw in
 		// <path>, but kebab (Lucide's three-dot "more-vertical") is drawn
-		// entirely in <circle> and italic entirely in <line>, so any of
-		// the three satisfies this.
-		if !strings.Contains(s, "<path") && !strings.Contains(s, "<circle") && !strings.Contains(s, "<line") {
-			t.Errorf("icon %q has no drawing primitive (<path>, <circle> or <line>): %s", slug, s)
+		// entirely in <circle>, and monitor in <rect> and <line>, so any
+		// of these primitives satisfies this.
+		if !strings.Contains(s, "<path") && !strings.Contains(s, "<circle") &&
+			!strings.Contains(s, "<rect") && !strings.Contains(s, "<line") {
+			t.Errorf("icon %q has no drawing primitive "+
+				"(<path>, <circle>, <rect> or <line>): %s", slug, s)
 		}
 		for _, bad := range []string{"http://", "https://", "<image", "xlink:href", "url("} {
 			if strings.Contains(s, bad) {
 				t.Errorf("icon %q reaches outside the page (%q): %s", slug, bad, s)
 			}
 		}
-		if strings.Contains(s, " width=") || strings.Contains(s, " height=") {
+		// Only the <svg> tag: a <rect> inside it (monitor) has its own width.
+		openTag, _, _ := strings.Cut(s, ">")
+		if strings.Contains(openTag, " width=") ||
+			strings.Contains(openTag, " height=") {
 			t.Errorf("icon %q hardcodes a size instead of sizing from the caller's CSS: %s", slug, s)
 		}
 	}
@@ -50,14 +59,15 @@ func TestIconUnknownSlugRendersNothing(t *testing.T) {
 	}
 }
 
-// Every expected icon slug is registered and non-empty.
+// All expected icon slugs are registered and non-empty.
 func TestExpectedIconSlugsRegistered(t *testing.T) {
 	expected := []string{
 		"chevron-down", "check", "plus", "search",
 		"kebab", "x", "info", "check-circle", "alert-triangle", "x-circle", "help-circle",
-		"menu",
+		"menu", "chevron-left", "monitor", "moon", "sun",
 		// The rte-field toolbar.
 		"bold", "italic", "link", "heading-2", "heading-3", "list", "list-ordered",
+		"image",
 	}
 	for _, slug := range expected {
 		if got := Icon(slug); got == "" {
@@ -145,4 +155,32 @@ func TestIconSlugsMatchesTheMap(t *testing.T) {
 			t.Errorf("IconSlugs() is not sorted: %q before %q", got[i-1], got[i])
 		}
 	}
+}
+
+// The icons Rastrillo inlines are Fiesta's, byte for byte, and icons.go
+// keeps no drawing of its own: a changed icon is a Fiesta release and a
+// pin bump, never an edit here.
+func TestLucideIconsComeFromFiesta(t *testing.T) {
+	if got, want := IconSlugs(), fiesta.IconSlugs(); !slices.Equal(got, want) {
+		t.Errorf("IconSlugs() is %v; Fiesta ships %v", got, want)
+	}
+	source, err := os.ReadFile("icons.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, slug := range fiesta.IconSlugs() {
+		svg, _ := fiesta.Icon(slug)
+		if got := string(Icon(slug)); got != string(svg) {
+			t.Errorf("Icon(%q) is %s; Fiesta's is %s", slug, got, svg)
+		}
+		if strings.Contains(string(source), drawing(string(svg))) {
+			t.Errorf("icons.go keeps a copy of %s's drawing", slug)
+		}
+	}
+}
+
+// drawing is what an <svg> holds between its tags.
+func drawing(svg string) string {
+	_, inner, _ := strings.Cut(svg, ">")
+	return strings.TrimSuffix(inner, "</svg>")
 }

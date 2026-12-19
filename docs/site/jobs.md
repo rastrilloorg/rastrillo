@@ -11,8 +11,9 @@ deploy ends it mid-flight.
 
 Two things follow. Make long jobs idempotent and re-runnable, because
 they will be interrupted. And if the work must survive a restart, it
-does not belong here — reach for
-[`eventlog`](/docs/reference/eventlog).
+does not belong here. For something you must send, such as an email,
+use the [outbox](/docs/outbox); for a record of what happened, reach
+for [`eventlog`](/docs/reference/eventlog).
 
 For the same reason, a `time.Ticker` in your app is not a scheduler. On
 CARLOS the platform holds the clock and wakes you when something is
@@ -29,7 +30,7 @@ job, err := j.Start(owner, "Export notes", "/notes", func(ctx context.Context, p
 	return nil
 })
 if errors.Is(err, jobs.ErrOwnerBusy) {
-	flash.Set(w, "error", "You already have several exports running.")
+	flash.Set(w, r, "error", "You already have several exports running.")
 	http.Redirect(w, r, "/notes", http.StatusSeeOther)
 	return
 }
@@ -111,9 +112,9 @@ page refreshes forever.
 
 ## The JavaScript
 
-The only JavaScript in the framework is `static/rastrillo.js`, an
-app-owned shim that `rastrillo new` writes beside `tokens.css`. The
-polling below does nothing until your markup opts in:
+Polling runs in `static/rastrillo.js`, an app-owned shim that
+`rastrillo new` writes beside `core.css`. It does nothing until your
+markup opts in:
 
 | Attribute | Effect |
 |---|---|
@@ -127,9 +128,10 @@ polling below does nothing until your markup opts in:
 state by default and the attribute is only ever an opt-out — see
 [Templates](/docs/templates/#a-button-that-changes-something-says-so)
 for the rule and [Forms](/docs/forms/#the-busy-button-is-not-a-guarantee)
-for what it does not promise. The shim has two sections: polling, which
-you opt into with the attributes above, and light dismiss for menus,
-which is simply on. The busy rule is its own file, `busy.js`.
+for what it does not promise. The shim has two jobs: polling, which you
+opt into with the attributes above, and writing the `rastrillo_scheme`
+cookie when a colour-scheme choice is made. The busy rule is Fiesta's `busy.js`, and light dismiss
+for menus is Fiesta's `fiesta.js`.
 
 Polling repeats while the new fragment still carries `data-poll`. The
 `ui` package's `job-status` partial drops the attribute once the job is

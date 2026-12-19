@@ -11,16 +11,17 @@ import (
 	"testing"
 	"time"
 
-	"github.com/chromedp/cdproto/emulation"
 	"github.com/chromedp/chromedp"
 	"github.com/chromedp/chromedp/kb"
 
 	"amadan.net/rastrillo/rastrillo/harness"
 )
 
-// topbarPage renders the real topbar layout with a nav whose current
-// item is Posts, an account menu, a language menu, and a link in the
-// page far enough down that the card never covers it.
+// topbarPage renders the topbar layout as 0.37 shipped it, with its
+// Menu card (oldLayout: an app's own layout.html still has it, and
+// Fiesta still draws it), with a nav whose current item is Posts, an
+// account menu, a language menu, and a link in the page far enough
+// down that the card never covers it.
 func topbarPage(t *testing.T, dir string) string {
 	t.Helper()
 	return topbarPageWith(t, dir, `<h1>Posts</h1><div class="spacer"></div><p><a id="main-link" href="/go/main">A link in the page</a></p><div class="spacer"></div>`)
@@ -29,14 +30,9 @@ func topbarPage(t *testing.T, dir string) string {
 // topbarPageWith is topbarPage with content of the caller's choosing.
 func topbarPageWith(t *testing.T, dir, content string) string {
 	t.Helper()
-	src, ok := Layout("topbar")
-	if !ok {
-		t.Fatal("no topbar layout")
-	}
-	tmpl := template.Must(template.New("layout").Funcs(Funcs()).Funcs(template.FuncMap{
-		"asset":      func(p string) string { return "/" + strings.TrimPrefix(p, "static/") },
-		"iconAssets": func() template.HTML { return "" },
-	}).Parse(string(src)))
+	src := oldLayout(t, "topbar")
+	tmpl := template.Must(template.New("layout").Funcs(Funcs()).
+		Funcs(fixtureFuncs()).Parse(string(src)))
 	// ui's partials, as an app parses them: the locale block calls locale-menu.
 	template.Must(tmpl.ParseFS(Templates(), "*.html"))
 	for _, def := range []string{
@@ -65,7 +61,7 @@ func cardRig(t *testing.T, pages map[string]string, scripts bool) (*harness.Rig,
 	rig := harness.New(t, func(string) http.Handler { return sizingMux(t, pages) }, harness.WithCoarsePointer())
 	ctx, cancel := context.WithTimeout(rig.Context(), 180*time.Second)
 	if !scripts {
-		if err := chromedp.Run(ctx, emulation.SetScriptExecutionDisabled(true)); err != nil {
+		if err := chromedp.Do(ctx, scriptsOff()); err != nil {
 			cancel()
 			t.Fatal(err)
 		}
@@ -113,8 +109,14 @@ func readCard(t *testing.T, ctx context.Context) cardReading {
 // computed style reports, so the current item's fill can be compared.
 func resolvedColor(t *testing.T, ctx context.Context, prop string) string {
 	t.Helper()
-	var s string
-	mustRun(t, ctx, chromedp.Evaluate(`(() => { const e = document.createElement("span"); e.style.backgroundColor = "var(`+prop+`)"; document.body.appendChild(e); const c = getComputedStyle(e).backgroundColor; e.remove(); return c; })()`, &s))
+	s := mustRead(t, ctx, chromedp.Evaluate[string](`(() => {
+		const e = document.createElement("span");
+		e.style.backgroundColor = "var(`+prop+`)";
+		document.body.appendChild(e);
+		const c = getComputedStyle(e).backgroundColor;
+		e.remove();
+		return c;
+	})()`))
 	if s == "" || s == "rgba(0, 0, 0, 0)" {
 		t.Fatalf("%s resolved to %q; a colour compared with it would be compared with nothing", prop, s)
 	}
@@ -131,10 +133,10 @@ func TestTheTopbarMenuIsACardOverThePage(t *testing.T) {
 				rig, ctx, cancel := cardRig(t, map[string]string{"/": topbarPage(t, dir)}, scripts)
 				defer cancel()
 				mustRun(t, ctx, chromedp.EmulateViewport(390, 844), chromedp.Navigate(rig.Origin+"/"),
-					chromedp.WaitVisible("[rst-shell-menu] > summary", chromedp.ByQuery))
+					chromedp.WaitVisible(chromedp.CSS("[rst-shell-menu] > summary")))
 				requirePointer(t, ctx, true)
 				closed := readCard(t, ctx)
-				mustRun(t, ctx, chromedp.Click("[rst-shell-menu] > summary", chromedp.ByQuery))
+				mustRun(t, ctx, chromedp.Click(chromedp.CSS("[rst-shell-menu] > summary")))
 				open := readCard(t, ctx)
 				if !open.MenuOpen {
 					t.Fatal("the Menu did not open")
@@ -160,7 +162,7 @@ func TestTheTopbarMenuIsACardOverThePage(t *testing.T) {
 				if fill := resolvedColor(t, ctx, "--rst-nav-current-bg, var(--rst-accent-soft)"); open.CurBg != fill || open.CurStart != "0px" || open.CurEnd != "0px" {
 					t.Errorf("the current item is bg %s border-start %s border-end %s; want %s, 0, 0", open.CurBg, open.CurStart, open.CurEnd, fill)
 				}
-				// The premise of the no-script leg: rastrillo.js would close
+				// The premise of the no-script leg: fiesta.js would close
 				// the card on Escape, so a card that survives one proves no
 				// script is running, and the close below is the CSS layer's.
 				if !scripts {
@@ -173,7 +175,12 @@ func TestTheTopbarMenuIsACardOverThePage(t *testing.T) {
 				// and does not follow the link. A page with no Menu also
 				// ends the wait: that is the link followed, which
 				// clickAndStay then reports as the navigation it was.
-				clickAndStay(t, ctx, probeScripted(t, ctx, scripts, "#main-link", 0.5, 0.5, 0, 0), "", `(() => { const m = document.querySelector("[rst-shell-menu]"); return !m || !m.open; })()`)
+				link := probeScripted(t, ctx, scripts, "#main-link",
+					0.5, 0.5, 0, 0)
+				clickAndStay(t, rig, ctx, link, "", `(() => {
+					const m = document.querySelector("[rst-shell-menu]");
+					return !m || !m.open;
+				})()`)
 			})
 		}
 	}
@@ -182,39 +189,38 @@ func TestTheTopbarMenuIsACardOverThePage(t *testing.T) {
 // TestEscapeClosesTheWholeCard: from a plain nav link in the card, and
 // from inside the account menu in it, one Escape closes everything and
 // focus lands on the Menu summary; opening the account menu keeps the
-// card open. Both spellings of the whole topbar.
+// card open.
 func TestEscapeClosesTheWholeCard(t *testing.T) {
-	for _, spelling := range []string{"attribute", "class"} {
-		t.Run(spelling, func(t *testing.T) {
-			page := topbarPage(t, "ltr")
-			menu, acct := "[rst-shell-menu] > summary", "[rst-shell-account] > summary"
-			if spelling == "class" {
-				page, menu, acct = classSpelling(t, page), ".rst-shell__menu > summary", ".rst-shell__account > summary"
-				if !strings.Contains(page, "rst-shell__tail") {
-					t.Fatal("the class spelling of the topbar has no rst-shell__tail; the leg would test the attribute spelling twice")
-				}
-			}
-			rig, ctx, cancel := cardRig(t, map[string]string{"/": page}, true)
-			defer cancel()
-			open := func() {
-				mustRun(t, ctx, chromedp.EmulateViewport(390, 844), chromedp.Navigate(rig.Origin+"/"),
-					chromedp.WaitVisible(menu, chromedp.ByQuery), chromedp.Click(menu, chromedp.ByQuery))
-			}
-			open()
-			mustRun(t, ctx, chromedp.Focus("#nav-drafts", chromedp.ByQuery), chromedp.KeyEvent(kb.Escape))
-			if c := readCard(t, ctx); c.MenuOpen || c.Focus != "menu-summary" {
-				t.Errorf("Escape from a nav link: open=%v focus=%s, want closed and the Menu summary", c.MenuOpen, c.Focus)
-			}
-			open()
-			mustRun(t, ctx, chromedp.Click(acct, chromedp.ByQuery))
-			if c := readCard(t, ctx); !c.MenuOpen || !c.AcctOpen {
-				t.Errorf("opening the account menu inside the card: card open=%v, account open=%v; want both", c.MenuOpen, c.AcctOpen)
-			}
-			mustRun(t, ctx, chromedp.Focus("#acct-profile", chromedp.ByQuery), chromedp.KeyEvent(kb.Escape))
-			if c := readCard(t, ctx); c.MenuOpen || c.AcctOpen || c.Focus != "menu-summary" {
-				t.Errorf("Escape from inside the account menu: card %v account %v focus %s; want both closed by one Escape and focus on the Menu summary", c.MenuOpen, c.AcctOpen, c.Focus)
-			}
-		})
+	page := topbarPage(t, "ltr")
+	menu, acct := "[rst-shell-menu] > summary", "[rst-shell-account] > summary"
+	rig, ctx, cancel := cardRig(t, map[string]string{"/": page}, true)
+	defer cancel()
+	open := func() {
+		mustRun(t, ctx, chromedp.EmulateViewport(390, 844),
+			chromedp.Navigate(rig.Origin+"/"),
+			chromedp.WaitVisible(chromedp.CSS(menu)),
+			chromedp.Click(chromedp.CSS(menu)))
+	}
+	open()
+	mustRun(t, ctx, chromedp.Focus(chromedp.CSS("#nav-drafts")),
+		chromedp.KeyEvent(kb.Escape))
+	if c := readCard(t, ctx); c.MenuOpen || c.Focus != "menu-summary" {
+		t.Errorf("Escape from a nav link: open=%v focus=%s, want closed "+
+			"and the Menu summary", c.MenuOpen, c.Focus)
+	}
+	open()
+	mustRun(t, ctx, chromedp.Click(chromedp.CSS(acct)))
+	if c := readCard(t, ctx); !c.MenuOpen || !c.AcctOpen {
+		t.Errorf("opening the account menu inside the card: card "+
+			"open=%v, account open=%v; want both", c.MenuOpen, c.AcctOpen)
+	}
+	mustRun(t, ctx, chromedp.Focus(chromedp.CSS("#acct-profile")),
+		chromedp.KeyEvent(kb.Escape))
+	card := readCard(t, ctx)
+	if card.MenuOpen || card.AcctOpen || card.Focus != "menu-summary" {
+		t.Errorf("Escape from inside the account menu: card %v account "+
+			"%v focus %s; want both closed by one Escape and focus on "+
+			"the Menu summary", card.MenuOpen, card.AcctOpen, card.Focus)
 	}
 }
 
@@ -230,8 +236,8 @@ func TestTheCardSurvivesAResize(t *testing.T) {
 	defer cancel()
 	load := func() {
 		mustRun(t, ctx, chromedp.EmulateViewport(390, 844), chromedp.Navigate(rig.Origin+"/"),
-			chromedp.WaitVisible("[rst-shell-menu] > summary", chromedp.ByQuery),
-			chromedp.Click("[rst-shell-menu] > summary", chromedp.ByQuery))
+			chromedp.WaitVisible(chromedp.CSS("[rst-shell-menu] > summary")),
+			chromedp.Click(chromedp.CSS("[rst-shell-menu] > summary")))
 	}
 	load()
 	mustRun(t, ctx, chromedp.EmulateViewport(1280, 900))
@@ -250,11 +256,11 @@ func TestTheCardSurvivesAResize(t *testing.T) {
 	clickAndLand(t, ctx, probe(t, ctx, "#main-link", 0.5, 0.5, 0, 0), "/go/main")
 
 	load()
-	mustRun(t, ctx, chromedp.Click("[rst-shell-account] > summary", chromedp.ByQuery), chromedp.EmulateViewport(1280, 900))
+	mustRun(t, ctx, chromedp.Click(chromedp.CSS("[rst-shell-account] > summary")), chromedp.EmulateViewport(1280, 900))
 	if c := readCard(t, ctx); !c.AcctOpen || c.AcctPanel == "static" {
 		t.Errorf("widened with the account menu open: open %v, panel position %s; want today's positioned panel", c.AcctOpen, c.AcctPanel)
 	}
-	mustRun(t, ctx, chromedp.Focus("#acct-profile", chromedp.ByQuery), chromedp.KeyEvent(kb.Escape))
+	mustRun(t, ctx, chromedp.Focus(chromedp.CSS("#acct-profile")), chromedp.KeyEvent(kb.Escape))
 	if c := readCard(t, ctx); c.Focus != "account-summary" || !c.FocusShown {
 		t.Errorf("Escape after widening focused %q (shown %v); want the account summary, which is visible", c.Focus, c.FocusShown)
 	}
@@ -264,21 +270,24 @@ func TestTheCardSurvivesAResize(t *testing.T) {
 	}
 }
 
-// TestTheCardsControlsAreTaps: the Menu summary, the nav rows and the
-// account, language and colour-scheme summaries in the open card, at
-// 44px.
+// TestTheCardsControlsAreTaps: the Menu summary, the nav rows, the
+// account and language summaries and the scheme control's three icon
+// buttons in the open card, at 44px. A 0.37 layout's scheme dropdown is
+// the icon control now (TestAnOldLayoutGetsTheIconControl).
 func TestTheCardsControlsAreTaps(t *testing.T) {
 	rig, ctx, cancel := cardRig(t, map[string]string{"/": topbarPage(t, "ltr")}, true)
 	defer cancel()
 	mustRun(t, ctx, chromedp.EmulateViewport(390, 844), chromedp.Navigate(rig.Origin+"/"),
-		chromedp.WaitVisible("[rst-shell-menu] > summary", chromedp.ByQuery), chromedp.Click("[rst-shell-menu] > summary", chromedp.ByQuery))
+		chromedp.WaitVisible(chromedp.CSS("[rst-shell-menu] > summary")), chromedp.Click(chromedp.CSS("[rst-shell-menu] > summary")))
 	requirePointer(t, ctx, true)
 	// The Menu and the card, not the whole bar: while the card is open
 	// the brand is under the outside-tap layer on purpose, so a tap there
 	// closes the card instead of following it.
 	got := readTargets(t, ctx, `(() => { `+measureFn+`; return JSON.stringify([...measure(document.querySelector("[rst-shell-menu]")), ...measure(document.querySelector("[rst-shell-tail]"))]); })()`)
-	if len(got) != 7 {
-		t.Fatalf("measured %d controls in the open card, want exactly 7: the Menu summary, three nav rows, the account, language and colour-scheme summaries", len(got))
+	if len(got) != 9 {
+		t.Fatalf("measured %d controls in the open card, want exactly 9: "+
+			"the Menu summary, three nav rows, the account and language "+
+			"summaries, and the three scheme buttons", len(got))
 	}
 	assertTargets(t, "390 touch, the open card", got)
 }
@@ -295,10 +304,11 @@ func TestAModalCoversTheTopbarOnAPhone(t *testing.T) {
 	hits := func(t *testing.T, ctx context.Context, sels ...string) {
 		t.Helper()
 		for _, sel := range sels {
-			var hit string
-			mustRun(t, ctx, chromedp.Evaluate(`(() => { const r = document.querySelector(`+"`"+sel+"`"+`).getBoundingClientRect();
+			hit := mustRead(t, ctx, chromedp.Evaluate[string](`(() => {
+				const r = document.querySelector(`+"`"+sel+"`"+`)
+					.getBoundingClientRect();
 			  const h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-			  return !h ? "nothing" : h.closest("[rst-modal-overlay]") ? "overlay" : h.tagName + (h.getAttributeNames().filter(n => n.startsWith("rst-")).map(n => "[" + n + "]").join("")); })()`, &hit))
+			  return !h ? "nothing" : h.closest("[rst-modal-overlay]") ? "overlay" : h.tagName + (h.getAttributeNames().filter(n => n.startsWith("rst-")).map(n => "[" + n + "]").join("")); })()`))
 			if hit != "overlay" {
 				t.Errorf("a tap on %s with a modal open lands on %s, want the modal's overlay: it paints above the scrim", sel, hit)
 			}
@@ -308,23 +318,20 @@ func TestAModalCoversTheTopbarOnAPhone(t *testing.T) {
 		rig, ctx, cancel := cardRig(t, map[string]string{"/": topbarPageWith(t, "ltr", Styleguide()["modal"])}, true)
 		defer cancel()
 		mustRun(t, ctx, chromedp.EmulateViewport(390, 844), chromedp.Navigate(rig.Origin+"/"),
-			chromedp.WaitVisible("[rst-modal-overlay]", chromedp.ByQuery))
+			chromedp.WaitVisible(chromedp.CSS("[rst-modal-overlay]")))
 		requirePointer(t, ctx, true)
 		hits(t, ctx, "[rst-shell-brand]", "[rst-shell-menu] > summary")
 	})
 	for _, name := range []string{"sidebar", "console"} {
 		t.Run(name+" content page", func(t *testing.T) {
-			src, ok := Layout(name)
-			if !ok {
-				t.Fatalf("no %s layout", name)
-			}
+			src := oldLayout(t, name)
 			pages := map[string]string{"/": shellLayoutPage(t, src, "ltr", `{{define "up"}}/#nav-invoices{{end}}`,
 				`{{define "content"}}`+Styleguide()["modal"]+`{{end}}`)}
 			rig := harness.New(t, func(string) http.Handler { return shellAssets(t, pages) }, harness.WithCoarsePointer())
 			ctx, cancel := context.WithTimeout(rig.Context(), 90*time.Second)
 			defer cancel()
 			mustRun(t, ctx, chromedp.EmulateViewport(390, 844), chromedp.Navigate(rig.Origin+"/"),
-				chromedp.WaitVisible("[rst-modal-overlay]", chromedp.ByQuery), chromedp.WaitVisible("[rst-shell-back] a", chromedp.ByQuery))
+				chromedp.WaitVisible(chromedp.CSS("[rst-modal-overlay]")), chromedp.WaitVisible(chromedp.CSS("[rst-shell-back] a")))
 			requirePointer(t, ctx, true)
 			hits(t, ctx, "[rst-shell-back] a")
 		})
@@ -339,15 +346,16 @@ func TestAClickOnTheDocumentItselfDoesNotThrow(t *testing.T) {
 	rig, ctx, cancel := cardRig(t, map[string]string{"/": topbarPage(t, "ltr")}, true)
 	defer cancel()
 	mustRun(t, ctx, chromedp.EmulateViewport(390, 844), chromedp.Navigate(rig.Origin+"/"),
-		chromedp.WaitVisible("[rst-shell-menu] > summary", chromedp.ByQuery))
+		chromedp.WaitVisible(chromedp.CSS("[rst-shell-menu] > summary")))
 	// The shim is deferred; the drive starts once it has bound, which
 	// the account menu closing on an outside click shows.
 	settleUntil(t, ctx, `(() => { const a = document.querySelector("[rst-shell-account]"); a.open = true; document.body.click(); return !a.open; })()`)
-	var got string
-	mustRun(t, ctx, chromedp.Evaluate(`(() => { let err = "none"; addEventListener("error", e => { err = e.message; });
+	got := mustRead(t, ctx, chromedp.Evaluate[string](`(() => {
+		let err = "none";
+		addEventListener("error", e => { err = e.message; });
 	  const a = document.querySelector("[rst-shell-account]"); a.open = true;
 	  document.dispatchEvent(new MouseEvent("click", {bubbles: true}));
-	  return err + (a.open ? " (menu left open)" : ""); })()`, &got))
+	  return err + (a.open ? " (menu left open)" : ""); })()`))
 	if got != "none" {
 		t.Errorf("a click dispatched on the document: %s; want no error and the open menu closed", got)
 	}
@@ -363,8 +371,8 @@ func TestTheCardFitsTheSmallestPhone(t *testing.T) {
 			rig, ctx, cancel := cardRig(t, map[string]string{"/": topbarPage(t, dir)}, true)
 			defer cancel()
 			mustRun(t, ctx, chromedp.EmulateViewport(320, 640), chromedp.Navigate(rig.Origin+"/"),
-				chromedp.WaitVisible("[rst-shell-menu] > summary", chromedp.ByQuery),
-				chromedp.Click("[rst-shell-menu] > summary", chromedp.ByQuery))
+				chromedp.WaitVisible(chromedp.CSS("[rst-shell-menu] > summary")),
+				chromedp.Click(chromedp.CSS("[rst-shell-menu] > summary")))
 			c := readCard(t, ctx)
 			if !c.MenuOpen {
 				t.Fatal("the Menu did not open")
@@ -381,7 +389,7 @@ func TestTheCardFitsTheSmallestPhone(t *testing.T) {
 // inline end, an outside tap closes it with and without scripts, and
 // one Escape from inside its account menu closes both.
 func TestTheConsoleBarIsTheSameCard(t *testing.T) {
-	src, _ := Layout("console")
+	src := oldLayout(t, "console")
 	for _, c := range []struct {
 		dir     string
 		scripts bool
@@ -394,11 +402,13 @@ func TestTheConsoleBarIsTheSameCard(t *testing.T) {
 			rig := harness.New(t, func(string) http.Handler { return shellAssets(t, pages) }, harness.WithCoarsePointer())
 			ctx, cancel := context.WithTimeout(rig.Context(), 90*time.Second)
 			defer cancel()
-			acts := []chromedp.Action{chromedp.EmulateViewport(390, 844)}
-			if !scripts {
-				acts = append(acts, emulation.SetScriptExecutionDisabled(true))
+			acts := []chromedp.Action[chromedp.Void]{
+				chromedp.EmulateViewport(390, 844),
 			}
-			acts = append(acts, chromedp.Navigate(rig.Origin+"/"), chromedp.WaitVisible("[rst-shell-menu] > summary", chromedp.ByQuery))
+			if !scripts {
+				acts = append(acts, scriptsOff())
+			}
+			acts = append(acts, chromedp.Navigate(rig.Origin+"/"), chromedp.WaitVisible(chromedp.CSS("[rst-shell-menu] > summary")))
 			mustRun(t, ctx, acts...)
 			var before, open struct {
 				Main, Basis, Inner string
@@ -415,7 +425,7 @@ func TestTheConsoleBarIsTheSameCard(t *testing.T) {
 			  const rtl = document.documentElement.dir === "rtl", h = document.documentElement.getBoundingClientRect();
 			  return JSON.stringify({Main: [m.left, m.top, m.width].map(Math.round).join(","), Gap: rtl ? t.left - h.left : h.right - t.right, Basis: cs.flexBasis, Inner: cs.rowGap}); })()`
 			at(t, ctx, read, &before)
-			mustRun(t, ctx, chromedp.Click("[rst-shell-menu] > summary", chromedp.ByQuery), chromedp.WaitVisible("[rst-shell-tail] [rst-shell-account] > summary", chromedp.ByQuery))
+			mustRun(t, ctx, chromedp.Click(chromedp.CSS("[rst-shell-menu] > summary")), chromedp.WaitVisible(chromedp.CSS("[rst-shell-tail] [rst-shell-account] > summary")))
 			at(t, ctx, read, &open)
 			if open.Main != before.Main || open.Gap < 0 || open.Gap > 13 {
 				t.Errorf("main %s -> %s, card %.1fpx from the edge; want a card over a page that did not move", before.Main, open.Main, open.Gap)
@@ -423,12 +433,14 @@ func TestTheConsoleBarIsTheSameCard(t *testing.T) {
 			if open.Basis != "auto" || open.Inner != "0px" {
 				t.Errorf("the console's open tail has flex-basis %s and gap %s; the card's auto and 0 lost to the console's own rule", open.Basis, open.Inner)
 			}
-			clickAndStay(t, ctx, probeScripted(t, ctx, scripts, "#main-link", 0.5, 0.5, 0, 0), "", `!document.querySelector("[rst-shell-menu]").open`)
+			link := probeScripted(t, ctx, scripts, "#main-link", 0.5, 0.5, 0, 0)
+			clickAndStay(t, rig, ctx, link, "",
+				`!document.querySelector("[rst-shell-menu]").open`)
 			if scripts {
-				mustRun(t, ctx, chromedp.Navigate(rig.Origin+"/"), chromedp.WaitVisible("[rst-shell-menu] > summary", chromedp.ByQuery),
-					chromedp.Click("[rst-shell-menu] > summary", chromedp.ByQuery), chromedp.WaitVisible("[rst-shell-tail] [rst-shell-account] > summary", chromedp.ByQuery),
-					chromedp.Click("[rst-shell-account] > summary", chromedp.ByQuery), chromedp.WaitVisible("#acct-profile", chromedp.ByQuery),
-					chromedp.Focus("#acct-profile", chromedp.ByQuery), chromedp.KeyEvent(kb.Escape))
+				mustRun(t, ctx, chromedp.Navigate(rig.Origin+"/"), chromedp.WaitVisible(chromedp.CSS("[rst-shell-menu] > summary")),
+					chromedp.Click(chromedp.CSS("[rst-shell-menu] > summary")), chromedp.WaitVisible(chromedp.CSS("[rst-shell-tail] [rst-shell-account] > summary")),
+					chromedp.Click(chromedp.CSS("[rst-shell-account] > summary")), chromedp.WaitVisible(chromedp.CSS("#acct-profile")),
+					chromedp.Focus(chromedp.CSS("#acct-profile")), chromedp.KeyEvent(kb.Escape))
 				var s struct {
 					Menu, Acct bool
 					Focus      string

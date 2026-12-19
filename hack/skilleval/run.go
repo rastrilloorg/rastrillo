@@ -77,8 +77,11 @@ func runOne(ctx context.Context, c config, bin, export, vdir, tasksDir, task str
 		return fail("opening setup.log", err)
 	}
 	defer logf.Close()
-	if _, err := scaffold(ctx, bin, export, dir, appName, logf); err != nil {
+	if _, err := scaffold(ctx, bin, export, dir, appName, c.newArgs, logf); err != nil {
 		return fail("setup", err)
+	}
+	if err := seedApp(ctx, tasksDir, task, app, logf); err != nil {
+		return fail("setup script", err)
 	}
 	r.Base, _ = gitOut(ctx, app, "rev-parse", "HEAD") // for the record; nothing is compared through the app's git
 	// The harness keeps its own copy of the scaffold, outside the app and
@@ -202,10 +205,38 @@ func runOne(ctx context.Context, c config, bin, export, vdir, tasksDir, task str
 		}
 	}
 
-	r.CI = grade(ctx, dir, graded, filepath.Join(dir, "ci.log"), 25*time.Minute, nil, "make", "-f", "Makefile", "ci")
+	r.CI = grade(ctx, dir, graded, filepath.Join(dir, "ci.log"),
+		25*time.Minute, nil, "make", "-f", "Makefile", "ci")
 	reap(dir)
-	r.Check = grade(ctx, dir, graded, filepath.Join(dir, "check.log"), 5*time.Minute, []string{"SKILLEVAL_BASE_DIR=" + scaffoldCopy}, "sh", filepath.Join(tasksDir, task+".check.sh"))
+	r.Check = gradeCheck(ctx, dir, graded, tasksDir, task, scaffoldCopy,
+		filepath.Join(dir, "transcript.jsonl"))
 	return r
+}
+
+// seedApp runs the task's optional <task>.setup.sh in the app before
+// the agent starts, then commits what it left, so the scaffold copy
+// and every diff already hold it. It is for state a scenario needs
+// that a scaffold does not have, such as an old review log.
+func seedApp(
+	ctx context.Context, tasksDir, task, app string, logf *os.File,
+) error {
+	script := filepath.Join(tasksDir, task+".setup.sh")
+	if _, err := os.Stat(script); err != nil {
+		return nil
+	}
+	for _, step := range [][]string{
+		{"sh", script},
+		{"git", "add", "-A"},
+		{"git", "-c", "user.name=skilleval",
+			"-c", "user.email=skilleval@localhost",
+			"-c", "core.hooksPath=/dev/null", "-c", "commit.gpgsign=false",
+			"commit", "-qm", "setup"},
+	} {
+		if err := runIn(ctx, app, nil, logf, step[0], step[1:]...); err != nil {
+			return fmt.Errorf("%s: %w", strings.Join(step, " "), err)
+		}
+	}
+	return nil
 }
 
 // removeChild deletes dir/name, and only that.
@@ -537,6 +568,7 @@ type provenance struct {
 	Skill      map[string]string `json:"skill"` // sha256 of SKILL.md and each skill/ file as exported
 	Tasks      map[string]string `json:"tasks"` // sha256 of each task and check
 	Model      string            `json:"model"`
+	NewArgs    []string          `json:"new_args,omitempty"` // what rastrillo new was given before the name
 	BudgetUSD  float64           `json:"budget_usd"`
 	Timeout    string            `json:"timeout"`
 	Dry        bool              `json:"dry"`
@@ -546,7 +578,7 @@ type provenance struct {
 }
 
 func writeProvenance(ctx context.Context, c config, commit, vdir, export, tasksDir string) error {
-	p := provenance{Variant: c.name, VariantDir: c.variant, Model: c.model, BudgetUSD: c.budget,
+	p := provenance{Variant: c.name, VariantDir: c.variant, Model: c.model, NewArgs: c.newArgs, BudgetUSD: c.budget,
 		Timeout: c.timeout.String(), Dry: c.dry, Started: time.Now().Format(time.RFC3339)}
 	p.Commit = commit
 	p.Skill, p.Tasks = hashTree(export, "SKILL.md", "skill"), hashTree(tasksDir, ".")

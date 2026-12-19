@@ -1,0 +1,69 @@
+{{/* site-head: The icon, colour and link-preview tags every shell writes.
+     They come from PagesConfig.Site and the files in static/, and a tag
+     whose file or setting is missing is left out. The preview needs a
+     Site.Name, and its addresses an Origin: crawlers want them absolute.
+
+     A page changes what it shares by defining the blocks below. They
+     run on their own and return text, so one may hold quotes. They run
+     only when Site has a Name: until then, a template under one of
+     these names is the app's own. */}}
+{{define "site-head"}}{{$site := siteHead -}}
+{{$description := $site.Description -}}
+{{if $site.Name}}{{$description = $site.Block "description" $}}{{end -}}
+{{with $description}}<meta name="description" content="{{.}}">
+{{end -}}
+{{with $site.Icon}}<link rel="icon" type="image/svg+xml" href="{{path $ .}}">
+{{end -}}
+{{with $site.IconICO}}<link rel="icon" sizes="32x32" href="{{path $ .}}">
+{{end -}}
+{{with $site.TouchIcon}}<link rel="apple-touch-icon" href="{{path $ .}}">
+{{end -}}
+{{with $site.Manifest}}<link rel="manifest" href="{{path $ .}}">
+{{end -}}
+{{with $site.ThemeLight}}<meta name="theme-color" content="{{.}}" media="(prefers-color-scheme: light)">
+{{end -}}
+{{with $site.ThemeDark}}<meta name="theme-color" content="{{.}}" media="(prefers-color-scheme: dark)">
+{{end -}}
+{{/* A chosen scheme is on <html> as data-theme, which settles it. */ -}}
+{{if not (opt $ "Scheme")}}<meta name="color-scheme" content="light dark">
+{{end -}}
+{{with $site.Name}}<meta property="og:type" content="website">
+<meta property="og:site_name" content="{{.}}">
+{{with $site.Block "share-title" $}}<meta property="og:title" content="{{.}}">
+{{end -}}
+{{with $description}}<meta property="og:description" content="{{.}}">
+{{end -}}
+{{with $site.ShareURL $ ($site.Block "share-path" $)}}<meta property="og:url" content="{{.}}">
+{{end -}}
+{{with $site.Image $}}<meta property="og:image" content="{{.}}">
+{{/* Only the size of the app's own card is known. */ -}}
+{{if and $site.CardWidth (eq . ($site.ShareURL $ $site.Card))}}<meta property="og:image:width" content="{{$site.CardWidth}}">
+<meta property="og:image:height" content="{{$site.CardHeight}}">
+{{end -}}
+{{with $site.Block "image-alt" $}}<meta property="og:image:alt" content="{{.}}">
+{{end -}}
+{{end -}}
+{{with $site.Locale $}}<meta property="og:locale" content="{{.}}">
+{{end -}}
+<meta name="twitter:card" content="summary_large_image">
+{{end -}}
+{{end}}
+
+{{/* description: One sentence about the page, the app's own by default. */}}
+{{define "description"}}{{(siteHead).Description}}{{end}}
+
+{{/* image: The preview's picture, static/og.png by default: a file's name,
+     such as static/launch.png, or an https address. */}}
+{{define "image"}}static/og.png{{end}}
+
+{{/* image-alt: The picture in words, the app's name by default. */}}
+{{define "image-alt"}}{{(siteHead).Name}}{{end}}
+
+{{/* share-title: The preview's title, the page's title block by default.
+     Not {{template "title"}}: ui's partials parse without a layout, which
+     is what defines it. */}}
+{{define "share-title"}}{{(siteHead).Block "title" $}}{{end}}
+
+{{/* share-path: The path the preview links, the page's own by default. Its
+     query is dropped; keep tokens out of the path too. */}}
+{{define "share-path"}}{{(siteHead).SharePath $}}{{end}}

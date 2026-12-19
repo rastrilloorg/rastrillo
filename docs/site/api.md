@@ -7,6 +7,10 @@ with it. Every call acts for that person and says so: "Claude for Paul".
 The pages and the API call the same operation for each action, so they
 accept the same values and follow the same rules.
 
+The same operations are MCP tools at `/api/v1/mcp`, for Claude Code,
+Codex and other agents that connect over MCP. [MCP](/docs/mcp) covers
+that door.
+
 ## What you get
 
 A resource with `scope = "user"` is on the API by default. For a
@@ -27,7 +31,7 @@ operations.
 
 ## Mounting the API
 
-A new app from `rastrillo new` already has this in
+A `single` or `accounts` app from `rastrillo new` already has this in
 `internal/<app>/api.go`, and its `Mux` mounts it. To add it to an
 existing app:
 
@@ -66,6 +70,9 @@ use `csrf.Exempt` for it either. `Exempt` matches exact paths, not
 everything under `/api/v1/`, and the router's session middleware would
 still run. The API takes a token and nothing else.
 
+To serve MCP as well, build it from the same `api.Config`, as
+[MCP](/docs/mcp#mounting) shows. A new app does this in `newDoors`.
+
 `api.New` fails at boot if `Verify`, `Ctx` or `Authorize` is missing.
 The [api reference](/docs/reference/api) has every option.
 
@@ -73,21 +80,25 @@ The [api reference](/docs/reference/api) has every option.
 
 Every operation starts with `op.Check`. It asks, in order:
 
-1. Is this a read-only token on a write? Refused.
-2. Is this a resource with `scope = "user"` and no signed-in person?
+1. Does this operation allow only a person, and is the caller a token
+   or an agent? Refused as `human_only`, whatever else is wrong.
+2. Is this a read-only token on a write? Refused.
+3. Is this a resource with `scope = "user"` and no signed-in person?
    Refused.
-3. Your `Authorize` function decides. With none set, `op.DefaultPolicy`
+4. Your `Authorize` function decides. With none set, `op.DefaultPolicy`
    decides.
 
 `op.DefaultPolicy` lets a token do what its owner can do on a
 `scope = "user"` resource: read and change their own rows. On a
 resource with no owner, it refuses every token, even when the manifest
-sets `expose = true`. People using the pages are not affected.
+sets `expose = true`. On the pages, it refuses a resource with no owner
+to anyone who has not signed in.
 
 The API cannot see your page middleware. If your pages check a role, a
 suspended account or a recent sign-in, write that rule into
-`Authorize`. Return `op.Forbidden` to refuse, and end with
-`op.DefaultPolicy`:
+`Authorize`. In records mode, also set `apitoken.Config.Allowed` to
+`auth`'s `Allowed`, so tokens belonging to suspended people are refused.
+Return `op.Forbidden` to refuse, and end with `op.DefaultPolicy`:
 
 ```go
 func authorize(ctx context.Context, a rastrillo.Actor, o rastrillo.Operation) error {
@@ -180,13 +191,65 @@ An agent may send two more headers:
 Each must be 200 bytes or fewer, with no control characters, or the
 answer is 422. They are read only for a token made for an agent. Set
 `api.Config.RequireAgentSession` to refuse a write from an agent that
-does not send `Agent-Session`.
+does not send `Agent-Session`. A read-only token's write is refused as
+`forbidden` first, whether or not it sent one.
+
+Every answer to a request that matches one of the API's routes carries
+`Rastrillo-Operation`, the ID of the operation the route serves, even a
+401. A request that matches no route doesn't have it.
 
 Every request that reaches a handler logs one line, `api: request`,
 with the method, the path, the actor, and the two agent headers when
 they were sent. The actor reads like
 `agent:Claude for user:42 token:k3Jx9QpL2mWa`. See
 [Agents](/docs/agents) for what each part means.
+
+An app served under a base path, as a hub's tenant is, has its API there too: `https://example.com/acme/api/v1`, and the `Location` a create answers with carries the base. Give clients that URL, not the instance's own hostname. There, a write gets a 307 to the product URL, and clients do not send `Authorization` on to another host, so the token is lost; with `basepath.ServeDirect` it gets a 405. See [basepath](/docs/reference/basepath).
+
+## Checking again as the answer goes out
+
+A token can be revoked while a request is running. When your `Verify`
+is also an `api.Rechecker`, the API checks again as the answer goes
+out. `apitoken`'s store is one. Before the headers, and again before
+each 64 KiB of the body, the API:
+
+1. calls `Recheck`, which repeats `Verify`'s checks without writing
+   anything;
+2. refuses the answer if the token now names another person, agent,
+   credential or grant;
+3. runs the read-only check and your `Authorize` again for the route's
+   operation.
+
+If a check fails before the headers go, the answer becomes the refusal:
+401 when the token is gone, 403 when it may no longer do this. If it
+fails later, the connection is cut. Every answer carries a
+`Content-Length`, so a client can tell a cut-off answer from a whole
+one.
+
+A write has already happened when its answer is refused. A client
+should read the row back before it tries again.
+
+To check an answer before sending it, the API holds the whole answer
+first. That is why an answer is at most 2 MiB, with or without a
+`Rechecker`.
+
+Each check, and the write of the chunk after it, has 5 seconds, or
+less when the request's own deadline is sooner. A check that runs past
+that answers 503 `unavailable`, whatever it returned. Because each
+chunk gets its own write deadline, your server's `WriteTimeout` no
+longer bounds a rechecked answer as a whole: a client that reads
+slowly can keep a 2 MiB answer going for 32 rounds of 5 seconds.
+
+A `Before` middleware that wraps the response writer still works. The
+API sets deadlines and flushes through its own writer, underneath
+yours. A wrapper that keeps bytes in a buffer of its own, such as a
+gzip writer, sends them when it closes, after the last check, rather
+than chunk by chunk.
+
+If middleware outside the API wraps `http.ResponseWriter`, give the
+wrapper an `Unwrap() http.ResponseWriter` method. Otherwise, the API
+cannot set a write deadline and returns 503 `unavailable` for every
+rechecked answer. The server logs the cause at Warn.
 
 ## Requests and answers
 
@@ -231,6 +294,10 @@ answers the row as it is.
 
 Rows come newest first.
 
+An answer is at most 2 MiB. A bigger one is refused with 422
+`response_too_large`, whose message tells the client to ask for a
+smaller result, such as with a smaller `limit`.
+
 **Errors** all have one shape:
 
 ```json
@@ -243,12 +310,14 @@ Branch on `code`, never on `message`. Each code has one status:
 |---|---|---|
 | `unauthorized` | 401 | no token, or one that does not work |
 | `forbidden` | 403 | the token may not do this |
+| `human_only` | 403 | only a person may do this, in the app |
 | `not_found` | 404 | no such row, or not the caller's; no such path |
 | `method_not_allowed` | 405 | the path exists but not with this method |
 | `conflict` | 409 | the change clashes with what is stored |
 | `too_large` | 413 | the body is over the limit |
 | `unsupported_media_type` | 415 | a body without `Content-Type: application/json` |
 | `invalid` | 422 | `fields` names what to fix |
+| `response_too_large` | 422 | the answer would be over 2 MiB; ask for less |
 | `rate_limited` | 429 | a rate limiter in `Config.Before` said no |
 | `internal` | 500 | something broke; quote `ref` when you report it |
 | `unavailable` | 503 | the token store did not answer; try again |
@@ -323,6 +392,10 @@ if err := op.Check(ctx, rc, CreateOp); err != nil {
 if a package-level `var` calls a function to get its value, or if the
 file is missing its `//go:build` line.
 
+Operations you declare with `op.Define` are served by `api.Operations`.
+[Named operations and parity](/docs/operations) shows how, and how to
+test that your pages and the API agree.
+
 ## Changing a page action by hand
 
 A hand-written action that replaces a page of a resource on the API
@@ -388,3 +461,26 @@ The fixture has five methods:
   generated values.
 
 `examples/notes/internal/notestest/fixture_test.go` is a complete one.
+
+## Testing the API
+
+Test the API through a real server. With a `Rechecker` such as
+`apitoken`'s store, the API needs to set a write deadline on the
+connection, and `httptest.ResponseRecorder` can't take one, so every API
+answer through a recorder is 503 `unavailable`. Start the app with
+`httptest.NewServer`, and use a client that doesn't follow redirects,
+so a test sees a 303 or 307 as the API's answer:
+
+```go
+server := httptest.NewServer(handler)
+defer server.Close()
+client := &http.Client{
+	CheckRedirect: func(*http.Request, []*http.Request) error {
+		return http.ErrUseLastResponse
+	},
+}
+```
+
+Don't use `server.Client()` here: it follows redirects. Tests of your
+pages can keep their recorders. The generated parity test already sends
+its API calls through a server.

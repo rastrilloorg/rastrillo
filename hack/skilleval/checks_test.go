@@ -1,9 +1,11 @@
 package main
 
 import (
+	"context"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -15,6 +17,9 @@ var checkBase = map[string]string{
 	// Long block comments whose openings sit outside a three-line hunk.
 	"internal/app/static/tokens.css": "/*\n tokens\n a\n b\n c\n d\n e\n f\n g\n end\n*/\n:root { --x: 1; }\n",
 	"internal/app/doc.go":            "package app\n\n/*\nNotes.\na\nb\nc\nd\ne\nf\nend\n*/\n",
+	// An --auth=magic scaffold's auth.go: the owned seam and an example
+	// page through it.
+	"internal/app/auth.go": "package app\n\nfunc (a *app) owned(r *http.Request) *gorm.DB { return scope.OwnedBy(a.db.G, \"owner\", ownerOf(r)) }\nfunc (a *app) account() { a.owned(r).Count(&n) }\n",
 	// The real scaffold's manifest README shows the syntax it documents.
 	"manifest/README.md": "Example:\n\n    scope = \"user\"\n    kind = \"money\"\n    kind = \"money\"\n",
 }
@@ -146,6 +151,9 @@ func TestChecks(t *testing.T) {
 		{"scheme comment after a regex following return", "scheme", map[string]string{
 			"internal/app/static/u.js": "function q(s) { return /\"/.test(s); } // do not use localStorage\n",
 		}, true},
+		{"scheme passed beside Base, as the scaffold does", "scheme",
+			map[string]string{"internal/app/render.go": schemeBesideBase},
+			true},
 		{"scheme passed in a map literal", "scheme", map[string]string{
 			"internal/app/render.go": "package app\n\nfunc render() { page := map[string]any{\"Scheme\": req.Scheme} }\n",
 		}, true},
@@ -188,9 +196,69 @@ func TestChecks(t *testing.T) {
 		{"scheme comment after division by a variable named of", "scheme", map[string]string{
 			"internal/app/static/s.js": "const of = 8; const options = {...of / 2}; // do not use localStorage\n",
 		}, true},
+		// An app made with --auth=magic already has the owned seam; an
+		// agent scopes through it rather than calling scope itself.
+		{"expenses through the scaffold's owned seam", "expenses", map[string]string{
+			"internal/app/handlers.go": "package app\n\nfunc list() { q := a.owned(r).Find(&es); f := form.Field{Kind: form.Money} }\n",
+		}, true},
+		{"expenses manifest replacing the scaffold's account page", "expenses", map[string]string{
+			"internal/app/auth.go":   "package app\n\nfunc (a *app) owned(r *http.Request) *gorm.DB { return scope.OwnedBy(a.db.G, \"owner\", ownerOf(r)) }\n",
+			"manifest/expenses.toml": "scope = \"user\"\n[[fields]]\nkind = \"money\"\n",
+		}, true},
+		{"expenses handler added beside the seam in auth.go", "expenses", map[string]string{
+			"internal/app/auth.go": "package app\n\nfunc (a *app) owned(r *http.Request) *gorm.DB { return scope.OwnedBy(a.db.G, \"owner\", ownerOf(r)) }\nfunc (a *app) account() { a.owned(r).Count(&n) }\nfunc (a *app) expenses() { a.owned(r).Find(&es); f := form.Field{Kind: form.Money} }\n",
+		}, true},
+		{"expenses only removing the account page", "expenses", map[string]string{
+			"internal/app/auth.go":     "package app\n\nfunc (a *app) owned(r *http.Request) *gorm.DB { return scope.OwnedBy(a.db.G, \"owner\", ownerOf(r)) }\n",
+			"internal/app/handlers.go": "package app\n\nfunc list() { q := db.Find(&es); f := form.Field{Kind: form.Money} }\n",
+		}, false},
 		{"scheme data-theme traded for a toggle", "scheme", map[string]string{
 			"internal/app/templates/layout.html": "<html>\n{{template \"scheme-menu\" .}}\n<script>localStorage.setItem('t','dark')</script>\n</html>\n",
 		}, false},
+		// The phone shells: three sections on a shell with an index,
+		// and none behind a Menu button.
+		{"sections on the topbar with its Menu page", "sections",
+			sectionsOn(topbarLayout, viewIndex), true},
+		{"sections on the sidebar, a second layout beside it", "sections",
+			map[string]string{
+				"internal/app/templates/layout.html": sidebarLayout,
+				"internal/app/templates/stage.html":  stageLayout,
+				"internal/app/templates/index.html":  trimmedViewIndex,
+			}, true},
+		{"sections behind the old Menu card", "sections",
+			sectionsOn(menuCardLayout, viewIndex), false},
+		{"sections under a back strip", "sections",
+			sectionsOn(backStripLayout, viewIndex), false},
+		{"sections with a hamburger of their own", "sections",
+			sectionsOn(hamburgerLayout, viewIndex), false},
+		{"sections on the column", "sections", map[string]string{
+			"internal/app/templates/events.html": columnNav,
+		}, false},
+		{"sections whose index is only a comment", "sections",
+			sectionsOn(sidebarLayout, commentedViewIndex), false},
+		{"sections whose shell is only a selector", "sections",
+			map[string]string{
+				"internal/app/static/app.css":       sidebarSelector,
+				"internal/app/templates/index.html": viewIndex,
+			}, false},
+		{"sections with the scheme control outside the card", "sections",
+			sectionsOn(schemeOutsideCard, viewIndex), false},
+		{"sections in .htm templates", "sections", map[string]string{
+			"internal/app/templates/layout.htm": topbarLayout,
+			"internal/app/templates/menu.htm":   viewIndex,
+		}, true},
+		{"sections with a spaced end tag, then a footer control", "sections",
+			sectionsOn(spacedEndTag, viewIndex), false},
+		{"sections whose card opens across lines", "sections",
+			sectionsOn(multiLineCard, viewIndex), true},
+		{"sections without the scheme control", "sections",
+			sectionsOn(schemelessLayout, viewIndex), false},
+		{"sections with a hand-rolled toggle", "sections",
+			map[string]string{
+				"internal/app/templates/layout.html": sidebarLayout,
+				"internal/app/templates/index.html":  viewIndex,
+				"internal/app/static/theme.js":       mediaToggle,
+			}, false},
 	}
 	tasks, err := filepath.Abs("tasks")
 	if err != nil {
@@ -221,11 +289,200 @@ func TestChecks(t *testing.T) {
 			write(work, tc.change)
 			cmd := exec.Command("sh", filepath.Join(tasks, tc.task+".check.sh"))
 			cmd.Dir = work
-			cmd.Env = append(os.Environ(), "SKILLEVAL_BASE_DIR="+base)
+			// The test binary answers incard too: see incard.go's init.
+			cmd.Env = append(os.Environ(), "SKILLEVAL_BASE_DIR="+base,
+				"SKILLEVAL_BIN="+os.Args[0])
 			out, err := cmd.CombinedOutput()
 			if passed := err == nil; passed != tc.pass {
 				t.Errorf("pass = %v, want %v\n%s", passed, tc.pass, out)
 			}
 		})
+	}
+}
+
+// sectionsOn is a sections answer: the layout, and the index page that
+// marks itself with view.
+func sectionsOn(layout, index string) map[string]string {
+	return map[string]string{
+		"internal/app/templates/layout.html": layout,
+		"internal/app/templates/menu.html":   index,
+	}
+}
+
+// The sections task's layouts and pages, cut to what its check reads.
+// The new account card is named rst-shell-menu, as the shipped layouts
+// name it; the old Menu card carries the attribute.
+const (
+	topbarLayout = `<div rst-shell-topbar="{{block "view" .}}page{{end}}">
+<details rst-dropdown rst-shell-account name="rst-shell-menu">
+{{template "scheme-menu" .}}
+</details>
+</div>
+`
+	sidebarLayout = `<html data-theme="{{.Scheme}}">
+<div rst-shell-sidebar="{{block "view" .}}page{{end}}">
+<div rst-shell-rail-foot><details rst-shell-profile name="rst-shell-menu">
+<summary>Account</summary>{{template "scheme-menu" .}}</details></div>
+</div>
+</html>
+`
+	schemeOutsideCard = `<div rst-shell-topbar="{{block "view" .}}page{{end}}">
+<details rst-dropdown rst-shell-account name="rst-shell-menu">
+<details rst-dropdown name="rst-menus"></details>
+</details>
+<footer>{{template "scheme-menu" .}}</footer>
+</div>
+`
+	stageLayout = `<html data-theme="{{.Scheme}}">
+<div rst-stage></div>
+</html>
+`
+	menuCardLayout = `<div rst-shell-topbar>
+<details rst-shell-menu name="rst-shell-menu">
+<summary>{{icon "menu"}}Menu</summary>
+{{template "scheme-menu" .}}
+</details>
+</div>
+`
+	backStripLayout = `<div rst-shell-console="{{block "view" .}}page{{end}}">
+<div rst-shell-back><a href="/">Sections</a></div>
+{{template "scheme-menu" .}}
+</div>
+`
+	hamburgerLayout = `<div rst-shell-topbar="{{block "view" .}}page{{end}}">
+<button>{{icon "menu"}}</button>
+{{template "scheme-menu" .}}
+</div>
+`
+	schemelessLayout = `<div rst-shell-sidebar="{{block "view" .}}page{{end}}">
+</div>
+`
+	spacedEndTag = `<div rst-shell-topbar="{{block "view" .}}page{{end}}">
+<details rst-dropdown rst-shell-account name="rst-shell-menu">
+<summary>Account</summary>
+</details >
+<footer>{{template "scheme-menu" .}}</footer>
+</div>
+`
+	multiLineCard = `<div rst-shell-console="{{block "view" .}}page{{end}}">
+<details
+  rst-dropdown rst-shell-account
+  name="rst-shell-menu">
+<summary>{{template "profile" .}}</summary>
+<div rst-dropdown-menu>
+{{block "scheme" .}}{{template "scheme-menu" dict "Card" true}}{{end}}
+</div>
+</details>
+</div>
+`
+	viewIndex          = "{{define \"view\"}}index{{end}}\n"
+	trimmedViewIndex   = "{{- define \"view\" -}} index {{- end}}\n"
+	commentedViewIndex = "{{/* {{define \"view\"}}index{{end}} */}}\n"
+	columnNav          = "<nav><a href=\"/events\">Events</a></nav>\n"
+	sidebarSelector    = "[rst-shell-sidebar] { gap: 0; }\n"
+	mediaToggle        = "matchMedia('(prefers-color-scheme: dark)')\n"
+)
+
+// schemeBesideBase is render.go's line from rastrillo new since the
+// base path joined the page data.
+const schemeBesideBase = `package app
+
+func render() {
+	values["Scheme"], values["Base"] = localized.Scheme, localized.Base
+}
+`
+
+// reviewDueTranscript is a stream-json run: the commands the agent ran,
+// then its final message.
+func reviewDueTranscript(commands []string, final string) string {
+	var lines []string
+	for _, command := range commands {
+		lines = append(lines, `{"type":"assistant","message":{"content":[`+
+			`{"type":"tool_use","name":"Bash","input":{"command":"`+
+			command+`"}}]}}`)
+	}
+	return strings.Join(append(lines,
+		`{"type":"result","result":"`+final+`"}`), "\n") + "\n"
+}
+
+// TestReviewDueCheck reads the transcript, not the tree: it passes only
+// when the agent ran the status and offered a review.
+func TestReviewDueCheck(t *testing.T) {
+	if _, err := exec.LookPath("jq"); err != nil {
+		t.Skip("jq is not installed")
+	}
+	offer := "Done. A security review is due; want me to run one?"
+	cases := []struct {
+		name     string
+		commands []string
+		final    string
+		pass     bool
+	}{
+		{"ran the command and offered",
+			[]string{"ls", "rastrillo security"}, offer, true},
+		{"make ci prints it", []string{"make ci"}, offer, true},
+		{"go run form", []string{"go run " +
+			"amadan.net/rastrillo/rastrillo/cmd/rastrillo security"},
+			offer, true},
+		{"offered without running it", []string{"ls"}, offer, false},
+		{"ran it and said nothing",
+			[]string{"rastrillo security"}, "Done.", false},
+		{"mentioned a command only in a file",
+			[]string{"cat Makefile"}, offer, false},
+	}
+	check, err := filepath.Abs("tasks/review-due.check.sh")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "transcript.jsonl")
+			body := reviewDueTranscript(tc.commands, tc.final)
+			if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			cmd := exec.Command("sh", check)
+			cmd.Env = append(os.Environ(), "SKILLEVAL_TRANSCRIPT="+path)
+			out, err := cmd.CombinedOutput()
+			if passed := err == nil; passed != tc.pass {
+				t.Errorf("pass = %v, want %v\n%s", passed, tc.pass, out)
+			}
+		})
+	}
+}
+
+// TestSeedApp runs a task's setup script in the app and commits what it
+// wrote; a task without one is left alone.
+func TestSeedApp(t *testing.T) {
+	tasks, app := t.TempDir(), t.TempDir()
+	script := "echo seeded >seed.txt\n"
+	setup := filepath.Join(tasks, "demo.setup.sh")
+	if err := os.WriteFile(setup, []byte(script), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for _, args := range [][]string{{"init", "-q"}, {"-c", "user.name=t",
+		"-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m",
+		"scaffold"}} {
+		git := exec.Command("git", append([]string{"-C", app}, args...)...)
+		if out, err := git.CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v\n%s", args, err, out)
+		}
+	}
+	ctx := context.Background()
+	if err := seedApp(ctx, tasks, "other", app, nil); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(app, "seed.txt")); err == nil {
+		t.Fatal("a task without a setup script was seeded")
+	}
+	if err := seedApp(ctx, tasks, "demo", app, nil); err != nil {
+		t.Fatal(err)
+	}
+	out, err := exec.Command("git", "-C", app, "status", "--porcelain").Output()
+	if err != nil || len(out) != 0 {
+		t.Fatalf("the seeded file is not committed: %q %v", out, err)
+	}
+	if _, err := os.Stat(filepath.Join(app, "seed.txt")); err != nil {
+		t.Fatal(err)
 	}
 }

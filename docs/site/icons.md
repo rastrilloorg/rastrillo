@@ -14,18 +14,18 @@ is the reasons.
 
 ## The slugs are Rastrillo's, not a vendor's
 
-Nineteen slugs, and they mean the same thing in every app whatever set
+Twenty-four slugs, and they mean the same thing in every app whatever set
 backs them:
 
 ```text
-alert-triangle  bold  check  check-circle  chevron-down  heading-2
-heading-3  help-circle  info  italic  kebab  link  list  list-ordered
-menu  plus  search  x  x-circle
+alert-triangle  bold  check  check-circle  chevron-down  chevron-left
+heading-2  heading-3  help-circle  image  info  italic  kebab  link
+list  list-ordered  menu  monitor  moon  plus  search  sun  x  x-circle
 ```
 
 `rastrillo.IconSlugs()` is the list.
 
-This matters more than it sounds. Five of the nineteen differ from
+This matters more than it sounds. Five of the twenty-four differ from
 Lucide's canonical names — `kebab` is Lucide's `ellipsis-vertical`, and
 v1 renamed `check-circle`, `alert-triangle`, `x-circle` and
 `help-circle` — so even the Lucide set carries a translation table.

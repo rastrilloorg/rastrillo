@@ -3,6 +3,7 @@
 package ui
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"html/template"
@@ -13,7 +14,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/chromedp/cdproto/emulation"
 	"github.com/chromedp/chromedp"
 	"github.com/chromedp/chromedp/kb"
 
@@ -21,25 +21,35 @@ import (
 )
 
 // legacyLayout is a layout as it was before the phone index, kept as a
-// fixture so the legacy rules in tokens.css stay pinned to real markup.
+// fixture so the legacy rules in tokens.css stay pinned to real markup,
+// with the fiesta.js line the upgrade asks an older layout to add: the
+// menus' light dismiss these drives exercise moved there.
 func legacyLayout(t *testing.T, name string) []byte {
 	t.Helper()
 	b, err := os.ReadFile("testdata/legacy/" + name + ".html")
 	if err != nil {
 		t.Fatal(err)
 	}
-	return b
+	shim := `<script defer src="{{asset "static/rastrillo.js"}}"></script>`
+	if !bytes.Contains(b, []byte(shim)) {
+		t.Fatalf("testdata/legacy/%s.html no longer loads rastrillo.js "+
+			"as %s", name, shim)
+	}
+	fiesta := `<script defer src="{{path $ (asset "static/fiesta.js")}}">`
+	return bytes.Replace(b, []byte(shim), []byte(shim+fiesta+"</script>"), 1)
 }
+
+// upLinkCSS is a content page's way back: the up link in the header
+// row, or the back strip's link in a layout from before it.
+const upLinkCSS = "[rst-shell-up], [rst-shell-back] a"
 
 // shellLayoutPage renders a layout's source with a nav of three
 // sections (ids, so the scriptless focus return has fragments to use),
 // a title, a language menu, and the given extra defines.
 func shellLayoutPage(t *testing.T, src []byte, dir string, defs ...string) string {
 	t.Helper()
-	tmpl := template.Must(template.New("layout").Funcs(Funcs()).Funcs(template.FuncMap{
-		"asset":      func(p string) string { return "/" + strings.TrimPrefix(p, "static/") },
-		"iconAssets": func() template.HTML { return "" },
-	}).Parse(string(src)))
+	tmpl := template.Must(template.New("layout").Funcs(Funcs()).
+		Funcs(fixtureFuncs()).Parse(string(src)))
 	// ui's partials, as an app parses them: the locale block calls locale-menu.
 	template.Must(tmpl.ParseFS(Templates(), "*.html"))
 	base := []string{
@@ -60,17 +70,17 @@ func shellLayoutPage(t *testing.T, src []byte, dir string, defs ...string) strin
 	return b.String()
 }
 
-// shellAssets adds shell.js and shell.css to the sizing mux. A
-// *http.ServeMux, so a drive can hand it to rastrillo.Handler.
+// shellAssets adds shell.css to the sizing mux (which serves every
+// vendored script, shell.js among them): the phone's slide alone, as
+// 1.x shipped it, for a layout from before Fiesta 2 that still links
+// it. The shipped layouts get the slide in their shell's file, which
+// /core.css carries here. A *http.ServeMux, so a drive can hand it to
+// rastrillo.Handler.
 func shellAssets(t *testing.T, pages map[string]string) *http.ServeMux {
 	mux := sizingMux(t, pages)
-	mux.HandleFunc("GET /shell.js", func(w http.ResponseWriter, _ *http.Request) {
-		w.Header().Set("Content-Type", "text/javascript")
-		w.Write(ShellJS())
-	})
 	mux.HandleFunc("GET /shell.css", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "text/css")
-		w.Write(ShellCSS())
+		w.Write(slideCSS())
 	})
 	return mux
 }
@@ -81,7 +91,9 @@ func shellAssets(t *testing.T, pages map[string]string) *http.ServeMux {
 // so the viewport's edge is not the page's.
 const viewJS = `(() => {
   const shown = el => !!el && el.getClientRects().length > 0 && el.getBoundingClientRect().width > 0;
-  const q = s => document.querySelector(s), back = q("[rst-shell-back] a"), br = back ? back.getBoundingClientRect() : null;
+  const q = s => document.querySelector(s);
+  const back = q("[rst-shell-up], [rst-shell-back] a");
+  const br = back ? back.getBoundingClientRect() : null;
   const title = q("[rst-shell-title]"), hr = document.documentElement.getBoundingClientRect();
   return JSON.stringify({Rail: shown(q("[rst-shell-rail] [rst-shell-nav]")), Main: shown(q("[rst-shell-main]")),
     SkipDisplay: getComputedStyle(q("[rst-skip]")).display, Title: shown(title) ? title.innerText.trim() : "",
@@ -156,7 +168,7 @@ func TestThePhoneIndexWorksWithNoScript(t *testing.T) {
 				rig := harness.New(t, func(string) http.Handler { return shellAssets(t, pages) }, harness.WithCoarsePointer())
 				ctx, cancel := context.WithTimeout(rig.Context(), 90*time.Second)
 				defer cancel()
-				mustRun(t, ctx, emulation.SetScriptExecutionDisabled(true), chromedp.EmulateViewport(390, 844),
+				mustRun(t, ctx, scriptsOff(), chromedp.EmulateViewport(390, 844),
 					chromedp.Navigate(rig.Origin+"/"), chromedp.WaitReady("body"))
 				requirePointer(t, ctx, true)
 				var idx, pg, back viewReading
@@ -166,7 +178,7 @@ func TestThePhoneIndexWorksWithNoScript(t *testing.T) {
 				}
 				// main is hidden on the index, so it being visible is a
 				// marker only the content page has.
-				mustRun(t, ctx, chromedp.Click("#nav-invoices", chromedp.ByQuery), chromedp.WaitVisible("[rst-shell-main]", chromedp.ByQuery))
+				mustRun(t, ctx, chromedp.Click(chromedp.CSS("#nav-invoices")), chromedp.WaitVisible(chromedp.CSS("[rst-shell-main]")))
 				settled(t, ctx)
 				at(t, ctx, viewJS, &pg)
 				if pg.Rail || !pg.Main || !pg.Back || pg.BackStart > 8 || pg.H1s != 1 {
@@ -178,13 +190,20 @@ func TestThePhoneIndexWorksWithNoScript(t *testing.T) {
 					t.Errorf("the sidebar's back control is %dpx from the top; want it centred in the strip at the top of the screen, 6px down", pg.BackTop)
 				}
 				// And the rail's nav is shown only on the index.
-				mustRun(t, ctx, chromedp.Click("[rst-shell-back] a", chromedp.ByQuery), chromedp.WaitVisible("[rst-shell-rail] [rst-shell-nav]", chromedp.ByQuery))
+				mustRun(t, ctx, chromedp.Click(chromedp.CSS(upLinkCSS)),
+					chromedp.WaitVisible(
+						chromedp.CSS("[rst-shell-rail] [rst-shell-nav]")))
 				settled(t, ctx)
 				at(t, ctx, viewJS, &back)
 				var target bool
 				var next string
-				mustRun(t, ctx, chromedp.Evaluate(`document.getElementById("nav-invoices").matches(":target")`, &target),
-					chromedp.KeyEvent(kb.Tab), chromedp.Evaluate(`document.activeElement.id`, &next))
+				mustRun(t, ctx,
+					harness.Into(&target, chromedp.Evaluate[bool](
+						`document.getElementById("nav-invoices")
+							.matches(":target")`)),
+					chromedp.KeyEvent(kb.Tab),
+					harness.Into(&next, chromedp.Evaluate[string](
+						`document.activeElement.id`)))
 				if !target || next != "nav-orders" {
 					t.Errorf("back on the index: #nav-invoices is the target %v and the next Tab went to %q; want true and nav-orders", target, next)
 				}
@@ -220,15 +239,18 @@ func TestThePhoneIndexWorksWithScripts(t *testing.T) {
 				visit(t, ctx, rig.Origin+"/")
 				requirePointer(t, ctx, true)
 				settled(t, ctx)
-				follow(t, ctx, "#nav-invoices", `location.pathname === "/invoices" && document.querySelector("[rst-shell-back] a").checkVisibility()`)
+				follow(t, ctx, "#nav-invoices",
+					`location.pathname === "/invoices" && document`+
+						`.querySelector("`+upLinkCSS+`").checkVisibility()`)
 				settled(t, ctx)
 				before := state(t, ctx)
-				follow(t, ctx, "[rst-shell-back] a", `location.pathname === "/" && document.activeElement.id === "nav-invoices"`)
+				follow(t, ctx, upLinkCSS, `location.pathname === "/" && `+
+					`document.activeElement.id === "nav-invoices"`)
 				settled(t, ctx)
 				if after := state(t, ctx); after.Len != before.Len {
 					t.Errorf("the back control grew history %d -> %d; with scripts it reuses the entry behind it", before.Len, after.Len)
 				}
-				errs, skipped := scriptErrors(t, *thrown)
+				errs, skipped := scriptErrors(t, thrown())
 				if len(errs) > 0 {
 					t.Errorf("uncaught: %v", errs)
 				}
@@ -240,12 +262,13 @@ func TestThePhoneIndexWorksWithScripts(t *testing.T) {
 				visit(t, deep, rig.Origin+"/orders")
 				settled(t, deep)
 				before = state(t, deep)
-				follow(t, deep, "[rst-shell-back] a", `location.pathname === "/" && document.activeElement.id === "nav-orders"`)
+				follow(t, deep, upLinkCSS, `location.pathname === "/" && `+
+					`document.activeElement.id === "nav-orders"`)
 				settled(t, deep)
 				if after := state(t, deep); after.Len != before.Len+1 {
 					t.Errorf("a deep link's back control: history %d -> %d, want the link followed (+1)", before.Len, after.Len)
 				}
-				deepErrs, deepSkipped := scriptErrors(t, *deepThrown)
+				deepErrs, deepSkipped := scriptErrors(t, deepThrown())
 				if len(deepErrs) > 0 {
 					t.Errorf("uncaught in the deep-link tab: %v", deepErrs)
 				}
@@ -255,18 +278,25 @@ func TestThePhoneIndexWorksWithScripts(t *testing.T) {
 					t.Errorf("every one of the drive's 3 navigations skipped its transition (%d skips); the slide never ran", skipped+deepSkipped)
 				}
 
-				// The console's index with rastrillo.js loaded: the card
-				// opens over the rail and an outside tap closes it, and
-				// the rail, which no longer follows the Menu, stays.
+				// The console's index with rastrillo.js loaded: the
+				// account card opens over the rail and an outside tap
+				// closes it, and the rail, which never follows the card,
+				// stays.
 				if shell == "console" {
 					idx, doneIdx, _ := tab(t, rig, "")
 					defer doneIdx()
 					visit(t, idx, rig.Origin+"/")
 					settled(t, idx)
-					mustRun(t, idx, chromedp.Click("[rst-shell-menu] > summary", chromedp.ByQuery),
-						chromedp.WaitVisible("[rst-shell-tail] #rail-locale > summary", chromedp.ByQuery))
-					clickAndStay(t, idx, probe(t, idx, "[rst-shell-rail]", 0.5, 0.8, 0, 0), "",
-						`!document.querySelector("[rst-shell-menu]").open && document.querySelector("#nav-team").checkVisibility()`)
+					const card = "[rst-shell-account]"
+					mustRun(t, idx,
+						chromedp.Click(chromedp.CSS(card+" > summary")),
+						chromedp.WaitVisible(
+							chromedp.CSS(card+" #rail-locale > summary")))
+					rail := probe(t, idx, "[rst-shell-rail]", 0.5, 0.8, 0, 0)
+					clickAndStay(t, rig, idx, rail, "",
+						`!document.querySelector("`+card+`").open && `+
+							`document.querySelector("#nav-team")`+
+							`.checkVisibility()`)
 				}
 			})
 		}
@@ -342,9 +372,9 @@ func TestAnOldSidebarLayoutKeepsItsDrawer(t *testing.T) {
 	ctx, cancel := context.WithTimeout(rig.Context(), 60*time.Second)
 	defer cancel()
 	var before, after viewReading
-	mustRun(t, ctx, chromedp.EmulateViewport(390, 844), chromedp.Navigate(rig.Origin+"/"), chromedp.WaitVisible("[rst-shell-chrome] > summary", chromedp.ByQuery))
+	mustRun(t, ctx, chromedp.EmulateViewport(390, 844), chromedp.Navigate(rig.Origin+"/"), chromedp.WaitVisible(chromedp.CSS("[rst-shell-chrome] > summary")))
 	at(t, ctx, viewJS, &before)
-	mustRun(t, ctx, chromedp.Click("[rst-shell-chrome] > summary", chromedp.ByQuery), chromedp.WaitVisible("[rst-shell-rail] [rst-shell-nav] a", chromedp.ByQuery))
+	mustRun(t, ctx, chromedp.Click(chromedp.CSS("[rst-shell-chrome] > summary")), chromedp.WaitVisible(chromedp.CSS("[rst-shell-rail] [rst-shell-nav] a")))
 	at(t, ctx, viewJS, &after)
 	if before.Rail || !after.Rail || !after.Main {
 		t.Errorf("the old layout's drawer: rail before %v, after opening %v, main %v; want closed, then open with the page still there", before.Rail, after.Rail, after.Main)
@@ -499,13 +529,13 @@ func TestAWhitespaceViewIsTheIndexInTheBrowser(t *testing.T) {
 }
 
 // TestAnOldConsoleLayoutKeepsItsRailOpen: an app that re-vendors
-// rastrillo.js and tokens.css but keeps a console layout from before
+// fiesta.js and tokens.css but keeps a console layout from before
 // the phone index still has a rail it can use at 390. Its rail is gated
 // on the Menu's [open], so dismissing that Menu on an outside click, or
 // covering the page with the card's tap-to-close layer, would close the
 // whole navigation on a tap at a group label or the rail's empty space.
 // The control: a dropdown in the page IS dismissed by the same click,
-// so rastrillo.js is running and saw it. It is in the page rather than
+// so fiesta.js is running and saw it. It is in the page rather than
 // in the bar's tail because the tail's open panel would lie over the
 // rail and take the click itself.
 func TestAnOldConsoleLayoutKeepsItsRailOpen(t *testing.T) {
@@ -529,10 +559,10 @@ func TestAnOldConsoleLayoutKeepsItsRailOpen(t *testing.T) {
 		// The rail's padding under its last link: rail, and nothing else.
 		{"the rail's empty space", 0.5, 1, "[rst-shell-rail]"},
 	} {
-		mustRun(t, ctx, chromedp.EmulateViewport(390, 844), chromedp.Navigate(rig.Origin+"/"), chromedp.WaitVisible("[rst-shell-menu] > summary", chromedp.ByQuery))
+		mustRun(t, ctx, chromedp.EmulateViewport(390, 844), chromedp.Navigate(rig.Origin+"/"), chromedp.WaitVisible(chromedp.CSS("[rst-shell-menu] > summary")))
 		requirePointer(t, ctx, true)
-		mustRun(t, ctx, chromedp.Click("[rst-shell-menu] > summary", chromedp.ByQuery), chromedp.WaitVisible("#nav-invoices", chromedp.ByQuery),
-			chromedp.Click("#page-menu > summary", chromedp.ByQuery), chromedp.WaitVisible("#page-menu [rst-dropdown-menu]", chromedp.ByQuery))
+		mustRun(t, ctx, chromedp.Click(chromedp.CSS("[rst-shell-menu] > summary")), chromedp.WaitVisible(chromedp.CSS("#nav-invoices")),
+			chromedp.Click(chromedp.CSS("#page-menu > summary")), chromedp.WaitVisible(chromedp.CSS("#page-menu [rst-dropdown-menu]")))
 		dy := 0.0
 		if c.fy == 1 {
 			dy = -6
@@ -555,7 +585,9 @@ func TestAnOldConsoleLayoutKeepsItsRailOpen(t *testing.T) {
 // for an element the page does not have, which the narrow leg's content
 // page always does and the wide leg's assertion never looks at.
 const backStripJS = `(() => {
-  const back = document.querySelector("[rst-shell-back]"), target = document.getElementById("target");
+  const back = document.querySelector("[rst-shell-back]") ||
+    document.querySelector("[rst-shell-bar]:has([rst-shell-up])");
+  const target = document.getElementById("target");
   return JSON.stringify({
     BackBottom: back ? Math.round(back.getBoundingClientRect().bottom) : -1,
     TargetTop: target ? Math.round(target.getBoundingClientRect().top) : -1,
@@ -568,20 +600,22 @@ type backStripReading struct {
 	ScrollPadding         string
 }
 
-// TestAFragmentLinkLandsBelowTheBackStrip: the back strip is sticky at
-// the top of a phone content page (tokens.css, just above), so the
+// TestAFragmentLinkLandsBelowTheBackStrip: the header row (the back
+// strip, in a layout from before it) is sticky at the top of a phone
+// content page, so the
 // browser's native landing scroll for a #fragment link parks the
 // target's top edge at the document root's scroll origin — which a
 // sticky strip then covers, because a sticky element is not part of the
 // flow a plain scroll-to-element measures against. A reader who follows
 // a link to a heading finds the heading hidden under Back.
 //
-// Both shells, at 390 with a coarse pointer; and, because the fix must
-// not reach past the media query that gates the strip itself, a second
-// leg per shell at 1280 holding the root's scroll-padding unchanged.
+// The three phone shells, at 390 with a coarse pointer; and, because
+// the fix must not reach past the media query that gates the row
+// itself, a second leg per shell at 1280 holding the root's
+// scroll-padding unchanged.
 func TestAFragmentLinkLandsBelowTheBackStrip(t *testing.T) {
 	content := `{{define "content"}}<h1>Invoices</h1><div style="block-size: 150vh"></div><h2 id="target">Target</h2><div style="block-size: 150vh"></div>{{end}}`
-	for _, shell := range []string{"sidebar", "console"} {
+	for _, shell := range phoneShells {
 		src, _ := Layout(shell)
 		pages := map[string]string{"/page": shellLayoutPage(t, src, "ltr", content)}
 
@@ -589,7 +623,7 @@ func TestAFragmentLinkLandsBelowTheBackStrip(t *testing.T) {
 			rig := harness.New(t, func(string) http.Handler { return shellAssets(t, pages) }, harness.WithCoarsePointer())
 			ctx, cancel := context.WithTimeout(rig.Context(), 60*time.Second)
 			defer cancel()
-			mustRun(t, ctx, chromedp.EmulateViewport(390, 844), chromedp.Navigate(rig.Origin+"/page#target"), chromedp.WaitVisible("#target", chromedp.ByQuery))
+			mustRun(t, ctx, chromedp.EmulateViewport(390, 844), chromedp.Navigate(rig.Origin+"/page#target"), chromedp.WaitVisible(chromedp.CSS("#target")))
 			requirePointer(t, ctx, true)
 			settled(t, ctx)
 			var got backStripReading
@@ -639,27 +673,29 @@ type headerStripReading struct {
 	Off             float64
 }
 
-// TestThePhoneHeaderStripIs56Pixels: on a phone every strip a shell
-// puts at the top of the screen is 56px, the height of a mobile app's
-// top bar. At 44px the back strip was the bare tap target with no room
-// round it, and read as cramped next to every native app's header. The
-// tap target inside stays 44px and sits on the strip's centre line: a
-// taller strip with the control at its top edge would make the strip's
-// lower part a dead zone that looks tappable. The index's header row
-// and a content page's back strip are both checked, so going from one
-// to the other does not change the header's height under the slide.
+// TestThePhoneHeaderStripIs56Pixels: on a phone every shell's header
+// row is 56px, the height of a mobile app's top bar. At 44px the old
+// back strip was the bare tap target with no room round it, and read as
+// cramped next to every native app's header. The tap targets inside
+// stay 44px and sit on the row's centre line: a taller row with a
+// control at its top edge would make the row's lower part a dead zone
+// that looks tappable. The index's row and a content page's are both
+// checked, so going from one to the other does not change the header's
+// height under the slide.
 func TestThePhoneHeaderStripIs56Pixels(t *testing.T) {
 	type strip struct{ where, page, strip, target string }
-	shells := map[string][]strip{
-		"sidebar": {
-			{"the back strip", "/page", "[rst-shell-back]", "[rst-shell-back] > a"},
-			{"the index's header row", "/", "[rst-shell-title]", "[rst-shell-profile] > summary"},
-		},
-		"console": {
-			{"the bar over a page", "/page", "[rst-shell-bar]", "[rst-shell-menu] > summary"},
-			{"the back strip", "/page", "[rst-shell-back]", "[rst-shell-back] > a"},
-			{"the index's header row", "/", "[rst-shell-bar]", "[rst-shell-menu] > summary"},
-		},
+	shells := map[string][]strip{}
+	for shell, avatar := range map[string]string{
+		"topbar":  "[rst-shell-account] > summary",
+		"console": "[rst-shell-account] > summary",
+		"sidebar": "[rst-shell-profile] > summary",
+	} {
+		const row = "[rst-shell-bar]"
+		shells[shell] = []strip{
+			{"the up link in a page's row", "/page", row, "[rst-shell-up]"},
+			{"the avatar in a page's row", "/page", row, avatar},
+			{"the avatar in the index's row", "/", row, avatar},
+		}
 	}
 	for shell, strips := range shells {
 		src, _ := Layout(shell)

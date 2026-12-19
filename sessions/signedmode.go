@@ -11,6 +11,8 @@ import (
 	"regexp"
 	"strings"
 	"time"
+
+	"amadan.net/rastrillo/rastrillo/basepath"
 )
 
 // Signed turns a Sessions into signed mode: the session is a
@@ -63,8 +65,9 @@ var signedName = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,31}$`)
 // so what was checked is what is used: a caller editing its map during
 // a rotation can neither race verification nor slip a key past New.
 func signedConfig(cfg Config) (*Signed, map[string][]byte, error) {
-	if cfg.DB != nil {
-		return nil, nil, errors.New("rastrillo/sessions: signed sessions keep no rows; leave DB nil")
+	if cfg.DB != nil || cfg.Reader != nil {
+		return nil, nil, errors.New("rastrillo/sessions: " +
+			"signed sessions keep no rows; leave DB and Reader nil")
 	}
 	// Signed mode redirects to Origin plus a path, so a trailing slash
 	// or a path here would send every refresh and sign-in somewhere the
@@ -126,20 +129,39 @@ func signedConfig(cfg Config) (*Signed, map[string][]byte, error) {
 }
 
 // requestPath is the path and query the browser asked for. Behind
-// http.StripPrefix, r.URL.Path has lost the tenant's /<slug> but
-// r.RequestURI keeps it, and next and return_to must keep it to come
+// http.StripPrefix or basepath.Handler, r.URL.Path has lost the
+// tenant's /<slug> but the target as sent (basepath.Original, which is
+// r.RequestURI) keeps it, and next and return_to must keep it to come
 // back to this tenant. It carries the query, so it is never compared
 // with RefreshPath.
 func requestPath(r *http.Request) string {
-	if strings.HasPrefix(r.RequestURI, "/") {
-		return r.RequestURI
+	target := basepath.Original(r)
+	if strings.HasPrefix(target, "/") {
+		return target
+	}
+	// An absolute-form target, https://example.com/acme/x, which
+	// net/http accepts and keeps whole. Its own escaped path and query,
+	// as basepath.ProductURL takes them: r.URL has no slug, and next
+	// would bring the reader back to the hub's root.
+	// RequestURI, not the path and RawQuery by hand: it keeps an
+	// explicitly empty query, /x?, which the reader asked for and the
+	// origin-form branch above keeps too.
+	if u, err := url.ParseRequestURI(target); err == nil && u.IsAbs() && u.Opaque == "" {
+		return u.RequestURI()
 	}
 	return r.URL.RequestURI()
 }
 
 // signedCookie reads and verifies this request's cookie. The Session is
-// set only for cookieValid.
+// set only for cookieValid. On a direct host it reads none: the hub's
+// cookie is host-only on the product origin, so it should never arrive
+// there, and if it did, a refresh from there would carry a next with no
+// slug and the reader would come back to the hub's root (spec §7.3: the
+// direct host carries no hub session).
 func (s *Sessions) signedCookie(r *http.Request) (Session, cookieState) {
+	if basepath.OnDirectHost(r) {
+		return Session{}, cookieNone
+	}
 	c, err := r.Cookie(s.CookieName())
 	if err != nil {
 		return Session{}, cookieNone
@@ -153,6 +175,21 @@ func (s *Sessions) signedCookie(r *http.Request) (Session, cookieState) {
 		sess.AuthTime = time.Unix(claims.AuthTime, 0).UTC()
 	}
 	return sess, cookieValid
+}
+
+// CookieEpoch is the epoch a valid signed cookie on r carries, for a
+// caller that compares it with the subject's current one. It reports
+// false in row mode and for a cookie that is absent, expired or invalid.
+func (sessions *Sessions) CookieEpoch(request *http.Request) (int64, bool) {
+	if sessions.cfg.Signed == nil || basepath.OnDirectHost(request) {
+		return 0, false
+	}
+	cookie, err := request.Cookie(sessions.CookieName())
+	if err != nil {
+		return 0, false
+	}
+	claims, state := verifyCookie(sessions.keys, cookie.Value, sessions.now())
+	return claims.Epoch, state == cookieValid
 }
 
 // RefreshIfExpired sends a request whose signed cookie has expired to
@@ -224,11 +261,11 @@ func (s *Sessions) signedGate(next http.Handler, fresh func(Session) bool) http.
 			return
 		}
 		if !ok {
-			s.refuse(w, r, false)
+			s.refuse(w, r, "")
 			return
 		}
 		if fresh != nil && !fresh(sess) {
-			s.refuse(w, r, true)
+			s.refuse(w, r, StepUp(sess))
 			return
 		}
 		next.ServeHTTP(w, WithSession(r, sess))

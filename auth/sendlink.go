@@ -2,6 +2,7 @@ package auth
 
 import (
 	"context"
+	"errors"
 
 	"github.com/keymaildev/signin"
 )
@@ -44,6 +45,18 @@ var (
 // caller that must not be an oracle answers the same whatever this
 // returns.
 func (a *Auth) SendLink(ctx context.Context, address, ipKey string) error {
-	_, err := a.flow.Begin(ctx, address, ipKey, signin.MethodMagicLink)
-	return err
+	_, err := a.begin(ctx, address, ipKey, signin.MethodMagicLink)
+	if a.cfg.BlindLinks == nil {
+		return err
+	}
+	switch {
+	case err == nil:
+		return nil
+	case errors.Is(err, ErrRateLimited):
+		return ErrRateLimited
+	case errors.Is(err, ErrBadAddress):
+		return ErrBadAddress
+	default:
+		return ErrBlindOperation
+	}
 }

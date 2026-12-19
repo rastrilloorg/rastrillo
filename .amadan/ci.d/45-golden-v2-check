@@ -1,0 +1,2 @@
+#!/bin/sh
+exec make golden-v2-check

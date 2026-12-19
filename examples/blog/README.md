@@ -1,6 +1,17 @@
 # examples/blog — a whole app, built from stock parts
 
-A single-user blog: a public reading side (index, one post per page) and an admin section for writing, editing, publishing and deleting. Eleven actions on rastrillo's filesystem router — most of `admin/posts/` manifest-generated or ejected from what generation produced, a few still hand — one SQLite table, the partials this app itself uses (of the larger set `ui` now ships — see `ui`'s package doc for the full, current list) each in its intended role, and one script: the post editor, `rte`'s `rte-field.js`, on the new and edit screens only. No other page has a `<script>` tag, and no page refers to another origin. The look is `static/tokens.css` unedited plus about fifty app-owned lines in `static/blog.css`.
+A single-user blog: a public reading side (index, one post per page) and
+an admin section for writing, editing, publishing and deleting. Eleven
+actions on rastrillo's filesystem router — most of `admin/posts/`
+manifest-generated or ejected from what generation produced, a few
+still hand — one SQLite table, the partials this app itself uses (of
+the larger set `ui` now ships — see `ui`'s package doc for the full,
+current list) each in its intended role, and one script: the post editor, `rte`'s
+`rte-field.js`, on the new and edit screens only. No other page has a
+`<script>` tag, and no page refers to another origin. The look
+is `static/core.css`, `extras.css`, `shell-topbar.css` and `data.css`
+unedited plus about fifty app-owned lines in
+`static/blog.css`.
 
 `examples/helloworld` proves the framework's plumbing (scaffold, generate, serve, deploy). This proves its *shape*: that an app assembled from stock parts, with no JavaScript of its own and almost no hand-written CSS, is a thing a person would ship.
 
@@ -86,12 +97,33 @@ the original finding and its resolution.
   unpublish/delete strip data from a generated `formView`-shaped value
   by reflection, since a generated action has no way to know about
   `published` at all).
-- `internal/blog/templates/` — `layout.html` and one file per hand
-  screen (`pages/index.html`, `pages/post.html`).
+- `internal/blog/templates/` — `layout.html`, the topbar shell, and
+  one file per hand screen (`pages/index.html`, `pages/post.html`,
+  `pages/menu.html`).
 - `internal/blogtest/` — the tests, a directory of `_test.go` files that
   drives the real generated mux through `httptest`.
-- `static/` — `tokens.css` (shipped by `rastrillo new`, unedited) and
-  `blog.css` (the app's own).
+- `static/` — `core.css`, `extras.css`, `shell-topbar.css` and `data.css`
+  (shipped by `rastrillo new`, unedited), `blog.css` (the app's own), and
+  the icons, `og.png` and `site.webmanifest`, drawn from the blog's name
+  by `rastrillo brand --redraw`. Set `BLOG_ORIGIN` to the blog's public
+  address where you deploy it, so that links to it show a preview.
+
+## The shell
+
+The blog is a topbar app. On a desktop, the bar shows the blog's name,
+the Blog and Posts admin links, and the account card. On a phone,
+those links move to a Menu page at `/menu`, and every other page has
+one header row: a link back up, the blog's name and the avatar. The
+home page goes up to its own row on the Menu page (`/menu#nav-blog`),
+a post goes up to Blog, and an admin screen goes up to Posts admin.
+`chrome.go`'s `chromeFor` picks the way up by page name, because the
+generated screens can't define blocks of their own.
+
+The layout is the framework's topbar layout written out without its
+scripts, so the blog still loads no JavaScript. The up link is a link,
+the account card is a `<details>`, and the scheme and language rows
+are forms and a popover. Without scripts there's no slide between
+pages, but the up link's fragment still brings you back to your row.
 
 ## Manifests
 
@@ -155,14 +187,14 @@ particular ejected file happens to be missing.
 Regenerate after adding, renaming or removing an action:
 
 ```
-go run amadan.net/rastrillo/rastrillo/cmd/rastrillo generate .
+GOFLAGS=-mod=mod go run amadan.net/rastrillo/rastrillo/cmd/rastrillo generate .
 ```
 
 Check a committed `gen/` is fresh (for CI, or before review):
 
 ```
 tmp=$(mktemp -d) && cp -R actions go.mod "$tmp"/
-go run amadan.net/rastrillo/rastrillo/cmd/rastrillo generate "$tmp"
+GOFLAGS=-mod=mod go run amadan.net/rastrillo/rastrillo/cmd/rastrillo generate "$tmp"
 diff -r gen "$tmp/gen"
 ```
 
@@ -199,7 +231,7 @@ renders `status-pill` in the row's right-hand group.
 
 **F2 — no form partials, and the focus ring stops at the library's
 edge.** The `field`/`field-textarea` family is deferred, so every form
-here is hand-rolled, and `tokens.css` scopes its `:focus-visible` rule to
+here is hand-rolled, and `core.css` scopes its `:focus-visible` rule to
 library containers, so `blog.css` has to restate the outline for controls
 outside them. Roughly half of `blog.css` would disappear the day form
 partials land.
@@ -244,9 +276,11 @@ generator should emit a 404 fallback for it.
 *Fixed:* the generator anchors the root index to GET /{$}, so unmatched GETs fall to the mux's own 404; this app's hand guard is gone from actions/index.GET.go.
 
 **F7 — no auth, because there is none to use.** The `/admin/…` subtree is
-open. A real deployment would put it behind an authenticated session and
-set `Ctx.Actor` from it instead of this app's hardcoded human actor;
-nothing else about the app would change shape.
+open, because the app names `blog.OpenToEveryone` as its policy. A real
+deployment would protect it with an authenticated session and an
+`Authorize` policy that admits only admins. The hand-written actions under
+`actions/admin/posts` write through the store, not an operation, so
+they need that session guard too.
 
 **F8 — static serving is relative to the working directory.** The
 scaffolded line is `http.FileServer(http.Dir("static"))`, so the binary

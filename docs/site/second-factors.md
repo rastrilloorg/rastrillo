@@ -64,10 +64,13 @@ that completed it: `"magiclink+passkey"`, `"google+totp"`,
 `"password+recovery"`. `AuthTime` is now, which is what
 `sessions.RequireFresh` checks.
 
-A miss on a guessable proof is a `Strike`: five per half-session, then
-it is gone and the person starts again from the first factor. `totp`
-strikes; `passkey` never needs to, because an assertion over a fresh
-challenge cannot be guessed.
+A guessable proof is checked through `Guess`, with five guesses per
+half-session. Each is counted before the check, and after the fifth miss
+the half-session is gone; the person must start again from the first
+factor. `totp` and the recovery form guess; `passkey` never needs to,
+because an assertion over a fresh challenge cannot be guessed. A code
+also draws on its subject's own budget, which every half-session shares:
+past it, the confirm page gets `?totp=wait`.
 
 ## Hold from your own code
 
@@ -91,11 +94,12 @@ how many are left, for a settings page that should nag.
 
 `SignInRecovery` redeems one against the half-session where a proof
 would have gone. A wrong code redirects back to
-`ConfirmPath?recovery=failed` and leaves the half-session alive; a
-correct one burns the code and mints `"<first factor>+recovery"`, a
-marker you can use to nudge enrolling a replacement. Sign-in only:
-there is no recovery step-up, and no attempt counter, because ten codes
-at 2⁻⁵⁰ apiece inside a five-minute window need none.
+`ConfirmPath?recovery=failed` and leaves the half-session alive, until
+the fifth wrong guess sends `?recovery=exhausted`; a correct one burns
+the code and mints `"<first factor>+recovery"`, a marker you can use to
+nudge enrolling a replacement. Sign-in only: there is no recovery
+step-up, and no budget beyond the half-session's, because ten codes at
+2⁻⁵⁰ apiece inside a five-minute window need none.
 
 ## TOTP
 
@@ -104,20 +108,20 @@ defaults to it — SHA-1, six digits, thirty seconds, one step of skew
 either side — and nothing else, because an app that deviates loses half
 its users' apps.
 
-Enrolment is three calls behind your settings page:
+Enrolment takes three calls from a settings page. Put the whole page
+behind `RequireFresh`, so a stale session cannot read a pending secret
+or attach a factor:
 
 ```go
 en, err := tp.Begin(subject, address)   // en.Key, en.URI, en.QR (inline SVG)
 en, ok, err := tp.Pending(subject, address) // the same again, for a GET
 ok, err := tp.Confirm(subject, code)    // the factor is live only after this
-err := tp.Disable(subject)              // behind RequireFresh
+err := tp.Disable(subject)
 ```
 
 Show `en.QR` (mark it `template.HTML`) and `en.Key` beside it for
 typing in by hand; ask for one code to prove the app scanned it. `Begin`
-on a live authenticator returns `ErrEnrolled` — disable first, from a
-page behind `RequireFresh`, so a stale session cannot swap the factor
-out from under its owner.
+on a live authenticator returns `ErrEnrolled`: disable it first.
 
 Secrets are sealed under `Config.Key` (AES-256-GCM) before they touch
 the database, so a copied database file is not a copied factor. Derive
@@ -125,8 +129,11 @@ the key from the instance key; never store it beside the data.
 
 A verified code's step is remembered and never accepted twice, so a
 code read over a shoulder is spent the moment its owner uses it. At
-sign-in the guess budget is the half-session's; at step-up and
-enrolment it is ten misses in fifteen minutes per subject, in memory.
+sign-in, at step-up and through `Check`, every code draws on one
+budget per subject: five at once, then one every twenty minutes, so it
+slows a guesser and never locks the owner out. At sign-in the
+half-session's five apply too. Enrolment keeps ten misses in fifteen
+minutes per subject, in memory.
 
 `StepUp` is the form-POST counterpart of a passkey assertion: a valid
 but stale session plus a code rotates the session fresh with method

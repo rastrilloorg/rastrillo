@@ -1,0 +1,273 @@
+package __PKG___test
+
+import (
+	"context"
+	"html"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"regexp"
+	"slices"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"amadan.net/rastrillo/rastrillo/pow/powtest"
+)
+
+// outbox is the mail.Sender the tests hand the app: it keeps each
+// message, so a test can open the link it carries.
+type outbox struct {
+	lock   sync.Mutex
+	bodies []string
+}
+
+func (box *outbox) Send(_ context.Context, _, _, body string) error {
+	box.lock.Lock()
+	defer box.lock.Unlock()
+	box.bodies = append(box.bodies, body)
+	return nil
+}
+
+var (
+	linkPattern    = regexp.MustCompile(`/auth/verify\?token=[A-Za-z0-9_-]+`)
+	confirmPattern = regexp.MustCompile(`name="token" value="([^"]+)"`)
+	formPattern    = regexp.MustCompile(`<form[^>]*method="post"[^>]*` +
+		`action="([^"]+)"|<form[^>]*action="([^"]+)"[^>]*method="post"`)
+)
+
+// link is the newest sign-in link the outbox holds.
+func (box *outbox) link(t *testing.T) string {
+	t.Helper()
+	box.lock.Lock()
+	defer box.lock.Unlock()
+	for _, body := range slices.Backward(box.bodies) {
+		if link := linkPattern.FindString(body); link != "" {
+			return link
+		}
+	}
+	t.Fatal("no sign-in link was emailed")
+	return ""
+}
+
+// signIn signs address in through the real screen and the emailed
+// link, and returns the session cookie.
+func signIn(
+	t *testing.T, handler http.Handler, box *outbox, address string,
+) *http.Cookie {
+	t.Helper()
+	askForLink(t, handler, address)
+	// Open the link as a person does: its page shows a Sign in button,
+	// and that button's form is what redeems the link.
+	link := box.link(t)
+	confirm := get(t, handler, link)
+	token := confirmPattern.FindStringSubmatch(confirm.Body.String())
+	form := formPattern.FindStringSubmatch(confirm.Body.String())
+	if confirm.Code != http.StatusOK || token == nil || form == nil {
+		t.Fatalf("GET %s = %d, want 200 with a Sign in form:\n%s",
+			link, confirm.Code, confirm.Body)
+	}
+	action := html.UnescapeString(form[1] + form[2])
+	recorder := post(t, handler, action,
+		url.Values{"token": {html.UnescapeString(token[1])}})
+	if recorder.Code != http.StatusSeeOther {
+		t.Fatalf("POST %s = %d, want 303", action, recorder.Code)
+	}
+	for _, cookie := range recorder.Result().Cookies() {
+		if strings.Contains(cookie.Name, "session") && cookie.Value != "" {
+			return cookie
+		}
+	}
+	t.Fatal("redeeming the link set no session cookie")
+	return nil
+}
+
+// askForLink fills in the sign-in screen, proof of work included.
+func askForLink(t *testing.T, handler http.Handler, address string) {
+	t.Helper()
+	page := get(t, handler, "/signin")
+	time.Sleep(600 * time.Millisecond) // past the guard's MinAge
+	// force=1 sends a link even where the address could use keymail.
+	form := powtest.Fill(t, page.Body.Bytes(),
+		url.Values{"address": {address}, "force": {"1"}})
+	if recorder := post(t, handler, "/signin", form); recorder.Code !=
+		http.StatusSeeOther {
+		t.Fatalf("POST /signin = %d, want 303:\n%s", recorder.Code,
+			recorder.Body)
+	}
+}
+
+// signInOver is signIn over HTTP, for the perf test's Signin. Every POST
+// carries testOrigin, the app's origin, which csrf.Protect compares with.
+func signInOver(
+	t *testing.T, client *http.Client, base string, box *outbox,
+	address string,
+) {
+	t.Helper()
+	response, err := client.Get(base + "/signin")
+	if err != nil {
+		t.Fatal(err)
+	}
+	page, _ := io.ReadAll(response.Body)
+	response.Body.Close()
+	time.Sleep(600 * time.Millisecond)
+	postOver(t, client, base+"/signin", powtest.Fill(t, page,
+		url.Values{"address": {address}, "force": {"1"}}))
+	link, _ := url.Parse(box.link(t))
+	postOver(t, client, base+link.Path,
+		url.Values{"token": {link.Query().Get("token")}})
+}
+
+func postOver(
+	t *testing.T, client *http.Client, target string, form url.Values,
+) {
+	t.Helper()
+	request, _ := http.NewRequest(http.MethodPost, target,
+		strings.NewReader(form.Encode()))
+	request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	request.Header.Set("Origin", testOrigin)
+	response, err := client.Do(request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	response.Body.Close()
+}
+
+func getAs(
+	t *testing.T, handler http.Handler, target string, cookie *http.Cookie,
+) *httptest.ResponseRecorder {
+	t.Helper()
+	request := httptest.NewRequest(http.MethodGet, target, nil)
+	request.AddCookie(cookie)
+	recorder := httptest.NewRecorder()
+	handler.ServeHTTP(recorder, request)
+	return recorder
+}
+
+func TestSignInByEmailedLink(t *testing.T) {
+	t.Parallel()
+	handler, box := newAppWithMail(t)
+	if recorder := get(t, handler, "/account"); recorder.Code !=
+		http.StatusSeeOther {
+		t.Fatalf("signed-out /account = %d, want 303 to sign in",
+			recorder.Code)
+	}
+	cookie := signIn(t, handler, box, "ada@example.com")
+	recorder := getAs(t, handler, "/account", cookie)
+	if recorder.Code != http.StatusOK ||
+		!strings.Contains(recorder.Body.String(), `action="/signout"`) {
+		t.Fatalf("signed-in /account = %d, want 200 with a sign-out form:\n%s",
+			recorder.Code, recorder.Body)
+	}
+	// In the page itself, since the stage shell has no account controls.
+	if !strings.Contains(recorder.Body.String(),
+		`<p><a href="/account/signin">`) {
+		t.Errorf("signed-in /account has no Sign-in options link:\n%s",
+			recorder.Body)
+	}
+}
+
+var (
+	metaPattern  = regexp.MustCompile(`<meta [^>]*>`)
+	namePattern  = regexp.MustCompile(`"og:site_name" content="([^"]+)"`)
+	brandPattern = regexp.MustCompile(`<div rst-signin-mark>` +
+		`<img src="/static/favicon\.[0-9a-f]{16}\.svg" alt=""`)
+)
+
+// A link to a page behind sign-in previews as /signin, so its tags show
+// the app, and never where the visitor was going.
+func TestSigninPreviewsTheApp(t *testing.T) {
+	t.Parallel()
+	page := get(t, newApp(t), "/signin?return_to=%2Fx").Body.String()
+	body := strings.Join(metaPattern.FindAllString(page, -1), "\n")
+	name := namePattern.FindStringSubmatch(body)
+	if name == nil ||
+		!strings.Contains(body, `"og:title" content="`+name[1]+`"`) ||
+		!strings.Contains(body, `"og:url" content="`+testOrigin+`/"`) ||
+		strings.Contains(body, "return_to") {
+		t.Errorf("/signin does not preview as the app's home:\n%s", body)
+	}
+	if !brandPattern.MatchString(page) {
+		t.Errorf("/signin does not show the app's mark:\n%s", page)
+	}
+}
+
+// navigateAs is getAs as a page navigation, which the gate may redirect.
+func navigateAs(
+	t *testing.T, handler http.Handler, target string, cookie *http.Cookie,
+) *httptest.ResponseRecorder {
+	t.Helper()
+	request := httptest.NewRequest(http.MethodGet, target, nil)
+	request.Header.Set("Sec-Fetch-Mode", "navigate")
+	request.AddCookie(cookie)
+	recorder := httptest.NewRecorder()
+	handler.ServeHTTP(recorder, request)
+	return recorder
+}
+
+// The chooser, opened from each way, offers the next, and never an
+// authenticator code alone, which is off.
+func TestSigninOffersEveryWay(t *testing.T) {
+	t.Parallel()
+	handler := newApp(t)
+	everyWay := []string{"email", "passkey", "passphrase"}
+	for index, name := range everyWay {
+		opener := everyWay[(index+1)%len(everyWay)]
+		page := get(t, handler, "/signin?ways=1&way="+opener).Body.String()
+		if !strings.Contains(page, `href="/signin?way=`+name+`"`) ||
+			strings.Contains(page, "way=authenticator") {
+			t.Errorf("the chooser from %s lacks %s:\n%s", opener, name, page)
+		}
+	}
+}
+
+// A first sign-in by link leads on to the offer of a faster way in.
+func TestFirstLinkSignInShowsTheOffer(t *testing.T) {
+	t.Parallel()
+	handler, box := newAppWithMail(t)
+	cookie := signIn(t, handler, box, "ada@example.com")
+	recorder := navigateAs(t, handler, "/account", cookie)
+	href := recorder.Header().Get("Location")
+	if recorder.Code != http.StatusSeeOther ||
+		!strings.HasPrefix(href, "/signin/faster") {
+		t.Fatalf("/account = %d to %q, want the offer", recorder.Code, href)
+	}
+	page := navigateAs(t, handler, href, cookie).Body.String()
+	for _, name := range []string{"passkey", "passphrase"} {
+		if !strings.Contains(page, `href="/signin/add/`+name) {
+			t.Errorf("the offer lacks %s:\n%s", name, page)
+		}
+	}
+}
+
+// Behind a proxy, a visitor who spends their 20 links pauses nobody
+// else. Not parallel: it sets a variable New reads.
+func TestBehindAProxyEachVisitorHasTheirOwnBudget(t *testing.T) {
+	t.Setenv("__ENV___TRUSTED_PROXY_HOPS", "1")
+	mux, client := newApp(t), "198.51.100.6"
+	handler := http.HandlerFunc(func(response http.ResponseWriter,
+		request *http.Request) {
+		request.Header.Set("X-Forwarded-For", client)
+		mux.ServeHTTP(response, request)
+	})
+	var got []*httptest.ResponseRecorder
+	for range 21 {
+		got = append(got, get(t, handler, "/signin"))
+	}
+	time.Sleep(600 * time.Millisecond) // past the guard's MinAge
+	var target string
+	for index, page := range got {
+		if index == 20 {
+			client = "203.0.113.7"
+		}
+		address := strings.Repeat("a", index+1) + "@example.com"
+		form := powtest.Fill(t, page.Body.Bytes(),
+			url.Values{"force": {"1"}, "address": {address}})
+		target = post(t, handler, "/signin", form).Header().Get("Location")
+	}
+	if strings.Contains(target, "err=rate") {
+		t.Errorf("the second visitor was paused: %s", target)
+	}
+}

@@ -406,7 +406,7 @@ func TestThemeTokenContrastMeetsWCAG(t *testing.T) {
 func stageArtMix(t *testing.T, part string) (a string, p float64, b string) {
 	t.Helper()
 	re := regexp.MustCompile(`\[rst-stage-art-` + part + `\] \{[^}]*(?:fill|stroke): color-mix\(in srgb, var\((--rst-[a-z-]+)\) (\d+)%, var\((--rst-[a-z-]+)\)\)`)
-	m := re.FindStringSubmatch(string(TokensCSS()))
+	m := re.FindStringSubmatch(string(everyFiestaRule()))
 	if m == nil {
 		t.Fatalf("tokens.css paints [rst-stage-art-%s] with no color-mix(in srgb, var(--rst-…) N%%, var(--rst-…))", part)
 	}
@@ -442,7 +442,9 @@ func TestTheSigninCardStandsOutFromTheStageArt(t *testing.T) {
 	// What follows measures --rst-line-strong. Hold the card to it, or a
 	// later edit to the card's border leaves this passing about a colour
 	// nothing paints.
-	if !regexp.MustCompile(`\[rst-signin\] \{[^}]*border: 1px solid var\(--rst-line-strong\)`).Match(TokensCSS()) {
+	edge := regexp.MustCompile(`\[rst-signin\] \{[^}]*` +
+		`border: 1px solid var\(--rst-line-strong\)`)
+	if !edge.Match(everyFiestaRule()) {
 		t.Fatal("tokens.css no longer borders [rst-signin] with 1px solid var(--rst-line-strong), the colour this test measures")
 	}
 	for _, theme := range ThemeNames() {

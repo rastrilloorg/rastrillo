@@ -105,7 +105,8 @@ type Handoff struct {
 	Sessions   *sessions.Sessions
 	Home       string
 	Origin     string
-	SigninPath string
+	SigninPath  string
+	EnrolWithin time.Duration
 }
 
 func (h Handoff) Enrol(w http.ResponseWriter, r *http.Request)
@@ -113,16 +114,22 @@ func (h Handoff) Restore(w http.ResponseWriter, r *http.Request)
 ```
 
 The instance's two POST handlers. Mount `Enrol` behind
-`sessions.Require` and `Restore` on the signed-out router, both under
-the app-wide [csrf](/docs/reference/csrf) middleware. `Enrol` mints a
-fresh `Method: "vault"` session row via `sessions.Mint` — never the
-browser's own cookie — and answers the home URL whose fragment carries
-it. `Restore` adopts the token the browser unwrapped via
+`sessions.RequireFresh` and `Restore` on the signed-out router, both
+under the app-wide [csrf](/docs/reference/csrf) middleware. `Enrol`
+mints a copy of the browser's session via `sessions.MintFor` — never
+the browser's own cookie — and answers the home URL whose fragment
+carries it. It refuses a session signed in longer ago than
+`EnrolWithin` (default ten minutes) with 403. The copy keeps the
+session's method and sign-in time, so a restored session is worth no
+more than the one that enrolled it, and it ends when that session
+expires, signs out or is revoked. `Restore` adopts the token the browser unwrapped via
 `sessions.Adopt` and redirects to its same-site `return_to`; a dead
 token lands on `SigninPath` (default `/signin`) with no cookie, so a
 failed restore is a sign-in prompt, never an error page. The instance
 and the home never speak: everything secret rides URL fragments
 through the person's browser.
+
+Under a [`basepath`](/docs/reference/basepath), and on the app's direct host, both answer 404 and log an error to the default logger, because a tenant there signs people in through its hub.
 
 ```go
 type EnrolAnswer struct {

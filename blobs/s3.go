@@ -5,9 +5,11 @@ import (
 	"encoding/hex"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"net/url"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -27,14 +29,18 @@ type S3Config struct {
 	SecretKey string
 	Prefix    string // key prefix inside the bucket; default "blobs/"
 	HTTP      *http.Client
+	// MaxSize is the most bytes one Put stores (default MaxSize). Put
+	// spools to a temporary file, so a larger limit costs disk, not
+	// memory.
+	MaxSize int64
 }
 
 // S3 is a Store over one bucket, speaking the platform's delivered
 // contract and nothing more: Put/Get/Delete with the delivered
-// credentials against the delivered endpoint — no versioning, no
-// conditional writes, no SDK. Presigned URLs are minted here (PresignGet
-// /PresignPut) because the platform deliberately ships no signing
-// service.
+// credentials against the delivered endpoint — no versioning, no SDK,
+// and one conditional write, Put's If-None-Match. Presigned URLs are
+// minted here (PresignGet/PresignUpload) because the platform
+// deliberately ships no signing service.
 type S3 struct {
 	cfg S3Config
 }
@@ -52,6 +58,9 @@ func NewS3(cfg S3Config) (*S3, error) {
 	}
 	if cfg.HTTP == nil {
 		cfg.HTTP = &http.Client{Timeout: 60 * time.Second}
+	}
+	if cfg.MaxSize <= 0 {
+		cfg.MaxSize = MaxSize
 	}
 	return &S3{cfg}, nil
 }
@@ -107,27 +116,6 @@ func (s *S3) newRequest(ctx context.Context, method, hash string, body []byte, c
 	return req, nil
 }
 
-func (s *S3) Put(ctx context.Context, r io.Reader, contentType string) (Ref, error) {
-	data, err := io.ReadAll(r)
-	if err != nil {
-		return Ref{}, err
-	}
-	ref := Ref{Hash: hashOf(data), Size: int64(len(data)), ContentType: contentType}
-	req, err := s.newRequest(ctx, http.MethodPut, ref.Hash, data, contentType)
-	if err != nil {
-		return Ref{}, err
-	}
-	resp, err := s.cfg.HTTP.Do(req)
-	if err != nil {
-		return Ref{}, fmt.Errorf("rastrillo/blobs: s3 put: %w", err)
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode/100 != 2 {
-		return Ref{}, s3Error("put", resp)
-	}
-	return ref, nil
-}
-
 func (s *S3) Get(ctx context.Context, hash string) (io.ReadCloser, error) {
 	if err := checkHash(hash); err != nil {
 		return nil, err
@@ -178,72 +166,102 @@ func s3Error(op string, resp *http.Response) error {
 
 // PresignGet mints a URL that downloads the blob directly from the
 // bucket for ttl — the §5 "download straight to the bucket" path, bytes
-// never proxied through the app process.
+// never proxied through the app process. The URL signs a
+// Content-Disposition: attachment override, because an object stored
+// by an older release kept its uploader's type, text/html included. It
+// keeps such an object from opening as a page only where the backend
+// sends the header (AWS documents it for 200, not 206) and the browser
+// honours it; docs/site/reference/blobs.md says so.
 func (s *S3) PresignGet(hash string, ttl time.Duration) (string, error) {
 	if err := checkHash(hash); err != nil {
 		return "", err
 	}
-	return s.presign(http.MethodGet, hash, ttl)
+	return s.presign(http.MethodGet, s.key(hash), asDownload, ttl)
 }
 
-// PresignPut mints a URL that uploads directly to the blob's key for
-// ttl. The caller must already know the content hash (the client
-// computes it before asking) — that is what makes the key content-
-// addressed; note that without conditional-write support in the
-// platform contract, the server should verify the uploaded bytes hash
-// to the key before trusting the blob (fetch-and-check, or size/etag
-// comparison).
-func (s *S3) PresignPut(hash string, ttl time.Duration) (string, error) {
-	if err := checkHash(hash); err != nil {
-		return "", err
-	}
-	return s.presign(http.MethodPut, hash, ttl)
+// binding is what a presigned URL fixes besides its method and key:
+// headers the request must send with exactly these values (lower-case
+// names), and query parameters the bucket acts on.
+type binding struct {
+	header map[string]string
+	query  url.Values
 }
+
+// asDownload asks the bucket to answer a presigned GET as a file to
+// save. S3 applies response- overrides only to a signed request, and
+// the signature covers them, so a link cannot drop them. The stored
+// type is left alone: an <img> ignores the disposition but needs an
+// SVG's own type.
+var asDownload = binding{query: url.Values{
+	"response-content-disposition": {"attachment"},
+}}
 
 // presign implements SigV4 query-parameter signing ("Authenticating
-// Requests: Using Query Parameters"): credentials ride the query,
-// only host is signed, and the payload is UNSIGNED-PAYLOAD (the bytes
-// aren't known when the URL is minted). Pinned against the official
-// worked example in sigv4_test.go.
-func (s *S3) presign(method, hash string, ttl time.Duration) (string, error) {
+// Requests: Using Query Parameters"): credentials ride the query, host
+// and bound's headers are signed, and the payload is UNSIGNED-PAYLOAD
+// (the bytes aren't known when the URL is minted). Pinned against the
+// official worked example in sigv4_test.go.
+func (s *S3) presign(
+	method, key string, bound binding, ttl time.Duration,
+) (string, error) {
 	base, prefix := s.baseURL()
-	return presignURL(method, base+prefix+"/"+s.key(hash),
+	return presignURL(method, base+prefix+"/"+key, bound,
 		s.cfg.Region, s.cfg.AccessKey, s.cfg.SecretKey, ttl, time.Now())
 }
 
 // presignURL signs one URL with query-parameter SigV4. Split from the
 // store so the algorithm is pinnable against the official AWS worked
 // example verbatim, legacy global host and all.
-func presignURL(method, rawURL, region, accessKey, secretKey string, ttl time.Duration, now time.Time) (string, error) {
-	u, err := url.Parse(rawURL)
+func presignURL(
+	method, rawURL string, bound binding,
+	region, accessKey, secretKey string, ttl time.Duration, now time.Time,
+) (string, error) {
+	address, err := url.Parse(rawURL)
 	if err != nil {
 		return "", err
 	}
 	amzDate := now.UTC().Format("20060102T150405Z")
 	scope := now.UTC().Format("20060102") + "/" + region + "/s3/aws4_request"
+	names, headers := signedHeaders(address.Host, bound.header)
 
-	q := url.Values{}
-	q.Set("X-Amz-Algorithm", "AWS4-HMAC-SHA256")
-	q.Set("X-Amz-Credential", accessKey+"/"+scope)
-	q.Set("X-Amz-Date", amzDate)
-	q.Set("X-Amz-Expires", strconv.Itoa(int(ttl.Seconds())))
-	q.Set("X-Amz-SignedHeaders", "host")
+	query := url.Values{}
+	for name, values := range bound.query {
+		query[name] = values
+	}
+	query.Set("X-Amz-Algorithm", "AWS4-HMAC-SHA256")
+	query.Set("X-Amz-Credential", accessKey+"/"+scope)
+	query.Set("X-Amz-Date", amzDate)
+	query.Set("X-Amz-Expires", strconv.Itoa(int(ttl.Seconds())))
+	query.Set("X-Amz-SignedHeaders", names)
 
 	canonical := method + "\n" +
-		u.EscapedPath() + "\n" +
-		sigv4.CanonicalQuery(q) + "\n" +
-		"host:" + u.Host + "\n" +
-		"\n" +
-		"host\n" +
+		address.EscapedPath() + "\n" +
+		sigv4.CanonicalQuery(query) + "\n" +
+		headers + "\n" +
+		names + "\n" +
 		"UNSIGNED-PAYLOAD"
 
-	stringToSign := "AWS4-HMAC-SHA256\n" + amzDate + "\n" + scope + "\n" + sigv4.HexSHA256([]byte(canonical))
+	stringToSign := "AWS4-HMAC-SHA256\n" + amzDate + "\n" + scope + "\n" +
+		sigv4.HexSHA256([]byte(canonical))
 	kSig := sigv4.HMACSHA256([]byte("AWS4"+secretKey), now.UTC().Format("20060102"))
 	kSig = sigv4.HMACSHA256(kSig, region)
 	kSig = sigv4.HMACSHA256(kSig, "s3")
 	kSig = sigv4.HMACSHA256(kSig, "aws4_request")
 	sig := hex.EncodeToString(sigv4.HMACSHA256(kSig, stringToSign))
 
-	u.RawQuery = sigv4.CanonicalQuery(q) + "&X-Amz-Signature=" + sig
-	return u.String(), nil
+	address.RawQuery = sigv4.CanonicalQuery(query) + "&X-Amz-Signature=" + sig
+	return address.String(), nil
+}
+
+// signedHeaders is the SignedHeaders list and the canonical header
+// block for host and header, both in the sorted order SigV4 requires.
+func signedHeaders(host string, header map[string]string) (string, string) {
+	values := map[string]string{"host": host}
+	maps.Copy(values, header)
+	names := slices.Sorted(maps.Keys(values))
+	var block strings.Builder
+	for _, name := range names {
+		block.WriteString(name + ":" + strings.TrimSpace(values[name]) + "\n")
+	}
+	return strings.Join(names, ";"), block.String()
 }

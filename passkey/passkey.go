@@ -65,6 +65,7 @@ import (
 	"net/url"
 	"time"
 
+	"amadan.net/rastrillo/rastrillo/basepath"
 	"amadan.net/rastrillo/rastrillo/lastsignin"
 	"amadan.net/rastrillo/rastrillo/migrate"
 	"amadan.net/rastrillo/rastrillo/secondfactor"
@@ -98,7 +99,7 @@ var migrationFS embed.FS
 // single-use rows consumed by DELETE ... RETURNING. The half-session
 // and recovery-code tables this set once created are secondfactor's
 // now; its Schema adopts them (merge it after this one).
-var Schema = migrate.MustFromFS(migrationFS, "passkey")
+var Schema = declare(migrate.MustFromFS(migrationFS, "passkey"))
 
 // Config configures New. Sessions, DB and Origin are required.
 type Config struct {
@@ -137,6 +138,10 @@ type Config struct {
 	// it; without one, the person is signed in at the weaker tier and it
 	// is the app's job to nudge. Nil means no other factor exists.
 	OtherFactor func(subject string) (bool, error)
+
+	// RegisterWithin is how recently a session must have been proved to
+	// add a passkey. Default 10 minutes.
+	RegisterWithin time.Duration
 
 	// SignedInPath is where a discover sign-in lands when the request
 	// carries no same-site return_to. Default "/".
@@ -195,63 +200,20 @@ func New(cfg Config) (*Handlers, error) {
 	}, nil
 }
 
-// ── the sign-in half: completing secondfactor's half-session ────────
-
-// pending resolves the request's half-session through the Gate; with
-// no Gate configured nothing can ever be pending.
-func (h *Handlers) pending(r *http.Request) (secondfactor.Pending, bool) {
-	if h.cfg.Gate == nil {
-		return secondfactor.Pending{}, false
+// pathRouted answers 404 under a base path or on its direct host, and
+// logs it. Every tenant on a shared origin shares one relying party ID
+// and would set the same root __Host- cookies, so a passkey ceremony
+// here would sign the reader out of the hub and every other tenant
+// (spec §6.3: tenants verify, never mint; see sessions.ErrPathRouted).
+// A tenant signs people in through its hub. It runs before any
+// challenge, row or cookie.
+func (h *Handlers) pathRouted(w http.ResponseWriter, r *http.Request) bool {
+	if !basepath.PathRouted(r) {
+		return false
 	}
-	return h.cfg.Gate.Pending(r)
-}
-
-// SignInBegin is POST /passkey/signin/begin: mint an assertion
-// challenge for the pending half-session's subject — the Gate flow's
-// counterpart of StepUpBegin, keyed on the pending cookie instead of a
-// session (there is no session yet; that is the point).
-func (h *Handlers) SignInBegin(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
-		writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "method not allowed"})
-		return
-	}
-	p, ok := h.pending(r)
-	if !ok {
-		h.refuse(w)
-		return
-	}
-	h.begin(w, p.Subject, "signin")
-}
-
-// SignInFinish is POST /passkey/signin/finish: verify the assertion
-// against the pending subject's enrolled credentials, then complete
-// the half-session through the Gate — single use, so a raced second
-// finish loses — which mints the real session: the ORIGINAL
-// first-factor method plus "+passkey", AuthTime now. The JSON answer
-// carries "to" — the return_to the Gate stored — for the confirm
-// page's JS to navigate.
-func (h *Handlers) SignInFinish(w http.ResponseWriter, r *http.Request) {
-	p, ok := h.pending(r)
-	if !ok {
-		h.refuse(w)
-		return
-	}
-	_, a, ok := h.assert(w, r, p.Subject, "signin")
-	if !ok {
-		return
-	}
-
-	// Complete the half-session last, on success only — and refuse if
-	// a raced (or replayed) finish already did.
-	if err := h.cfg.Gate.Complete(w, r, p, methodFor(a)); err != nil {
-		if errors.Is(err, secondfactor.ErrConsumed) {
-			h.badRequest(w, r, err)
-			return
-		}
-		h.fail(w, "mint session", err)
-		return
-	}
-	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "to": p.ReturnTo})
+	h.cfg.Logger.Error("rastrillo/passkey: sign-in refused under a base path; sign in at the hub", "path", basepath.Path(r, r.URL.Path))
+	http.NotFound(w, r)
+	return true
 }
 
 // Enrolled reports whether subject has at least one passkey — the
@@ -422,6 +384,9 @@ func boolInt(b bool) int {
 // holds for this relying party (allowCredentials empty), and the
 // credential it answers with says who.
 func (h *Handlers) DiscoverBegin(w http.ResponseWriter, r *http.Request) {
+	if h.pathRouted(w, r) {
+		return
+	}
 	if r.Method != http.MethodPost {
 		writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "method not allowed"})
 		return
@@ -440,6 +405,9 @@ func (h *Handlers) DiscoverBegin(w http.ResponseWriter, r *http.Request) {
 // is where the page's JS should go next: the return_to, or the Gate's
 // confirm page.
 func (h *Handlers) DiscoverFinish(w http.ResponseWriter, r *http.Request) {
+	if h.pathRouted(w, r) {
+		return
+	}
 	subject, a, ok := h.assert(w, r, "", "discover")
 	if !ok {
 		return
@@ -562,15 +530,17 @@ func (h *Handlers) takeChallenge(clientDataJSON []byte, subject, purpose string)
 }
 
 // RegisterBegin is POST /passkey/register/begin: mint an enrollment
-// challenge for the signed-in caller.
+// challenge for a caller signed in within Config.RegisterWithin.
 func (h *Handlers) RegisterBegin(w http.ResponseWriter, r *http.Request) {
+	if h.pathRouted(w, r) {
+		return
+	}
 	if r.Method != http.MethodPost {
 		writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "method not allowed"})
 		return
 	}
-	sess, ok := h.current(r)
+	sess, ok := h.registrant(w, r)
 	if !ok {
-		h.refuse(w)
 		return
 	}
 	h.begin(w, sess.Subject, "register")
@@ -578,11 +548,13 @@ func (h *Handlers) RegisterBegin(w http.ResponseWriter, r *http.Request) {
 
 // RegisterFinish is POST /passkey/register/finish: verify the creation
 // ceremony (webauthn.mjs register()'s JSON, base64url fields) and
-// store the credential for the signed-in caller.
+// store the credential for a caller signed in within RegisterWithin.
 func (h *Handlers) RegisterFinish(w http.ResponseWriter, r *http.Request) {
-	sess, ok := h.current(r)
+	if h.pathRouted(w, r) {
+		return
+	}
+	sess, ok := h.registrant(w, r)
 	if !ok {
-		h.refuse(w)
 		return
 	}
 	var body struct {
@@ -656,6 +628,9 @@ func (h *Handlers) RegisterFinish(w http.ResponseWriter, r *http.Request) {
 // challenge for the caller — whose session may be stale; that is the
 // point — provided they have a passkey to assert with.
 func (h *Handlers) StepUpBegin(w http.ResponseWriter, r *http.Request) {
+	if h.pathRouted(w, r) {
+		return
+	}
 	if r.Method != http.MethodPost {
 		writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "method not allowed"})
 		return
@@ -683,6 +658,9 @@ func (h *Handlers) StepUpBegin(w http.ResponseWriter, r *http.Request) {
 // "passkey", AuthTime now — which is what satisfies
 // sessions.RequireFresh again.
 func (h *Handlers) StepUpFinish(w http.ResponseWriter, r *http.Request) {
+	if h.pathRouted(w, r) {
+		return
+	}
 	sess, ok := h.current(r)
 	if !ok {
 		h.refuse(w)
@@ -757,13 +735,4 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
 	json.NewEncoder(w).Encode(v)
-}
-
-// Sweep deletes expired challenge rows. Correctness never depends on
-// it — takeChallenge checks expiry itself — it just keeps abandoned
-// ceremonies from accumulating. Call it from boot, a sidecar pass, or
-// not at all (secondfactor.Sweep does the same for half-sessions).
-func Sweep(db *sql.DB, now time.Time) error {
-	_, err := db.Exec(`DELETE FROM passkey_challenges WHERE expires_at < ?`, now.UTC().Format(time.RFC3339))
-	return err
 }

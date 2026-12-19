@@ -19,6 +19,9 @@ which is what lets an addon ship on its own schedule.
 merges into `BootSchema` — never into its own `Schema`, or
 `rastrillo migration check` proposes dropping tables that `Models` does
 not know about. See [Migrations](/docs/migrations).
+It declares each table it creates on that set, saying whose data the table
+holds and how erasure treats it, so merging the set brings the
+declarations along. See [Declaring tables](/docs/audit).
 
 **It ships its own `SKILL.md`, inside the module.** The framework's sits
 at the repo root a scaffolded app points to; an addon's lands in the
@@ -84,6 +87,11 @@ if err != nil {
 Not `r`: that name is the chi router everywhere else, including
 [Passwords](/docs/passwords), and shadowing it here would cost you the
 router for the rest of the function.
+
+Password signup sends no mail, so it never proves the address is the
+invitee's: whoever first signs up using that address gets the
+invitation. Pair invitations with sign-in by emailed link, as
+[Passwords](/docs/passwords) explains.
 
 **What it deliberately does not do.** It is not an identity provider: it
 never mints a session, never hashes a password, never renders a sign-in

@@ -5,13 +5,16 @@ import (
 	"embed"
 	"encoding/hex"
 	"fmt"
+	"html/template"
 	"io/fs"
+	"maps"
 	"sort"
 	"strings"
 	"sync"
 	"testing/fstest"
 
 	"amadan.net/rastrillo/rastrillo"
+	"amadan.net/rastrillo/rastrillo/internal/vendored"
 	"amadan.net/rastrillo/rastrillo/rte"
 	"amadan.net/rastrillo/rastrillo/ui"
 )
@@ -28,24 +31,18 @@ import (
 var samplesFS embed.FS
 
 // galleryAssets is every stylesheet, script and sample picture the
-// tree ships, by its plain name: the framework's, one stylesheet per
-// theme, the gallery's own two, and the media-grid sample's four
-// pictures. Render writes each once, under its hashed name.
+// tree ships, by its plain name: every file an app vendors, one
+// stylesheet per theme in place of theme.css, the gallery's own two,
+// and the media-grid sample's four pictures. Render writes each once,
+// under its hashed name. The vendored files are all here because the
+// gallery renders ui's layouts outside ui.Pages, where they link every
+// optional script, and a layout that links an asset missing from the
+// tree fails the render of every page.
 func galleryAssets() map[string][]byte {
-	out := map[string][]byte{
-		"tokens.css":   ui.TokensCSS(),
-		"rastrillo.js": ui.ShimJS(),
-		"busy.js":      ui.BusyJS(),
-		"light.js":     ui.LightJS(),
-		"anchor.js":    ui.AnchorJS(),
-		"shell.js":     ui.ShellJS(),
-		"shell.css":    ui.ShellCSS(),
-		"select.js":    ui.SelectJS(),
-		"datetime.js":  ui.DatetimeJS(),
-		"calendar.js":  ui.CalendarJS(),
-		"gallery.js":   GalleryJS(),
-		"gallery.css":  GalleryCSS(),
-	}
+	out, _ := ui.VendoredAssets(RootTheme())
+	delete(out, "theme.css")
+	out["gallery.js"] = GalleryJS()
+	out["gallery.css"] = GalleryCSS()
 	for _, theme := range ui.ThemeNames() {
 		if css, ok := ui.ThemeCSS(theme); ok {
 			out["theme-"+theme+".css"] = css
@@ -68,7 +65,7 @@ func galleryAssets() map[string][]byte {
 // hashedNames maps each asset's plain name to the name it is written
 // under: name.<16 hex of its sha256>.ext. The tree is served by a static
 // edge that caches assets, and with plain names a deploy could pair a
-// new page with yesterday's cached tokens.css, a page of new markup
+// new page with yesterday's cached core.css, a page of new markup
 // drawn by old rules. A name that changes whenever the bytes do cannot
 // be served stale. The name is rastrillo.Assets' own, read off its Path
 // rather than computed again here, so the gallery and every scaffolded
@@ -101,8 +98,8 @@ func assetURL(mount, name string) string {
 }
 
 // assetFunc is the asset template func for one theme's pages. It takes
-// a name as the gallery's own templates write it ("tokens.css") or as
-// ui's layouts do ("static/tokens.css"), and theme.css, which the
+// a name as the gallery's own templates write it ("core.css") or as
+// ui's layouts do ("static/core.css"), and theme.css, which the
 // layouts link and an app vendors as one file, is this theme's own
 // stylesheet.
 func assetFunc(mount, theme string) func(string) string {
@@ -113,6 +110,92 @@ func assetFunc(mount, theme string) func(string) string {
 		}
 		return assetURL(mount, name)
 	}
+}
+
+// afterTheme is the URL of each stylesheet a page showing hooks links
+// after its theme. The tree is static and serves nothing sliced, so a
+// page links what ui.Pages links for an app built without Assets, each
+// file whole: extras.css, which no whole core.css carries, then the
+// page's shell file and the component stylesheets it shows.
+func afterTheme(mount string, hooks []string) []string {
+	links := []string{assetURL(mount, "extras.css")}
+	for _, sheet := range vendored.NeededStylesheets(hooks) {
+		links = append(links, assetURL(mount, sheet))
+	}
+	return links
+}
+
+// linkFuncs is asset for one theme's pages, and pageStylesheet and
+// pageComponentStylesheets, which ui's layouts and the gallery's own
+// page frames link their stylesheets by: core.css whole, then
+// afterTheme's files for the hooks the page shows. It returns where
+// those hooks go, which executeLinked fills before the page is
+// written.
+func linkFuncs(mount, theme string) (template.FuncMap, *[]string) {
+	shown := new([]string)
+	return template.FuncMap{
+		"asset": assetFunc(mount, theme),
+		"pageStylesheet": func() string {
+			return assetURL(mount, "core.css")
+		},
+		"pageComponentStylesheets": func() []string {
+			return afterTheme(mount, *shown)
+		},
+	}, shown
+}
+
+// demoApp is the app every demo shows, the sample brand's name.
+const demoApp = "Harbour"
+
+// shellFuncs is galleryFuncs with linkFuncs, for ui's layouts, which
+// the gallery renders outside ui.Pages, and siteHead, whose name the head's
+// tags carry. The demos have no icons of their own, so it links none.
+func shellFuncs(
+	locale, mount, theme string,
+) (template.FuncMap, *[]string) {
+	funcs := galleryFuncs(locale)
+	links, shown := linkFuncs(mount, theme)
+	maps.Copy(funcs, links)
+	funcs["siteHead"] = func() demoHead {
+		return demoHead{ui.SiteHead{Name: demoApp}}
+	}
+	return funcs, shown
+}
+
+// demoHead is a demo's siteHead. Only ui.Pages can run a page's blocks for
+// the head's tags, so a demo's preview title comes from its data.
+type demoHead struct{ ui.SiteHead }
+
+func (head demoHead) Block(name string, data any) (string, error) {
+	if name == "share-title" {
+		switch page := data.(type) {
+		case demoData:
+			return page.Title, nil
+		case shellData:
+			return page.Title, nil
+		}
+	}
+	return head.SiteHead.Block(name, data)
+}
+
+// executeLinked executes name against data and returns the page, its
+// stylesheets chosen by the hooks it shows: a first run executes it
+// against reading to read them, and the second writes the page. A
+// page frame reads itself without its body, whose code samples name
+// hooks as text that no element of the page carries.
+func executeLinked(
+	tmpl *template.Template, name string, reading, data any,
+	shown *[]string,
+) (string, error) {
+	var first strings.Builder
+	*shown = nil
+	if err := tmpl.ExecuteTemplate(&first, name, reading); err != nil {
+		return "", err
+	}
+	*shown = vendored.HooksIn([]byte(first.String()))
+	var page strings.Builder
+	err := tmpl.ExecuteTemplate(&page, name, data)
+	return page.String(), err
 }
 
 // rteFiles is rte.Assets(), every file by its path inside the tree: the

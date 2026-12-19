@@ -42,20 +42,19 @@ checkbox and kebab a list row carries. See
 func Funcs(opts ...Option) template.FuncMap
 ```
 
-The function map the partials need, for an app that renders through its
-own template tree instead of [`ui.Pages`](#pages). It holds twenty-four:
-`dict`, `list`, `menuGroup`, `searchClear`, `icon`, `iconAssets`, `opt`,
-`stageArt`, `displayURL`, `safeHref`, `rowMenuItems`, `paginationItems`,
-`rteEditor`, `localizer`, `withL`, `strong`, and the locale functions `T`,
-`Tf`, `Tbdi`, `number`, `displayValue`, `dateWords`, `money` and `actor`. Add your
-own on top; do not drop any. `rowMenuItems` checks `row-menu`'s items
-and stops the render on one it cannot show. `rteEditor` does the same for `rte-field`: it stops the render when `Editor` is missing, isn't an `rte.Field`, or declares an atom `Check` refuses.
+The function map the partials need, for an app that renders through its own template tree instead of [`ui.Pages`](#pages). It holds thirty-eight: `dict`, `list`, `menuGroup`, `searchClear`, `icon`, `iconAssets`, `opt`, `optTime`, `stageArt`, `displayURL`, `safeHref`, `rowMenuItems`, `paginationItems`, `rteEditor`, `localizer`, `withL`, `strong`, `path`, `needs`, `neededScripts`, `pageStylesheet`, `pageComponentStylesheets`, `pageScripts`, the data partials' `dataTable`, `chartBar`, `chartLine` and `chartSpark`, the head's `siteHead`, and the locale functions `T`, `Tf`, `Tbdi`, `Taround`, `number`, `displayValue`, `dateWords`, `money`, `actor` and `date`. Add your own on top; do not drop any. `rowMenuItems` checks `row-menu`'s items and stops the render on one it cannot show. `rteEditor` does the same for `rte-field`: it stops the render when `Editor` is missing, isn't an `rte.Field`, or declares an atom `Check` refuses. Outside `ui.Pages`, `pageStylesheet` links the whole `core.css` at `/static/core.css`, without a hash. `pageComponentStylesheets` links the whole `/static/extras.css` and `/static/data.css`, with no shell file. `pageScripts` gives every optional script, and `neededScripts` gives the three component scripts. Bind your own `pageStylesheet` to link the hashed file or a slice from `Assets.Stylesheet`. A topbar, sidebar or console layout rendered this way must also bind its own `pageComponentStylesheets` to link `extras.css`, `static/shell-<kind>.css` and `data.css`, in that order. Without it, the shell is unstyled.
 
 `opt` reads an optional key off a partial's data, whether it is a map or
-a struct, and gives nil when it is missing. `Tbdi` is `Tf` for a
+a struct, and gives nil when it is missing. `optTime` reads a date the
+same way, from a `time.Time` or a `*time.Time`, and gives nil when it is
+missing, zero or before year 1. `Tbdi` is `Tf` for a
 sentence that shows back something a visitor typed: each value is
 escaped and wrapped in `<bdi>`. `stageArt` draws the stage shell's
 backdrop from a word; the same word always draws the same picture.
+
+`path` puts the page's base path in front of a root-absolute URL, as `basepath.Join` does: `{{path $ (asset "static/theme.css")}}`, `{{path $ "/"}}`. It reads the base from the data's `Base`, which `Localized` carries, and returns the URL unchanged when there is none. The shells send every URL they write through it.
+
+`siteHead` gives the app's name, description and icons, as a [`SiteHead`](#site-and-sitehead). Outside `ui.Pages` it is empty, so `site-head` writes only `color-scheme`. Bind your own to fill it.
 
 `displayURL` and `safeHref` are `form.DisplayURL` and `form.SafeHref`,
 for showing an address that `field-url` collected. `displayURL` is the
@@ -80,9 +79,14 @@ and every other `Hidden` pair kept. See
 ```go
 func NewPages(cfg PagesConfig) (*Pages, error)
 func (p *Pages) Execute(w io.Writer, page string, data any) error
+func (p *Pages) Render(w http.ResponseWriter, r *http.Request, status int, page string, data func(takeFlash bool) (any, error)) error
+func (p *Pages) ExecuteRegions(w io.Writer, page string, names []string, data any) ([]string, error)
+func (p *Pages) WriteRegions(w http.ResponseWriter, r *http.Request, page string, names []string, data any) error
+func (p *Pages) HasRegions(page string, names []string) bool
 func (p *Pages) Middleware(next http.Handler) http.Handler
 func (p *Pages) Localizer(identity string) *Localizer
 func (p *Pages) LocalizerFor(r *http.Request) *Localizer
+func (p *Pages) Site() SiteHead
 
 type PagesConfig struct {
 	App      fs.FS               // the app's templates
@@ -94,6 +98,8 @@ type PagesConfig struct {
 	Catalog  rastrillo.Catalog   // Options.BaseCatalog
 	LocaleFS fs.FS               // Options.LocaleFS: locales/<code>.toml
 	Funcs    template.FuncMap    // the app's request-independent functions (icon, iconAssets, asset)
+	Assets   *rastrillo.Assets   // the app's static files; nil links the whole core.css
+	Site     Site                // the app's name and description
 	Compat   bool
 	Logger   *slog.Logger // nil means slog.Default()
 }
@@ -111,14 +117,65 @@ with that page's own file. A `PageFile` with a nil `FS` is read from
 is copied per language or per request, and the function map never
 changes after `NewPages` returns.
 
+Pages are [`tmpl`](/docs/reference/tmpl) templates. Once
+`rastrillo generate` has compiled them they render as compiled Go, and
+until then, or when a template has changed since, they render through
+`html/template` as before. You change nothing in your app.
+
 `Funcs` adds your own functions, such as your icon set's `icon` and
 `iconAssets` and your `asset`. A function named after a locale function,
-`localizer` or `withL` is refused:
+`localizer`, `withL` or `site` is refused:
 `ui: app function "T" would replace a framework function`.
+
+`Assets` is the app's `rastrillo.Assets`. With it, each page links a
+slice of `static/core.css` for its hooks, carrying `extras.css` and the
+page's shell file too, and `pageScripts` does not list an optional
+script the app has deleted. Without it, every page links the files
+whole. See
+[Templates](/docs/templates#the-page-s-stylesheet-and-scripts). The
+page's head links an icon only if `Assets` has it.
+
+`Site` is your app's name and description. Every shell writes them into
+the tab's title and the link-preview tags. See
+[Site and SiteHead](#site-and-sitehead).
 
 `Execute` renders a page. Its data must carry a non-nil localizer as
 `L`. It renders into a buffer and writes nothing unless the whole page
 rendered, so a failure is a clean error, not half a page.
+
+`Render` is the call to make from a handler. It answers a request for
+a page, whole or as the regions a live page asks for, in the order
+[`live.Render`](/docs/reference/live#render) gives, and with that
+page's own templates. `status` `0` means `200`, and a fragment keeps
+the status. `data` builds the page data: it is told whether this
+render may take the flash, and is not called when the answer is a
+navigation. Like `Execute`, the data must carry a localizer as `L`.
+An error from `data`, the localizer check or a template comes back
+with nothing written. An error while writing the response can come
+after it has started. An unknown page is an error.
+
+`HasRegions` reports whether a page defines a `region:<name>` template
+for any of `names` other than `notice`, which every layout has. A page
+that does not exist has none. Ask it before you take the flash: a GET
+that names only regions this page lacks is answered by navigating, and
+the page navigated to must still find the flash.
+
+`ExecuteRegions` renders those regions into `w`, in the order you name
+them. A name the page has no region for is skipped. The result lists
+what was rendered, for `live.Answer`. It has `Execute`'s localizer
+check, and like `Execute` it writes nothing unless every region
+rendered. The `region:` prefix is the whole safety rule: a name from a
+request reaches only templates the page marked as regions, never its
+layout or a partial.
+
+`WriteRegions` answers a fragment request. It renders with
+`ExecuteRegions`, sets `Rastrillo-Regions`, then writes the body. When
+nothing rendered, a `GET` or `HEAD` gets a `204` with
+`Rastrillo-Location` and no body. Pass it the `ResponseWriter`. Do not
+write what `ExecuteRegions` gave you yourself: the body would commit the
+headers first and `Rastrillo-Regions` would be lost. On error nothing is
+sent, so you can write your own 500. See [Live pages](/docs/live) and
+[`live`](/docs/reference/live).
 
 `Middleware` puts the request's localizer on the request, for
 `ForRequest`. Wrap your routes in it. `LocalizerFor` finds the
@@ -151,32 +208,30 @@ type Localized struct {
 	Locales []rastrillo.LocaleItem
 	Return  string
 	Scheme  string
+	Base    string
+	Origin  string
 }
 
 func ForRequest(r *http.Request) Localized
 func (l Localized) Localizer() *Localizer
 func (l Localized) Request() Localized
 
-var LocaleFuncs = []string{"T", "Tf", "Tbdi", "number", "displayValue", "dateWords", "money", "actor"}
+var LocaleFuncs = []string{"T", "Tf", "Tbdi", "Taround", "number", "displayValue", "dateWords", "money", "actor", "date"}
 var ErrNoLocalizer = errors.New(noLocalizerMsg)
 var ErrLegacyCall = errors.New(legacyCallMsg)
 ```
 
 A `Localizer` is one language: its catalog, and the CLDR locale its
-numbers and money are written in. `Identity` is the language code your
+numbers, money and dates are written in. `Identity` is the language code your
 app offers (`zh-TW`), `Format` the locale that formats it (`zh-Hant`),
 and `Dir` the page's `dir`, `rtl` or `ltr`. `Pages` makes one for each
 language you offer; `NewLocalizer` is for a test or your own rendering.
 
-A page's data carries its localizer as `L`. `ForRequest` gives the
-request's localizer, the language switcher's items, the path to come
-back to (locale prefix included) and the colour scheme the cookie
-chose, `light`, `dark` or `""` for System. Put them in a map as `L`,
-`Locales`, `Return` and `Scheme`, or embed `Localized` in a view
-struct. `Localized.Request` is promoted to every
-struct that embeds it, so a render function can read those values off
-any generated view. `WithLocalizer` and `LocalizerFrom` put a localizer
-on a request and read it back; `Pages.Middleware` uses them.
+A page's data carries its localizer as `L`. `ForRequest` gives the request's localizer, the language switcher's items, the path to come back to (locale prefix included), the colour scheme the cookie chose (`light`, `dark` or `""` for System), the base path and the app's public origin. Put them in a map as `L`, `Locales`, `Return`, `Scheme`, `Base` and `Origin`, or embed `Localized` in a view struct. `Localized.Request` is promoted to every struct that embeds it, so a render function can read those values off any generated view. `WithLocalizer` and `LocalizerFrom` put a localizer on a request and read it back; `Pages.Middleware` uses them.
+
+`Base` is the base path the request was served under, such as `/acme`, or `""` at the root, from `basepath.Base`. The `path` function reads it. `Return` stays the app's path, without the base.
+
+`Origin` is the request's public origin, such as `https://example.com`, from [`OriginFrom`](#withorigin-and-originfrom), or `""` when it is not known. Link previews need it.
 
 In a template, `{{$L := localizer $}}` finds `L` in the data, and
 `withL` adds it to a map passed to a partial. `LocaleFuncs` are the
@@ -187,14 +242,98 @@ functions that take `$L` first:
 | `{{T $L "key" args…}}` | `*Localizer`, key, optional name and value pairs | |
 | `{{Tf $L "key" "name" v …}}` | the same | |
 | `{{Tbdi $L "key" "name" v …}}` | the same | the values are escaped and wrapped in `<bdi>` |
-| `{{number $L v}}`, `{{displayValue $L v}}` | `*Localizer`, any value | a nil value renders as before |
+| `{{Taround $L "key" "name"}}` | `*Localizer`, key, a placeholder's name | the catalog string cut at `{name}`, as `.Before` and `.After`: put a block's output between them, which `Tf` cannot take |
+| `{{number $L v}}`, `{{displayValue $L v}}` | `*Localizer`, any value | a nil value renders as before; `number` also takes `"plain"`, `"grouped"`, `"percent"` and `"places" n` after the value, and writes a `number.Decimal` exactly |
 | `{{dateWords $L}}` | `*Localizer` | |
 | `{{money $L amount code}}` | `*Localizer`, an integer amount or a pointer to one, an ISO code | a nil amount writes nothing; there is no form without `$L` |
 | `{{actor $L a}}` | `*Localizer`, a `rastrillo.Actor` | see [actor](#actor) |
+| `{{date $L t "kind"}}` | `*Localizer`, a `time.Time` or a pointer to one, a kind of [dates](/docs/reference/dates) | in `t`'s own zone; a nil pointer writes nothing |
 
 `ErrNoLocalizer` is a locale call whose `$L` is nil, or page data with
 no `L`. `ErrLegacyCall` is a locale call without `$L`. Under `ui.Pages`
 both stop the page, unless `Compat` is on.
+
+## Site and SiteHead
+
+```go
+type Site struct{ Name, Description string }
+
+type SiteHead struct {
+	Name, Description                        string
+	Icon, IconICO, TouchIcon, Manifest, Card string
+	CardWidth, CardHeight                    int
+	ThemeLight, ThemeDark                    string
+}
+
+func (head SiteHead) Block(name string, data any) (string, error)
+func (head SiteHead) Image(data any) (string, error)
+func (head SiteHead) Locale(data any) string
+func (head SiteHead) ShareURL(data any, path string) string
+func (head SiteHead) SharePath(data any) string
+```
+
+`Site` is what your app calls itself. Pass it as `PagesConfig.Site`.
+
+`SiteHead` is what the `site-head` partial writes a page's icon, colour
+and link-preview tags from. In a template, `{{(siteHead).Name}}` reads it. In
+Go, `Pages.Site` returns it, for code that needs the icon's address:
+`pages.Site().Icon` is a path such as
+`/static/favicon.d1e8a70b5ccab1dc.svg`. The paths carry no base path, so
+in a page wrap them in `path`, and in Go use `basepath.Path`.
+
+`NewPages` fills it once, from `Site` and the files in `Assets`:
+
+| Field | Comes from |
+|---|---|
+| `Icon` | `static/favicon.svg` |
+| `IconICO` | `static/favicon.ico` |
+| `TouchIcon` | `static/apple-touch-icon.png` |
+| `Manifest` | `static/site.webmanifest` |
+| `Card` | `static/og.png` |
+| `CardWidth`, `CardHeight` | the size of `static/og.png` in pixels, or 0 if it is not a PNG that can be read |
+| `ThemeLight`, `ThemeDark` | the page background in `static/theme.css`, for each scheme |
+
+A field is empty when the app has no such file or setting, and its tag
+is left out.
+
+The methods are for `site-head` itself. `Block` is the text of one of the
+page's blocks. `Image` is the full address of the picture its `image`
+block names: an `https://` address as written, or a static file's. It is
+`""` for a path that is not a static file, and for a static file when
+the data has no `Origin`. `Locale` is the page's language as `og:locale`
+spells it, `en_GB` for `en-GB`, and `""` when its region is not known.
+`ShareURL` is the full address of a path, from the data's `Origin` and `Base`, without the query string:
+`{{(siteHead).ShareURL $ "/orders"}}`. It is `""` without an `Origin`.
+`SharePath` is the page's own path, from the data's `Return`.
+
+[Icons and link previews](/docs/templates#icons-and-link-previews) shows
+how a page changes its own preview.
+
+## WithOrigin and OriginFrom
+
+```go
+func WithOrigin(origin string) func(http.Handler) http.Handler
+func OriginFrom(r *http.Request) string
+```
+
+`WithOrigin` is middleware that records your app's public origin, so
+pages can write the full addresses link previews need. A new app guards
+its pages with it:
+
+```go
+guarded.Guard("origin", ui.WithOrigin(app.origin))
+```
+
+An app with no route table passes it as `rastrillo.Options.Wrap`.
+
+The origin is a scheme and a host, such as `https://example.com`. A
+slash at the end is dropped. Anything else after the host, or a scheme
+other than `http` or `https`, makes it unusable, and link previews then
+leave out their address and picture.
+
+`OriginFrom` reads the origin back, or gives `""`. `ForRequest` calls it
+for you. Under a [base path](/docs/reference/basepath) it gives
+`basepath.PublicOrigin` instead, so you need no `WithOrigin` there.
 
 ## money
 
@@ -326,16 +465,19 @@ The three shipped themes, `day` first: `day`, `plain`, `signal`.
 is not shipped — `rastrillo new --theme` calls it before it writes
 anything.
 
-A theme is colour, type family and shape; the structure is `tokens.css`.
+A theme sets colour, type family and shape. `core.css` and
+`extras.css` define the structure.
 It is one `:root` block under `color-scheme: light dark`, with every
 colour declared once as `light-dark(<light>, <dark>)` and two toggle
 rules at the foot setting nothing but `color-scheme`, so an explicit
 `[data-theme]` choice wins in both directions without restating a
-colour. The switch that sets it ships with the shells: the
-`scheme-menu` partial posts Light, Dark or System to `/_theme`, every
-layout writes `data-theme` on `<html>` from the cookie
-(`Localized.Scheme`) so the first paint is right, and `rastrillo.js`
-applies a choice in place. No attribute is System, the OS deciding.
+colour. The switch that sets it ships with the shells. The
+`scheme-menu` partial provides three icon buttons in the account card
+(beside the language menu in `column`). They post Light, Dark or System
+to `/_theme`. Every layout writes `data-theme` on `<html>` from the
+cookie (`Localized.Scheme`) so the first paint is right; `fiesta.js`
+applies a choice in place, and `rastrillo.js` writes the cookie for it.
+No attribute is System, the OS deciding.
 The switch picks the scheme only; which theme an app wears is the
 app's choice. Each file carries its own measured WCAG 2.2 AA contrast table in
 its header comment, for both schemes; `ui`'s `contrast_test.go` splits
@@ -586,31 +728,48 @@ func Layout(name string) ([]byte, bool)
 ```
 
 The five shipped page frames, `column` first: `column` is the plain
-centred page, `topbar` adds a header bar with nav and an account menu,
-`sidebar` a left rail that collapses to a `<details>` chrome bar below
-800px, and `console` is both at once — a brand-and-account bar across
-the top with the navigation rail beneath it down the side, which is the
-shape most admin consoles are. `Layout` returns one shell's complete
-`layout.html` text and reports `false` for a name that is not shipped.
+centred page, `topbar` adds a bar across the top with the nav and the
+account card, `sidebar` a rail down the side, and `console` is both at
+once, a bar across the top with the navigation rail beneath it down the
+side, which is the shape most admin consoles are. On a phone, `topbar`,
+`sidebar` and `console` show the sections as an index page under one
+header row; see
+[Templates](/docs/templates#on-a-phone-an-index-and-a-way-back).
+`Layout` returns one shell's complete `layout.html` text and reports
+`false` for a name that is not shipped.
 
 `stage` is one card centred over a full-page backdrop, for a page that
 stands alone, such as the sign-in screen. Its blocks are `title`,
-`lang`, `dir`, `head`, `backdrop` and `foot`.
+`lang`, `dir`, `head-early`, `head`, the five link-preview blocks,
+`backdrop` and `foot`.
 
 A shell executes `{{template "content" .}}` for the page body and wraps
 it in chrome made of blocks with working defaults: `title`, `lang`,
-`dir` and `head` in all five, plus `brand`, `nav`, `account` and
-`locale` in the three chrome shells, `profile`, `view` and `up` in
-`sidebar` and `console`, and `foot` in `topbar` and `console`. A shell
+`dir`, `head-early` and `head` in all five; `brand`, `nav`, `account`, `profile`,
+`locale`, `scheme`, `view`, `up` and `upLabel` in the three chrome
+shells; `locale` and `scheme` in `column`; and `foot` in `topbar` and
+`console`. A shell
 reads `L` from the data, and the chrome shells read `Locales` and
 `Return` for the language switcher if they are there. So a shell renders
 whether a handler passes a struct or a `dict`-built map, as long as it
 carries `L`.
 
+Every shell calls the `site-head` partial right after the viewport tag.
+It writes the icon, colour and link-preview tags. A page changes its
+preview with the blocks `description`, `image`, `image-alt`,
+`share-title` and `share-path`; see
+[Icons and link previews](/docs/templates#icons-and-link-previews).
+`title` is `Site.Name` by default, or "Hello" in an app with no name.
+
 `head` is the one that is not chrome: it is an empty slot at the foot of
-`<head>`, for a favicon, a meta tag, an extra stylesheet or a script
-that must run before the body. Being last means an app's own CSS wins
-the ties it should against `tokens.css` and the theme.
+`<head>`, for an extra stylesheet, a script that must run before the
+body, or a meta tag `site-head` does not write. It is still last, so an
+app's own CSS wins the ties it should against Fiesta's stylesheets and
+the theme.
+
+`head-early` comes before the stylesheets. Use it for scripts that must
+run before the page is styled, such as the passkey probe in
+`signin-head`. A script in `head` waits for the stylesheets.
 
 `rastrillo new --shell` writes the chosen one as
 `templates/layout.html`. It is an ordinary template from then on — no
@@ -618,16 +777,48 @@ pin, no vendoring test — so overriding a block, or rewriting the file
 outright, is expected on day one. [Templates](/docs/templates) has the
 block contract with a worked override.
 
+## Attributes
+
+```go
+type Attribute struct{ Name, Value string }
+func Attributes(src string) []Attribute
+```
+
+`Attributes` reads the attributes of every start tag in a template's
+text, in order. HTML and Go template comments are left out, and a name
+inside a quoted value is not read as an attribute. A tag cut short by a
+template action ends where the action starts. `rastrillo doctor` uses it
+to tell a layout with the old phone menu from a new one.
+
 ## The sign-in screen
 
 `signin` renders the whole sign-in card from an `auth.SigninState`, and
 `signin-title` the matching tab title. Pass `Brand` with a `Name`, and
 optionally a one-line `Pitch` and a `Mark` (an `<img>` or inline SVG as
-`template.HTML`). Every string comes from the base catalogs under
-`rastrillo.ui.signin_*`, in all twelve languages. The passkey button
-loads `passkey.JS()` from the `ScriptURL` you set, and only on a page
-that shows it; without that script it stays hidden, and the email form
-works as ever. See [Magic links](/docs/magic-links#use-the-shipped-screen-or-your-own).
+`template.HTML`). Pass `HideBrand: true` to leave that brand column
+out when your page draws the app's mark and name itself; the heading
+and tab title still use `Brand.Name`. Pass `EmailHelp` to add a help
+line below the email field. Use it when some addresses use a different
+sign-in method. The line appears only while the card asks for an email
+address. If Keymail fails, it is not shown because the button already
+says it will send a link. Every string comes from the base catalogs
+under `rastrillo.ui.signin_*`, in all twelve languages. The passkey
+button loads `passkey.JS()` from the `ScriptURL` you set, and only on a
+page that shows it. The button ships hidden. Put `signin-head` in the
+page's `head-early` block. Its script, from `ProbeURL`, shows the button
+before the page is first drawn, where the browser supports passkeys.
+Without it, the button appears late, once its module loads, and moves
+the form below it. If a passkey sign-in fails, the message appears in a
+note beside the button. The note takes no space, so the card does not
+move. Escape or the note's close button hides it. It also clears when
+someone tries again or sends the form. See [Magic
+links](/docs/magic-links#use-the-shipped-screen-or-your-own).
+
+With `auth.Config.SigninOneWay`, the card offers one way in, with
+**Other ways to sign in** below it. There the passkey button is the
+page's only way in. `signin-head` shows it before the page is first
+drawn, as on the email screen, so the page does not move. Where a passkey can't work, the script opens the
+email way. With script off, a line says a passkey needs JavaScript.
 
 ## Styleguide
 
@@ -639,40 +830,95 @@ The canonical markup for the markup idioms — structural components with
 an arbitrary caller body, such as the section box, the list-grid card,
 the modal route and the page shells, that a `html/template` partial
 can't wrap because it doesn't know that body's shape in advance.
-`tokens.css` ships the vocabulary; `Styleguide` is the exercised markup
+Fiesta's stylesheets ship the vocabulary; `Styleguide` is the exercised markup
 that goes with it, keyed by idiom name (`box`, `button`, `stat-band`,
 `list-grid`, `dropdown`, `form-layout`, `tblock`, `modal`, `help`,
-`selbox`, `shell-topbar`, `shell-sidebar`). The design-system page renders every sample it
-returns, and `ui_test.go`'s `TestIdiomClassesAreStyled` holds them
-honest against `tokens.css` in both directions: a sample can't write an
+`selbox`, `shell-topbar`, `shell-sidebar`). The same shapes are on
+the UI primitives page of Fiesta's design system, and `ui_test.go`'s
+`TestIdiomClassesAreStyled` holds them honest against those files in
+both directions: a sample can't write an
 attribute the stylesheet doesn't style, and an idiom can't ship
 undemonstrated. The returned map is a copy, safe to mutate.
+
+## StyleguideCSS
+
+```go
+func StyleguideCSS() string
+```
+
+The `list-grid` sample gets its columns from
+`.orders { --rst-cols: 2fr 110px var(--rst-col-menu); }`. The sample
+cannot include this rule because the default CSP drops `style`
+attributes and `<style>` blocks. Add a rule like this to your app's
+stylesheet, using a selector for your list. Rastrillo components does
+the same for its own grid samples: the rule is written into each preview
+document and shown as an HTML comment at the top of the sample's HTML
+tab.
 
 ## The vendored assets
 
 ```go
-func TokensCSS() []byte
+func CoreCSS() []byte
+func ExtrasCSS() []byte
 func ShimJS() []byte
 func BusyJS() []byte
+func LiveJS() []byte
+func LightJS() []byte
+func AnchorJS() []byte
 func SelectJS() []byte
 func DatetimeJS() []byte
 func CalendarJS() []byte
 func ShellJS() []byte
-func ShellCSS() []byte
+func TransitionJS() []byte
+func ShellNames() []string
+func ShellCSS(kind string) ([]byte, bool)
+func DataCSS() []byte
 ```
 
-`TokensCSS` is the design-token stylesheet `rastrillo new` writes once
-into the app's `static/`. `ShimJS` is `rastrillo.js` — the
-progressive-enhancement shim. It drives `data-poll` and
-`data-poll-push` ([Background jobs](/docs/jobs)), and it closes an open
-`<details>` menu on an outside click or Escape, which is the one part of
-the menu idiom the native element cannot express.
+Every file here but `rastrillo.js` and `live.js` is Fiesta's, from the
+release Rastrillo pins ([fiesta.rastrillo.org](https://fiesta.rastrillo.org)).
 
-`ShellJS` is `shell.js` and `ShellCSS` is `shell.css`: the sidebar and
-console shells' phone navigation, with the slide between pages, a back
-control that uses the browser's history when it can, and focus returned
-to the section you left. Only those two layouts link them, and both are
-optional.
+`CoreCSS` returns `core.css`, which holds the tokens and components
+every page has. `ExtrasCSS` returns `extras.css`, which holds
+components fewer pages use, such as menus, pickers, pagination and the
+modal. `rastrillo new` writes both files once into the app's `static/`
+directory. A page links one slice of them (see
+[Templates](/docs/templates#the-page-s-stylesheet-and-scripts)). An app
+that serves them itself serves `core.css` before `extras.css`.
+
+`ShimJS` returns `rastrillo.js`, Rastrillo's fragment shim. It drives `data-poll` and `data-poll-push`
+([Background jobs](/docs/jobs)), and it writes the `rastrillo_scheme`
+cookie when `fiesta.js` applies a colour-scheme choice in place.
+
+`fiesta.js` and `copy.js` have no function of their own;
+`VendoredAssets` carries them. `fiesta.js` loads on every page. It
+closes an open `<details>` menu on an outside click or Escape, which is
+the one part of the menu idiom the native element cannot express. It
+also lets a switch's knob be dragged, gives iOS its pressed state, and
+applies the colour-scheme control's choice without a reload. `copy.js`
+runs the Copy button on `rst-snippet`, and loads only on a page that
+shows one.
+
+`ShellJS` returns `shell.js`. It handles phone navigation in the
+topbar, sidebar and console shells. It slides between an index and its
+pages, provides a way back through the browser's history when
+possible, and returns focus to the section you left. Only those three
+layouts link it. It is optional.
+
+`ShellCSS(kind)` is one shell's stylesheet, written as
+`static/shell-<kind>.css`: its frame, the parts the shells share and
+the phone's slide. It reports `false` for a kind that is not a shell.
+`ShellNames` lists the kinds: `console`, `sidebar` and `topbar`. Under
+`ui.Pages`, a page in a shell gets its file's rules in its `core.css`
+slice, or links the whole file after the theme when there is no
+`Assets`.
+
+`DataCSS` is `data.css`, the stylesheet for data tables and charts. The
+layouts link it through `pageComponentStylesheets`, only on a page that
+shows a table or a chart; see
+[Templates](/docs/templates#tables-and-charts).
+
+`ComponentStylesheetsShown(layout, shared, page)` returns the component stylesheets, such as `data.css`, that a page built from those template sources would link under `ui.Pages`, read the way `ui.Pages` reads it. The app's own template functions are stood in for, so only what the templates say is read. `rastrillo doctor` uses it to find a layout that leaves a table or a chart unstyled.
 
 `AnchorJS` is `anchor.js`: in a browser without CSS anchor positioning
 it opens a dropdown's menu from its summary's other edge when the menu
@@ -680,11 +926,22 @@ would leave the screen. It does nothing where the browser has the
 feature, so an app can delete it, and its tag, once all its browsers do.
 
 `BusyJS` is `busy.js`,
-the busy rule: every submit button's label gives way to a spinner for
-at least 650ms, the button disables and the form refuses a second
-submit, and Back hands the form back — by default, with
+the busy rule: every submit button's label gives way to a spinner (a
+POST's at once, for at least 650ms; a GET's only if it takes more than
+500ms), the button disables and the form refuses a second submit, and
+Back hands the form back — by default, with
 `data-busy="false"` as the opt-out and `data-busy-label` as the label
 swap. Linking it is the whole opt-in.
+
+`LiveJS` is `live.js`, the live pages script. It opens one change stream
+per page and fetches a region again when a topic it shows has moved,
+keeping to the order the fetches began in. It leaves a region alone
+while someone is editing in it, and it never lets focus fall to
+`<body>`. It also sends a form marked `data-live-form` with `fetch` and
+swaps in the answer. It does nothing on a page without the
+`rastrillo-live` meta tag or a `data-live` region, so linking it on a
+static page is harmless. See [Live pages](/docs/live) and
+[`live`](/docs/reference/live).
 
 `LightJS` is `light.js`, the light the depth styles read: it sets
 `--rst-light-x` and `--rst-light-y` from the hour (its `FOLLOW` flag,
@@ -703,12 +960,13 @@ marked `data-rst-select="false"`. `DatetimeJS` backs the date fields: it
 turns an input carrying `data-rst-date` or `data-rst-time` into a
 combobox that reads "tomorrow", "next fri 9am" or "in 2 weeks" and
 writes the result back to the native input, which stays in the form as
-the value carrier. It holds no month names, no weekday names and no
-English vocabulary — the calendar names come from `Intl` in the page's
-language, and the words it matches on arrive on `data-rst-date-words`
-from the request's catalog.
-Its on-screen labels have English fallbacks, the same way `select.js`
-does, for a field that reaches it without the attributes.
+the value carrier. It holds no month or weekday names: those come from
+`Intl` in the page's language. Rastrillo fills `data-rst-date-words`,
+and each on-screen label's own `data-rst-date-*` attribute, from the
+request's catalog. The words it matches and the labels are read from
+their own attributes first, then from Fiesta's table for the page's
+language if the page loads one, then from the English built into the
+script. The partials always write the attributes.
 
 A select added after the page loads stays native until you ask: dispatch
 `rst:select-scan` on `document`, with `{detail: {root}}` to look only
@@ -718,11 +976,16 @@ there it has not enhanced already.
 The list opens downward unless there is not room for it below and there
 is more room above. It never goes past the edge of what the reader can
 see: if neither side has room for the whole list, it takes the bigger
-side and fits itself to it.
+side and fits itself to it. A box that scrolls, around the field, is an
+edge too, unless your stylesheet fixes the list to the screen or anchors
+it outside that box.
 
 Mark a bar that stays pinned below your form, such as a sticky save bar,
 with `data-rst-select-floor`. The list then treats the top of the bar as
 the bottom of the screen, so it never opens over the bar's buttons.
+Mark a header that stays pinned above it with `data-rst-select-ceiling`.
+The list then treats the bottom of the header as the top of the screen,
+so it never opens up behind the header.
 
 Inside an iframe, `select.js` sees only its own frame, so it cannot tell
 when the page around it hides part of the frame, for example behind a
@@ -747,7 +1010,7 @@ choose.
 
 It is a separate file from `datetime.js` because it is a separate job:
 one reads and writes dates as text, the other draws them. `datetime.js`
-looks it up at enhance time through `window.rastrilloCalendar`, so an
+looks it up at enhance time through `window.fiestaCalendar`, so an
 app that ships one and not the other still has a working field — the
 button falls back to the browser's own picker. Like the others it knows
 no month names, no weekday names and no English: the names, the digits
@@ -755,8 +1018,8 @@ and the day a week starts on all come from `Intl` for the page's `lang`,
 and its three visible strings arrive on `data-rst-date-calendar`,
 `data-rst-date-prev-month` and `data-rst-date-next-month`.
 
-All five are delivered once and yours from then on. Edit them freely;
-nothing in the framework overwrites them. The scaffold's
+All of them are delivered once and yours from then on. Edit them
+freely; nothing in the framework overwrites them. The scaffold's
 `vendored_test.go` pins the delivered copies byte-identical to these, so
 drift is something you choose rather than discover — name the file in
 that test's `vendoredIsMine` in the same commit as a deliberate edit.
@@ -768,10 +1031,11 @@ func VendoredAssets(theme string) (map[string][]byte, bool)
 ```
 
 `VendoredAssets` is the whole vendored set for one theme, keyed by the
-name each file takes in an app's `static/` directory: the five above
-plus `theme.css`, which is `ThemeCSS(theme)`. It reports `false` for a
-theme that is not shipped. `VendoredNames` is the same set as an ordered
-list of names, for reporting on the files one at a time.
+name each file takes in an app's `static/` directory: the files above,
+`fiesta.js` and `copy.js`, and `theme.css`, which is `ThemeCSS(theme)`.
+It reports `false` for a theme that is not shipped. `VendoredNames` is
+the same set as an ordered list of names, for reporting on the files
+one at a time.
 
 It exists so the list is written down once. `rastrillo new` writes these
 bytes, the `vendored_test.go` it generates compares the app's copies

@@ -41,7 +41,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/chromedp/cdproto/runtime"
 	"github.com/chromedp/chromedp"
 
 	"amadan.net/rastrillo/rastrillo"
@@ -205,17 +204,17 @@ func TestNoGalleryPageStillDrawsTheRakeLine(t *testing.T) {
 		name := tg.theme + "/" + tg.locale + "/" + tg.file
 		url := rig.Origin + pageHref(mountPath, tg.theme, tg.locale, tg.file)
 
-		if err := chromedp.Run(ctx,
+		if err := chromedp.Do(ctx,
 			chromedp.EmulateViewport(1280, 900),
 			chromedp.Navigate(url),
-			chromedp.WaitVisible(`[rst-page-header]`, chromedp.ByQuery),
+			chromedp.WaitVisible(chromedp.CSS(`[rst-page-header]`)),
 		); err != nil {
 			t.Fatalf("%s: driving the page: %v", name, err)
 		}
 		eagerly(t, ctx, name)
-		var raw string
-		if err := chromedp.Run(ctx, chromedp.Evaluate(headerRuleSweep, &raw,
-			func(p *runtime.EvaluateParams) *runtime.EvaluateParams { return p.WithAwaitPromise(true) })); err != nil {
+		raw, err := chromedp.Run(ctx, chromedp.Evaluate[string](headerRuleSweep,
+			chromedp.EvalAwaitPromise))
+		if err != nil {
 			t.Fatalf("%s: sweeping the headers: %v", name, err)
 		}
 		var got headerRuleSweepResult
@@ -255,7 +254,10 @@ func TestNoGalleryPageStillDrawsTheRakeLine(t *testing.T) {
 				t.Errorf("%s: [rst-page-header]::after still lays out a %dpx box", where, h.AfterWidth)
 			}
 			if h.TokenRaw == "rgba(0, 0, 0, 0)" {
-				t.Errorf("%s: --rst-header-rule resolves to nothing in this document, so the border fell back to currentColor. This document has tokens.css without a theme", where)
+				t.Errorf("%s: --rst-header-rule resolves to nothing in "+
+					"this document, so the border fell back to "+
+					"currentColor. This document has core.css without "+
+					"a theme", where)
 			}
 			if h.Rule != h.Token {
 				t.Errorf("%s: the header rule painted %s, but this document's --rst-header-rule is %s (%s)", where, h.Rule, h.Token, h.TokenRaw)
@@ -309,11 +311,14 @@ func rakeLineHandler(t *testing.T) http.Handler {
   position: absolute;
 }
 `
-	t.Logf("CONTROL: serving tokens.css with the rake line appended; this run is EXPECTED to fail on every page")
+	t.Logf("CONTROL: serving core.css with the rake line appended; " +
+		"this run is EXPECTED to fail on every page")
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		// tokens.<hash>.css: the tree writes every asset under its
+		// core.<hash>.css: the tree writes every asset under its
 		// content hash.
-		if base := path.Base(r.URL.Path); !strings.HasPrefix(base, "tokens.") || !strings.HasSuffix(base, ".css") {
+		base := path.Base(r.URL.Path)
+		if !strings.HasPrefix(base, "core.") ||
+			!strings.HasSuffix(base, ".css") {
 			tree.ServeHTTP(w, r)
 			return
 		}

@@ -2,9 +2,13 @@ package db
 
 import (
 	"bytes"
+	"context"
+	"database/sql"
 	"errors"
 	"log/slog"
+	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -45,6 +49,59 @@ func TestOpenWALAndPing(t *testing.T) {
 // shipping WAL frames will already have read it. Measured by writing a
 // value, deleting it and grepping the raw bytes; the conclusion is in
 // SKILL.md because the fix is "do not write it", not a pragma.
+// The event log's stream prefixes are byte ranges, which SQLite's
+// text order matches only in UTF-8, so Open refuses a UTF-16 file, and
+// still opens a UTF-8 one. The refusal and the docs offer no command to
+// convert it: .dump and .recover cut text at a NUL in any column, and a
+// path pasted into a shell line would be read as shell.
+func TestOpenRefusesAUTF16Database(t *testing.T) {
+	for encoding, refused := range map[string]bool{
+		"UTF-16le": true, "UTF-16be": true, "UTF-8": false,
+	} {
+		path := filepath.Join(t.TempDir(), "app.db")
+		raw, err := sql.Open("sqlite", path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, err = raw.Exec(`PRAGMA encoding = '` + encoding + `';
+			CREATE TABLE fixes_the_encoding (x)`)
+		raw.Close()
+		if err != nil {
+			t.Fatal(err)
+		}
+		opened, err := Open(path, nil)
+		if err == nil {
+			opened.Close()
+		}
+		if refused && (err == nil ||
+			!strings.Contains(err.Error(), strconv.Quote(path)) ||
+			!strings.Contains(err.Error(), "#a-utf-16-database") ||
+			!strings.Contains(err.Error(), "do not convert it")) {
+			t.Errorf("Open on a %s database: %v, want a refusal naming "+
+				"the quoted path and the docs", encoding, err)
+		}
+		if !refused && err != nil {
+			t.Errorf("Open on a %s database: %v", encoding, err)
+		}
+	}
+	page, err := os.ReadFile("../docs/site/reference/db.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, section, found := strings.Cut(string(page),
+		"\n### A UTF-16 database\n")
+	section, _, _ = strings.Cut(section, "\n## ")
+	if !found {
+		t.Fatal("the refusal links a section db.md does not have")
+	}
+	if strings.Contains(section, "```") ||
+		!strings.Contains(section, "Do not convert") ||
+		!strings.Contains(section, "open an issue") {
+		t.Errorf("db.md's UTF-16 section must say keep the file and open "+
+			"an issue, with no command to convert it:\n%s", section)
+	}
+}
+
 func TestSecureDeleteOnTheWriterSticks(t *testing.T) {
 	d, err := Open(filepath.Join(t.TempDir(), "app.db"), nil)
 	if err != nil {
@@ -317,5 +374,61 @@ func TestTimesAreStoredInUTCWhateverZoneTheyArriveIn(t *testing.T) {
 	}
 	if !back.Equal(tokyo) || back.Location() != time.UTC {
 		t.Errorf("read back %v (%s), want %v in UTC", back, back.Location(), tokyo.UTC())
+	}
+}
+
+// Both pools share one DSN, so both connections must say NORMAL: the
+// writer because FULL makes every commit wait on an fsync (#234), the
+// reader so that no pool opens the file with a different durability
+// than the other.
+func TestBothPoolsOpenAtSynchronousNormal(t *testing.T) {
+	opened, err := Open(filepath.Join(t.TempDir(), "app.db"), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer opened.Close()
+	assertSynchronous(t, opened, 1)
+}
+
+// An app that must not lose a commit to a power cut asks for FULL, and
+// gets it on both pools (#261).
+func TestDurableCommitsOpensBothPoolsAtSynchronousFull(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "app.db")
+	opened, err := Open(path, nil, DurableCommits())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer opened.Close()
+	assertSynchronous(t, opened, 2)
+}
+
+// assertSynchronous holds several reader connections at once, so the
+// pool must open new ones, and each must carry the level from the DSN.
+func assertSynchronous(t *testing.T, opened *DB, want int) {
+	t.Helper()
+	ctx := context.Background()
+	connections := map[string]*sql.Conn{}
+	names := []string{"writer", "reader 1", "reader 2", "reader 3"}
+	for _, name := range names {
+		pool := opened.reader
+		if name == "writer" {
+			pool = opened.writer
+		}
+		connection, err := pool.Conn(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer connection.Close()
+		connections[name] = connection
+	}
+	for name, connection := range connections {
+		var level int
+		row := connection.QueryRowContext(ctx, "PRAGMA synchronous")
+		if err := row.Scan(&level); err != nil {
+			t.Fatal(err)
+		}
+		if level != want {
+			t.Errorf("%s synchronous = %d, want %d", name, level, want)
+		}
 	}
 }

@@ -16,7 +16,7 @@ The proof of work makes every submission cost the sender some CPU time. A person
 
 The browser half ships from this module alongside the Go half. The solver in the page and the verifier in Go must hash byte-identical input, and when they disagree the visitor's proof is refused with nothing on the page or in the log to explain it. A browser test runs the shipped solver in Chromium against the Go verifier, and serving both from one module means they can't be different versions of each other.
 
-What it doesn't do: proof of work prices out scripted abuse and nothing more. Even 18 bits is under a millisecond on a commodity GPU, so an attacker who pays for the solves gets through. The defence against that is a persisted budget on whatever the form spends (mail per address, rows per hour, money), and `pow` has none. Its own counters live in memory and reset on restart.
+What it doesn't do: proof of work prices out scripted abuse and nothing more. Even 18 bits is under a millisecond on a commodity GPU, so an attacker who pays for the solves gets through. The defence against that is a persisted budget on whatever the form spends (mail per address, rows per hour, money), and `pow` has none. Its own counters live in memory and reset on restart. Keep that budget with [`ratelimit`](/docs/reference/ratelimit): one per visitor and one per target.
 
 ## Wiring it up
 
@@ -89,6 +89,8 @@ Mint a `Form` when you render the page, under a scope that names the form:
 f := guard.Form(time.Now(), "myapp/contact")
 ```
 
+Under a base path, call `f.At(r)` before rendering it: `At` returns a copy whose script and worker URLs carry the request's base, so the browser fetches them from the app and not the hub.
+
 The scope is sealed into the token and compared when it comes back, so a token minted for one form is refused by another. Namespace it the way `auth` (`rastrillo/auth/begin`) and `password` (`rastrillo/password/signin` and `.../signup`) do. If the form exists once per event or per account, put that in the scope too.
 
 Then render it:
@@ -102,9 +104,9 @@ Then render it:
 {{.Proof.Script}}
 ```
 
-`Fields` is the sealed hidden inputs, the empty input the solver writes its answer into, and the honeypot. Use it rather than writing them yourself. The honeypot has an accessibility contract (`aria-hidden` on its wrapper, `tabindex="-1"`, `autocomplete="off"`, a name no browser autofills), and if any part of it is missing, a screen-reader user or a password manager fills the trap. `Attrs` goes on the `<form>` and tells the module the nonce, the difficulty, the worker's URL and how much of the minimum age is left. `Script` is the module's `<script type="module">` tag: render it once per page, however many forms the page has.
+`Fields` is the sealed hidden inputs, the empty input the solver writes its answer into, and the honeypot. Use it rather than writing them yourself. The honeypot has an accessibility contract (`aria-hidden` on its wrapper, `tabindex="-1"`, `autocomplete="off"`, a name no browser autofills), and if any part of it is missing, a screen-reader user or a password manager fills the trap. `Attrs` goes on the `<form>` and tells the module the nonce, the difficulty, the worker's URL and how much of the minimum age is left. `Script` is the module's `<script type="module">` tag, after a small script that shows the status if the module fails to load. Render it once per page, however many forms the page has.
 
-When the form needs a script, `form-foot`'s `Proof` key does the rest: the submit is rendered disabled with `data-pow-submit`, followed by the status line and a `<noscript>` line saying the form needs JavaScript. If you write your own button:
+When the form needs a script, `form-foot`'s `Proof` key renders the submit disabled with `data-pow-submit`, followed by the status and a `<noscript>` line saying the form needs JavaScript. If you write your own button:
 
 ```html
 <button type="submit"{{if .Proof.NeedsScript}} disabled data-pow-submit{{end}}>Send</button>
@@ -112,11 +114,13 @@ When the form needs a script, `form-foot`'s `Proof` key does the rest: the submi
 {{if .Proof.NeedsScript}}<noscript><p>{{T $L "rastrillo.ui.pow_noscript"}}</p></noscript>{{end}}
 ```
 
-A disabled submit is the only starting point that fails safe. JavaScript can't enable a control from inside `<noscript>`, and a module that's blocked by a CSP, missing, or throws leaves an honest disabled button instead of one that looks live and does nothing. The status line ("If this form doesn't respond, reload the page.") shows from the first paint, and the module hides it once the form is ready, so if the module never runs, the line is still there and still true. If the worker fails, the module shows it again. Render it inside the form. A submit button outside the form, attached with `form="..."`, works as long as it carries `data-pow-submit`.
+A disabled submit is the only starting point that fails safe. JavaScript can't enable a control from inside `<noscript>`. A module that's blocked by a CSP, missing, or throws leaves an honest disabled button instead of one that looks live and does nothing.
+
+The status takes no space, so nothing moves when the module loads. `StatusLine` puts its words ("If this form doesn't respond, reload the page.") in a live region hidden with `rst-sr-only`, which only screen readers read. While the proof runs, the submit shows its busy state with `aria-busy` and a spinner. Under forced colours, it shows no spinner. `aria-busy` marks it busy. If the worker fails or `pow.js` fails to load, the words appear on the page, and the page may move. If the worker fails, the live region also announces the words. `Script` loads `pow-hint.js` first to detect that failure, so serve all of `pow.Assets()` from one path. A CSP that blocks every script blocks both scripts, and the button stays disabled. The hidden style comes from `core.css`; on a page without it, the words show as a line. Render the status inside the form. A submit button outside the form, attached with `form="..."`, works as long as it carries `data-pow-submit`.
 
 If the visitor submits before the solve or the minimum age is done, the module holds the submit, shows `busy.js`'s busy state on the button (`aria-busy`, the spinner, `data-busy-label`), and sends it with the button they pressed once both are done. A button rendered with `autofocus` gets its focus back when the module enables it, so a one-tap sign-in still answers Enter.
 
-The baseline CSP allows all of this: the worker is same-origin, and the honeypot's inline style is allowed by its hash. If you replace the policy, keep `'unsafe-hashes'` and `pow.HoneypotStyleHash` in `style-src`, or the trap field shows on your form.
+The baseline CSP allows all of this: the worker is same-origin, and the honeypot's inline style is allowed by its hash. If you replace the policy, keep `'unsafe-hashes'` and `pow.HoneypotStyleHash` in `style-src`, or the trap field shows on your form. To allow another source without replacing the baseline policy, use `Options.CSPAllow`. It keeps both the hash and `'unsafe-hashes'`.
 
 **Never cache a page that carries a challenge.** One token on a shared cached page is one token for every visitor, and the first to submit spends it for everyone else. `pow` can't set headers from a template, so set `Cache-Control: no-store` on every such response yourself. `auth`'s `PrepareSigninResponse` and `password`'s handlers already do.
 
@@ -348,6 +352,7 @@ type Parent struct {
 }
 
 type Form struct{ Challenge }
+func (f Form) At(r *http.Request) Form
 func (f Form) Attrs() template.HTMLAttr
 func (f Form) Script() template.HTML
 func (f Form) StatusLine(text string) template.HTML

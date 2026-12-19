@@ -6,5 +6,8 @@
      Keys:
        Name, Label  strings, required
        Value        string, optional
-       Checked, Disabled  bools, optional */}}
-{{define "field-check"}}<label rst-switch><input type="checkbox" name="{{.Name}}"{{with .Value}} value="{{.}}"{{end}}{{if .Checked}} checked{{end}}{{if .Disabled}} disabled{{end}}><span rst-switch-track aria-hidden="true"></span> {{.Label}}</label>{{end}}
+       Checked, Disabled, Required  bools, optional
+     Required is for a box that must be ticked before the form can go
+     (an acknowledgement): the browser refuses the submission, scripts
+     on or off. The handler still has to refuse an unticked box itself. */}}
+{{define "field-check"}}<label rst-switch><input type="checkbox" name="{{.Name}}"{{with .Value}} value="{{.}}"{{end}}{{if .Checked}} checked{{end}}{{if .Disabled}} disabled{{end}}{{if .Required}} required{{end}}><span rst-switch-track aria-hidden="true"></span> {{.Label}}</label>{{end}}

@@ -65,18 +65,24 @@ func signinServer(body string) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /tokens.css", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/css")
-		w.Write(TokensCSS())
+		w.Write(everyFiestaRule())
 	})
 	mux.HandleFunc("GET /theme.css", func(w http.ResponseWriter, r *http.Request) {
 		css, _ := ThemeCSS(ThemeNames()[0])
 		w.Header().Set("Content-Type", "text/css")
 		w.Write(css)
 	})
-	// The door's script, empty: the drive measures the door as a
+	// The door's scripts, empty: the drive measures the door as a
 	// browser leaves it when no WebAuthn is found, button still hidden.
-	mux.HandleFunc("GET /static/passkey-signin.mjs", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "text/javascript")
-	})
+	for _, script := range []string{
+		"passkey-signin.mjs", "passkey-probe.js",
+	} {
+		mux.HandleFunc("GET /static/"+script, func(
+			w http.ResponseWriter, r *http.Request,
+		) {
+			w.Header().Set("Content-Type", "text/javascript")
+		})
+	}
 	mux.HandleFunc("GET /", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		fmt.Fprint(w, `<!doctype html><html lang="en"><head><meta charset="utf-8">`+
@@ -96,7 +102,7 @@ type signinLayout struct {
 	// The Preview passkey door: the wrapper against its button while
 	// the message is empty, and the space above the message once the
 	// script has written to it.
-	WrapperHeight, ButtonHeight, MessageSpacing float64
+	WrapperHeight, ButtonHeight, MessageSpacing, WrittenHeight float64
 	// The brand column's type: pitch, name, and the door's heading.
 	Pitch, Name, Heading float64
 	// The mark's colour against the accent's.
@@ -118,11 +124,11 @@ func TestTheSigninCardLaysOutAsDesigned(t *testing.T) {
 	defer cancel()
 
 	var got signinLayout
-	if err := chromedp.Run(ctx,
+	if err := chromedp.Do(ctx,
 		chromedp.EmulateViewport(1280, 900),
 		chromedp.Navigate(rig.Origin+"/"),
-		chromedp.WaitVisible(`#case-link [rst-signin]`, chromedp.ByQuery),
-		chromedp.Evaluate(`(function () {
+		chromedp.WaitVisible(chromedp.CSS(`#case-link [rst-signin]`)),
+		harness.Into(&got, chromedp.Evaluate[signinLayout](`(function () {
   const out = { ZeroHeight: {} };
   const btn = document.querySelector("#case-link [rst-signin-form] button");
   const bdi = btn.querySelector("bdi");
@@ -149,7 +155,11 @@ func TestTheSigninCardLaysOutAsDesigned(t *testing.T) {
   out.ButtonHeight = pk.getBoundingClientRect().height;
   const msg = wrap.querySelector("[rst-signin-passkey-msg]");
   msg.textContent = "No passkey was used.";
-  out.MessageSpacing = msg.getBoundingClientRect().top - pk.getBoundingClientRect().bottom;
+  const note = msg.closest("[rst-signin-passkey-note]").getBoundingClientRect();
+  const b = pk.getBoundingClientRect();
+  out.MessageSpacing = wrap.getAttribute("rst-signin-passkey") === "before" ?
+    b.top - note.bottom : note.top - b.bottom;
+  out.WrittenHeight = wrap.getBoundingClientRect().height;
 
   const size = sel => parseFloat(getComputedStyle(document.querySelector("#case-link " + sel)).fontSize);
   out.Pitch = size("[rst-signin-pitch]");
@@ -161,7 +171,7 @@ func TestTheSigninCardLaysOutAsDesigned(t *testing.T) {
   document.body.appendChild(probe);
   out.Accent = getComputedStyle(probe).color;
   return out;
-})()`, &got),
+})()`)),
 	); err != nil {
 		t.Fatal(err)
 	}
@@ -180,8 +190,17 @@ func TestTheSigninCardLaysOutAsDesigned(t *testing.T) {
 	if d := got.WrapperHeight - got.ButtonHeight; d < -0.5 || d > 0.5 {
 		t.Errorf("with its message empty the passkey pair is %.2fpx tall and its button %.2fpx; the empty message is taking space", got.WrapperHeight, got.ButtonHeight)
 	}
+	// Written, the message is a note beside the button, off it but in
+	// no line of its own: a line moved Continue under a tap (#437).
+	grown := got.WrittenHeight - got.ButtonHeight
+	if grown < -0.5 || grown > 0.5 {
+		t.Errorf("with a message the passkey pair is %.2fpx tall and its "+
+			"button %.2fpx; the message is taking space",
+			got.WrittenHeight, got.ButtonHeight)
+	}
 	if got.MessageSpacing < 4 {
-		t.Errorf("a written passkey message sits %.2fpx under its button; it needs space once it has something to say", got.MessageSpacing)
+		t.Errorf("a written passkey message sits %.2fpx off its button; "+
+			"it needs a gap", got.MessageSpacing)
 	}
 	if got.Pitch <= got.Heading || got.Pitch <= got.Name {
 		t.Errorf("the pitch is %.1fpx, the door's heading %.1fpx and the name %.1fpx; the pitch is the column's dominant line", got.Pitch, got.Heading, got.Name)
@@ -246,11 +265,11 @@ func TestSigninControlsStayInsideTheCardOnAPhone(t *testing.T) {
 
 	for _, width := range []int64{320, 390} {
 		var got map[string][]string
-		if err := chromedp.Run(ctx,
+		if err := chromedp.Do(ctx,
 			chromedp.EmulateViewport(width, 900),
 			chromedp.Navigate(rig.Origin+"/"),
-			chromedp.WaitVisible(`#case-0-false [rst-signin]`, chromedp.ByQuery),
-			chromedp.Evaluate(fitJS, &got),
+			chromedp.WaitVisible(chromedp.CSS(`#case-0-false [rst-signin]`)),
+			harness.Into(&got, chromedp.Evaluate[map[string][]string](fitJS)),
 		); err != nil {
 			t.Fatal(err)
 		}
@@ -303,15 +322,17 @@ func TestTheOrDividerShowsOnlyWithThePasskeyButton(t *testing.T) {
   return out;
 })()`
 	var before, after map[string]*orState
-	if err := chromedp.Run(ctx,
+	if err := chromedp.Do(ctx,
 		chromedp.EmulateViewport(1280, 900),
 		chromedp.Navigate(rig.Origin+"/"),
-		chromedp.WaitVisible(`#case-ask-preview [rst-signin]`, chromedp.ByQuery),
-		chromedp.Evaluate(read, &before),
+		chromedp.WaitVisible(chromedp.CSS(`#case-ask-preview [rst-signin]`)),
+		harness.Into(&before, chromedp.Evaluate[map[string]*orState](read)),
 		// What the door's script does once it has found a working
 		// WebAuthn: it unhides the button, and nothing else.
-		chromedp.Evaluate(`document.querySelectorAll("[data-rst-passkey]").forEach(b => { b.hidden = false; }); "ok"`, new(string)),
-		chromedp.Evaluate(read, &after),
+		chromedp.Evaluate[chromedp.Void](
+			`document.querySelectorAll("[data-rst-passkey]")
+				.forEach(b => { b.hidden = false; }); "ok"`),
+		harness.Into(&after, chromedp.Evaluate[map[string]*orState](read)),
 	); err != nil {
 		t.Fatal(err)
 	}
@@ -358,17 +379,17 @@ func TestABlockLinkButtonStaysInsideItsContainer(t *testing.T) {
 	defer cancel()
 
 	var bad []string
-	if err := chromedp.Run(ctx,
+	if err := chromedp.Do(ctx,
 		chromedp.EmulateViewport(390, 900),
 		chromedp.Navigate(rig.Origin+"/"),
-		chromedp.WaitVisible(`#box a`, chromedp.ByQuery),
-		chromedp.Evaluate(`(function () {
+		chromedp.WaitVisible(chromedp.CSS(`#box a`)),
+		harness.Into(&bad, chromedp.Evaluate[[]string](`(function () {
   const box = document.getElementById("box").getBoundingClientRect();
   return [...document.querySelectorAll("#box a")].map(a => [a, a.getBoundingClientRect()])
     .filter(([, r]) => r.left < box.left - 0.5 || r.right > box.right + 0.5)
     .map(([a, r]) => a.getAttribute("rst-btn") + " spans " + r.left.toFixed(1) + ".." + r.right.toFixed(1) +
       " in " + box.left.toFixed(1) + ".." + box.right.toFixed(1));
-})()`, &bad),
+})()`)),
 	); err != nil {
 		t.Fatal(err)
 	}

@@ -59,7 +59,7 @@ func formatPairs(t *testing.T, locale string) []formatPair {
 		add("idiom "+name, wrapBare, localMarkup(locale, idioms[name]))
 	}
 	for _, d := range formatDocs() {
-		add("format "+d.Key, wrapBare, localMarkup(locale, d.Markup))
+		add("format "+d.Key, wrapBare, formatMarkup(d, locale))
 	}
 	for _, d := range screenDocs() {
 		if d.Markup != "" {
@@ -126,10 +126,10 @@ type layoutReading struct {
 // details' toggle event is queued and the scripts that place a menu
 // answer it.
 //
-// "Whatever else it takes" is the case a DOM walk misses. A phone
-// topbar's account menu sits in [rst-shell-tail], which is display: none
-// until the shell's Menu, a SIBLING of the tail, is open, so opening the
-// account menu and its ancestors leaves it unseen. When the chosen
+// "Whatever else it takes" is the case a DOM walk misses: a menu whose
+// box depends on a SIBLING disclosure being open, as a 0.37 phone
+// topbar's account menu did inside the tail its Menu showed, so opening
+// the menu and its ancestors leaves it unseen. When the chosen
 // disclosure has no box, the others are tried one at a time, each with
 // its own ancestors and never one that would close a disclosure already
 // open through a shared name, and kept if the chosen one then shows.
@@ -221,13 +221,10 @@ func TestTheHTMLTabRendersExactlyLikeThePreview(t *testing.T) {
 	// drive that opens the menu catches the space.
 	hidden := `<style>details:not([open]) + div { display: none; }</style><details><summary>More</summary></details><div><p>Read the <abbr title="frequently asked questions">FAQ</abbr>first.</p></div>`
 	docs["/fmt/hidden-raw.html"] = previewDoc(mountPath, RootTheme(), "en", "hidden control", hidden)
-	// The third is that space inside the topbar's account menu at a
-	// phone's width, where the account menu is inside [rst-shell-tail]
-	// and the tail is shown only while its SIBLING, the shell's Menu, is
-	// open. Opening the account menu and the disclosures it sits in is
-	// not enough to see it. The words are in a <span> because at that
-	// width the menu's links are flex, and between a link's own flex
-	// items a space would not show either way.
+	// The third is that space inside the topbar's account card, whose
+	// links are on screen only while the card is open. The words are in
+	// a <span> because the card's links are flex, and between a link's
+	// own flex items a space would not show either way.
 	for _, p := range formatPairs(t, "en") {
 		if p.name != "idiom shell-topbar" {
 			continue
@@ -238,8 +235,8 @@ func TestTheHTMLTabRendersExactlyLikeThePreview(t *testing.T) {
 		}
 		// Chromium lays out a closed <details>'s content, boxes and all,
 		// where other engines give it none; this rule gives the control
-		// the other engines' behaviour, so only the account menu being
-		// open, with the tail shown, puts the words on screen.
+		// the other engines' behaviour, so only the account card being
+		// open puts the words on screen.
 		marked = `<style>details:not([open]) > :not(summary) { display: none; }</style>` + marked
 		docs["/fmt/account-raw.html"] = previewDoc(mountPath, RootTheme(), "en", p.name, marked)
 		docs["/fmt/account.html"] = previewDoc(mountPath, RootTheme(), "en", p.name, strings.Replace(marked, "</b>tings", "</b>\ntings", 1))
@@ -270,8 +267,8 @@ func TestTheHTMLTabRendersExactlyLikeThePreview(t *testing.T) {
 	// each one open in turn along with what it takes to show it.
 	read := func(url string) []layoutReading {
 		probe := func() layoutReading {
-			var raw string
-			if err := chromedp.Run(ctx, chromedp.Evaluate(layoutProbe, &raw)); err != nil {
+			raw, err := chromedp.Run(ctx, chromedp.Evaluate[string](layoutProbe))
+			if err != nil {
 				t.Fatalf("%s: %v", url, err)
 			}
 			var out layoutReading
@@ -281,21 +278,27 @@ func TestTheHTMLTabRendersExactlyLikeThePreview(t *testing.T) {
 			return out
 		}
 		var n int
-		if err := chromedp.Run(ctx, chromedp.Navigate(rig.Origin+url),
-			chromedp.Evaluate(`new Promise(r => document.fonts.ready.then(() => requestAnimationFrame(() => requestAnimationFrame(r))))`, nil, awaitPromise),
-			chromedp.Evaluate(`document.querySelectorAll("details").length`, &n)); err != nil {
+		if err := chromedp.Do(ctx, chromedp.Navigate(rig.Origin+url),
+			chromedp.Evaluate[chromedp.Void](
+				`new Promise(r => document.fonts.ready.then(() =>
+				  requestAnimationFrame(() => requestAnimationFrame(r))))`,
+				chromedp.EvalAwaitPromise),
+			harness.Into(&n, chromedp.Evaluate[int](
+				`document.querySelectorAll("details").length`))); err != nil {
 			t.Fatalf("%s: %v", url, err)
 		}
 		out := []layoutReading{probe()}
 		for k := -2; k < n; k++ {
-			if err := chromedp.Run(ctx, chromedp.Evaluate(fmt.Sprintf(`(%s)(%d)`, disclosureState, k), nil, awaitPromise)); err != nil {
+			if err := chromedp.Do(ctx, chromedp.Evaluate[chromedp.Void](
+				fmt.Sprintf(`(%s)(%d)`, disclosureState, k),
+				chromedp.EvalAwaitPromise)); err != nil {
 				t.Fatalf("%s: %v", url, err)
 			}
 			out = append(out, probe())
 		}
 		return out
 	}
-	if err := chromedp.Run(ctx, chromedp.EmulateViewport(900, 900)); err != nil {
+	if err := chromedp.Do(ctx, chromedp.EmulateViewport(900, 900)); err != nil {
 		t.Fatal(err)
 	}
 	if want, got := read(control.raw), read(control.fmt); sameReadings(want, got) == "" {
@@ -304,7 +307,7 @@ func TestTheHTMLTabRendersExactlyLikeThePreview(t *testing.T) {
 	if want, got := read("/fmt/hidden-raw.html"), read("/fmt/hidden.html"); sameReadings(want, got) == "" {
 		t.Fatal("a space inside a closed disclosure moved no box once opened; this drive cannot see a formatter that changes what a menu shows")
 	}
-	if err := chromedp.Run(ctx, chromedp.EmulateViewport(390, 900)); err != nil {
+	if err := chromedp.Do(ctx, chromedp.EmulateViewport(390, 900)); err != nil {
 		t.Fatal(err)
 	}
 	if want, got := read("/fmt/account-raw.html"), read("/fmt/account.html"); sameReadings(want, got) == "" {
@@ -312,7 +315,7 @@ func TestTheHTMLTabRendersExactlyLikeThePreview(t *testing.T) {
 	}
 	var compared, states int
 	for _, width := range []int64{900, 390} {
-		if err := chromedp.Run(ctx, chromedp.EmulateViewport(width, 900)); err != nil {
+		if err := chromedp.Do(ctx, chromedp.EmulateViewport(width, 900)); err != nil {
 			t.Fatal(err)
 		}
 		for _, j := range jobs {
@@ -370,7 +373,12 @@ func sameBoxes(a, b string) bool {
 		return false
 	}
 	var ra, rb [][]float64
-	if json.Unmarshal([]byte(a[ia+1:]), &ra) != nil || json.Unmarshal([]byte(b[ib+1:]), &rb) != nil || len(ra) != len(rb) {
+	if json.Unmarshal([]byte(a[ia+1:]), &ra) != nil ||
+		json.Unmarshal([]byte(b[ib+1:]), &rb) != nil {
+		return false
+	}
+	ra, rb = joinTouching(ra), joinTouching(rb)
+	if len(ra) != len(rb) {
 		return false
 	}
 	for i := range ra {
@@ -381,4 +389,46 @@ func sameBoxes(a, b string) bool {
 		}
 	}
 	return true
+}
+
+// joinTouching makes one rectangle of each run that touches end to end
+// on a line. Now and then Chromium keeps pieces of the layout it made
+// while the page was loading, and reports an Arabic page's date as five
+// touching boxes instead of one, drawn in the same place.
+func joinTouching(rects [][]float64) [][]float64 {
+	var out [][]float64
+	for _, rect := range rects {
+		if len(out) > 0 {
+			last := out[len(out)-1]
+			gap := rect[0] - (last[0] + last[2])
+			if rect[1] == last[1] && rect[3] == last[3] &&
+				math.Abs(gap) < 0.1 {
+				last[2] = rect[0] + rect[2] - last[0]
+				continue
+			}
+		}
+		out = append(out, rect)
+	}
+	return out
+}
+
+func TestTouchingBoxesAreOne(t *testing.T) {
+	const whole = `TIME [[405.265625,716.671875,66.84375,14]]`
+	pieces := `TIME [[405.234375,716.671875,29.28125,14],` +
+		`[434.515625,716.671875,4.15625,14],` +
+		`[438.671875,716.671875,14.640625,14],` +
+		`[453.3125,716.671875,4.15625,14],` +
+		`[457.46875,716.671875,14.640625,14]]`
+	if !sameBoxes(whole, pieces) {
+		t.Error("one date in touching pieces reads as moved")
+	}
+	for name, moved := range map[string]string{
+		"a gap":       `TIME [[405,716,29,14],[438,716,34,14]]`,
+		"a new line":  `TIME [[405,716,29,14],[434,730,38,14]]`,
+		"more length": `TIME [[405,716,29,14],[434,716,42,14]]`,
+	} {
+		if sameBoxes(`TIME [[405,716,67,14]]`, moved) {
+			t.Errorf("%s goes unseen", name)
+		}
+	}
 }

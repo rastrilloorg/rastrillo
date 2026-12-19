@@ -34,6 +34,11 @@
           "blurb": "Numbered, applied once at boot, ledgered — and the two rules that cost data if you get them wrong."
         },
         {
+          "slug": "audit",
+          "label": "Declaring tables",
+          "blurb": "Say whose data each table holds, and fail a test when one is undeclared."
+        },
+        {
           "slug": "scoping",
           "label": "Scoping",
           "blurb": "The one seam every owned query goes through, and why a row that isn't yours answers 404."
@@ -54,6 +59,11 @@
           "blurb": "The email-and-password plugin: its two callbacks, and its shared rate limit."
         },
         {
+          "slug": "signin",
+          "label": "The default sign-in",
+          "blurb": "Email link first, then a passkey, authenticator app or passphrase, with the last-used way remembered."
+        },
+        {
           "slug": "magic-links",
           "label": "Magic links",
           "blurb": "Passwordless sign-in by emailed link, and the sessions.UserID trap that comes with it."
@@ -72,6 +82,16 @@
           "slug": "jobs",
           "label": "Background jobs",
           "blurb": "Observable goroutines, their two bounds, and a status page that works with scripts off."
+        },
+        {
+          "slug": "outbox",
+          "label": "The outbox",
+          "blurb": "Mail and webhooks written with the change that needs them, then sent, retried and never lost to a restart."
+        },
+        {
+          "slug": "live",
+          "label": "Live pages",
+          "blurb": "Pages that update themselves when their data changes, and forms that save in place."
         },
         {
           "slug": "templates",
@@ -114,9 +134,24 @@
           "blurb": "Serve your manifest resources at /api/v1 to tokens, with one set of rules for the pages and the API."
         },
         {
+          "slug": "mcp",
+          "label": "MCP",
+          "blurb": "Serve the same operations as MCP tools at /api/v1/mcp, for Claude Code, Codex and other agents."
+        },
+        {
+          "slug": "operations",
+          "label": "Named operations and parity",
+          "blurb": "Declare an operation once, serve it to pages, the API and MCP, and test that all three agree."
+        },
+        {
           "slug": "agents",
           "label": "Agents",
           "blurb": "Agents act for a person: who the token names, what the audit trail records, and the sidecar loop."
+        },
+        {
+          "slug": "security",
+          "label": "Security review",
+          "blurb": "Ask a second model to review your app: when it is due, the log, and the command."
         },
         {
           "slug": "testing",
@@ -127,6 +162,11 @@
           "slug": "deploying",
           "label": "Deploying",
           "blurb": "The platform contract Serve implements, hibernation, and the schema-neutral first deploy."
+        },
+        {
+          "slug": "hosting-elsewhere",
+          "label": "Hosting elsewhere",
+          "blurb": "Run the same binary on your own server, a container platform or Kubernetes, and what you then provide."
         }
       ]
     },
@@ -154,9 +194,29 @@
           "blurb": "Every rastrillo command and flag, and when you reach for it."
         },
         {
+          "slug": "reference/action",
+          "label": "action",
+          "blurb": "Write an action as one function of one visit, and read the route table."
+        },
+        {
           "slug": "reference/api",
           "label": "api",
           "blurb": "The JSON door: one error shape with a machine code, and how a handler answers."
+        },
+        {
+          "slug": "reference/mcp",
+          "label": "mcp",
+          "blurb": "The MCP endpoint: one tool per operation, behind the API's gate."
+        },
+        {
+          "slug": "reference/route",
+          "label": "route",
+          "blurb": "Register page routes on chi or ServeMux, each with its operation."
+        },
+        {
+          "slug": "reference/paritytest",
+          "label": "paritytest",
+          "blurb": "Check that pages, the API and MCP offer the same operations."
         },
         {
           "slug": "reference/apitoken",
@@ -177,6 +237,16 @@
           "slug": "reference/background",
           "label": "background",
           "blurb": "Keep track of work nobody waits for, and stop it before the database closes."
+        },
+        {
+          "slug": "reference/basepath",
+          "label": "basepath",
+          "blurb": "Serve your app under a path on another app's domain."
+        },
+        {
+          "slug": "reference/basepathtest",
+          "label": "basepathtest",
+          "blurb": "Find links that would break under a base path."
         },
         {
           "slug": "reference/blobs",
@@ -224,6 +294,11 @@
           "blurb": "Format, seed and parse an amount in any currency, in the reader's language."
         },
         {
+          "slug": "reference/dates",
+          "label": "dates",
+          "blurb": "Dates and times in the reader's language, from CLDR, in Go and in the browser."
+        },
+        {
           "slug": "reference/db",
           "label": "db",
           "blurb": "One SQLite file as two pools, and the pragma order that has to be right."
@@ -254,9 +329,29 @@
           "blurb": "The SQLite dialector, and the double-registration panic it avoids."
         },
         {
+          "slug": "reference/granttoken",
+          "label": "granttoken",
+          "blurb": "Root-signed bearer tokens that let an agent act for one person on a hosted site."
+        },
+        {
+          "slug": "reference/handoff",
+          "label": "handoff",
+          "blurb": "Sign members in to an instance by way of the root app."
+        },
+        {
+          "slug": "reference/handofftest",
+          "label": "handofftest",
+          "blurb": "A fake root app for testing handoff and roster."
+        },
+        {
           "slug": "reference/harness",
           "label": "harness",
           "blurb": "A browser-drive rig: localhost origin, virtual authenticator, real Chromium."
+        },
+        {
+          "slug": "reference/instance",
+          "label": "instance",
+          "blurb": "Decide at startup whether the app runs under a root app or on its own."
         },
         {
           "slug": "reference/jobs",
@@ -274,9 +369,19 @@
           "blurb": "The sign-in screen's memory of how this browser got in last, and the seam that ends a sign-in attempt."
         },
         {
+          "slug": "reference/live",
+          "label": "live",
+          "blurb": "Topics and versions, the change stream, and the helpers that answer a request for one region of a page."
+        },
+        {
           "slug": "reference/locales",
           "label": "locales",
           "blurb": "One pack of CLDR data per language, the boot check on the languages you offer, and the probe that runs it."
+        },
+        {
+          "slug": "reference/outbox",
+          "label": "outbox",
+          "blurb": "Durable sends: enqueue in your transaction, drain after, hold what might have gone."
         },
         {
           "slug": "reference/mail",
@@ -299,6 +404,11 @@
           "blurb": "Run a Node script from a Go test, and fail on CI when node is missing."
         },
         {
+          "slug": "reference/number",
+          "label": "number",
+          "blurb": "Write and read plain numbers in the reader's language, exactly."
+        },
+        {
           "slug": "reference/op",
           "label": "op",
           "blurb": "The refusals an operation returns, inputs that remember what was sent, and the descriptor for any transport."
@@ -309,9 +419,24 @@
           "blurb": "Step-up and sign-in WebAuthn, the Gate, and recovery codes."
         },
         {
+          "slug": "reference/oidc",
+          "label": "oidc",
+          "blurb": "Sign in with Microsoft Entra ID or Google Workspace: the verification core and the HTTP flow."
+        },
+        {
+          "slug": "reference/oauth",
+          "label": "oauth",
+          "blurb": "Agents connect by the MCP address alone: the app's own authorization server and approval page."
+        },
+        {
           "slug": "reference/password",
           "label": "password",
           "blurb": "The email-and-password plugin: config, handlers, hashing, rate limit."
+        },
+        {
+          "slug": "reference/pdf",
+          "label": "pdf",
+          "blurb": "A multi-page PDF — headings, paragraphs, tables, callouts — with the standard library alone."
         },
         {
           "slug": "reference/perf",
@@ -324,6 +449,11 @@
           "blurb": "Fails the build when a screen or a cold start is slower than perf's budgets."
         },
         {
+          "slug": "reference/brand",
+          "label": "brand",
+          "blurb": "Put your organisation's logo in your app's icons and preview card, or draw them again."
+        },
+        {
           "slug": "reference/budget",
           "label": "budget",
           "blurb": "Measures how long a test package takes, so `rastrillo budget test` can hold it to its time budget."
@@ -334,9 +464,24 @@
           "blurb": "The front door for a public form: bound proof of work, sealed challenge, honeypot."
         },
         {
+          "slug": "reference/ratelimit",
+          "label": "ratelimit",
+          "blurb": "A budget per visitor and per target for a form anyone can post to."
+        },
+        {
           "slug": "reference/rastrillo",
           "label": "rastrillo",
           "blurb": "The root package: entrypoints, Options, Ctx, locales, assets, icons, agents, manifest types."
+        },
+        {
+          "slug": "reference/rootcall",
+          "label": "rootcall",
+          "blurb": "Let the root app call an instance with a signed request that the instance accepts only once."
+        },
+        {
+          "slug": "reference/roster",
+          "label": "roster",
+          "blurb": "Keep an instance's members in step with the root's signed snapshots."
         },
         {
           "slug": "reference/rte",
@@ -359,9 +504,19 @@
           "blurb": "Session rows, cookies, the three middlewares, and SafeReturn."
         },
         {
+          "slug": "reference/signin",
+          "label": "signin",
+          "blurb": "One call assembles the default sign-in, required sign-up steps, the gate, the offer and the Sign-in options page."
+        },
+        {
           "slug": "reference/table",
           "label": "table",
           "blurb": "One table as a CSV or XLSX download, safe from CSV formula injection."
+        },
+        {
+          "slug": "reference/tmpl",
+          "label": "tmpl",
+          "blurb": "html/template that runs compiled Go when it can, with a safe fallback."
         },
         {
           "slug": "reference/totp",

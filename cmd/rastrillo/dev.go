@@ -55,7 +55,7 @@ func driftMessage(sqls []string) string {
 // rebuild that triggered it, and a drift check that failed the loop
 // would make the dev experience worse than the problem it reports.
 func computeDrift(dir string) string {
-	p, err := loadPayload(dir)
+	p, err := loadPayload(dir, "")
 	if err != nil {
 		return ""
 	}
@@ -195,8 +195,8 @@ func (d *driftChecker) close() {
 
 // runDev implements `rastrillo dev [dir] [-- app args...]` (design doc
 // §11): watch, and on any change regenerate → rebuild → restart. It
-// calls the same runGenerate that CI calls — one code path, not two.
-// Everything after -- is passed to the app verbatim (e.g. -addr :9000).
+// calls CI's runGenerate, one code path not two, less the template
+// step (devGenerateArgs). Everything after -- goes to the app verbatim.
 func runDev(args []string) error {
 	dir, appArgs, help, err := parseDevArgs(args)
 	if err != nil {
@@ -223,18 +223,7 @@ func runDev(args []string) error {
 	defer os.RemoveAll(binDir)
 	bin := filepath.Join(binDir, appName)
 
-	rebuild := func() error {
-		if err := runGenerate([]string{dir}); err != nil {
-			return err
-		}
-		cmd := exec.Command("go", "build", "-o", bin, appPkg)
-		cmd.Dir = dir
-		cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
-		if err := cmd.Run(); err != nil {
-			return fmt.Errorf("go build: %w", err)
-		}
-		return nil
-	}
+	rebuild := func() error { return rebuildApp(dir, appPkg, bin) }
 
 	// child and exitCh are only ever touched from the main loop's
 	// goroutine (the exit-watcher goroutine below only writes to its own
@@ -244,8 +233,8 @@ func runDev(args []string) error {
 	var child *exec.Cmd
 	var exitCh chan error
 	start := func() error {
-		c := exec.Command(bin, appArgs...)
-		c.Dir = dir
+		c := exec.Command(bin, onLoopback(appArgs)...)
+		c.Dir, c.Env = dir, devChildEnv()
 		c.Stdout, c.Stderr = os.Stdout, os.Stderr
 		if err := c.Start(); err != nil {
 			return err
@@ -403,8 +392,8 @@ func devUsage() {
 Watches actions/, app/, manifest/, cmd/, internal/, locales/, templates/,
 and static/ (default dir: .); on any change it regenerates, rebuilds,
 and restarts the app, and warns — without ever writing one — when the
-app's models have outrun its migrations. Everything after "--" is
-passed to the app verbatim (e.g. rastrillo dev . -- -addr :9000).
+app's models have outrun its migrations. Everything after "--" goes to
+the app (e.g. -- -addr :9000); without -addr or $PORT: 127.0.0.1:8080.
 `)
 }
 

@@ -39,7 +39,15 @@ type Group struct {
 	// never cancelled (a test teardown that forgot to).
 	done   chan struct{}
 	timers map[*Timer]struct{}
-	wg     sync.WaitGroup
+	// active counts the work admitted and not yet finished, and idle is
+	// closed once the Group has stopped and active is zero. One signal
+	// owned by the Group, rather than a WaitGroup, so a Shutdown that
+	// gives up leaves no waiter behind and an idle Group answers at once.
+	active int
+	idle   chan struct{}
+	// running counts the work executing now by its function's entry,
+	// so Running can name what a Shutdown gave up waiting for.
+	running map[uintptr]int
 }
 
 // Timer is an armed After. Cancel it with its own Stop, never the
@@ -89,15 +97,22 @@ func (g *Group) doneLocked() chan struct{} {
 // A caller holding a single-flight "running" flag must clear it when
 // Go returns false, or a stopped Group looks permanently busy.
 func (g *Group) Go(fn func()) bool {
-	g.mu.Lock()
-	if g.stopped {
-		g.mu.Unlock()
+	return g.start(entryOf(fn), fn)
+}
+
+// start is Go with the entry Running reports under; zero reports
+// nothing, for Loop, whose passes are counted one by one instead.
+func (group *Group) start(entry uintptr, fn func()) bool {
+	group.mu.Lock()
+	if group.stopped {
+		group.mu.Unlock()
 		return false
 	}
-	g.wg.Add(1)
-	g.mu.Unlock()
+	group.active++
+	group.markLocked(entry)
+	group.mu.Unlock()
 	go func() {
-		defer g.wg.Done()
+		defer group.finish(entry)
 		fn()
 	}()
 	return true
@@ -108,6 +123,7 @@ func (g *Group) Go(fn func()) bool {
 // work is. It returns nil after Stop, which simply means nothing is
 // armed; Timer.Stop is safe to call on it.
 func (g *Group) After(d time.Duration, fn func()) *Timer {
+	entry := entryOf(fn)
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	if g.stopped {
@@ -128,9 +144,10 @@ func (g *Group) After(d time.Duration, fn func()) *Timer {
 			g.mu.Unlock()
 			return
 		}
-		g.wg.Add(1)
+		g.active++
+		g.markLocked(entry)
 		g.mu.Unlock()
-		defer g.wg.Done()
+		defer g.finish(entry)
 		fn()
 	})
 	g.timers[t] = struct{}{}
@@ -144,20 +161,28 @@ func (g *Group) After(d time.Duration, fn func()) *Timer {
 // A pass runs to completion however the loop is ending: a sweep is a
 // short read and half of one is worth nothing, so the checks are
 // between passes, not inside them. Stop waits for the pass in flight,
-// which is the point of it.
+// which is the point of it. The first pass runs even if Stop comes
+// straight after Loop; no later pass starts once the Group has
+// stopped, even when a tick is waiting alongside Done.
 func (g *Group) Loop(ctx context.Context, every time.Duration, pass func()) {
 	done := g.Done()
-	g.Go(func() {
+	entry := entryOf(pass)
+	g.start(0, func() {
 		t := time.NewTicker(every)
 		defer t.Stop()
+		// The first pass was admitted with the loop, so it runs even
+		// when Stop came straight after, as it always has.
+		g.runPass(entry, pass)
 		for {
-			pass()
 			select {
 			case <-ctx.Done():
 				return
 			case <-done:
 				return
 			case <-t.C:
+			}
+			if !g.nextPass(entry, pass) {
+				return
 			}
 		}
 	})
@@ -174,15 +199,40 @@ func (g *Group) Loop(ctx context.Context, every time.Duration, pass func()) {
 // stopped rather than waited for, which for a process that is going
 // away is the same outcome a restart has always had.
 func (g *Group) Stop() {
-	g.mu.Lock()
-	if !g.stopped {
-		g.stopped = true
-		close(g.doneLocked())
-		for t := range g.timers {
-			t.t.Stop()
-		}
-		clear(g.timers)
+	<-g.halt()
+}
+
+// halt is the half of stopping that never waits: no new work, no
+// armed timers, Done closed. It returns idle, which is closed already
+// if nothing is running and otherwise by the last work to finish.
+func (group *Group) halt() <-chan struct{} {
+	group.mu.Lock()
+	defer group.mu.Unlock()
+	if group.stopped {
+		return group.idle
 	}
-	g.mu.Unlock()
-	g.wg.Wait()
+	group.stopped = true
+	close(group.doneLocked())
+	for timer := range group.timers {
+		timer.t.Stop()
+	}
+	clear(group.timers)
+	group.idle = make(chan struct{})
+	if group.active == 0 {
+		close(group.idle)
+	}
+	return group.idle
+}
+
+// finish ends one piece of admitted work. Nothing is admitted once the
+// Group has stopped, so the finish that takes active to zero after a
+// stop is the only one that closes idle.
+func (group *Group) finish(entry uintptr) {
+	group.mu.Lock()
+	defer group.mu.Unlock()
+	group.unmarkLocked(entry)
+	group.active--
+	if group.stopped && group.active == 0 {
+		close(group.idle)
+	}
 }

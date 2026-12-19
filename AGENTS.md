@@ -63,6 +63,63 @@ copies the mirror's commits instead of adopting them, so they never
 become ancestors of `origin/main` and `make mirror` is rejected for
 good. Then mirror.
 
+## Releases
+
+    make release TAG=vX.Y.Z   # after the tag is pushed to origin
+    make release-check        # lists any tag missing a release
+
+A release is the tag on amadan and on GitHub, with the tag's CHANGELOG
+section as its notes and the CLI for four platforms attached, each with
+a CycloneDX SBOM, plus one SBOM for the module. `release`
+pushes the tag to the mirror if it is not there yet, then publishes on
+each forge that lacks it, so it is safe to re-run after a failure.
+
+amadan cannot delete a release or edit its notes. Get the CHANGELOG
+section right before you tag; `hack/release.sh -n vX.Y.Z` builds
+everything and prints where, without publishing.
+
+Releases after v0.47.0 are signed with the release key, an SSH key in
+1Password's "Rastrillo Release" vault (discussion #417). Make the tag
+with `hack/sign-ssh.sh tag vX.Y.Z <sha>`, not `git tag -a`: it signs the
+tag with that key and checks it. `make release` then signs
+checksums.txt with the same key, and refuses a tag the key did not sign
+or whose signed name is another tag's. It builds the CLI through the
+module proxy, so `hack/modsum` refuses a binary not built from the
+signed commit's source, go.mod and go.sum: if the proxy holds other
+source for the version, tag a new one.
+The signer reads the key through a service account whose token is in
+`~/.config/agent-secrets/rastrillo-release.op-token`; the key goes into
+a private ssh-agent for five minutes and never touches disk.
+`hack/release.sh -sign hack/sign-ssh.sh -try-sign` checks the signer in
+seconds, and `hack/sign-ssh.sh verify-tag vX.Y.Z` checks a tag. `hack/allowed_signers` holds the public key.
+
+## The tour
+
+`tour/chat` is the tour at rastrillo.org/tour: one lesson per step
+(`NN-slug.md`) and, under `_files/NN/`, the files the reader types. A
+file the tour creates is stored whole. A change to a file `rastrillo
+new` wrote is stored as `<path>.patch`, a `git diff` of the step's own
+change, applied to whatever the scaffold writes today, so scaffold
+improvements reach the reader instead of being undone by an old copy.
+
+`TestEveryStepOfTheChatTourBuildsAndPasses` replays every step on a new
+app. After each one the app builds, vets and passes its tests, and every
+path, `rastrillo` command, flag and code name the lesson mentions must
+exist. The finished app must pass its own `make ci`.
+
+- **A patch no longer applies:** the scaffold changed under that step.
+  `go run ./cmd/tourgen -checkout . -out <dir>` writes the app as it
+  stands after each step; unzip the step before, make the change again,
+  and save its `git diff` as the patch. Never replace a patch with the
+  whole file: that freezes the scaffold as it was.
+- **A lesson names something gone:** reword the lesson.
+
+At release prep, when the CHANGELOG changes `rastrillo new`'s flags or
+output, CLI commands, sign-in, `make ci`'s lanes or deploying, read the
+steps that touch them: the test checks names, not meaning. The site's
+sync rebuilds the tour's code from the tag. To preview a change, run
+tourgen as above, then `TOUR_FROM=<dir> npm run check` in the site repo.
+
 ## The gate
 
 One definition, run before pushing and by CI:
@@ -106,12 +163,28 @@ until a person approves.
 Imperative subject. The body explains *why* — the failure being
 prevented, the alternative rejected — not what the diff already shows.
 
+## Code
+
+Write Go by `skill/code.md`: its fourteen rules, the action shape and
+four measured limits (80 columns, 400-line non-test files, 40-line
+non-test functions or 15 for an action, no one-letter names).
+`make code`, part of `make ci`, checks them at the root, in `money` and
+in each example, against each module's `.rastrillo/code.txt`, whose
+records only go down. When you improve recorded code, run
+`go run ./cmd/rastrillo budget code --lower [dir]` (`dir` is `money` or
+`examples/<name>` for those modules) and commit the file. Add or raise
+a record only with a reason after its count, for review to judge.
+
 ## Comments
 
 The same rule as commits, and it is enforced in review: comments say why
 a thing is the way it is, naming the failure it prevents. A comment that
 restates the code is noise; a subtlety with no comment is a bug waiting
 for the next reader.
+
+Write it in one or two full sentences: why something deliberately looks
+wrong, or a rule that spans files. Long reasoning goes in the spec or
+the commit, and the comment points there.
 
 ## SKILL.md
 

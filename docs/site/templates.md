@@ -15,6 +15,12 @@ decides the language.
 This is the `render.go` that `rastrillo new` writes:
 
 ```go
+// site names the app in browser tabs and link previews.
+var site = ui.Site{
+	Name:        "notes",
+	Description: "Welcome to notes.",
+}
+
 func newPages() (*ui.Pages, error) {
 	cfg, err := locales.CheckConfig(genlocales.DefaultLocale, genlocales.Locales)
 	if err != nil {
@@ -29,6 +35,8 @@ func newPages() (*ui.Pages, error) {
 		Layout: "templates/layout.html",
 		Pages:  files,
 		Locale: cfg,
+		Assets: assets,
+		Site:   site,
 		Funcs:  template.FuncMap{"icon": icons.Icon, "iconAssets": icons.Assets, "asset": assets.Path},
 	})
 }
@@ -42,14 +50,16 @@ func render(w http.ResponseWriter, r *http.Request, name string, data map[string
 	page := map[string]any{}
 	maps.Copy(page, data)
 	page["L"], page["Locales"], page["Return"] = req.L, req.Locales, req.Return
+	page["Scheme"], page["Base"], page["Origin"] = req.Scheme, req.Base, req.Origin
 	if err := pages.Execute(w, name, page); err != nil {
 		http.Error(w, "something went wrong", http.StatusInternalServerError)
 	}
 }
 ```
 
-`ui.ForRequest` gives the request's localizer and the language
-switcher's items and return path. It finds the localizer that
+`ui.ForRequest` gives the request's localizer, the language switcher's
+items and return path, the colour scheme, the base path and the app's
+public address. It finds the localizer that
 `pages.Middleware` put on the request, so wrap your routes in it.
 `Execute` renders into a buffer and writes nothing unless the whole page
 rendered, so a template error is a clean 500, not half a page.
@@ -59,11 +69,15 @@ layout can show a notice. See [Forms](/docs/forms).
 
 ## Template functions
 
-`ui.Pages` registers `dict`, `list`, `menuGroup`, `searchClear`, `icon`,
-`iconAssets`, `opt`, `stageArt`, `displayURL`, `safeHref`,
-`rowMenuItems`, `paginationItems`, `rteEditor`, `localizer` and `withL`, and the
-locale functions `T`, `Tf`, `Tbdi`, `number`, `displayValue`,
-`dateWords`, `money` and `actor`.
+`ui.Pages` registers the template functions `dict`, `list`, `menuGroup`,
+`searchClear`, `icon`, `iconAssets`, `opt`, `optTime`, `stageArt`, `displayURL`,
+`safeHref`, `rowMenuItems`, `paginationItems`, `rteEditor`, `localizer`, `withL`,
+`path`, `needs`, `pageStylesheet`, `pageScripts`, `neededScripts` and
+`siteHead`.
+It also registers the locale functions `T`, `Tf`, `Tbdi`, `Taround`,
+`number`, `displayValue`, `dateWords`, `money`, `actor` and `date`.
+
+Write a link to one of your own pages with `path`: `{{path $ "/orders"}}`. At the root it changes nothing. Under a [base path](/docs/reference/basepath) it adds the base, so the link stays in your app.
 
 Start each template body with `{{$L := localizer $}}`. Pass `$L` first
 to every locale function, and to every partial as `"L" $L`:
@@ -75,9 +89,9 @@ to every locale function, and to every partial as `"L" $L`:
 <form rst-form method="post">
 {{template "field-text" dict "L" $L "Name" "name" "Label" "Name" "Value" .Name "Required" true}}
 {{template "field-daterange" dict "L" $L "Label" "When" "Start" (dict "Name" "s" "Label" "From") "End" (dict "Name" "e" "Label" "To")}}
-{{template "form-foot" dict "L" $L "Submit" "Save" "CancelHref" "/" "CancelLabel" "Cancel"}}
+{{template "form-foot" dict "L" $L "Submit" "Save" "CancelHref" (path $ "/") "CancelLabel" "Cancel"}}
 </form>
-{{template "pagination" dict "L" $L "Prev" "/p/1" "Next" "/p/3"}}
+{{template "pagination" dict "L" $L "Prev" (path $ "/p/1") "Next" (path $ "/p/3")}}
 {{end}}
 ```
 
@@ -103,35 +117,235 @@ layout's `<head>`. It renders empty for the vendored-inline default, so
 you can call it unconditionally and never edit the layout when the
 delivery mode changes. See [Icons](/docs/icons).
 
+### The page's stylesheet and scripts
+
+Each page sends only the CSS and JS it can use. When `ui.Pages` starts,
+it reads each page's templates for the hooks they show, such as
+`rst-card` and `rst-btn`, and the scripts they need. The layout links
+the result with two functions:
+
+```html
+<link rel="stylesheet" href="{{path $ pageStylesheet}}">
+{{range pageScripts}}<script defer src="{{path $ (asset .)}}"></script>{{end}}
+```
+
+`pageStylesheet` returns one URL with the page's slices of Fiesta's
+stylesheets: `core.css`, `extras.css` and the page's shell file. The
+slices include rules for the hooks the page shows and rules every page
+needs. `core.css` holds what every page has. `extras.css` holds what
+fewer pages use, such as menus, pickers, pagination and the modal. Each
+shell has its own file: `shell-sidebar.css`, `shell-console.css` or
+`shell-topbar.css`. A page links its shell's file when its root names
+that shell. If the root does not name a shell but the page shows a
+shell part, such as the shell bar or the account card, it links
+`shell-sidebar.css`. Otherwise, it links no shell file. On a page that runs no script of its own, the slice also drops
+the rules for a hook's variants the page never writes, such as
+`rst-btn="danger"` on a page with only primary buttons. A page with a
+script that isn't the framework's, an inline script, an `on*` handler
+or a `javascript:` URL keeps them all, and so does a live page. Treat a
+framework script you edit as your own: a page that loads it keeps
+every rule. Slices are minified, gzipped and cached like your other
+files, and pages that show the same hooks share one. Your copies of
+the files stay whole in `static/`, and an edit to one reaches every
+slice. If `extras.css` or a shell file is there but can't be read, the
+slice leaves its rules out and is sent uncached, so the rest still
+reach the page. If the files can be read but not sliced, for example
+because one uses CSS nesting, every page links them whole, joined
+under one fingerprinted URL. `theme.css` is never sliced.
+
+`pageScripts` lists the scripts the page uses, in the order they load:
+
+- `fiesta.js` on every page, first: it closes menus on Escape or a
+  click elsewhere, lets a switch be dragged and applies a colour-scheme
+  choice in place.
+- A form on the page loads `busy.js`, unless its tag opts out with
+  `data-busy="false"`. The layout's language and scheme menus don't
+  count. Put the opt-out before any `{{…}}` in the tag, as in the
+  account card's Sign out form.
+- `light.js` with a component it lights: `rst-btn`, `rst-box`,
+  `rst-card`, `rst-stats` or `rst-list`.
+- `anchor.js` with a menu.
+- `copy.js` with `rst-snippet`, for its Copy button.
+- `select.js` with `field-select`, and `datetime.js` and `calendar.js`
+  with the date and time fields.
+
+A page with a live region or a polling fragment links the slice for
+every page's hooks and loads every script, because the HTML it swaps
+in later may carry anything.
+
+Pass your app's `rastrillo.Assets` as `PagesConfig.Assets`. With it,
+`pageScripts` does not list a script you deleted from `static/`, such
+as `light.js` for the still design. Without `Assets`, every page links
+the whole `core.css`, followed by the whole `extras.css` and its shell
+file after the theme. Every page also asks for `static/fiesta.js`,
+whether your app has it or not. If it does not, that request returns a
+404, which breaks nothing.
+
+`ui.Pages` binds these functions for each page. An app that renders
+through its own template tree with `ui.Funcs` gets defaults that
+cannot see the page: `pageStylesheet` is the whole `core.css`, and
+`pageComponentStylesheets` is `extras.css` then `data.css`, with no
+shell file. A topbar, sidebar or console layout rendered that way binds
+its own `pageComponentStylesheets` to link `extras.css`,
+`static/shell-<kind>.css` and `data.css`, in that order, after the
+theme. Without it the shell is unstyled.
+
+Markup you write in a template is read like a partial's. A field you
+write yourself loads its script as long as the markup carries its
+attribute: `data-rst-select` loads `select.js`, and `data-rst-date`,
+`data-rst-time` or `data-rst-range` load `datetime.js` and
+`calendar.js`.
+
+### Asking with needs
+
+Some markup is not in the templates: HTML your Go code builds, an
+attribute that comes from your data, or markup your own script adds.
+Ask for what it needs in the template that shows it:
+
+```html
+{{needs "select.js"}}<select {{.Hook}}>
+{{needs "rst-card"}}{{.Summary}}
+```
+
+`needs` takes a script or a hook, in quotes, and renders nothing. The
+scripts are `busy.js`, `live.js`, `light.js`, `anchor.js`, `copy.js`,
+`select.js`, `calendar.js` and `datetime.js`. A hook is `rst-` and a
+component's name. Any other name makes `NewPages` return an error
+naming the page. Don't add a `<script>` tag for these scripts yourself.
+
+Ask for each hook your Go-built markup shows. `{{needs "rst-btn"}}`
+keeps the rules for `rst-btn` with every variant, such as
+`rst-btn="danger"`.
+
+You don't have to find every hook by hand. `make perf` fails when a
+page's slice lacks a rule for a hook that the full stylesheets would
+apply to it, and names the hook to ask for. See
+[Testing](/docs/testing#the-perf-lane).
+
+A layout written before `pageScripts` may load the component scripts
+with `neededScripts`, which lists only `copy.js`, `select.js`,
+`calendar.js` and `datetime.js`. It still works, but it needs a line
+for `fiesta.js` right after its `rastrillo.js` tag:
+
+```html
+<script defer src="{{path $ (asset "static/fiesta.js")}}"></script>
+```
+
+`rastrillo doctor` names each layout that lacks it.
+
 ## The partials
 
 They span the list-screen, display, form and route families:
 
 ```text
-actor         field            form-foot           person
-api-tokens    field-check      job-status          row-menu
-back-nav      field-date       list-bar            rte-field
-badge         field-daterange  list-bar-search     scheme-menu
-bulk-bar      field-datetime   list-row-action     seg-tabs
-callout       field-money      list-search-submit  signin
-choice-field  field-select     locale-menu         signin-title
-confirm-form  field-text       media-grid          stat
-detail-list   field-textarea   meter               status-pill
-dropdown      field-time       notice
-empty-state   field-url        page-header
-error-page    form-error       pagination
+actor         field            form-foot           pagination
+api-tokens    field-check      job-status          person
+back-nav      field-date       list-bar            region:notice
+badge         field-daterange  list-bar-search     row-menu
+bulk-bar      field-datetime   list-row-action     rte-field
+callout       field-money      list-search-submit  scheme-menu
+chart-bar     field-number     live-head           seg-tabs
+chart-line    field-select     locale-menu         signin
+choice-field  field-text       media-grid          signin-title
+confirm-form  field-textarea   meter               signin-head
+data-table    field-time       notice              sparkline
+detail-list   field-url        page-header         stat
+dropdown      form-error                           status-pill
+empty-state
+error-page                                      signin-app-problem
+              form-error                        signin-forget-way
+site-head                                       signin-glyph
+description                                     signin-passkey-note
+image                                           signin-one-way
+image-alt                                       signin-secret-door
+share-title                                     signin-view
+share-path                                      signin-view-title
+                                                signin-view-head
+                                                signin-offer
+                                                signin-add
+                                                signin-options
+                                                signin-brand
 ```
+
+`signin-one-way`, `signin-secret-door`, `signin-app-problem`,
+`signin-forget-way`, `signin-glyph` and `signin-passkey-note` are parts
+of `signin`. Call `signin`, not them.
+
+`signin-view` draws every page the `signin` package hands an app, the
+sign-in screen among them. `signin-view-title` is its title, and
+`signin-view-head` goes in its `head-early` block. An app that uses the
+package calls those three and none of the others:
+`signin-offer`, `signin-add` and `signin-options` are its pages, and
+`signin-brand` is their brand column.
 
 `locale-menu` is the language switcher; see
 [Localization](/docs/localization). `scheme-menu` is the colour-scheme
-switch beside it, Light, Dark and System; see
+switch beside it: three icon buttons, Light, Dark and System; see
 [Themes](/docs/reference/ui#themes).
+
+`site-head` writes a page's icon and link-preview tags, and every shell
+calls it. `description`, `image`, `image-alt`, `share-title` and
+`share-path` are blocks a page defines to change them. See
+[Icons and link previews](#icons-and-link-previews).
 
 `rte-field` is the rich-text field. It needs `rte`'s files mounted and linked from your layout; see [rte](/docs/reference/rte).
 
 Each partial's file carries its data contract in a comment above the
 `{{define}}`, and `ui_test.go`'s `TestAllPartialsAreDefined` is the
 authoritative list.
+
+### Tables and charts
+
+`data-table` is a table of figures. `chart-bar`, `chart-line` and
+`sparkline` draw one series each as SVG on the server, with no script.
+Their styles are in Fiesta's `data.css`. The layout links it only on
+pages that show one of them:
+
+```html
+{{range pageComponentStylesheets}}<link rel="stylesheet" href="{{path $ .}}">{{end}}
+```
+
+Put that line after the theme's link. A page with no table or chart
+does not load `data.css`. Other pages link only the part they need. In
+the topbar, sidebar and console shells, that part is allowed on top of
+the [first-load budget](/docs/testing#the-perf-lane); in the column and
+stage shells, it counts towards it. A live or polling page is allowed
+2,000 bytes for it in every shell. A layout
+from an earlier release doesn't have the line. Add it, then run
+`rastrillo doctor -fix` to copy `data.css` into `static/` if your app
+predates that file.
+
+Pass numbers, not text you formatted: an integer, a float or a
+`number.Decimal`. The partials format each number for the page's
+language and round it only when you set `Places`. A point with no value
+(`"Missing" true`, or no `Value`) reads "No data" and is never drawn as
+0.
+
+```html
+{{template "chart-line" dict "L" $L "ID" "sales" "Title" "Weekly sales"
+  "Desc" "Sales rose almost every week and passed the target in week 6."
+  "Category" "Week" "Measure" "Sold" "Points" .Weeks
+  "Goal" 600 "GoalLabel" "Target"}}
+```
+
+Each `.Weeks` item has a `Label` and a `Value`. From Go, pass a
+`chart.Line` as `Chart` instead of the keys. `chart.Bars`, `chart.Spark`
+and `chart.Table` do the same for the other three.
+
+- `ID` must be unique on the page. The heading, the description and the
+  table take their ids from it.
+- `Desc` is one sentence a screen reader hears in place of the plot. Say
+  what the line does, including any dip or spike, not just where it
+  ends. A sparkline's `Desc` and `Period` are its caption.
+- A line chart puts every value and the goal in a table under the plot.
+  A bar chart is a table already.
+- A bar chart takes values of zero or more. A line takes up to 366 points,
+  and a bar chart up to 50.
+- On a phone, scroll a data table's card sideways to see every column.
+  Row headers stay in view. Mark number columns with `Num`.
+
+Anything a partial cannot draw stops the render with an error that names
+the field to fix.
 
 ### The elements they use
 
@@ -157,7 +371,7 @@ field, and that ✕ is a **link**: the same `Action`, carrying every
 `Hidden` pair, with `q` dropped. A real navigation, so it works with
 JavaScript off, it is bookmarkable, and Back behaves.
 
-The browser's own ✕ is suppressed in `tokens.css`, on purpose. It is
+The browser's own ✕ is suppressed in `extras.css`, on purpose. It is
 `::-webkit-search-cancel-button` and it does exactly what it is
 specified to do — it clears the input's *value*. A `method="get"` form
 submits on submit, so nothing else happens: the results stand and the
@@ -180,8 +394,8 @@ gone. `ClearHref` is the hook, on both `list-bar-search` and `list-bar`:
 
 ```html
 {{template "list-bar" dict "L" $L
-    "SearchAction" "/posts" "Query" .Query "Hidden" .Carry
-    "ClearHref" "/posts"}}
+    "SearchAction" (path $ "/posts") "Query" .Query "Hidden" .Carry
+    "ClearHref" (path $ "/posts")}}
 ```
 
 Anything you pass wins over the computed default.
@@ -190,7 +404,7 @@ The modal panel is a `<dialog open>`, which is not a change of idiom: a
 rendered-open, non-modal dialog is exactly what a modal-as-a-URL already
 was. Nothing calls `showModal()`, so nothing enters the top layer,
 `::backdrop` never paints, and the `rst-modal-overlay` div stays the
-scrim. `tokens.css` undoes the browser's own dialog block — absolute
+scrim. `extras.css` undoes the browser's own dialog block — absolute
 positioning, auto margins, `1em` of padding — so the panel lays out as
 before.
 
@@ -242,28 +456,27 @@ judgement call. It stays a plain div until someone drives it.
 
 ### Menus close each other
 
-Every `dropdown`, row menu, `locale-menu` and `scheme-menu` the library
-emits carries `name="rst-menus"`, so opening one closes whichever was
-open. That is the native `<details name>` group and costs no
-JavaScript. Pass `MenuGroup` to `dropdown`, `locale-menu`, `scheme-menu`
-or `bulk-bar` to put a menu in a group of its own.
+Every `dropdown`, row menu and `locale-menu` the library emits carries
+`name="rst-menus"`, so opening one closes whichever was open. That is
+the native `<details name>` group and costs no JavaScript. Pass
+`MenuGroup` to `dropdown`, `locale-menu` or `bulk-bar` to put a menu in
+a group of its own.
 
 A nested `rst-menu-group` **must** use a different name from the menu
 around it. `<details name>` exclusivity is document-wide, not
 sibling-scoped, so a submenu sharing its parent's group closes that
 parent the moment it opens.
 
-The toggle-block is outside the group: it is not a menu. So is the Menu
-button of the topbar and console on a phone: the account menu opens
-inside it, and in the same group it would close it.
+The toggle-block is outside the group: it is not a menu. So is the
+shells' account card, `name="rst-shell-menu"`: the Language row opens
+inside it, and in the same group it would close the card.
 
 Closing an open menu on a click elsewhere, or on Escape, is the one part
-native `<details>` cannot express, so `rastrillo.js` does it — two
+native `<details>` cannot express, so `fiesta.js` does it — two
 delegated listeners on the document, no per-element wiring, menus that
-arrive in a polled fragment covered for free. Delete that section of the
-file to opt out; with no script at all the menus still open, still close
-on a second click of their own summary, and still keep one open at a
-time.
+arrive in a polled fragment covered for free. With no script at all the
+menus still open, still close on a second click of their own summary,
+and still keep one open at a time.
 
 ### A button that changes something says so
 
@@ -273,11 +486,17 @@ once the submission is under way — `disabled`. `busy.js` does it by
 default, with no attribute to remember; linking the file is the whole
 opt-in.
 
-The spinner shows for at least 650ms. A response faster than that would
-make it flicker, which reads as a glitch rather than an answer, so the
-submit is held until 650ms after the click and then sent — the clicked
-button's `name` and `value` with it, exactly as the click would have
-sent them. Only a submit with a spinner on screen is held: a button that
+A POST's spinner shows at once and for at least 650ms. A response
+faster than that would make it flicker, which reads as a glitch rather
+than an answer, so the submit is held until 650ms after the click and
+then sent — the clicked button's `name` and `value` with it, exactly as
+the click would have sent them. A GET only looks something up — a
+search, a filter, a view — so it is never held: it goes at once, its
+form refuses a second submit straight away, and its button shows the
+loading state only if the page is still there 500ms later. A faster
+answer shows nothing. The submitter's `formmethod` beats the form's
+`method`, and a form with no method is a GET. Only a submit with a
+spinner on screen is held: a button that
 opted out, or a script's `requestSubmit()` with no button, goes at once
 (the form is still guarded). A script that wants the spinner passes the
 button: `form.requestSubmit(button)`. Leaving the page while a submit is held drops it, and going
@@ -356,7 +575,7 @@ deletable. It moves the light the depth styles read: the shadows lean
 with the hour, and the sheen on a button and the rim of a card follow
 the pointer. For the still design, delete it and its tag, and name it in
 `vendoredIsMine` in `vendored_test.go`. On a phone a pressed button
-shows its press, not a sheen, and `rastrillo.js`, not `light.js`,
+shows its press, not a sheen, and `fiesta.js`, not `light.js`,
 registers the touch listener iOS needs to show pressed states, so
 deleting `light.js` loses none of them.
 
@@ -474,7 +693,10 @@ order 4,471.
 
 Use `{{number $L .Count}}` for a quantity and
 `{{money $L .Price .Currency}}` for money. Both write the reader's
-language's digits and marks. `money` takes the amount in the currency's
+language's digits and marks, from the same CLDR data. For an exact
+decimal, pass a `number.Decimal`; `"plain"`, `"places" 2` and
+`"percent"` after the value set the format. See
+[Localization](/docs/localization#numbers). `money` takes the amount in the currency's
 smallest unit, or a pointer to it, and the ISO code as a string. A nil
 amount writes nothing.
 
@@ -493,9 +715,10 @@ item a `DateTime` alongside its `Value`:
 ```
 
 `Value` stays whatever you formatted for a person to read; `DateTime`
-carries the same moment in the one syntax a machine can parse. The
-framework does not format dates — a locale decides that and you have the
-locale — so the two are supplied together.
+carries the same moment in the one syntax a machine can parse. Format
+the `Value` with `{{date $L .Published "dateYear"}}`, which writes the
+reader's language's pattern (`2 August 2026`, `August 2, 2026`,
+`2. August 2026`); see [Localization](/docs/localization#dates).
 
 Only for moments and durations. An identifier, a quantity or a reference
 number is not a time however numeric it looks; `Mono` is what marks
@@ -614,8 +837,7 @@ POST is byte-identical to the un-enhanced form and the server parses it
 with the same code either way. With scripts off the field is an ordinary
 date input, and the browser's own picker still opens.
 
-It holds no English vocabulary. Not one word the parser matches on is
-written in the file:
+It reads date words in the page's language when available:
 
 - **The relative words come from the catalog.** `{{dateWords $L}}`
   looks up all seventeen (today, tomorrow, next, in, ago, at, noon, am
@@ -623,15 +845,20 @@ written in the file:
   object on `data-rst-date-words`. One attribute, not seventeen. The
   words are in the page's language, so a field enhanced in Japanese
   parses Japanese. A key may list several accepted spellings separated
-  by `|`, and matching is case- and accent-folded.
+  by `|`, and matching is case- and accent-folded. A field without the
+  attribute reads the words from Fiesta's table for the page's
+  language, if the page loads one, and otherwise uses the English
+  built into the script.
 - **Weekday and month names come from `Intl`**, in the page's own
   `lang`, along with the locale's digits folded to ASCII. So "3 mars",
   "3月3日" and "٣ مارس" all parse with no catalog entry behind them.
 - **The visible strings ride out on `data-rst-date-*` attributes**, each
   resolved through `T` at render, because this markup is built in the
-  browser where the catalog is out of reach. The file keeps English
-  fallbacks for the eleven labels it puts on screen, the way `select.js`
-  does, so a field that arrives without an attribute still works.
+  browser where the catalog is out of reach. A field that arrives
+  without an attribute still works: the script reads each label from
+  the attribute first, then from Fiesta's table for the page's
+  language if the page loads one, then from the English written into
+  the file, the way `select.js` does.
 - **`{example}` and `{n}` are substituted in the browser**, not at
   render. The hint travels as its raw template so the example date is
   formatted by the locale's own formatter; the results line counts rows
@@ -724,16 +951,22 @@ A hand-written select opts out from the markup side with
 This partial never emits it — `Plain` simply emits nothing — but
 `select.js` honours it, so a select you wrote yourself can say no.
 
-## The design system
+## Rastrillo components
 
-Every partial, every state, every markup idiom and all five shells,
-rendered live for all three themes and all twelve base locales: one
-page per section for each theme and locale, plus a full-page demo for
-each shell and one for the modal route. It is live at
-rastrillo.org/design-system.
+Rastrillo components is the gallery of every partial, every state and
+all five shells, rendered live for all three themes and all twelve base
+locales, with the template call beside each sample: one page per section
+for each theme and locale, plus a full-page demo for each shell and one
+for the modal route. The site publishes it at rastrillo.org/components.
+
+The look is Fiesta's, so the gallery leaves Fiesta's parts to Fiesta's
+own design system at fiesta.rastrillo.org/design-system: the tokens, the
+markup you write by hand, and what each stylesheet and script is for.
+Each is linked from the gallery's rail and Overview, in the theme and
+language you are reading.
 
 The gallery is generated by `internal/designsystem` and is not kept in
-the repository: it is about 33 MB of machine output in some 5,700 files,
+the repository: it is about 38 MB of machine output in some 6,300 files,
 rewritten whole every time a `ui` template changes. The site builds it
 at deploy time by running `cmd/dsgen` against the version of the
 framework the docs were vendored from, so the gallery documents the
@@ -741,13 +974,21 @@ version the prose describes:
 
 ```
 go run amadan.net/rastrillo/rastrillo/cmd/dsgen@<version> \
-    -out src/design-system -mount /design-system
+    -out src/components -mount /components -redirect-from /design-system
 ```
 
-Two arguments and no others, deliberately: `-out` is where the files go,
-`-mount` is the URL path they will be served from. Every link and asset
-URL in the output is an absolute path under `-mount`, so a tree
+Three arguments and no others, deliberately: `-out` is where the files
+go, `-mount` is the URL path they will be served from. Every link and
+asset URL in the output is an absolute path under `-mount`, so a tree
 generated for one path cannot be served at another.
+
+`-redirect-from` names a path the site used to serve the gallery from.
+With it, dsgen adds a `_redirects` file to `-out` that sends every
+address the gallery published there to its new place in one hop, with a
+301: the same page under `-mount`, or Fiesta's page for one that moved
+to Fiesta. The rules match whole site paths, so publish the file at the
+site's root. rastrillo.org passes `/design-system`, where the gallery
+lived until it became Rastrillo components.
 
 To read the rendered pages yourself, `go generate ./...` writes the same
 tree into `.design-system/`, which is git-ignored. Nothing reads that
@@ -757,21 +998,23 @@ freshness gate to run.
 
 Every page is laid out in the `sidebar` shell, because that shell is one
 of the things the gallery exists to show. On a desktop the rail is the
-same on every page: a search box over a nav that links every section,
-every partial and every markup idiom in the whole gallery, with the
-section you are reading expanded and the rest folded away.
+same on every page: a search box over a nav that links every section
+and every partial in the whole gallery, with the section you are reading
+expanded and the rest folded away.
 `TestTheSidebarLinksEverythingOnThePageExactlyOnce` derives that list
 from the same markers the coverage gates read, so a new partial shows up
 there without anyone touching it. Typing in the box hides the entries
 that do not match, and it also finds things by the names people call
-them: "checkbox", "dialog", "card". Below 800px the gallery works the
+them: "checkbox", "dialog", "avatar". Below 800px the gallery works the
 way a sidebar app does on a phone: the Overview is an index of every
 section, and every other page has a back control that returns you to the
 row you left.
 
-The reader-facing names for two of those sections are not the code's.
-The gallery calls them **Components** and **UI primitives**; `ui`
-returns partials, and this page calls them partials.
+The gallery calls the partials components, as its name does; `ui`
+returns partials, and this page calls them partials. Markup with no call
+to write it, such as cards, data grids and menus, is Fiesta's: look for
+it on Fiesta's UI primitives page, linked from the rail as **UI
+primitives on Fiesta**, not in the search box.
 
 **Every word on the page is translated**, not only the components. The
 gallery's headings, leads and notes come from a catalog of its own, in
@@ -840,9 +1083,9 @@ and the tabs, rather than controls that cannot do anything.
 
 Every link in that tree — stylesheets, scripts, the theme and language
 switchers, the shell and modal demos — is an absolute path under
-`/design-system/`, so the tree is served from that path and no other.
+`/components/`, so the tree is served from that path and no other.
 Relative links looked more portable and were wrong: the static edge
-serves `/design-system` and `/design-system/` as the same page without
+serves `/components` and `/components/` as the same page without
 redirecting between them, and a relative href resolves differently on
 each.
 
@@ -869,9 +1112,11 @@ chosen for what it would catch rather than for coverage.
 
 ## Styling
 
-`ui.TokensCSS()` is the design-token stylesheet, and `rastrillo new`
-writes it once into your `static/` directory. From that moment it is
-yours: edit it freely, and nothing in the framework will overwrite it.
+`rastrillo new` writes Fiesta's stylesheets once into your `static/`
+directory: `core.css` and `extras.css` (`ui.CoreCSS()` and
+`ui.ExtrasCSS()`), a theme, one file per shell (`ui.ShellCSS(kind)`)
+and `data.css`. From that moment they are yours: edit them freely, and
+nothing in the framework will overwrite them.
 
 The scaffold ships a `vendored_test.go` pinning the delivered copy
 byte-identical to the library's, so you find out you have drifted when
@@ -880,9 +1125,10 @@ you meant to, rather than at an upgrade. Name the file in that test's
 --fix` will re-copy the ones you have not. See [Assets](/docs/assets)
 and [The CLI](/docs/cli).
 
-Two stylesheets, not one. `tokens.css` is structure — layout, spacing,
-the type scale, and every `rst-` component. A theme, written beside it
-as `static/theme.css`, is the colour, the type family and the shape
+Structure and theme are separate files. `core.css` and `extras.css`
+are structure: layout, spacing, the type scale, and every `rst-`
+component. A theme, written beside them as `static/theme.css`, is the
+colour, the type family and the shape
 those components paint themselves with. The split is what makes a
 restyle cheap: swapping one file changes how everything looks, and
 nothing about how anything is laid out.
@@ -906,7 +1152,7 @@ scriptless path worse than it is now.
 
 ### The scrollbar gutter
 
-`tokens.css` sets `scrollbar-gutter: stable` on `html`, through a token:
+`core.css` sets `scrollbar-gutter: stable` on `html`, through a token:
 
 ```css
 :root { --rst-scrollbar-gutter: stable; }
@@ -971,14 +1217,14 @@ monochrome one. If you have to support an engine below that floor, write
 a theme with a plain `:root` palette and a `prefers-color-scheme` block
 instead; the token names are the only contract, so nothing else changes.
 
-`tokens.css` has a floor of its own, lower and far less brittle. It uses
+`core.css` has a floor of its own, lower and far less brittle. It uses
 `:has()` — Chrome 105, Safari 15.4, Firefox 121 — and the `lh` unit,
 Chrome 109, Safari 16.4, Firefox 120. On Chrome and Safari `lh` is the
 newer of the two, which is why the phantom label that reserves a line in
 a field row writes a `calc()` fallback ahead of its `1lh`; on Firefox
 `:has()` arrived last, so no engine there ever sees that fallback.
 Neither degrades badly, so take the highest of all three and the floor
-for `tokens.css` plus a shipped theme is Chrome 123, Safari 17.5,
+for Fiesta's files plus a shipped theme is Chrome 123, Safari 17.5,
 Firefox 121: `light-dark()` sets it everywhere except Firefox, where
 `:has()` does.
 
@@ -1004,7 +1250,7 @@ Shape is part of the theme, not the structure. `--rst-radius`,
 `--rst-radius-sm`, `--rst-radius-pill` and the four depth tokens
 (`--rst-shadow-pop`, `--rst-shadow-knob`, `--rst-shadow-lift`,
 `--rst-overlay`) live in the theme file, which is why `plain` can be
-nearly square and `signal` can be milled while `tokens.css` stays the
+nearly square and `signal` can be milled while `core.css` stays the
 same bytes.
 
 So is the page header's rule. `--rst-header-rule` is one token, derived
@@ -1055,7 +1301,7 @@ Swapping in a theme of your own is replacing `static/theme.css`. The
 only contract is the token set: declare every name `day` declares, and
 every component already knows what to do with it. The scaffold's
 `vendored_test.go` pins `theme.css` to the library copy exactly as it
-pins `tokens.css`, so name it in `vendoredIsMine` when the edit is
+pins `core.css`, so name it in `vendoredIsMine` when the edit is
 deliberate. `rastrillo doctor` never diffs a theme it cannot identify —
 a theme of your own reads as "custom or drifted", not as damage.
 
@@ -1067,9 +1313,15 @@ The shell is the page frame — `templates/layout.html`, written once by
 | Shell     | The frame                                                                  |
 |-----------|----------------------------------------------------------------------------|
 | `column`  | a centred content column, no chrome (default)                              |
-| `topbar`  | header bar: brand, nav, account menu, locale switcher, footer              |
-| `sidebar` | a rail of nav groups beside the page; on a phone, an index page of sections and a back control |
-| `console` | both at once: a bar across the top with the rail beneath it down the side; on a phone, the bar's menu opens as a card and the rail is an index page |
+| `topbar`  | a bar across the top with the brand, the nav and the account card, then a footer; on a phone, the sections are a Menu page at `/menu` |
+| `sidebar` | a rail of nav groups beside the page; on a phone, the sections are an index page |
+| `console` | both at once: a bar across the top with the rail beneath it down the side; on a phone, the sections are an index page |
+
+Pick the shell by the app's shape. One list and its detail pages fit
+`column`. Sections that people move between need `topbar`, `sidebar` or
+`console`. On a phone, all three show the sections as an index page and
+give every page a single header row: a way back, the app's name and the
+person's avatar. `stage` is for a sign-in page.
 
 Every shell defines `layout`, renders `{{template "content" .}}` for the
 page's own body, and puts each piece of chrome in a block with a working
@@ -1089,40 +1341,73 @@ block:
 {{define "content"}}<h1>Your notes</h1>{{end}}
 ```
 
-The blocks are `title`, `lang`, `dir` and `head` in all five shells,
-plus `brand`, `nav`, `account` and `locale` in `topbar`, `sidebar` and
-`console`, `profile`, `view` and `up` in `sidebar` and `console`, `foot`
-in `topbar`, `console` and `stage`, and `backdrop` in `stage`.
+The blocks are `title`, `lang`, `dir`, `head-early`, `head` and the
+[link-preview blocks](#icons-and-link-previews) in all five shells;
+`brand`, `nav`, `account`, `profile`, `locale`, `scheme`, `view`, `up`
+and `upLabel` in `topbar`, `sidebar` and `console`; `locale` and
+`scheme` in `column`; `foot` in `topbar`, `console` and `stage`; and
+`backdrop` in `stage`.
 
 A shell reads three things from the page's data: `L`, the localizer,
 and `Locales` and `Return` for the language switcher. `L` is required.
 The other two are optional, so a shell renders whether your handler
-passes a struct or a `dict`-built map, as long as it carries `L`.
+passes a struct or a `dict`-built map, as long as it carries `L`. If
+the data has `Scheme`, `Base` and `Origin`, the shell uses them too:
+the chosen colour scheme, the base path, and the app's public address
+for link previews.
+
+`title` is the app's name until a page defines it.
 
 `head` is the odd one out: it is not chrome, it is your slot in
-`<head>`. A favicon, an Open Graph tag, one more stylesheet, a script
-that has to run before the body — override it and they go in, last in
-the head, so your own CSS wins the ties it should win against
-`tokens.css` and the theme.
+`<head>`. Use it for one more stylesheet, a script that has to run
+before the body, or a meta tag Rastrillo doesn't write. It goes in last,
+so your own CSS wins the ties it should win against Fiesta's stylesheets
+and the theme. Don't put a favicon or an Open Graph tag there: the shell
+already writes those, and the page would have two.
+
+`head-early` is your slot before the stylesheets. Use it for scripts
+that must run before the page is styled. Put `signin-head` and
+`signin-view-head` there. In `head`, their scripts wait for the
+stylesheets, and on a slow connection the sign-in card can move once.
 
 `account` is the same in every shell: the links that go inside the
-account menu, such as Settings and Sign out. In `sidebar` and `console`
-the person who is signed in goes in `profile`: the avatar, name and
-email on the button that opens that menu, at the foot of the rail on a
-desktop and at the top of the index on a phone. Move a screen between
-shells and neither block changes.
+account card, such as Settings and Sign out. In `topbar`, `sidebar` and
+`console` the person who is signed in goes in `profile`: the avatar,
+name and email. On a phone, the avatar opens the card. On a desktop,
+the card opens from "Account" in the bar in `topbar` and `console`,
+and from the profile at the foot of the rail in `sidebar`. The card
+also holds the colour scheme and language, so neither sits loose in
+the bar. Move a screen between shells and neither block changes.
 
-The chrome attributes live in `tokens.css` like every other idiom:
-`rst-shell-topbar`, `rst-shell-bar`, `rst-shell-brand`, `rst-shell-nav`,
-`rst-shell-account` and `rst-shell-foot` for the topbar, with
-`rst-shell-menu` and `rst-shell-tail` for its phone menu;
-`rst-shell-sidebar`, `rst-shell-rail`, `rst-shell-group`,
-`rst-shell-main`, `rst-shell-title` and `rst-shell-back` for the
-sidebar, with `rst-shell-rail-foot`, `rst-shell-profile`,
-`rst-shell-avatar`, `rst-shell-who` and `rst-shell-menu-label` for its
-profile menu; `rst-shell-console` for the console, which reuses the
-rest; and `rst-skip`, the skip link, in all five shells. None of it
-needs JavaScript.
+The chrome attributes are styled by the shell's own file,
+`shell-topbar.css`, `shell-sidebar.css` or `shell-console.css`. The
+roots are `rst-shell-topbar`, `rst-shell-sidebar` and
+`rst-shell-console`, set to `page` or `index` by the `view` block.
+Inside them are `rst-shell-bar`, the header row; `rst-shell-up`, the
+way back; `rst-shell-title`, `rst-shell-brand` and `rst-shell-nav`;
+`rst-shell-rail`, `rst-shell-group` and `rst-shell-rail-foot` for a
+rail; `rst-shell-main` and `rst-shell-foot`. The account card is
+`rst-shell-account` in a bar and `rst-shell-profile` at the foot of the
+sidebar's rail, with `rst-shell-avatar`, `rst-shell-account-label` and
+`rst-shell-who` inside. `rst-skip`, the skip link, is in all five
+shells. Layouts from earlier releases also use `rst-shell-menu`,
+`rst-shell-menu-label`, `rst-shell-tail` and `rst-shell-back`, which
+still draw as they did. None of it needs JavaScript.
+
+The `locale` block is where the language switcher goes. Every shell
+fills it with `locale-menu`, from the page data's `Locales` and
+`Return`:
+
+```html
+{{block "locale" .}}{{$L := localizer $}}{{template "locale-menu" dict "L" $L "Items" (opt $ "Locales") "Return" (opt $ "Return")}}{{end}}
+```
+
+`ui.ForRequest` gives both, so you do not wire the switcher yourself.
+It renders nothing for a one-locale app. In `column` and in older
+layouts it is a dropdown, `rst-dropdown rst-locale`. In this release's
+`topbar`, `sidebar` and `console` it is the account card's Language
+row, and the layout passes `Card`. See
+[Localization](/docs/localization).
 
 `stage` has no chrome. It centres one card, usually the sign-in screen,
 over a full-page backdrop drawn by `{{stageArt "rastrillo"}}` unless you
@@ -1132,14 +1417,99 @@ SVG replaces it outright. Its attributes are `rst-stage`,
 `rst-stage-scene`, `rst-stage-art` and `rst-stage-foot`, and it carries
 `rst-skip` like the others.
 
+### Icons and link previews
+
+Every shell calls `site-head` near the top of `<head>`. It writes the
+tags that a browser tab, a home screen and a chat app read:
+
+- links to the icons and the web manifest
+- `theme-color` for light and dark, from your `theme.css`, and
+  `color-scheme`
+- the page's description
+- the Open Graph and Twitter card tags that a link preview is made from
+
+They come from three places.
+
+**The pictures are files in `static/`.** `rastrillo new` draws the icons
+and the preview card from your app's name. When you have a real logo,
+run [`rastrillo brand --logo`](/docs/reference/brand) to replace them.
+
+**The name and description are in `render.go`.** Change the description
+before your app goes public:
+
+```go
+var site = ui.Site{
+	Name:        "Notes",
+	Description: "Shared notes for the whole team.",
+}
+```
+
+**The app's address comes from the request.** `routes.go` sets it with
+`guarded.Guard("origin", ui.WithOrigin(app.origin))`, and `render.go`
+copies it into each page's data as `Origin`.
+
+If a file or setting is missing, its tag is left out. With no `Name`
+there is no preview, and the blocks below are not read. With no `Origin`
+the preview has no address and no picture from `static/`, because chat
+apps need full addresses.
+
+To change what one page shares, define any of these blocks in its file:
+
+| Block | What it sets | Default |
+|---|---|---|
+| `title` | The tab's title, and the preview's | `Site.Name` |
+| `description` | One sentence about the page | `Site.Description` |
+| `image` | The preview's picture | `static/og.png` |
+| `image-alt` | The picture in words | `Site.Name` |
+| `share-title` | The preview's title, when it should differ from the tab's | The `title` block |
+| `share-path` | The path the preview links to | The page's own path |
+
+```html
+{{define "title"}}Spring launch{{end}}
+{{define "description"}}Everything that is new this spring.{{end}}
+{{define "image"}}static/launch.png{{end}}
+{{define "image-alt"}}A seedling in a clay pot{{end}}
+```
+
+`image` takes a file in `static/` or a full `https://` address. Give the
+full address for any picture that is not a static file, such as an
+upload your app serves at `/media/12`. Written as a path, that one is
+left out.
+
+`og:url`, the address a preview links to, never carries the query
+string. A search or a token after the `?` stays out of the preview. Keep
+tokens out of the path too.
+
+A chat app is not signed in, so a link to a page behind sign-in previews
+as the sign-in page. In an app made with sign-in, `signin.html` defines
+`share-title` and `share-path`, so that preview shows your app's name
+and links to its home page.
+
+These names belong to Rastrillo: the template function `siteHead`, and the
+templates `site-head`, `description`, `image`, `image-alt`,
+`share-title` and `share-path`. If your app already uses one for
+something else, rename yours. `ui.NewPages` refuses an app function
+called `siteHead`.
+
+An app made by v0.58.0 or earlier has none of this yet.
+[`rastrillo doctor -fix`](/docs/cli#icons-and-link-previews) adds it.
+
 ### On a phone: an index and a way back
 
-Below 800px, `sidebar` and `console` show each page in one of two ways.
-Your index page is the list of sections. Every other page shows its
-content, with a back control at the top that returns to that list. The
-sections are never behind a menu button: the only one on the index is
-your profile, at the top right, which holds the account and language
-menus.
+Below 800px, `topbar`, `sidebar` and `console` show each page in one of
+two ways. Your index page is the list of sections. Every other page
+shows its content under one header row: the way back at the start, the
+app's name in the middle and the person's avatar at the end. If the
+name does not fit, it is hidden; the way back and the avatar always
+stay. The sections are never behind a menu button. The avatar opens the
+account card, which holds the account links, the colour scheme and the
+language.
+
+In `sidebar` and `console`, the index is your home page. In `topbar` it
+is a Menu page at `/menu`, and your home page is a content page one
+level below it. `rastrillo new --shell=topbar` writes that page, its
+route and its action. On a desktop the shell adds nothing to `/menu`,
+so the page lists the links itself.
 
 Mark your index page with the `view` block:
 
@@ -1155,34 +1525,44 @@ the index, and give that row the matching id:
 {{define "nav"}}<a id="nav-invoices" href="/invoices" aria-current="page">Invoices</a>…{{end}}
 ```
 
+In `topbar` the row is on the Menu page, so `up` is
+`/menu#nav-invoices`.
+
+The way back says "Sections" in `sidebar` and `console` and "Menu" in
+`topbar`. A page whose parent is not the index points `up` at that
+parent and names it in `upLabel`:
+
+```html
+{{define "up"}}/invoices{{end}}
+{{define "upLabel"}}Invoices{{end}}
+```
+
+Keep `upLabel` plain text. The layout also uses it in the link's
+accessible name, "Back to Invoices", in the reader's language.
+
 With JavaScript off, the fragment brings the reader back to the row
-they left. With `shell.js`, the back control uses the browser's history
+they left. With `shell.js`, the way back uses the browser's history
 when it can, the pages slide, and focus returns to the row. A page with
 no `view` block is a content page, so a page you forget still shows its
-content and a way back.
+content and a way back. In `topbar`, that way back leads to `/menu`.
 
-In `topbar` and `console`, the Menu button on a phone opens a card over
-the page. A tap outside it, or Escape, closes it. The page underneath
-does not move.
-
-In this release's `sidebar` and `console` layouts, `rastrillo.Serve`
-prerenders the pages your navigation links to, so the next page is ready
-when it is tapped. On a phone, Chrome may prerender a section as soon as
-its row is on screen, before anyone taps it; on a desktop, when the
-pointer rests on a link. Older layouts and other pages are not
-prerendered. A prerendered page is fetched with a GET and runs its
-scripts before anyone sees it, so a GET handler must never change
-anything, and a script that changes something as the page opens must
-wait until `document.prerendering` is false. To turn it off, set
+In this release's `topbar`, `sidebar` and `console` layouts,
+`rastrillo.Serve` prerenders the pages your navigation links to, so the
+next page is ready when it is tapped. On a phone, Chrome may prerender a
+section as soon as its row is on screen, before anyone taps it; on a
+desktop, when the pointer rests on a link. Older layouts and other
+pages are not prerendered. A prerendered page is fetched with a GET and
+runs its scripts before anyone sees it, so a GET handler must never
+change anything, and a script that changes something as the page opens
+must wait until `document.prerendering` is false. To turn it off, set
 `Options.NoSpeculationRules`.
 
 ### The console on a phone
 
 `console` has two pieces of chrome to put away below 800px, and each
-goes the way it goes in the shell it comes from. The bar's account and
-language menus go behind the Menu button, which opens a card, as in
-`topbar`. The rail is an index page, as in `sidebar`: mark the index
-with `view` and give other pages `up`.
+behaves as it does in the shell it comes from. The rail is an index
+page, as in `sidebar`: mark the index with `view` and give other pages
+`up`. The bar becomes the one header row, as in `topbar`.
 
 Nothing is reordered at any width. The DOM order, bar, rail, page, is
 the reading order and the focus order at 320px and at 1280px, in both
@@ -1194,7 +1574,7 @@ A layout from before this release keeps working: its sidebar drawer
 still opens. To move to the index:
 
 1. Upgrade the module and run `rastrillo doctor --fix`. It re-copies
-   `tokens.css` and adds `shell.js` and `shell.css`.
+   the stylesheets and adds `shell.js` and the shell files.
 2. Replace `templates/layout.html` with the new shell
    (`ui.Layout("sidebar")` or `ui.Layout("console")`), and carry your
    own edits across.
@@ -1211,11 +1591,58 @@ still opens. To move to the index:
 `rastrillo new --shell=sidebar` and `--shell=console` now write two
 pages, an index and an Overview section, to show the shape.
 
-An app on `topbar`, `column` or `stage` can delete `shell.js` and
-`shell.css`. Add both to `vendoredIsMine` in `vendored_test.go`, or
-that test fails on the missing files.
+An app on `column` or `stage`, or on a `topbar` layout from before
+[one header row](#upgrading-to-one-header-row), can delete `shell.js`.
+The shell stylesheets are different: they hold the shells' layout, not
+only the phone's slide. Keep the file for your layout's shell, such as
+`shell-topbar.css` for a `topbar` layout, and `shell-sidebar.css` if a
+page shows a shell part, such as the account card, outside a shell.
+Delete only the shell files no page links. Add each file you delete to
+`vendoredIsMine` in `vendored_test.go`, or that test fails on the
+missing files. These apps need `transition.js`
+before the first stylesheet to handle skipped page transitions. Apps on
+this release's `topbar`, `sidebar` and `console` can delete
+`transition.js`. Add `"transition.js": true` to `vendoredIsMine` in
+`vendored_test.go` so the test allows the missing file.
+
+### Upgrading to one header row
+
+A `topbar`, `console` or `sidebar` layout from an earlier release keeps
+working: its Menu card, back strip or drawer still opens on a phone.
+`rastrillo doctor` names such a layout. To move it to one header row:
+
+1. Upgrade the module and run `rastrillo doctor --fix`. It re-copies the
+   files `rastrillo new` vendored, the stylesheets and `shell.js`
+   among them.
+2. Replace `templates/layout.html` with the new shell
+   (`ui.Layout("topbar")`, `ui.Layout("console")` or
+   `ui.Layout("sidebar")`), and carry your own edits across. The bar,
+   the account card and its Appearance and Language rows are the
+   layout's now. Your `brand`, `nav`, `profile` and `account` blocks
+   keep their names.
+3. Mark your index page with `view`. Give every other page `up`, and
+   `upLabel` where its parent is not the index. A sidebar or console app
+   already on the phone index has the first two.
+4. In `topbar`, add the Menu page: `templates/menu.html`, a `/menu`
+   route and its action, as `rastrillo new --shell=topbar` writes them,
+   and add `"menu"` to the page list in `render.go`. Give each nav link
+   an id, and each page an `up` naming its row: `/menu#nav-events`.
+   Until the page exists, every way back leads to a 404.
+5. If you already have a template called `upLabel` (or, in `topbar`,
+   `view`, `up` or `profile`), rename it. The shells use those names
+   now.
+6. If your `account` block shows who is signed in (an avatar, a name, an
+   email), move that into a `profile` block and keep only the links in
+   `account`.
+
+`rastrillo new --shell=topbar` now writes two pages, a home page and
+its Menu page, to show the shape.
 
 ### Upgrading: the topbar's tail is a level deeper
+
+This applies only to a `topbar` layout from before
+[one header row](#upgrading-to-one-header-row); this release's topbar
+has no tail.
 
 The topbar grew a narrow layout, and with it a wrapper. Below 800px its
 `nav`, `account` and `locale` hide behind a `<details>`; above it,
@@ -1242,22 +1669,6 @@ use a descendant selector, or target the attribute on its own:
 
 The block names — `brand`, `nav`, `account`, `locale`, `foot` — did not
 change, and a test holds them. Only the depth did.
-
-The `locale` block is where the language switcher goes. Every shell
-fills it with `locale-menu`, from the page data's `Locales` and
-`Return`:
-
-```html
-{{block "locale" .}}{{$L := localizer $}}{{template "locale-menu" dict "L" $L "Items" (opt $ "Locales") "Return" (opt $ "Return")}}{{end}}
-```
-
-`ui.ForRequest` gives both, so you do not wire the switcher yourself.
-It renders nothing for a one-locale app. It sits on
-`rst-dropdown rst-locale`, the ordinary
-dropdown vocabulary rather than a shell-specific name, so it looks and
-behaves the same in every shell, except in `sidebar` and `console`,
-where it opens in place inside the profile menu. See
-[Localization](/docs/localization).
 
 ## Error pages
 

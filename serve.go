@@ -21,20 +21,19 @@ import (
 	"fmt"
 	"io/fs"
 	"log/slog"
-	"net"
 	"net/http"
 	"os"
-	"os/signal"
 	"runtime/debug"
-	"strconv"
 	"strings"
-	"syscall"
 	"time"
 
 	"amadan.net/rastrillo/rastrillo/background"
+	"amadan.net/rastrillo/rastrillo/basepath"
 	"amadan.net/rastrillo/rastrillo/carlos"
 	"amadan.net/rastrillo/rastrillo/internal/checkconfig"
+	"amadan.net/rastrillo/rastrillo/live"
 	"amadan.net/rastrillo/rastrillo/locales"
+	"amadan.net/rastrillo/rastrillo/tmpl"
 
 	_ "modernc.org/sqlite"
 )
@@ -42,7 +41,7 @@ import (
 // BuildVersion is what GET /api/version reports. The scaffolded
 // Makefile's release target stamps it with -X from git describe, and
 // refuses to build rather than stamping an empty string or a dirty
-// tree — see makefileTemplate in cmd/rastrillo/new.go.
+// tree — see cmd/rastrillo/scaffold/Makefile.tmpl.
 //
 // The platform's deploy verification polls GET /api/version on every
 // instance socket — see blueprint.md, "The carlos core": "every
@@ -103,6 +102,20 @@ type Options struct {
 	// platform's build probe reads it.
 	NameInstance bool
 
+	// BasePath serves the whole app under /<slug> on another app's
+	// origin, such as https://example.com/acme, the way a hub product
+	// puts each tenant instance under its own path. Everything the
+	// framework answers itself (/healthz, /api/version, the switches,
+	// the speculation rules) answers under the base too, so a hub's poll
+	// of /<slug>/api/version reaches this instance's own handler. The
+	// zero value is off: no middleware is installed and requests pay
+	// nothing. Apps fill Origin and Slug with basepath.FromEnv. DirectHost
+	// is set in code, because whether the instance's own hostname
+	// redirects to the product path or serves a read-only view is the
+	// app's choice, not the deploy's. Handler refuses a Config that
+	// basepath's Validate refuses.
+	BasePath basepath.Config
+
 	// Wrap, if set, wraps the app's mux — the one seam for app
 	// middleware: sessions, CSRF, panic pages, authorization
 	// (gleester's friction, James 2026-08-04; also the friction behind
@@ -126,13 +139,30 @@ type Options struct {
 	// error is ignored) — additive-only, per the family's hard-won rule.
 	Migrations []string
 
+	// DurableCommits opens DBPath with synchronous(FULL), not NORMAL, so
+	// SQLite syncs the WAL after each commit. db.DurableCommits says what
+	// that protects against and what it costs.
+	DurableCommits bool
+
 	// Socket and Addr mirror the platform's activation contract (see
 	// testdata/echoapp in carlosframework/platform): a unix socket path,
-	// or a TCP host:port for local dev. If both are empty, Serve checks
-	// for a systemd-activated listener (LISTEN_FDS) before falling back
-	// to Addr ":8080".
+	// or a TCP host:port for local dev. A systemd-activated listener
+	// (LISTEN_FDS) wins over both. If both are empty, Serve listens on
+	// ":$PORT" when PORT is set, as Render, Railway and Cloud Run set
+	// it, and refuses a PORT that is not a port; else on ":8080".
 	Socket string
 	Addr   string
+
+	// Stop, if set, lets the app stop Serve itself. Closing it shuts the server
+	// down as SIGTERM does: the same 10-second drain, then Background and the
+	// database. Serve returns nil when the drain finishes in time, and
+	// context.DeadlineExceeded when a request outlives it, after the same
+	// cleanup. An app that must restart, such as on
+	// roster.Config.OnOrigin, cancels the context whose Done channel it passed.
+	// Pass a context's Done channel and call its cancel func, which is safe to
+	// call twice, where closing a channel twice panics. Nil leaves SIGTERM and
+	// SIGINT as the only ways to stop.
+	Stop <-chan struct{}
 
 	// NextDue, if set, answers the platform's scheduled-wake poll: the
 	// activator asks a running instance GET /api/next-due (bearer
@@ -143,6 +173,13 @@ type Options struct {
 	// activator treats the app as having no schedule (unit tenants
 	// never get the poll at all).
 	NextDue func() time.Time
+
+	// NextDueChanged signals that NextDue's answer may have changed;
+	// Serve then pushes it to the platform, once at start and once at
+	// shutdown after Background stops, so a failed poll still wakes the
+	// app in time. Only on CARLOS; NextDue must be set. Give it a
+	// buffered channel sent to without blocking, as outbox.Box.Changed is.
+	NextDueChanged <-chan struct{}
 
 	// Sidecar is the app's sidecar pass — the wake → read since
 	// bookmark → decide → act loop's body (design doc §8). When the
@@ -158,16 +195,40 @@ type Options struct {
 	Sidecar func(ctx context.Context) (time.Time, error)
 
 	// CSP replaces the value of the Content-Security-Policy header the
-	// framework sets on every response (see the package's default
-	// below: same-origin everything, no inline styles but pow's
-	// honeypot by hash, framing denied). Empty keeps the default. The
-	// other baseline headers — nosniff, frame denial, referrer policy, a
+	// framework sets on every response (DefaultCSP: same-origin
+	// everything, no inline styles but two of the framework's own by
+	// hash, framing denied). Empty keeps the default. To allow another
+	// source without replacing the default policy, use CSPAllow; it
+	// keeps those hashes.
+	// The other baseline headers — nosniff, frame denial, referrer policy, a
 	// one-year host-only HSTS — have no Options
 	// field on purpose: all of them — this one included — are set
 	// before any app code runs, so an app that wants different values
 	// sets (or deletes) its own in a handler or Options.Wrap middleware
 	// and simply wins.
 	CSP string
+
+	// CSPAllow adds sources to directives of the policy in force, CSP
+	// or DefaultCSP, so an app can allow a host without restating the
+	// rest:
+	//
+	//	CSPAllow: map[string][]string{
+	//		"img-src": {"https://logos.example.com"},
+	//	},
+	//
+	// A directive the policy lacks starts from the one the browser
+	// would use in its place, such as default-src, so adding script-src
+	// keeps 'self', and directives that fell back past it are written
+	// out, so nothing the policy allowed is refused. 'unsafe-inline',
+	// 'unsafe-eval' and * weaken the policy, and 'strict-dynamic' or a
+	// hash in script-src changes what its other sources allow.
+	//
+	// Serve refuses to start on a name that is not a directive taking
+	// sources, a source that is not a host, scheme, keyword or hash, a
+	// nonce (the header is built once, so it would never change), a
+	// directive the policy leaves open, such as form-action in a policy
+	// without one, and a CSP with a comma, which holds two policies.
+	CSPAllow map[string][]string
 
 	// NoSpeculationRules turns off prerendering of shell navigation. By
 	// default every response carries a Speculation-Rules header naming
@@ -226,6 +287,16 @@ type Options struct {
 	// Nil means the app tracks nothing.
 	Background *background.Group
 
+	// Live is the app's live-update hub, if it has one. Serve ends its
+	// streams the moment shutdown starts: net/http's Shutdown waits for
+	// in-flight requests without cancelling their contexts, so an open
+	// stream would otherwise hold the 10-second drain until it ran out.
+	// Handler's close func also closes it, but that runs after the
+	// drain, so a host that embeds Handler under its own server must
+	// call Live.Close() before its own Shutdown. Nil means no live
+	// streams.
+	Live *live.Hub
+
 	// Logger defaults to slog.Default() if nil.
 	Logger *slog.Logger
 
@@ -273,52 +344,11 @@ type Options struct {
 	WriteTimeout time.Duration
 }
 
-// Default server timeouts. Both bound connection-level behaviour that no
-// legitimate request depends on, which is what makes them safe to apply
-// to every rastrillo app without an opt-out.
-const (
-	defaultReadHeaderTimeout = 20 * time.Second
-	defaultIdleTimeout       = 120 * time.Second
-)
-
-// newServer builds the http.Server Serve runs.
-//
-// It exists because the zero-value &http.Server{Handler: handler} this
-// replaced set no timeouts at all: a peer that stopped reading, or that
-// vanished without a FIN, tied up a connection — and whatever the handler
-// held — for as long as the process lived, with nothing anywhere in the
-// stack able to fire.
-//
-// What this does and does not buy is worth being precise about, because
-// the gap is where the real incidents live. It bounds two things at the
-// connection level: a client that never finishes its headers, and an idle
-// keep-alive connection. It does NOT bound a peer that stalls midway
-// through a request body or a response — that needs an idle deadline
-// around the streaming span itself, which only the handler can place,
-// because only the handler knows where that span is. See ReadTimeout's
-// doc comment for why the total-deadline fields are not that tool.
-func newServer(opts Options, handler http.Handler) *http.Server {
-	readHeader := opts.ReadHeaderTimeout
-	if readHeader == 0 {
-		readHeader = defaultReadHeaderTimeout
-	}
-	idle := opts.IdleTimeout
-	if idle == 0 {
-		idle = defaultIdleTimeout
-	}
-	return &http.Server{
-		Handler:           handler,
-		ReadHeaderTimeout: readHeader,
-		IdleTimeout:       idle,
-		ReadTimeout:       opts.ReadTimeout,
-		WriteTimeout:      opts.WriteTimeout,
-	}
-}
-
 // Serve opens the database (if configured), applies migrations, resolves
 // the platform's activation contract for a listener, and serves until the
-// process receives SIGTERM/SIGINT. It always answers GET /healthz itself
-// — the manifest/action layer never has to remember to.
+// process receives SIGTERM/SIGINT or Options.Stop closes. It always
+// answers GET /healthz itself — the manifest/action layer never has to
+// remember to.
 //
 // # Timeouts
 //
@@ -354,50 +384,37 @@ func Serve(opts Options) error {
 		logger = slog.Default()
 	}
 
-	handler, closeDB, err := Handler(opts)
+	handler, handles, err := openHandler(opts)
 	if err != nil {
 		return err
 	}
-	defer closeDB()
-
-	ln, err := listen(opts.Socket, opts.Addr)
-	if err != nil {
-		return fmt.Errorf("rastrillo: listen: %w", err)
+	// Capture mode is rastrillo generate asking what sets the app builds.
+	// Building the handler built them. Nothing listens, and nothing runs.
+	if path := os.Getenv(tmpl.CaptureEnv); path != "" {
+		return captureAndExit(path, handles.close)
 	}
-	logger.Info("rastrillo: serving", "addr", ln.Addr().String(), "version", BuildVersion)
-
-	srv := newServer(opts, handler)
-	errCh := make(chan error, 1)
-	go func() { errCh <- srv.Serve(ln) }()
-
-	sigCh := make(chan os.Signal, 1)
-	signal.Notify(sigCh, syscall.SIGTERM, syscall.SIGINT)
-	select {
-	case err := <-errCh:
-		if err != nil && !errors.Is(err, http.ErrServerClosed) {
-			return err
-		}
-	case <-sigCh:
-		logger.Info("rastrillo: shutting down")
-		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		defer cancel()
-		if err := srv.Shutdown(ctx); err != nil {
-			return err
-		}
+	stopPush, finalPush := startNextDuePush(opts, logger)
+	// After Background, so the push includes what the last sends settled.
+	closeAll := func() error {
+		stopPush()
+		handles.stopWork()
+		finalPush()
+		return handles.closeDB()
 	}
-	return nil
+	return serveThenClose(opts, handler, closeAll, logger)
 }
 
 // Handler is everything Serve builds short of the listener and the
 // signal handling: it opens the database (if configured), applies
 // migrations, resolves the Mux/Router choice, and assembles the full
 // serving handler — framework endpoints, Wrap, locales and all. The
-// returned close func stops Options.Background and then releases the
+// returned close func closes Options.Live, stops Options.Background and then releases the
 // database handle (each a no-op without one).
 //
-// It refuses a locale configuration locales.CheckConfig rejects, before
-// opening anything, and installs the accepted one for request-time
-// formatting.
+// It refuses a locale configuration locales.CheckConfig rejects, a
+// BasePath basepath's Validate rejects and a CSPAllow allowInCSP
+// rejects, before opening anything, and installs the accepted locales
+// for request-time formatting.
 //
 // Exported for test harnesses: before this seam, every app's harness
 // hand-duplicated /healthz, /api/version and the DSN pragma ordering
@@ -406,111 +423,80 @@ func Serve(opts Options) error {
 // httptest.NewServer around this.
 func Handler(opts Options) (http.Handler, func() error, error) {
 	checkconfig.Guard("rastrillo.Handler")
-	closeNothing := func() error { return nil }
+	handler, handles, err := openHandler(opts)
+	if err != nil {
+		return nil, func() error { return nil }, err
+	}
+	return handler, handles.close, nil
+}
+
+func openHandler(opts Options) (http.Handler, opened, error) {
 	if (opts.Mux == nil) == (opts.Router == nil) {
-		return nil, closeNothing, errors.New("rastrillo: exactly one of Options.Mux and Options.Router must be set")
+		return nil, opened{}, errors.New("rastrillo: exactly one of " +
+			"Options.Mux and Options.Router must be set")
 	}
 
-	// Checked in the serving binary, because only it knows which packs
-	// are linked; before the database opens, so a misconfigured deploy
-	// changes nothing.
-	cfg, err := locales.CheckConfig(opts.DefaultLocale, opts.Locales)
+	opts, cfg, err := checkStart(opts)
 	if err != nil {
-		return nil, closeNothing, fmt.Errorf("rastrillo: refusing to start: %v", err)
+		return nil, opened{},
+			fmt.Errorf("rastrillo: refusing to start: %v", err)
 	}
 	locales.Install(cfg)
 
 	var db *sql.DB
 	if opts.DBPath != "" {
-		db, err = OpenDB(opts.DBPath, opts.Migrations)
+		db, err = openDB(opts.DBPath, opts.Migrations, opts.DurableCommits)
 		if err != nil {
-			return nil, closeNothing, fmt.Errorf("rastrillo: open database: %w", err)
+			return nil, opened{},
+				fmt.Errorf("rastrillo: open database: %w", err)
 		}
 	}
-	// One close func for every exit, the error paths included: a Router
-	// may already have started background work on db by the time
+	// Closed on every exit, the error paths included: a Router may
+	// already have started background work on db by the time
 	// buildHandler fails.
-	closeDB := func() error {
-		if opts.Background != nil {
-			opts.Background.Stop()
-		}
-		if db != nil {
-			return db.Close()
-		}
-		return nil
-	}
+	handles := opened{live: opts.Live, background: opts.Background, db: db}
 
 	opts.Mux, err = buildMux(opts, db)
 	if err != nil {
-		closeDB()
-		return nil, closeNothing, err
+		handles.close()
+		return nil, opened{}, err
 	}
 
 	handler, err := buildHandler(opts)
 	if err != nil {
 		// buildHandler's error sources (NewLocales, the Wrap nil-handler
 		// check) already carry the rastrillo: prefix, so no re-wrap here.
-		closeDB()
-		return nil, closeNothing, err
+		handles.close()
+		return nil, opened{}, err
 	}
-	return handler, closeDB, nil
+	return handler, handles, nil
 }
 
-// defaultCSP is the Content-Security-Policy every rastrillo response
-// carries unless Options.CSP replaces it: same-origin scripts, styles,
-// images, fetches and form targets; data: images allowed for embedded
-// favicons; framing denied.
-//
-// No inline styles and no inline scripts. Inline styles are how CSS-based
-// exfiltration and UI redress work once some markup injection gets
-// through, so ui's partials emit no style attribute and the grid's
-// --rst-cols is set from the app's stylesheet (GitHub #147). The one
-// exception is pow's honeypot, which must stay hidden in apps that vendor
-// no stylesheet at all; it is admitted by its hash, which a style
-// attribute only matches alongside 'unsafe-hashes'. That constant is
-// spelled out rather than read from pow so every app binary does not
-// link pow; buildhandler_test.go keeps the two in step.
-const defaultCSP = "default-src 'self'; " +
-	"style-src 'self' 'unsafe-hashes' 'sha256-yJxAE4rjdcckohdlnvecSporPcqS9xOaA4hJxi87LMc='; " +
-	"img-src 'self' data:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
-
-// securityHeaders is the outermost layer of the serving handler: the
-// baseline headers a security audit expects on every response, set
-// BEFORE anything else runs so that any header an app sets itself —
-// in a handler or Options.Wrap middleware — replaces the default, and
-// a Del removes it. Framework-owned for the same reason csrf is:
-// hand-rolled per-app hygiene is where apps ship gaps.
-func securityHeaders(csp string, speculate bool, next http.Handler) http.Handler {
-	if csp == "" {
-		csp = defaultCSP
+// checkStart refuses what a deploy can get wrong before the database
+// opens, so a misconfigured deploy changes nothing: a locale set,
+// checked in the serving binary because only it knows which packs are
+// linked; a base path that would serve at the wrong path or answer
+// every request with 404; NextDueChanged without NextDue; and
+// Options.CSPAllow. It returns opts with CSP set to the policy in force,
+// and the locale config to install.
+func checkStart(opts Options) (Options, locales.Config, error) {
+	cfg, err := locales.CheckConfig(opts.DefaultLocale, opts.Locales)
+	if err != nil {
+		return opts, cfg, err
 	}
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		h := w.Header()
-		h.Set("Content-Security-Policy", csp)
-		h.Set("X-Content-Type-Options", "nosniff")
-		h.Set("X-Frame-Options", "DENY")
-		h.Set("Referrer-Policy", "strict-origin-when-cross-origin")
-		// Unconditional, not gated on r.TLS: behind the CARLOS edge TLS
-		// ends before the process, so r.TLS is nil in production and a
-		// gate would never send it. That is safe because browsers ignore
-		// HSTS received over plain HTTP (RFC 6797 §8.1), so a local
-		// `-addr :8080` is unaffected. No includeSubDomains or preload:
-		// both commit hosts beyond this app's own, which is the app
-		// owner's call — set a wider value in a handler or Options.Wrap.
-		h.Set("Strict-Transport-Security", "max-age=31536000")
-		// On every response rather than sniffed for HTML: browsers act
-		// on it for documents and ignore it elsewhere. A structured-field
-		// list of one string, which is the header's form.
-		if speculate {
-			h.Set("Speculation-Rules", `"`+SpeculationRulesPath+`"`)
-		}
-		next.ServeHTTP(w, r)
-	})
+	if opts.NextDueChanged != nil && opts.NextDue == nil {
+		return opts, cfg, errChangedWithoutNextDue
+	}
+	if err := opts.BasePath.Validate(); err != nil {
+		return opts, cfg, err
+	}
+	opts.CSP, err = allowInCSP(opts.CSP, opts.CSPAllow)
+	return opts, cfg, err
 }
 
 // recoverPanics turns a panicking handler into a logged 500. It is the
-// OUTERMOST wrapper — outside securityHeaders, and so outside the locale
-// middleware and Options.Wrap too — because a panic in a middleware is
+// outermost wrapper but Options.BasePath's: outside securityHeaders,
+// and so outside the locale middleware and Options.Wrap too, because a panic in a middleware is
 // exactly as fatal to the connection as a panic in a handler, and the
 // only wrapper that can catch one is the one above it. Headers that the
 // inner wrappers already set on the ResponseWriter are still there when
@@ -559,8 +545,10 @@ func recoverPanics(errorPage ErrorPageFunc, logger *slog.Logger, next http.Handl
 // — when Options.Locales is set — the locale middleware wrapped around
 // the whole thing, so a locale prefix strips before routing and the
 // translator rides the request context (§10). The security-header
-// wrapper goes around all of it, and panic recovery around that. Split
-// from Handler so the assembly is testable without a database.
+// wrapper goes around all of it, panic recovery around that, and
+// Options.BasePath, when set, around everything. Split from Handler so
+// the assembly is testable without a database; Handler has already
+// added Options.CSPAllow to Options.CSP.
 func buildHandler(opts Options) (http.Handler, error) {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
@@ -589,6 +577,13 @@ func buildHandler(opts Options) (http.Handler, error) {
 			return nil, errors.New("rastrillo: Options.Wrap returned a nil handler")
 		}
 	}
+	if opts.BasePath.Enabled() && opts.BasePath.DirectHost == basepath.ServeDirect {
+		// The app, not the mux: the framework's own switches stay
+		// writable, so a reader can still choose a language and colours,
+		// while every app route (an app's own /_theme included) is
+		// read-only on the direct host.
+		app = readOnlyDirect(app)
+	}
 	mux.Handle("/", app)
 	// Before the no-locales return, unlike /_locale: a one-language
 	// app has a colour scheme to choose. And unlike /_locale, the app's
@@ -602,8 +597,21 @@ func buildHandler(opts Options) (http.Handler, error) {
 		mux.Handle("POST "+SchemeSwitchPath, schemeSwitchUnlessApp(opts.Mux, app))
 	}
 
+	// outer is the chrome around the routed handler. The base path goes
+	// outside panic recovery: its own 404, 301/308 and 307 carry no page
+	// worth hardening; inside it, the panic page and the
+	// Speculation-Rules header see the base, so a panic page links into
+	// the tenant and the browser fetches the tenant's ruleset; and a
+	// panic in its few lines still reaches net/http's own recovery.
+	outer := func(h http.Handler) http.Handler {
+		h = recoverPanics(opts.ErrorPage, opts.Logger, securityHeaders(opts.CSP, !opts.NoSpeculationRules, h))
+		if opts.BasePath.Enabled() {
+			h = opts.BasePath.Handler(liveBase(h))
+		}
+		return h
+	}
 	if len(opts.Locales) == 0 {
-		return recoverPanics(opts.ErrorPage, opts.Logger, securityHeaders(opts.CSP, !opts.NoSpeculationRules, mux)), nil
+		return outer(mux), nil
 	}
 	def := opts.DefaultLocale
 	if def == "" {
@@ -628,7 +636,48 @@ func buildHandler(opts Options) (http.Handler, error) {
 	// Registered after mux.Handle("/", app) only for readability:
 	// ServeMux prefers the more specific pattern whatever the order.
 	mux.Handle("POST "+LocaleSwitchPath, loc.SwitchHandler())
-	return recoverPanics(opts.ErrorPage, opts.Logger, securityHeaders(opts.CSP, !opts.NoSpeculationRules, loc.Middleware(mux))), nil
+	return outer(loc.Middleware(mux)), nil
+}
+
+// liveBase hands the base the request was served under to live, so a
+// live page's meta points EventSource at /acme/live rather than /live,
+// the hub's path or another tenant's. live imports only the standard
+// library and cannot ask basepath itself. On the direct host there is
+// no base, and the request passes unchanged.
+func liveBase(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		next.ServeHTTP(w, live.WithBase(r, basepath.Base(r)))
+	})
+}
+
+// readOnlyDirect refuses writes on a served direct host
+// (basepath.ServeDirect): a method other than GET, HEAD or OPTIONS
+// answers 405, unless it is a basepath.PlatformCall, such as a
+// scheduled tick or a socket call on Host carlos.
+//
+// Having no session there is not enough to make the view read-only. An
+// app's Authorize may let an anonymous caller write an unscoped
+// resource (op.DefaultPolicy does not, but an app can say so), and
+// csrf passes a same-origin POST from the direct host, so a visitor to
+// the instance's own hostname could write. It wraps the app rather
+// than matching paths because an app may own /_theme itself
+// (schemeSwitchUnlessApp), and that handler must be refused too. The
+// scaffold mounts /api/v1 inside the app mux,
+// so an API client's bearer write gets the same 405: the served view
+// is read-only for everyone, and its writes belong on the product path.
+func readOnlyDirect(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.Method {
+		case http.MethodGet, http.MethodHead, http.MethodOptions:
+		default:
+			if basepath.OnDirectHost(r) && !basepath.PlatformCall(r) {
+				w.Header().Set("Allow", "GET, HEAD")
+				http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+				return
+			}
+		}
+		next.ServeHTTP(w, r)
+	})
 }
 
 // schemeSwitchUnlessApp serves the framework's scheme switch unless
@@ -693,69 +742,4 @@ func nextDueHandler(nextDue func() time.Time) http.HandlerFunc {
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]int64{"due": due})
 	}
-}
-
-// listen resolves the platform's activation contract, exactly matching
-// carlosframework/platform's testdata/echoapp: a systemd-activated
-// listener (LISTEN_FDS=1, fd 3 — the carlos-app@.socket contract) takes
-// priority; otherwise Socket (unix) or Addr (TCP).
-func listen(socket, addr string) (net.Listener, error) {
-	if n, _ := strconv.Atoi(os.Getenv("LISTEN_FDS")); n >= 1 {
-		if pid := os.Getenv("LISTEN_PID"); pid == "" || pid == strconv.Itoa(os.Getpid()) {
-			return net.FileListener(os.NewFile(3, "listen-fd"))
-		}
-	}
-	if socket != "" {
-		os.Remove(socket)
-		return net.Listen("unix", socket)
-	}
-	if addr == "" {
-		addr = ":8080"
-	}
-	return net.Listen("tcp", addr)
-}
-
-// OpenDB applies the SQLite convention the survey found hand-propagated,
-// with fixes, repo to repo (design doc §5): busy_timeout set *before*
-// journal_mode=WAL — the reverse order crashes with SQLITE_BUSY under
-// concurrent open, titogo's real fix — then SetMaxOpenConns(1), then an
-// eager ping so the file exists on disk from boot, then migrate.
-//
-// Exported so tests and non-Serve contexts get the corrected opener
-// instead of reproducing the DSN by hand (the blog's F4).
-func OpenDB(path string, migrations []string) (*sql.DB, error) {
-	checkconfig.Guard("rastrillo.OpenDB")
-	db, err := sql.Open("sqlite", path+"?_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)")
-	if err != nil {
-		return nil, err
-	}
-	db.SetMaxOpenConns(1)
-
-	// database/sql's Open is lazy — it never touches the driver, so with
-	// zero migrations the file would never materialize. A hibernate
-	// route's activator starts replicating this path from boot, so a
-	// zero-migration app must still create it: Ping forces the
-	// connection open now, at boot, instead of on the first request.
-	if err := db.Ping(); err != nil {
-		db.Close()
-		return nil, fmt.Errorf("ping %s: %w", path, err)
-	}
-
-	for i, m := range migrations {
-		if _, err := db.Exec(m); err != nil {
-			if isDuplicateColumn(err) {
-				continue
-			}
-			db.Close()
-			return nil, fmt.Errorf("migration %d: %w", i, err)
-		}
-	}
-	return db, nil
-}
-
-// isDuplicateColumn matches the one class of migration error the family
-// convention treats as success: an additive ALTER TABLE ... ADD COLUMN
-// re-run against a database that already has it.
-func isDuplicateColumn(err error) bool {
-	return strings.Contains(err.Error(), "duplicate column")
 }

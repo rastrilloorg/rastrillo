@@ -12,7 +12,7 @@ var browserFS embed.FS
 // sha256.js — as a file tree to serve.
 //
 // It is served from the module rather than vendored into the app the
-// way tokens.css and rastrillo.js are, and that difference is the whole
+// way core.css and rastrillo.js are, and that difference is the whole
 // reason this package exists. A vendored copy is a copy: an app that
 // edits it, or upgrades the framework without refreshing it, ends up
 // running a solver that disagrees with the verifier it is linked

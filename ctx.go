@@ -44,12 +44,18 @@ type Operation struct {
 	Resource string // "bookmarks"
 	Scoped   bool   // the resource is scope = "user": each row belongs to one person
 	Access   Access // Read or Write
+	// HumanOnly is why only a person may call the operation, and empty
+	// when an agent may call it too. Every token is refused it, a
+	// person's own included: a token can be handed to an agent, and
+	// nothing in a request tells who is holding it.
+	HumanOnly string
 }
 
 // Actor identifies who is calling: the person, and the agent acting for
 // them when there is one. Every caller is attributed, so an audit trail
 // can say who did what honestly. The zero Actor is the app itself: a
-// sidecar, a job, a migration.
+// sidecar, a job, a migration. A page visitor who has not signed in is
+// never zero: the page doors mark them Anonymous.
 //
 // An API request's Subject, Agent, Credential and Access all come from
 // the verified token, never from the request, so an agent cannot claim
@@ -71,37 +77,83 @@ type Actor struct {
 	// Harness is the agent's client, e.g. "claude-code/2.1.288", when
 	// it sent one.
 	Harness string
+	// Grant is nil for a browser session and a personal token.
+	Grant *Grant
+	// Anonymous is a page request from someone who has not signed in.
+	// The page doors (action.Routes and the generated router) set it,
+	// so a policy can tell that visitor from the app itself.
+	Anonymous bool
+}
+
+// Grant is what a connection service's token carries beyond a person:
+// the grant it belongs to and who vouches for it. Only a verifier sets
+// it; the framework records it and leaves Teams and Scopes to the app's
+// policy, because their meaning is the app's.
+type Grant struct {
+	// ID is the grant this token belongs to. Revoking the grant ends
+	// every token under it.
+	ID string
+	// Issuer is who issued the grant: the connection service.
+	Issuer string
+	// IdentityIssuer is who says who Subject is: the identity provider.
+	IdentityIssuer string
+	// Audience is the app this token is for.
+	Audience string
+	// Teams is empty when the grant names no team.
+	Teams []string
+	// Scopes is empty when the grant names no scope.
+	Scopes []string
 }
 
 // String is the actor's compact audit form, the encoding eventlog
 // stores on every appended event:
 //
 //	app
+//	anonymous
 //	user:<subject>
 //	user:<subject> token:<public id>
 //	agent:<agent> for user:<subject> token:<public id>
+//	agent:<agent> for user:<subject> token:<public id> grant:<grant id>
+//	agent:<agent> for user:<subject> grant:<grant id>
 //
 // The token's public ID is in it so that two tokens both named "Claude"
-// stay distinguishable. Nothing in this repo parses the string.
+// stay distinguishable, and the grant's so that an event can be traced
+// to the grant that was revoked. A grant token's credential is its
+// grant, so the ID is written once. Nothing in this repo parses the
+// string.
 func (a Actor) String() string {
 	if a.Subject == "" && a.Agent == "" && a.Credential == "" {
+		if a.Anonymous {
+			return "anonymous"
+		}
 		return "app"
 	}
 	who := "user:" + a.Subject
 	if a.Agent != "" {
 		who = "agent:" + a.Agent + " for " + who
 	}
-	if a.Credential != "" {
+	grantToken := a.Grant != nil && a.Grant.ID == a.Credential
+	if a.Credential != "" && !grantToken {
 		who += " token:" + a.Credential
+	}
+	if a.Grant != nil {
+		who += " grant:" + a.Grant.ID
 	}
 	return who
 }
 
 // LogAttrs is the actor as structured log fields. Session and harness
 // are logged per request here rather than stored in every event, and
-// only when the client sent them.
+// only when the client sent them. A grant's issuers and audience are
+// logged here too, not in String, to keep every stored event short.
 func (a Actor) LogAttrs() []slog.Attr {
 	attrs := []slog.Attr{slog.String("actor", a.String())}
+	if a.Grant != nil {
+		attrs = append(attrs,
+			slog.String("grant_issuer", a.Grant.Issuer),
+			slog.String("identity_issuer", a.Grant.IdentityIssuer),
+			slog.String("grant_audience", a.Grant.Audience))
+	}
 	if a.Session != "" {
 		attrs = append(attrs, slog.String("agent_session", a.Session))
 	}
@@ -176,7 +228,7 @@ type Ctx struct {
 	// Assets is the app's fingerprinted static-file registry, when
 	// the app wires one — the scaffold does, over its embedded
 	// static/ tree. Actions link assets by hashed URL:
-	// ctx.Assets.Path("static/tokens.css"). Nil for an app that
+	// ctx.Assets.Path("static/core.css"). Nil for an app that
 	// serves assets some other way — the same contract as DB.
 	Assets *Assets
 

@@ -1,11 +1,17 @@
+# TAG, make release's tag, is taken literally before anything can expand
+# it: make would run a $(shell ...) inside a command-line or environment
+# value, and from 4.4 it expands exported values for every $(shell).
+override TAG := $(value TAG)
+
 # example-helloworld/blog/tickets/notes are deliberately NOT listed here:
 # GNU Make treats a name in .PHONY as an explicit (empty) rule, which
 # pre-empts the example-% pattern rule below and makes those targets
 # silently no-op with "Nothing to be done" - exit 0, and the sweep never
 # runs. None of the four names a real file, so the pattern rule already
 # reruns unconditionally without needing .PHONY's safety here.
-.PHONY: ci suite suite-roles gofmt budget root perf staticcheck govulncheck gitleaks chromedp-graph gorm-free race generate-check scaffold-smoke rte-vendor-check browser \
-        browser-sweep mirror mirror-check money money-cldr
+.PHONY: ci suite suite-roles gofmt budget code root next-go perf staticcheck govulncheck gitleaks chromedp-graph gorm-free race generate-check scaffold-smoke rte-vendor-check browser \
+        browser-sweep mirror mirror-check release release-check money money-cldr bench locale-dates golden-v2 golden-v2-check golden-v2-selftest \
+        crypto-v2-mutants crypto-v2-js-mutants noble-bundle-check
 
 # The READMEs' documented sweeps all run with GOFLAGS=-mod=mod: the tests
 # that build scratch modules (replace => this repo) rely on it to resolve
@@ -32,11 +38,11 @@ export CGO_ENABLED = 0
 # security release; govulncheck naming a stdlib package "Found in" this
 # version is the signal.
 #
-# Held on 1.26 deliberately. Go 1.27 writes export data that x/tools
-# before v0.50.0 cannot read, which breaks tmplmigrate's type-check, and
-# v0.50.0 needs go 1.26 in go.mod: moving to 1.27 raises the Go floor
-# for every app that imports rastrillo, so it is its own change.
-export GOTOOLCHAIN = go1.26.10
+# A new minor release is its own change, not a raise of this line:
+# internal/tmplescape's TestForkMatchesToolchain fails until the
+# html/template fork is re-synced from it, and that gives every compiled
+# template a new fingerprint, so each one is generated again.
+export GOTOOLCHAIN = go1.27.5
 
 BIN := $(CURDIR)/.build
 
@@ -51,8 +57,12 @@ EXAMPLES := helloworld blog tickets notes
 # The cheap checks go first and alone, so a stray gofmt still costs
 # seconds. generate-check is among them because it rewrites
 # examples/*/gen: run beside the example builds, it could hand one a
-# half-written file. Everything else is the suite.
-ci: gofmt chromedp-graph gorm-free generate-check suite
+# half-written file. golden-v2-check is among them because it takes
+# seconds once its OpenSSL is built, and when it has to build it, it
+# should not be taking cores from the suite's shards.
+# noble-bundle-check is among them for the same reason: seconds, and a
+# download the first time. Everything else is the suite.
+ci: gofmt chromedp-graph gorm-free generate-check golden-v2-check noble-bundle-check suite
 
 # The suite's roles. Under amadan, .amadan/ci.d/50-suite@N runs N
 # shards at once and each runs one role, so the run takes as long as
@@ -69,13 +79,13 @@ ci: gofmt chromedp-graph gorm-free generate-check suite
 # by hack/gotest.sh. In a role's name a / in the path is a . so
 # internal/designsystem@6 becomes browser.internal.designsystem~1of6
 # to ~6of6.
-BROWSER_PKGS := harness webauthn ui@2 pow internal/designsystem@6 internal/designsystem/sweep internal/designsystem/history auth rte
-ROOT_SPLIT := internal/designsystem@4 cmd/rastrillo@2 cmd/dsgen
+BROWSER_PKGS := harness webauthn ui@2 pow crypto internal/designsystem@6 internal/designsystem/sweep internal/designsystem/history auth signin internal/basepathe2e internal/scaffoldcheck rte
+ROOT_SPLIT := internal/designsystem@4 cmd/rastrillo@2 cmd/dsgen internal/scaffoldcheck
 go-roles = $(foreach p,$(2),$(if $(findstring @,$(p)),$(call go-slices,$(1),$(subst /,.,$(word 1,$(subst @, ,$(p)))),$(word 2,$(subst @, ,$(p)))),$(1).$(subst /,.,$(p))))
 go-slices = $(foreach k,$(shell seq 1 $(3)),$(1).$(2)~$(k)of$(3))
 BROWSER_ROLES := $(call go-roles,browser,$(BROWSER_PKGS))
 TEST_ROLES := $(call go-roles,test,$(ROOT_SPLIT))
-SUITE := root $(TEST_ROLES) staticcheck govulncheck gitleaks money budget race \
+SUITE := root $(TEST_ROLES) next-go staticcheck govulncheck gitleaks money bench budget code race \
          $(addprefix example-,$(EXAMPLES)) scaffold-smoke rte-vendor-check $(BROWSER_ROLES)
 
 suite:
@@ -106,10 +116,29 @@ gofmt:
 budget: | $(BIN)/tmp
 	go run ./cmd/rastrillo budget size
 	go run ./cmd/rastrillo budget size money
+	go run ./cmd/rastrillo budget size bench/agent
 	@for e in $(EXAMPLES); do go run ./cmd/rastrillo budget size examples/$$e || exit 1; done
+
+# The readable-code limits: 80 columns, 400-line files, 40-line functions
+# (15 for an action) and no single-letter names. Each module's
+# .rastrillo/code.txt records the offences it had when the gate began,
+# and the records only go down. Measured module by module, as budget is.
+# Agents copy the examples, so they must not teach markup the CSP drops.
+code: | $(BIN)/tmp
+	go run ./cmd/rastrillo budget code
+	go run ./cmd/rastrillo budget code money
+	@for e in $(EXAMPLES); do go run ./cmd/rastrillo budget code examples/$$e || exit 1; done
+	@for e in $(EXAMPLES); do go run ./cmd/rastrillo csp examples/$$e || exit 1; done
 
 money:
 	cd money && go build ./... && go vet ./... && go test ./... -count=1
+
+# bench/agent is the agent benchmark (docs/superpowers/specs/
+# 2026-10-30-agent-benchmark-design.md), a separate module so chromedp's
+# measuring code never joins the framework's build graph. Only its
+# offline tests run here; a round spends money and needs a token.
+bench: | $(BIN)/tmp
+	cd bench/agent && go build ./... && go vet ./... && go test ./... -count=1
 
 # money-cldr is the evidence behind the multi-currency money spec
 # (docs/superpowers/specs/2026-10-09-multi-currency-money-design.md). It
@@ -119,9 +148,9 @@ money:
 # generated one is untracked: git diff cannot see a new pack, and the
 # generator deletes the pack of a language CLDR dropped so that git diff
 # sees that. It runs the offline tests, compares the shipped currency
-# package with ICU through Node in every shipped locale, measures each
-# pack's binary cost, and re-measures the rejected golang.org/x/text
-# route. It is not in ci: it needs the network, and Node's CLDR must
+# and number packages with ICU through Node in every shipped locale,
+# measures each pack's binary cost, and re-measures the rejected
+# golang.org/x/text route. It is not in ci: it needs the network, and Node's CLDR must
 # match the data's. The offline half alone is
 # `cd hack/moneycldr && go test ./...`.
 MONEY_CLDR_DIR ?= $(BIN)/cldr
@@ -135,6 +164,102 @@ money-cldr: | $(BIN)/tmp
 		go run ./cmd/check -compare $(BIN)/tmp/money-intl.tsv && \
 		go run ./cmd/packsize && \
 		go run ./cmd/xtext $(BIN)/tmp/money-intl.tsv
+	cd hack/moneycldr && go run ./cmd/numcheck > $(BIN)/tmp/numbers.tsv && \
+		node oracle/numbers.js < $(BIN)/tmp/numbers.tsv
+
+# locale-dates rewrites locales/<pack>/dates_gen.go, the CLDR date
+# patterns and names the dates package writes with, from the ICU the
+# node on PATH links (it must carry the packs' CLDR, or gen.mjs stops),
+# then dates/testdata/date_labels.json, the cases Go and dates.mjs are
+# held to. Commit them with hack/cldrdates/coverage.tsv.
+locale-dates:
+	node hack/cldrdates/gen.mjs
+	go test ./dates/ -run 'TestDateLabelsAreCurrent$$' -count=1 -update
+
+# golden-v2 rewrites crypto/testdata/golden-v2.json, the vectors that
+# define crypto v2's sealing and signing suites
+# (docs/superpowers/specs/2026-12-04-crypto-v2-design.md, section 6).
+# They come from a C program over OpenSSL, crypto/testdata/gen, so that
+# nothing the Go package or its JavaScript twin could get wrong is in
+# them. It first recomputes the published vectors it is pinned to, by
+# SHA-256, and writes nothing if one differs.
+#
+# golden-v2-check is the gate, and part of ci: it writes the file again
+# and compares it with the committed one, byte for byte. A test that
+# pinned the file's hash could not do this. It would stay green when
+# the generator changed and the file did not, and when the file and the
+# hash were edited together. The file names the OpenSSL that wrote it,
+# so the generator is built against one pinned release, fetched as
+# source by SHA-256 and built by run.sh: half a minute on four cores,
+# once.
+#
+# golden-v2-selftest plants a mismatch in each published value, and
+# changes each input, to show the generator stopping. It is a thousand
+# runs of the generator, one after another, six minutes, and is not in
+# ci.
+#
+# The OpenSSL build and the 21 MB of inputs are kept in GOLDEN_V2_CACHE
+# once made and fetched. Where a runner hands the job an absolute
+# GOCACHE that is inside it, as staticcheck's cache is and for the same
+# reason: it is writable there, and it is the directory hosted CI's
+# build cache is meant to carry from one machine to the next. Today
+# that cache carries nothing for this repository, Go's modules
+# included, so on hosted CI the step fetches and builds every time:
+# under a minute. Anywhere else the cache is in the checkout. The
+# scratch directory goes in .build/tmp, on disk, because a runner's
+# /tmp can be in RAM.
+ifneq ($(filter /%,$(firstword $(GOCACHE))),)
+export GOLDEN_V2_CACHE ?= $(GOCACHE)/golden-v2
+endif
+export GOLDEN_V2_CACHE ?= $(BIN)/golden-v2
+GOLDEN_V2 := TMPDIR=$(BIN)/tmp crypto/testdata/gen/run.sh
+golden-v2: | $(BIN)/tmp
+	$(GOLDEN_V2) write crypto/testdata/golden-v2.json
+
+golden-v2-check: | $(BIN)/tmp
+	$(GOLDEN_V2) verify crypto/testdata/golden-v2.json
+
+golden-v2-selftest: | $(BIN)/tmp
+	$(GOLDEN_V2) selftest
+
+# noble-bundle-check is the gate on crypto/js/vendor/noble-pq-0.7.1.mjs,
+# the one file of other people's code that an app serves for crypto v2
+# (the same spec, section 5.3; crypto/js/vendor/RECORD.md). It builds
+# the file again from the npm packages it is pinned to, each fetched by
+# URL and refused unless its hashes are the pinned ones, and compares
+# the result with the checked-in file, byte for byte. Then it runs that
+# file against the Wycheproof files golden-v2.json pins. A hash pinned
+# in a test could do neither: it would stay green if the pins and the
+# file had never agreed.
+#
+# It needs Node, and the network for what it has not kept: 5 MB the
+# first time, the three packages, the bundler and the Wycheproof files.
+# They are kept in NOBLE_BUNDLE_CACHE, which goes where GOLDEN_V2_CACHE
+# goes and for the same reasons.
+ifneq ($(filter /%,$(firstword $(GOCACHE))),)
+export NOBLE_BUNDLE_CACHE ?= $(GOCACHE)/noble-bundle
+endif
+export NOBLE_BUNDLE_CACHE ?= $(BIN)/noble-bundle
+noble-bundle-check: | $(BIN)/tmp
+	TMPDIR=$(BIN)/tmp $(MAKE) -C crypto/js/vendor bundle wycheproof
+
+# crypto-v2-mutants shows the crypto package's tests failing on each
+# mutation of crypto v2's Go code that the same spec's section 6 lists,
+# on those of the standard library under it, and on a few more:
+# hack/crypto-v2-mutants.sh has the list and says how. It changes
+# nothing in the checkout. It is some thirty runs of one package's
+# tests, a minute or two, and is not in ci. MUTANT=aad runs only the
+# mutants with aad in their names.
+crypto-v2-mutants: | $(BIN)/tmp
+	hack/crypto-v2-mutants.sh $(MUTANT)
+
+# crypto-v2-js-mutants is the same for the JavaScript twin: its own
+# tests failing on each mutation of the twin that section 6 lists, on
+# those of its admission of backends and of failing closed, and on a
+# changed bundle. hack/crypto-v2-js-mutants.sh has the list. Not in ci,
+# for the same reason; MUTANT= works as above.
+crypto-v2-js-mutants: | $(BIN)/tmp
+	TMPDIR=$(BIN)/tmp hack/crypto-v2-js-mutants.sh $(MUTANT)
 
 # RASTRILLO_TEST_REQUIRE_NODE turns every nodetest skip into a failure
 # here: on a laptop without Node a skip is honest, but a gate that lost
@@ -150,6 +275,43 @@ root:
 
 test.%: | $(BIN)/tmp
 	RASTRILLO_TEST_REQUIRE_NODE=$(RASTRILLO_TEST_REQUIRE_NODE) ./hack/gotest.sh test '$*'
+
+# An app builds with whatever Go its machine has, not with GOTOOLCHAIN
+# above, so the gate builds with the next release too. Go 1.27 turned
+# the jsonv2 experiment on, which makes go-json-experiment an alias of
+# the standard library's encoding/json/v2, and the version pinned then
+# did not compile against 1.27's: every app broke while this gate, on
+# 1.26, stayed green. op hooks into json's decoding, and api and mcp
+# write json, so their tests run on the next Go. go fetches NEXT_GO
+# through the module proxy on first use, as it does GOTOOLCHAIN, and
+# the runner's module cache keeps it.
+#
+# tmplgen and tmplmigrate read the standard library's export data
+# through x/tools, and a building tree says nothing about that: 1.27
+# writes export data version 5, x/tools v0.48.0 read only up to 4, and
+# every app scaffolded on 1.27 shipped with its templates uncompiled.
+#
+# NEXT_GO is empty while the release after GOTOOLCHAIN's has no release
+# candidate, and the lane then says so instead of building with it. Go
+# 1.28 has none yet: set NEXT_GO to go1.28rc1 when it is out, and move
+# it to each later candidate and release.
+#
+# The last command is about this Go, not the next. From 1.27 root's
+# plain run uses the standard library's json v2, so go-json-experiment's
+# own code, which an app built with GOEXPERIMENT=nojsonv2 still gets, is
+# tested only here.
+NEXT_GO :=
+next-go: | $(BIN)/tmp
+ifeq ($(strip $(NEXT_GO)),)
+	@echo "next-go: skipped building with the next Go: Go 1.28 has no release candidate yet."
+	@echo "next-go: set NEXT_GO in the Makefile to go1.28rc1 when it is out."
+else
+	GOTOOLCHAIN=$(NEXT_GO) go build ./...
+	GOTOOLCHAIN=$(NEXT_GO) go vet ./op/...
+	GOTOOLCHAIN=$(NEXT_GO) go test -count=1 ./op/... ./api/... ./mcp/... \
+		./internal/tmplgen/... ./internal/tmplmigrate/...
+endif
+	GOEXPERIMENT=nojsonv2 go test -count=1 ./op/... ./api/... ./mcp/...
 
 # staticcheck catches what vet does not: deprecated APIs, values that are
 # never read, and the &*x that looks like a copy and is not (SA4001 found
@@ -183,6 +345,7 @@ endif
 staticcheck:
 	go run $(STATICCHECK) -tags browser ./...
 	cd money && go run $(STATICCHECK) ./...
+	cd bench/agent && go run $(STATICCHECK) ./...
 	@for e in $(EXAMPLES); do echo "staticcheck examples/$$e"; (cd examples/$$e && go run $(STATICCHECK) ./...) || exit 1; done
 
 # govulncheck reports only vulnerabilities this code can reach, so a
@@ -195,6 +358,7 @@ GOVULNCHECK := golang.org/x/vuln/cmd/govulncheck@v1.8.0
 govulncheck:
 	go run $(GOVULNCHECK) ./...
 	cd money && go run $(GOVULNCHECK) ./...
+	cd bench/agent && go run $(GOVULNCHECK) ./...
 	@for e in $(EXAMPLES); do echo "govulncheck examples/$$e"; (cd examples/$$e && go run $(GOVULNCHECK) ./...) || exit 1; done
 
 # The whole git history, not only the tree: a key committed and deleted
@@ -231,12 +395,12 @@ chromedp-graph:
 # (Tito Go is the first) would otherwise take on a second persistence
 # layer to use pow or sessions. migrate is where GORM used to leak in;
 # gormfn and modeldiff are the two places it is allowed to live.
-GORM_FREE = ./migrate ./pow ./sessions ./blobs ./jobs ./eventlog ./auth \
+GORM_FREE = ./migrate ./pow ./ratelimit ./sessions ./blobs ./jobs ./eventlog ./auth \
             ./password ./passkey ./totp ./secondfactor ./vault ./csrf \
             ./mail ./carlos ./crypto ./flash ./form ./dbtest ./clientip ./nodetest ./background \
             ./xlsx ./table \
             ./perf ./lastsignin ./budget ./perf/perftest ./locales ./currency \
-            ./currency/replay ./currency/sqlmoney
+            ./currency/replay ./currency/sqlmoney ./number ./dates ./audit ./privacy
 # go list runs on its own line so its failure fails the target: piped
 # straight into grep, a path that stopped resolving printed nothing and
 # the fence passed without checking anything.
@@ -254,9 +418,10 @@ gorm-free:
 # Get reads the same map) sessions and assertion verification; provision,
 # whose publishers on one hostname must serialize; and
 # ui.Pages alone in ui, whose isolation test runs 200 executions in two
-# languages at once.
+# languages at once; and tmpl, whose sets are prepared by whichever of
+# many concurrent first executions gets there first.
 race:
-	CGO_ENABLED=1 go test -race -count=1 ./jobs/ ./sessions/ ./assertion/ ./locales/ ./provision/
+	CGO_ENABLED=1 go test -race -count=1 ./background/ ./jobs/ ./live/ ./sessions/ ./assertion/ ./locales/ ./provision/ ./tmpl/
 	CGO_ENABLED=1 go test -race -count=1 -run '^TestPages' ./ui/
 
 # The examples are separate modules with a replace back to this
@@ -265,8 +430,12 @@ race:
 # their first run fetches sqlc through the module proxy; that network
 # access is load-bearing - do not cache it away without keeping the
 # module download path working.
+#
+# The examples are where generated template code meets real pages, so
+# their tests run in shadow mode, as hack/gotest.sh runs the root's: a
+# compiled page whose bytes differ from html/template's fails the test.
 example-%: | $(BIN)/tmp
-	cd examples/$* && go build ./... && go vet ./... && go test ./... -count=1
+	cd examples/$* && go build ./... && go vet ./... && RASTRILLO_TEMPLATE_SHADOW=1 go test ./... -count=1
 
 # Not a file target, deliberately. A stale binary from an earlier
 # checkout would let generate-check and scaffold-smoke pass against a
@@ -296,8 +465,10 @@ generate-check: build-cli
 	# matches nothing below gen/ - only 'examples/*/gen/**' recurses into it.
 	# api/v1.json is the one file generate writes outside gen/ (the committed API
 	# contract, JSON API spec section 6); --check above already fails when it is
-	# stale, so this only catches a generator that writes it differently.
-	git diff --exit-code -- 'examples/*/gen/**' 'examples/*/api/v1.json'
+	# stale, so this only catches a generator that writes it differently. The
+	# compiled templates are the other: each goes in the package that builds the
+	# set, anywhere under the example, so its pathspec is a recursive glob.
+	git diff --exit-code -- 'examples/*/gen/**' 'examples/*/api/v1.json' 'examples/*/**/rastrillo_templates_gen.go'
 
 # The bundle is generated; rebuilding it from the pinned tarballs and
 # comparing is the only way to know nobody edited it by hand. It fetches
@@ -314,7 +485,9 @@ scaffold-smoke: build-cli
 
 # The browser drive: the ui select journey, the harness's own checks,
 # the design system's, webauthn's PRF ceremonies including the
-# prfByAssertion fallback, and the sign-in screen's whole journey, one
+# prfByAssertion fallback, crypto v2's JS twin on the browser's own
+# primitives, the sign-in screen's whole journey, and a new
+# app's own drive on a plain and a sign-in scaffold, one
 # package or slice per browser.<pkg>[~<k>of<n>] target (a / in the path
 # is a . in the name). `make browser` runs them one after another, as
 # the old -p 1 did; the suite runs each as its own shard. RASTRILLO_BROWSER_OPTIONAL
@@ -402,6 +575,25 @@ mirror-check:
 	echo "carry those across on a branch cut from the mirror's main, land it"; \
 	echo "with an ordinary amadan branch merge (not -squash), then: make mirror"; \
 	exit 1
+
+# Every tag with a CHANGELOG section is a release on both forges, with
+# the section as notes, the CLI for four platforms and their SBOMs. Not
+# part of ci, for the reason mirror is not: publishing is not a runner's
+# job, and a release missing is no branch's fault. Run release after
+# pushing a tag, and release-check whenever you want to know nothing was
+# missed. Releases are signed with hack/sign-ssh.sh (the release key in
+# 1Password); SIGN= with no value releases a tag from before signing.
+# The tag is read as "$$TAG", never pasted into the line, where a
+# backtick in it would run; -- keeps a TAG like -check from reading as
+# a flag.
+SIGN ?= hack/sign-ssh.sh
+release: export TAG := $(TAG)
+release: | $(BIN)/tmp
+	@test -n "$$TAG" || { echo "usage: make release TAG=vX.Y.Z"; exit 2; }
+	hack/release.sh $(if $(SIGN),-sign '$(SIGN)') -- "$$TAG"
+
+release-check:
+	@hack/release.sh -check
 
 root staticcheck govulncheck gitleaks money chromedp-graph race build-cli: | $(BIN)/tmp
 

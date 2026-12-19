@@ -67,11 +67,11 @@ func TestVendoredAxeIsNotAShippedAsset(t *testing.T) {
 	// no hand-written asset, so it is the marker to hunt for.
 	const marker = "Deque Systems"
 	shipped := map[string][]byte{
-		"ui.TokensCSS()":  TokensCSS(),
-		"ui.ShimJS()":     ShimJS(),
-		"ui.LightJS()":    LightJS(),
-		"ui.SelectJS()":   SelectJS(),
-		"ui.DatetimeJS()": DatetimeJS(),
+		"Fiesta's stylesheets": everyFiestaRule(),
+		"ui.ShimJS()":          ShimJS(),
+		"ui.LightJS()":         LightJS(),
+		"ui.SelectJS()":        SelectJS(),
+		"ui.DatetimeJS()":      DatetimeJS(),
 	}
 	for _, name := range ThemeNames() {
 		css, ok := ThemeCSS(name)

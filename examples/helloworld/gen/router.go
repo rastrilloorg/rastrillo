@@ -15,21 +15,16 @@ import (
 // of what the factory returns, so a factory may hand every request the
 // same Ctx. An actor stamped on the request context (rastrillo.WithActor,
 // the API tree's doing) lands on Ctx.Actor after the factory runs.
-// Failing that, a factory that left Actor zero gets the signed-in person
-// (sessions.ActorFrom), so op.Check sees the subject the scoped store
-// filters by and the caller is attributed even when the factory never
-// thinks about actors.
+// Failing that, a factory whose Actor names nobody gets the signed-in
+// person, or an anonymous actor when nobody is signed in
+// (sessions.PageActor), so op.Check sees the subject the scoped store
+// filters by, never takes a visitor for the app itself, and the caller
+// is attributed even when the factory never thinks about actors.
 func Router(ctxFactory func(*http.Request) *rastrillo.Ctx) *http.ServeMux {
 	mux := http.NewServeMux()
 	handle := func(r *http.Request) *rastrillo.Ctx {
 		c := *ctxFactory(r)
-		if a, ok := rastrillo.ActorFromContext(r.Context()); ok {
-			c.Actor = a
-		} else if c.Actor == (rastrillo.Actor{}) {
-			if a, ok := sessions.ActorFrom(r); ok {
-				c.Actor = a
-			}
-		}
+		c.Actor = sessions.PageActor(r, c.Actor)
 		return &c
 	}
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {

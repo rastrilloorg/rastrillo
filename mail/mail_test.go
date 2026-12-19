@@ -4,9 +4,11 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net"
+	"net/textproto"
 	"strings"
 	"testing"
 	"time"
@@ -205,6 +207,7 @@ func TestSMTPSenderRefusesInjectionBeforeDialing(t *testing.T) {
 }
 
 func TestLoggedSenderLabelsItself(t *testing.T) {
+	listenOnLoopback(t)
 	var buf bytes.Buffer
 	logger := slog.New(slog.NewTextHandler(&buf, nil))
 	if err := Logged(logger).Send(context.Background(), "who@example.com", "Sub", "Body"); err != nil {
@@ -389,4 +392,158 @@ func fakeRelay(t *testing.T) (<-chan string, string) {
 		got <- seen.String()
 	}()
 	return got, ln.Addr().String()
+}
+
+// scriptedRelay is fakeRelay with a failure to order: it can hang up
+// right after the end of DATA, answer it with 451, hang up on QUIT, or
+// refuse RCPT with 550.
+type scriptedRelay struct {
+	dropAfterData, refuseData, dropOnQuit, refuseRcpt bool
+}
+
+func (script scriptedRelay) start(t *testing.T) (host, port string) {
+	t.Helper()
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { ln.Close() })
+	go func() {
+		conn, err := ln.Accept()
+		if err != nil {
+			return
+		}
+		defer conn.Close()
+		lines := bufio.NewReader(conn)
+		fmt.Fprint(conn, "220 fake ESMTP\r\n")
+		inData := false
+		for {
+			line, err := lines.ReadString('\n')
+			if err != nil {
+				return
+			}
+			if inData {
+				if strings.TrimRight(line, "\r\n") != "." {
+					continue
+				}
+				inData = false
+				if script.dropAfterData {
+					return
+				}
+				if script.refuseData {
+					fmt.Fprint(conn, "451 try again later\r\n")
+					continue
+				}
+				fmt.Fprint(conn, "250 queued\r\n")
+				continue
+			}
+			cmd := strings.ToUpper(strings.TrimRight(line, "\r\n"))
+			switch {
+			case strings.HasPrefix(cmd, "EHLO"):
+				fmt.Fprint(conn, "250-fake\r\n250 8BITMIME\r\n")
+			case strings.HasPrefix(cmd, "RCPT") && script.refuseRcpt:
+				fmt.Fprint(conn, "550 no such user\r\n")
+			case strings.HasPrefix(cmd, "DATA"):
+				inData = true
+				fmt.Fprint(conn, "354 go ahead\r\n")
+			case strings.HasPrefix(cmd, "QUIT"):
+				if script.dropOnQuit {
+					return
+				}
+				fmt.Fprint(conn, "221 bye\r\n")
+				return
+			default:
+				fmt.Fprint(conn, "250 ok\r\n")
+			}
+		}
+	}()
+	host, port, err = net.SplitHostPort(ln.Addr().String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return host, port
+}
+
+func sendVia(t *testing.T, script scriptedRelay) error {
+	t.Helper()
+	host, port := script.start(t)
+	return SMTP(host, port, "app@example.com", "", "").Send(
+		context.Background(), "who@example.com", "s", "b")
+}
+
+func TestSMTPDataCloseFailureMaybeSent(t *testing.T) {
+	err := sendVia(t, scriptedRelay{dropAfterData: true})
+	if !errors.Is(err, ErrMaybeSent) {
+		t.Fatalf("err = %v, want ErrMaybeSent", err)
+	}
+}
+
+// A 451 after the final dot is the relay saying it did not take the
+// message, so the send is retried rather than held as maybe sent.
+func TestSMTPDataRefusal451NotMaybeSent(t *testing.T) {
+	err := sendVia(t, scriptedRelay{refuseData: true})
+	if err == nil || errors.Is(err, ErrMaybeSent) {
+		t.Fatalf("err = %v, want a refusal that is not ErrMaybeSent", err)
+	}
+	var reply *textproto.Error
+	if !errors.As(err, &reply) || reply.Code != 451 {
+		t.Fatalf("err = %v, want the relay's 451", err)
+	}
+}
+
+func TestSMTPQuitFailureIsSent(t *testing.T) {
+	if err := sendVia(t, scriptedRelay{dropOnQuit: true}); err != nil {
+		t.Fatalf("Send = %v, want nil: the relay had answered 250", err)
+	}
+}
+
+func TestSMTPRcptRefusalNotMaybeSent(t *testing.T) {
+	err := sendVia(t, scriptedRelay{refuseRcpt: true})
+	if err == nil || errors.Is(err, ErrMaybeSent) {
+		t.Fatalf("err = %v, want a refusal that is not ErrMaybeSent", err)
+	}
+}
+
+// A relay that offers no STARTTLS takes the message in the clear, a
+// sign-in link say, for anyone on the path to read, and anyone on the
+// path can also strip the offer from a relay that makes it.
+func TestSMTPRefusesTheClearToARelayElsewhere(t *testing.T) {
+	seen, address := fakeRelay(t)
+	sender := relayElsewhere(SMTP("relay.example.com", "587",
+		"app@example.com", "", ""), address)
+	err := sender.Send(context.Background(), "who@example.com",
+		"Your sign-in link", "https://app.example.com/verify?token=secret")
+	wire := <-seen
+	if err == nil || strings.Contains(wire, "token=secret") {
+		t.Fatalf("Send = %v; a relay elsewhere with no STARTTLS saw:\n%s",
+			err, wire)
+	}
+}
+
+// An operator whose relay shares a network they trust, a sidecar say,
+// says so, and the message goes in the clear.
+func TestSMTPSendsInTheClearWhenTheOperatorTrustsTheNetwork(t *testing.T) {
+	t.Setenv("CARLOS_MAIL", "")
+	t.Setenv("APP_SMTP_HOST", "relay.example.com")
+	t.Setenv("APP_SMTP_FROM", "app@example.com")
+	t.Setenv("APP_SMTP_PLAINTEXT", "1")
+	seen, address := fakeRelay(t)
+	sender := relayElsewhere(FromEnv("APP", nil), address)
+	err := sender.Send(context.Background(), "who@example.com", "s", "b")
+	if wire := <-seen; err != nil || !strings.Contains(wire, "DATA") {
+		t.Fatalf("Send = %v with APP_SMTP_PLAINTEXT=1; the relay saw:\n%s",
+			err, wire)
+	}
+}
+
+// relayElsewhere is sender dialling the test's relay at address while
+// it believes it is talking to its configured host.
+func relayElsewhere(sender Sender, address string) *smtpSender {
+	relay := sender.(*smtpSender)
+	relay.dial = func(
+		ctx context.Context, network, _ string,
+	) (net.Conn, error) {
+		return (&net.Dialer{}).DialContext(ctx, network, address)
+	}
+	return relay
 }

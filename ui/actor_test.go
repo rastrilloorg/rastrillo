@@ -64,7 +64,7 @@ func TestActorEscapesTheNames(t *testing.T) {
 // The one attribute the partial emits has a rule in tokens.css, the
 // same drift check every family gets.
 func TestActorAttributeIsStyled(t *testing.T) {
-	if !tokensStyle(string(TokensCSS()), "rst-actor") {
+	if !tokensStyle(string(everyFiestaRule()), "rst-actor") {
 		t.Error("tokens.css has no selector for \"rst-actor\"")
 	}
 }

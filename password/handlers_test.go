@@ -6,6 +6,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -887,4 +888,32 @@ func TestMutatingHandlersRejectNonPost(t *testing.T) {
 	if _, ok := env.sess.From(follow); !ok {
 		t.Errorf("session revoked by a GET Signout attempt, want it to survive")
 	}
+}
+
+// Anyone may post the sign-in form, so reading it must stop well short
+// of a huge body, not at net/http's own 10 MB.
+func TestSigninReadsASmallBodyAtMost(t *testing.T) {
+	env := newTestEnv(t, nil)
+	body := &countingBody{reader: strings.NewReader(
+		"email=ada%40example.com&pad=" + strings.Repeat("a", 2<<20))}
+	request := httptest.NewRequest(http.MethodPost,
+		"http://app.test/signin", body)
+	request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	env.h.Signin(httptest.NewRecorder(), request)
+	if body.read > 1<<20 {
+		t.Fatalf("Signin read %d bytes of a stranger's post, want at "+
+			"most 1 MiB", body.read)
+	}
+}
+
+// countingBody is a request body that counts what the handler read.
+type countingBody struct {
+	reader io.Reader
+	read   int64
+}
+
+func (body *countingBody) Read(into []byte) (int, error) {
+	count, err := body.reader.Read(into)
+	body.read += int64(count)
+	return count, err
 }

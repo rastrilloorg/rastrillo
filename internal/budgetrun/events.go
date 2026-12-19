@@ -47,12 +47,26 @@ type Report struct {
 	Packages  map[string]*Package
 	Order     []string
 	TestOut   map[string]string // "pkg TestName" -> that test's own output
-	Passed    map[string]bool   // top-level test name -> passed somewhere
+	Passed    map[string]bool   // test or subtest -> passed every time it ran
 	Builds    map[string]string // ImportPath -> build-output
 	BuildFail []string
 	Malformed int
 	Tests     []TestTime
 	PerfLines []string
+	unsteady  map[string]bool // failed or skipped in one of its runs
+}
+
+// settle records how one run of a test or subtest ended. A required
+// test must pass every time it runs: one that failed or skipped once,
+// even with a pass beside it, did not pass first time.
+func (rep *Report) settle(test, action string) {
+	if rep.unsteady == nil {
+		rep.unsteady = map[string]bool{}
+	}
+	if action != "pass" {
+		rep.unsteady[test] = true
+	}
+	rep.Passed[test] = action == "pass" && !rep.unsteady[test]
 }
 
 type event struct {
@@ -131,6 +145,7 @@ func Read(r io.Reader, raw io.Writer) (*Report, error) {
 		}
 		if e.Action == "pass" || e.Action == "fail" || e.Action == "skip" {
 			p.Results[e.Test] = e.Action
+			rep.settle(e.Test, e.Action)
 		}
 		key := e.Package + " " + e.Test
 		top := !strings.Contains(e.Test, "/")
@@ -143,7 +158,6 @@ func Read(r io.Reader, raw io.Writer) (*Report, error) {
 			testOuts[key].WriteString(e.Output)
 		case "pass":
 			if top {
-				rep.Passed[e.Test] = true
 				rep.Tests = append(rep.Tests, TestTime{key, seconds(e.Elapsed)})
 			}
 		case "fail":
@@ -192,14 +206,28 @@ func Read(r io.Reader, raw io.Writer) (*Report, error) {
 	return rep, nil
 }
 
+// perfLines is what perftest printed. It prints at column zero, and go
+// test indents what a test says, so a failure quoting one is not one.
 func perfLines(s string) []string {
 	var out []string
 	for _, l := range strings.Split(s, "\n") {
-		if strings.HasPrefix(strings.TrimSpace(l), PerfPrefix) {
-			out = append(out, strings.TrimPrefix(strings.TrimSpace(l), PerfPrefix))
+		if said, ok := strings.CutPrefix(l, PerfPrefix); ok {
+			out = append(out, strings.TrimSpace(said))
 		}
 	}
 	return out
+}
+
+// withoutPerfLines is a failed test's output less the lines perfLines
+// collects: Print lists those once, after every failure.
+func withoutPerfLines(output string) string {
+	var kept []string
+	for _, line := range strings.Split(output, "\n") {
+		if !strings.HasPrefix(line, PerfPrefix) {
+			kept = append(kept, line)
+		}
+	}
+	return strings.Join(kept, "\n")
 }
 
 func seconds(f float64) time.Duration { return time.Duration(f * float64(time.Second)) }

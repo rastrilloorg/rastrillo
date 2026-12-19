@@ -11,15 +11,22 @@ import (
 	"strings"
 	"testing"
 
+	"amadan.net/rastrillo/rastrillo"
 	"amadan.net/rastrillo/rastrillo/currency"
 )
 
 // Recorded from ui.Funcs before the locale entries became dispatchers,
 // by executing legacySrc over edgeData: "unchanged" is checked against
 // what the old function map really rendered, not a re-derivation of it.
+// One figure has moved since, on purpose: Spanish 1234.5 is 1234,5,
+// because CLDR 48 groups Spanish only from five digits and {{number}}
+// now formats from the packs (x/text wrote 1.234,5).
 const (
 	wantLegacyEN = "[][][&lt;nil&gt;][1,234,567][1,234.5][1,234,567][1234567][18,446,744,073,709,551,615][Cancel][Reference: &lt;b&gt;x&lt;/b&gt;][Reference: <bdi>&lt;b&gt;x&lt;/b&gt;</bdi>]"
-	wantLegacyES = "[][][&lt;nil&gt;][1.234.567][1.234,5][1.234.567][1234567][18.446.744.073.709.551.615][Cancel][Reference: &lt;b&gt;x&lt;/b&gt;][Reference: <bdi>&lt;b&gt;x&lt;/b&gt;</bdi>]"
+	wantLegacyES = "[][][&lt;nil&gt;][1.234.567][1234,5][1.234.567]" +
+		"[1234567][18.446.744.073.709.551.615][Cancel]" +
+		"[Reference: &lt;b&gt;x&lt;/b&gt;]" +
+		"[Reference: <bdi>&lt;b&gt;x&lt;/b&gt;</bdi>]"
 )
 
 const legacySrc = `[{{number .Nil}}][{{displayValue .Nil}}][{{number .NilP}}][{{number .N}}][{{number .F}}][{{number .S}}][{{displayValue .S}}][{{number .U}}][{{T "rastrillo.ui.cancel"}}][{{Tf "rastrillo.ui.error_ref" "ref" .Evil}}][{{Tbdi "rastrillo.ui.error_ref" "ref" .Evil}}]`
@@ -97,8 +104,10 @@ func TestEveryLocaleFuncUsesTheLocalizer(t *testing.T) {
 		{"T", `{{T $L "app.hello"}}`, "Hola"},
 		{"Tf", `{{Tf $L "app.ref" "ref" .Evil}}`, "Referencia: &lt;b&gt;x&lt;/b&gt;"},
 		{"Tbdi", `{{Tbdi $L "app.ref" "ref" .Evil}}`, "Referencia: <bdi>&lt;b&gt;x&lt;/b&gt;</bdi>"},
+		{"Taround", `{{$a := Taround $L "app.ref" "ref"}}` +
+			`[{{$a.Before}}|{{$a.After}}]`, "[Referencia: |]"},
 		{"number", `{{number $L .N}}`, "1.234.567"},
-		{"displayValue", `{{displayValue $L .F}}`, "1.234,5"},
+		{"displayValue", `{{displayValue $L .F}}`, "1234,5"},
 		{"dateWords", `{{dateWords $L}}`, `&#34;today&#34;:&#34;hoy&#34;`},
 		{"money", `{{money $L .P .C}}`, "1284,50\u00a0€"},
 	} {
@@ -111,6 +120,47 @@ func TestEveryLocaleFuncUsesTheLocalizer(t *testing.T) {
 		}
 		if got != c.want {
 			t.Errorf("%s: %q, want %q", c.name, got, c.want)
+		}
+	}
+}
+
+// Taround cuts a catalog string at one placeholder so a template can put
+// a block's output where the value goes, keeping each language's word
+// order: the up link's name is "Back to Posts" in English and
+// "Postsに戻る" in Japanese. A string with no such placeholder is all
+// Before, and a bad call stops the template rather than printing it.
+func TestTaroundKeepsEachLanguagesWordOrder(t *testing.T) {
+	const posts = `{{$a.Before}}Posts{{$a.After}}`
+	source := `{{$L := localizer $}}` +
+		`{{$a := Taround $L "rastrillo.ui.shell_up" "name"}}` + posts
+	for identity, want := range map[string]string{
+		"en": "Back to Posts", "ja": "Postsに戻る", "hi": "Posts पर वापस जाएँ",
+	} {
+		catalog := rastrillo.BaseCatalogs()[identity]
+		lookup := func(key string, _ ...any) string { return catalog[key] }
+		localizer := NewLocalizer(identity, identity, lookup)
+		data := map[string]any{"L": localizer}
+		if got := execTmpl(t, Funcs(), source, data); got != want {
+			t.Errorf("%s: %q, want %q", identity, got, want)
+		}
+	}
+	legacy := `{{$a := Taround "rastrillo.ui.shell_up" "name"}}` + posts
+	if got := execTmpl(t, Funcs(), legacy, nil); got != "Back to Posts" {
+		t.Errorf("the legacy form: %q, want the default English", got)
+	}
+	home := `{{$a := Taround "rastrillo.ui.shell_home" "name"}}` +
+		`[{{$a.Before}}|{{$a.After}}]`
+	if got := execTmpl(t, Funcs(), home, nil); got != "[Home|]" {
+		t.Errorf("no placeholder: %q, want it all Before", got)
+	}
+	for _, bad := range []string{
+		`{{Taround "rastrillo.ui.shell_up"}}`,
+		`{{Taround "rastrillo.ui.shell_up" 5}}`,
+	} {
+		tmpl := template.Must(template.New("bad").Funcs(Funcs()).Parse(bad))
+		err := tmpl.Execute(&strings.Builder{}, nil)
+		if err == nil || !strings.Contains(err.Error(), "Taround") {
+			t.Errorf("%s: err = %v, want one naming Taround", bad, err)
 		}
 	}
 }
@@ -181,7 +231,8 @@ func TestLocaleFuncArgumentErrorsNameTheFunction(t *testing.T) {
 		`{{$L := localizer $}}{{Tf $L 5}}`:   "Tf: argument 2 is int, want string",
 		`{{Tbdi .Nil}}`:                      "Tbdi: argument 1 is <nil>, want string",
 		`{{number}}`:                         "number: 0 arguments, want 1",
-		`{{number 1 2}}`:                     "number: 2 arguments, want 1",
+		`{{number 1 2}}`:                     "number: 2 is not an option",
+		`{{number 1 "places"}}`:              `number: "places" needs a count`,
 		`{{$L := localizer $}}{{number $L}}`: "number: 1 arguments, want 2",
 		`{{$L := localizer $}}{{displayValue $L 1 2}}`: "displayValue: 3 arguments, want 2",
 		`{{dateWords 1}}`:                              "dateWords: 1 arguments, want 0",

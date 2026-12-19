@@ -7,10 +7,10 @@
 // cookies, sessions, CSRF, admission) filled once, here, instead of
 // once per app.
 //
-// The shape: an app builds one *Auth at boot (New), merges auth.Schema
-// into its migrate.Set — migrate.Merge(sessions.Schema, auth.Schema),
-// since auth's backfill migration reads the sessions table — and
-// mounts five routes —
+// By default, build one *Auth at boot with New and apply
+// migrate.Merge(sessions.Schema, auth.Schema). With Config.BlindLinks,
+// apply sessions.Schema and your link schema instead.
+// Mount these routes:
 //
 //	POST /signin         → a.Begin
 //	GET  /auth/callback  → a.Callback   (the keymail OAuth return)
@@ -59,20 +59,16 @@
 package auth
 
 import (
-	"bytes"
 	"crypto/sha256"
 	"database/sql"
 	"errors"
-	"fmt"
 	"log/slog"
 	"net/http"
-	"strconv"
 	"strings"
 	"time"
 
 	"github.com/keymaildev/signin"
 
-	"amadan.net/rastrillo/rastrillo/carlos"
 	"amadan.net/rastrillo/rastrillo/clientip"
 	"amadan.net/rastrillo/rastrillo/crypto"
 	"amadan.net/rastrillo/rastrillo/lastsignin"
@@ -97,10 +93,19 @@ const pendingTTL = 10 * time.Minute
 // Config configures New. Origin and InstanceKey are required; everything
 // else has a serviceable default.
 type Config struct {
-	// DB is the app's database. migrate.Merge(sessions.Schema,
-	// auth.Schema) must be applied (via migrate.Apply) before any
-	// handler runs.
+	// BlindLinks enables emailed sign-in with your link store.
+	// Leave it nil to keep existing behavior. Apply sessions.Schema and
+	// your link schema; DB is still required for sessions.
+	BlindLinks *BlindLinks
+
+	// DB is the app’s database. In default SQL mode, apply
+	// migrate.Merge(sessions.Schema, auth.Schema) before serving requests.
+	// With BlindLinks, apply sessions.Schema and your own link schema.
 	DB *sql.DB
+
+	// Reader, if set, serves the session lookups, as sessions.Config's
+	// does; leave it nil on one core (#241). Default DB.
+	Reader *sql.DB
 
 	// Origin is the app's external origin, scheme included —
 	// "https://app.example.com". It is the OAuth client_id (keymail
@@ -129,9 +134,8 @@ type Config struct {
 	// ProofOff runs sign-in without the front door.
 	ProofOff bool
 
-	// Mailer delivers magic links. Nil falls back to mail.Logged with a
-	// warning — the emailed link is a live credential, so the fallback
-	// is dev-only and says so on every send.
+	// Mailer delivers magic links. Nil falls back to mail.Logged, which
+	// warns on every send; only rastrillo dev on loopback shows a link.
 	Mailer mail.Sender
 
 	// Authorize is the admission gate: given a verified address, may it
@@ -162,14 +166,21 @@ type Config struct {
 	// Authorize is unaffected: admission answers a question about an
 	// address, and it still receives the verified address itself.
 	//
-	// It does not make the plugin server-blind on its own. The link
-	// store (auth_links) still holds the address at rest between
-	// sending a magic link and its click, because the link must
-	// survive a restart; sealing that store is separate work.
+	// The link store (auth_links) still holds the address between sending
+	// a magic link and its click. Use BlindLinks when no address, including
+	// an encrypted address, may be stored.
 	//
 	// An error refuses the sign-in — no session is minted and no
-	// address is written as a fallback.
+	// address is written as a fallback. sessions.ErrNoUser is the
+	// refusal that reaches Refused, in every mode, as an unadmitted
+	// address does.
 	SubjectFor func(address string) (string, error)
+
+	// AddressesFor lists the addresses a subject signs in with, for an
+	// app whose SubjectFor is not reversible. Nil with SubjectFor set
+	// makes Identify answer privacy.ErrUnidentifiable. Ignored unless
+	// SubjectFor is set.
+	AddressesFor func(subject string) ([]string, error)
 
 	// SecondFactor is the sign-in-time 2FA seam: called at the exact
 	// point a verified first factor would mint the session, with the
@@ -192,6 +203,10 @@ type Config struct {
 	// the whole response; no session is minted, and the attempt is
 	// already over. Only someone who has just proved they hold the
 	// address reaches it, so saying "not admitted" here is no oracle.
+	// It is also called when the subject lookup answers sessions.ErrNoUser,
+	// in every mode: a suspended person in records mode, or SubjectFor
+	// or (with BlindLinks) ResolveSubject refusing. With BlindLinks the
+	// identity’s Address then holds the verified lookup key.
 	Refused func(w http.ResponseWriter, r *http.Request, id Identity)
 
 	// TrustedProxyHops is how many proxies you run in front of the app,
@@ -213,6 +228,11 @@ type Config struct {
 	// redirects. Default "/signin".
 	SigninPath string
 
+	// Now is the clock for links, signed sessions and refresh. Default
+	// time.Now. A test that must move time, here or in an app built on
+	// this package, sets it rather than reaching for private state.
+	Now func() time.Time
+
 	// SignedInPath is where a fresh session lands. Default "/".
 	SignedInPath string
 
@@ -224,6 +244,12 @@ type Config struct {
 	// name itself and speak in its own voice. Nil sends DefaultBody. A
 	// Body that states the lifetime should take it from LinkTTL.
 	Body func(link string) string
+
+	// Brand, when set, adds an HTML part to the sign-in mail: Subject as
+	// its heading, Body's paragraphs, and a button in the request's locale
+	// to the link, when Body shows it whole (docs/site/reference/auth.md).
+	// Nil sends the text alone, as before.
+	Brand *mail.Brand
 
 	// SessionTTL is the minted session's lifetime. Default
 	// DefaultSessionTTL.
@@ -241,6 +267,13 @@ type Config struct {
 	// remembering the way in without the screen would be writing a
 	// cookie nothing reads.
 	SigninScreen bool
+
+	// SigninOneWay draws the shipped screen one way in per page: the
+	// way this browser used last, and "Other ways to sign in" below it,
+	// a page of its own (?ways=1) that opens each way's page (?way=).
+	// It needs SigninScreen. Default false, which is the screen exactly
+	// as it was before the option, byte for byte.
+	SigninOneWay bool
 
 	// BeginPath and ForgetPath are where the app mounted Begin (POST) and
 	// Forget (POST), for the screen's form actions. auth mounts nothing
@@ -327,8 +360,10 @@ type Config struct {
 	// hash. The centre can then email someone only in reply to an
 	// address they just typed, and logs carry no error text, which can
 	// hold the recipient. Records mode only, and it needs a Mailer that
-	// delivers: mail.Logged and the nil fallback log the recipient and
-	// the live link.
+	// delivers: mail.Logged and the nil fallback log the recipient,
+	// and under rastrillo dev the live link. Waiting links still hold an
+	// encrypted address this server can open. Use BlindLinks when no
+	// address may be stored.
 	Blind bool
 }
 
@@ -360,8 +395,8 @@ type Auth struct {
 	// checks it again.
 	servers map[string]bool
 	guard   *hostGuard
-	// exchangeHTTP is the token-exchange client: nil — the library's own
-	// default — unless KeymailServers asked for a guard.
+	// exchangeHTTP is the token-exchange client: guarded when
+	// KeymailServers lists servers, public-addresses-only when nil.
 	exchangeHTTP *http.Client
 	// users and links are records mode's stores; both nil with a
 	// database.
@@ -372,15 +407,6 @@ type Auth struct {
 	// address, and on a shared origin every cookie the centre sets
 	// reaches every tenant.
 	pendingKey []byte
-}
-
-// DefaultBody is the magic-link email when Config.Body is nil. It
-// replaces keymaildev/signin's own default, which says the link "expires
-// shortly": every sign-in page in front of it says how long, and the
-// email has to agree with them.
-func DefaultBody(link string) string {
-	return "Open this link to sign in:\n\n" + link + "\n\nIt works once and expires in " +
-		strconv.Itoa(int(LinkTTL/time.Minute)) + " minutes. If you didn’t ask for it, you can ignore this email."
 }
 
 // ErrEmptyInstanceKey means Config.InstanceKey was empty — see the
@@ -412,21 +438,10 @@ func New(cfg Config) (*Auth, error) {
 	if cfg.InstanceKey == "" {
 		return nil, ErrEmptyInstanceKey
 	}
-	if cfg.Records != nil {
-		if err := recordsConfig(cfg); err != nil {
-			return nil, err
-		}
-		cfg.Pepper = bytes.Clone(cfg.Pepper)
-	} else {
-		// Half a mode would start: a pepper nothing uses, or a blind flag
-		// over a database that stores the address anyway.
-		if cfg.Pepper != nil || cfg.Blind || cfg.Signed != nil {
-			return nil, errors.New("rastrillo/auth: Config.Pepper, Blind and Signed are records mode and need Config.Records")
-		}
-		if cfg.DB == nil {
-			return nil, errors.New("rastrillo/auth: Config.DB is required")
-		}
+	if err := configureStorage(&cfg); err != nil {
+		return nil, err
 	}
+
 	switch {
 	case cfg.Proof == nil && !cfg.ProofOff:
 		return nil, ErrProofUnset
@@ -438,8 +453,11 @@ func New(cfg Config) (*Auth, error) {
 	if cfg.Logger == nil {
 		cfg.Logger = slog.Default()
 	}
+	if cfg.BlindLinks != nil {
+		cfg.Logger = slog.New(blindLog{next: cfg.Logger.Handler()})
+	}
 	if cfg.Mailer == nil {
-		cfg.Logger.Warn("rastrillo/auth: no Mailer configured — magic links will be logged, not sent")
+		cfg.Logger.Warn(noMailer)
 		cfg.Mailer = mail.Logged(cfg.Logger)
 	}
 	if cfg.SigninPath == "" {
@@ -448,11 +466,8 @@ func New(cfg Config) (*Auth, error) {
 	if cfg.SignedInPath == "" {
 		cfg.SignedInPath = "/"
 	}
-	if cfg.Subject == "" {
-		cfg.Subject = "Your sign-in link"
-	}
-	if cfg.Body == nil {
-		cfg.Body = DefaultBody
+	if cfg.Now == nil {
+		cfg.Now = time.Now
 	}
 	if cfg.SessionTTL == 0 {
 		cfg.SessionTTL = DefaultSessionTTL
@@ -463,10 +478,13 @@ func New(cfg Config) (*Auth, error) {
 	if cfg.ForgetPath == "" {
 		cfg.ForgetPath = "/signin/forget"
 	}
+	if err := mailDefaults(&cfg); err != nil {
+		return nil, err
+	}
 
 	a := &Auth{
-		cfg: cfg, hops: trustedHops(cfg.TrustedProxyHops, carlos.Running()),
-		now:         time.Now,
+		cfg: cfg, hops: clientip.Hops(cfg.TrustedProxyHops),
+		now:         cfg.Now,
 		attemptKey:  crypto.Derive([]byte(cfg.InstanceKey), "rastrillo/auth/attempt/v1"),
 		continueKey: crypto.Derive([]byte(cfg.InstanceKey), "rastrillo/auth/continue/v1"),
 	}
@@ -476,7 +494,7 @@ func New(cfg Config) (*Auth, error) {
 	// while the cookie was minted on another.
 	authNow := func() time.Time { return a.now() }
 	sessCfg := sessions.Config{
-		DB:         cfg.DB,
+		DB: cfg.DB, Reader: cfg.Reader,
 		Origin:     cfg.Origin,
 		TTL:        cfg.SessionTTL,
 		SigninPath: cfg.SigninPath,
@@ -537,6 +555,9 @@ func New(cfg Config) (*Auth, error) {
 			// matter.
 			classifier.LookupTXT = neverDelegates
 		}
+	} else {
+		classifier.HTTP = publicOnlyClient(classifyTimeout)
+		a.exchangeHTTP = publicOnlyClient(exchangeTimeout)
 	}
 
 	a.flow = &signin.Flow{
@@ -552,7 +573,7 @@ func New(cfg Config) (*Auth, error) {
 		Limiter:  signin.NewMemoryLimiter(15 * time.Minute),
 		Key:      sha256.Sum256([]byte("rastrillo/auth/pending\x00" + cfg.InstanceKey)),
 		Origin:   cfg.Origin,
-		LinkPath: "/auth/verify",
+		LinkPath: verifyPath,
 		Subject:  cfg.Subject,
 		Body:     cfg.Body,
 		LinkTTL:  LinkTTL,
@@ -562,56 +583,10 @@ func New(cfg Config) (*Auth, error) {
 		// always has.
 		a.flow.Now = authNow
 	}
+	if cfg.BlindLinks != nil {
+		a.wireBlindLinks(cfg.BlindLinks)
+	}
 	return a, nil
-}
-
-// recordsConfig refuses a records-mode Config that could not work as
-// a centre.
-func recordsConfig(cfg Config) error {
-	switch {
-	case cfg.DB != nil:
-		return errors.New("rastrillo/auth: Config.Records and Config.DB are two modes; set one")
-	case cfg.Signed == nil || cfg.Signed.Key == nil:
-		return errors.New("rastrillo/auth: Config.Records needs Config.Signed with a Key: the centre mints the session cookie")
-	case cfg.Signed.Epoch != nil:
-		return errors.New("rastrillo/auth: leave Config.Signed.Epoch nil with Records: auth reads the epoch from users/")
-	case len(cfg.Pepper) < 32:
-		return errors.New("rastrillo/auth: Config.Pepper must be at least 32 bytes")
-	case cfg.SubjectFor != nil:
-		return errors.New("rastrillo/auth: Config.SubjectFor does not apply with Records: the subject is the user id")
-	case cfg.Blind && (cfg.Mailer == nil || !mail.IsConfigured(cfg.Mailer)):
-		// The nil fallback and mail.Logged (what mail.FromEnv returns
-		// with no relay) both write the recipient and the live link to
-		// the log, which is what blind mode keeps the address out of.
-		return errors.New("rastrillo/auth: Config.Blind needs a Mailer that delivers; mail.Logged writes the address to the log. For local development, pass a Sender of your own")
-	}
-	return nil
-}
-
-// logError logs a failure that may carry an error from the flow, the
-// mailer or the keymail exchange. In blind mode it logs only the
-// error's type: an SMTP error names its recipient, and the log is the
-// one place blind mode would otherwise write the address.
-func (a *Auth) logError(msg string, err error) {
-	if a.cfg.Blind {
-		a.cfg.Logger.Error(msg, "err_type", fmt.Sprintf("%T", err))
-		return
-	}
-	a.cfg.Logger.Error(msg, "err", err)
-}
-
-// rememberMode is the jar's mode, from the one switch: nothing at all
-// without the screen, whatever Remember says; with it, Remember=false
-// forgets and anything else remembers.
-func rememberMode(cfg Config) lastsignin.Mode {
-	switch {
-	case !cfg.SigninScreen:
-		return lastsignin.Off
-	case cfg.Remember != nil && !*cfg.Remember:
-		return lastsignin.Forgetting
-	default:
-		return lastsignin.On
-	}
 }
 
 // RememberJar is the jar holding this browser's remembered way in, and
@@ -669,16 +644,3 @@ func NewToken() (token, hash string, err error) { return sessions.NewToken() }
 // HashToken is the storage hash of a session token: SHA-256, hex —
 // a thin alias over the sessions core.
 func HashToken(token string) string { return sessions.HashToken(token) }
-
-// trustedHops resolves Config.TrustedProxyHops: an explicit value wins;
-// unset is the CARLOS edge's one hop there, and none anywhere else.
-func trustedHops(set *int, onCarlos bool) int {
-	switch {
-	case set != nil:
-		return *set
-	case onCarlos:
-		return clientip.DefaultHops
-	default:
-		return 0
-	}
-}

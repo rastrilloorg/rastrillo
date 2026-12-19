@@ -20,6 +20,7 @@ Build one `*Sessions` per process and share it.
 ```go
 type Config struct {
 	DB         *sql.DB
+	Reader     *sql.DB
 	Origin     string
 	TTL        time.Duration
 	SigninPath string
@@ -29,7 +30,7 @@ type Config struct {
 }
 ```
 
-`DB` is your database, and `Schema`'s migrations must already have been applied. Leave `DB` nil in signed mode. `Origin` is your external origin with scheme. It decides the `Secure` and `__Host-` cookie attributes. With session rows that is all it does, and `sessions` never redirects through it. In signed mode, `sessions` also redirects to `Origin` plus a path. `TTL` defaults to 30 days, `SigninPath` to `/signin`.
+`DB` is your database, and `Schema`'s migrations must already have been applied. Leave `Reader` nil unless a mixed-load test on your instance shows it helps. On one core, under heavy mixed load, it slows writes. Where it helps, set it to your `db.DB` value's `Reader()` result for session lookups and listing. Writes still go through `DB`. If `Reader` is nil, `sessions` uses `DB` for reads. Leave both nil in signed mode. `Origin` is your external origin with scheme. It decides the `Secure` and `__Host-` cookie attributes. With session rows that is all it does, and `sessions` never redirects through it. In signed mode, `sessions` also redirects to `Origin` plus a path. `TTL` defaults to 30 days, `SigninPath` to `/signin`.
 
 `Signed` turns on signed mode, described below. Leave it nil for session rows. `Now` is the clock and defaults to `time.Now`. Set it when another part of your app has its own clock, so both move together.
 
@@ -56,8 +57,8 @@ type Session struct {
 so plugins never have to agree on a numeric type. `Method` names how the
 credential was verified, in the plugin's vocabulary — `"password"`,
 `"magiclink"`, `"magiclink+passkey"`. `AuthTime` is when the credential
-was verified, zero if the plugin does not track it. `At` is when this
-row was created.
+was verified, zero if the plugin does not know it (a Keymail server
+that reports no `auth_time`). `At` is when this row was created.
 
 ## Signing in and out
 
@@ -69,9 +70,15 @@ func (s *Sessions) SignOut(w http.ResponseWriter, r *http.Request)
 `SignIn` mints a row and sets the cookie, rotating the token, which is
 also what makes it satisfy `RequireFresh`. `SignOut` deletes the row, so
 revocation is real: the cookie is dead even if it survives.
+Under a base path, neither touches a row or a cookie; see [Under a base path](#under-a-base-path).
 
 `Sessions.CookieName` reports the cookie's name, which varies with the
-origin's scheme because of the `__Host-` prefix.
+origin's scheme because of the `__Host-` prefix. `Sessions.Signed`
+reports whether this value was built in Signed (hub) mode — a plugin
+composing its own `Method` suffix (secondfactor's `+passkey`/`+totp`) or
+minting any other shape a plugin alone cannot validate needs to know
+this before it does, rather than finding out from a `SignIn` error after
+the fact.
 
 ```go
 func (s *Sessions) Mint(sess Session) (token string, err error)
@@ -86,6 +93,18 @@ return leg: verify the presented token and, if its row is alive, set
 the cookie to it — minting nothing, revoking nothing. A dead token
 refuses without touching any cookie, so a failed restore falls through
 to ordinary sign-in.
+Under a base path, `Adopt` refuses every token and sets no cookie.
+
+```go
+func (s *Sessions) MintFor(r *http.Request, sess Session) (token string, err error)
+```
+
+`MintFor` is `Mint` for a copy of the session `r` carries. The copy
+expires no later than that session, and signing that session out,
+revoking it or rotating it ends the copy too, and any copy made from
+the copy. Pass the session's own `Subject`, `Method` and `AuthTime`, so
+the copy is worth no more than its source. With no live session on `r`
+it returns `ErrNoParent`.
 
 ## Middleware
 
@@ -100,6 +119,7 @@ redirects to `SigninPath` with a same-site `return_to`, anything else
 403s. `Middleware` resolves a session when there is one and blocks
 nothing. `RequireFresh` is `Require` plus step-up — past `maxAge` a
 `GET`/`HEAD` goes to `SigninPath?reauth=1`, anything else 403s.
+On a tenant's direct host, both send that `GET`/`HEAD` to the same page on the product path instead, and the platform's own calls get 403.
 
 `Sessions.From` resolves the session from a request directly, for code
 outside the middleware chain.
@@ -115,11 +135,26 @@ func Fresh(sess Session, maxAge time.Duration, now time.Time) bool
 The predicate `RequireFresh` applies, for a handler stepping up in code
 rather than per route.
 
-Freshness is measured from `AuthTime` when set and from `At` otherwise.
-A session is only ever minted at credential verification, so `At` is an
-honest lower bound, and the fallback is what stops a plugin that never
-sets `AuthTime` — the magic link, for one — from redirect-looping
-forever.
+Freshness is measured from `AuthTime` alone. A zero `AuthTime` means the
+sign-in method did not record when the person proved themselves. So does
+`oidc`'s timestamp one second after the start of 1970, used when a
+provider sent no `auth_time`. A time ahead of the clock is not proof
+either, so none of these sessions is fresh. A session from a passkey
+that only found somebody present, `passkey.MethodUnverified`, is not
+fresh: it proves possession of the key, not who the person is, so it
+cannot satisfy a step-up, however recent. `At` is never used: a refresh
+or a copy moves it with no proof.
+
+```go
+func StepUp(sess Session) string
+func ReauthByLink(sess Session) bool
+```
+
+`StepUp` is the query a freshness gate adds to the sign-in URL for a
+stale session: `reauth=1`, plus `force=1` where `ReauthByLink` holds, a
+Keymail sign-in with no `auth_time`. `force=1` asks for an emailed link,
+because Keymail would report no time again. Other ways, OpenID
+providers included, can sign the person in again themselves.
 
 ## Reading the viewer
 
@@ -127,7 +162,7 @@ forever.
 func Current(r *http.Request) (Session, bool)
 func UserID(r *http.Request) (int64, bool)
 func WithSession(r *http.Request, sess Session) *http.Request
-func ActorFrom(r *http.Request) (rastrillo.Actor, bool)
+func PageActor(r *http.Request, built rastrillo.Actor) rastrillo.Actor
 ```
 
 `Current` gives you the whole session. `UserID` parses `Subject` as an
@@ -141,10 +176,15 @@ after verifying, and it is also what makes a session visible to code
 called outside the middleware, which is how a generated store sees the
 viewer.
 
-`ActorFrom` is the signed-in person as a `rastrillo.Actor`, with `Write`
-access. The generated router uses it when your ctx factory leaves `Actor`
-empty. `ok` is false with no session, or with a session that has no
-`Subject`.
+`PageActor` is who a page request runs as, given the `Actor` your ctx
+factory built. The generated router and `action.Routes` both call it.
+An actor stamped on the request (`rastrillo.WithActor`) comes first,
+then your factory's, then the signed-in person with `Write` access, and
+otherwise an actor with `Anonymous` set. An actor that names nobody (no
+subject, credential or agent) never wins, so a page request is never
+the empty `Actor`, which means the app itself. It replaced `ActorFrom`:
+a `gen/router.go` that still calls that fails to build until you run
+`rastrillo generate`.
 
 ## SafeReturn
 
@@ -223,6 +263,7 @@ func ParseSigningKey(s string) (*SigningKey, error)
 func (k *SigningKey) KeyID() string
 func (k *SigningKey) Secret() string
 func (k *SigningKey) Public() string
+func (k *SigningKey) Keypair() *crypto.Keypair
 func ParsePublicKeys(s string) (map[string][]byte, error)
 ```
 
@@ -233,6 +274,8 @@ A hub signs session cookies with a P-256 `SigningKey`. Its apps verify them with
 `Secret` returns `<kid>.<base64url of the 32-byte private scalar>`. `ParseSigningKey` reads it back. Keep it secret: only the hub holds it.
 
 `Public` returns `<kid>.<base64url of the 65-byte uncompressed point>`. `ParsePublicKeys` reads one or two of these, separated by a comma. Use two while you rotate keys. Each needs its own key id.
+
+`Keypair` returns the key to sign with, for a root app that signs assertions as well as cookies. It has no box half.
 
 `rastrillo session-key <kid>` prints a new key in both forms. See [the CLI](/docs/cli#rastrillo-session-key).
 
@@ -255,6 +298,7 @@ var ErrNoUser = errors.New("rastrillo/sessions: no such subject")
 
 func (s *Sessions) RefreshIfExpired(w http.ResponseWriter, r *http.Request) bool
 func (s *Sessions) Refresh(w http.ResponseWriter, r *http.Request)
+func (s *Sessions) CookieEpoch(r *http.Request) (int64, bool)
 ```
 
 In signed mode there are no session rows. The session is a cookie signed with P-256 that lasts 15 minutes, and the hub reissues it at `RefreshPath`. A hub and the apps under it on the same origin share the one cookie. The hub sets `Key` and signs. Each app under it sets only `Keys` and verifies.
@@ -272,6 +316,8 @@ Rules `New` checks:
 
 `Epoch` returns the subject's current epoch, or `ErrNoUser` when the subject no longer exists. Each cookie carries the epoch it was signed with. Change the epoch to end every session the subject holds at its next refresh.
 
+`CookieEpoch` returns the epoch a valid signed cookie on the request carries, so you can compare it with the subject's current one. It reports false in row mode and for a cookie that is absent, expired or invalid.
+
 A cookie expires 15 minutes after it was signed, or at the end of the session's `TTL` if that comes first.
 
 | Call | Hub (`Key` set) | App (`Keys` only) |
@@ -280,7 +326,7 @@ A cookie expires 15 minutes after it was signed, or at the end of the session's 
 | `SignOut` | clears this browser's cookie. A copy of it can still be refreshed until the epoch changes or the session ends | same |
 | `From`, `FromContext` | valid cookies only | same |
 | `Middleware` | valid: stash it. Expired: `RefreshIfExpired`. Otherwise pass through. Never clears the cookie | same |
-| `Require`, `RequireFresh` | as `Middleware`, then send a page request to `Origin + SigninPath + "?return_to="` and the full request path | same |
+| `Require`, `RequireFresh` | as `Middleware`, then send a page request to `Origin + SigninPath + "?return_to="` and the full request path; on the direct host, to `basepath.ProductURL` | same |
 | `Mint`, `List`, `Revoke`, `RevokeOthers`, `RevokeAll` | `ErrSigned` | `ErrSigned` |
 | `Adopt` | `(Session{}, false)` | same |
 | `Hash` | `("", false)` | same |
@@ -305,6 +351,18 @@ A cookie that does not verify is treated as signed out and left in place. It may
 9. Otherwise it signs a new cookie under `Key` for the same session, with `Max-Age` set to what is left of the `TTL`, and goes back.
 
 A cookie signed with a key in `Keys` comes back signed with `Key`. That is how a key rotation moves people onto the new key.
+
+## Under a base path
+
+```go
+var ErrPathRouted = errors.New("rastrillo/sessions: no row-backed sessions under a base path; sign in at the hub")
+```
+
+Under a [`basepath`](/docs/reference/basepath), and on the app's direct host, the row-backed store stands aside. Every app on the origin shares one `__Host-` cookie, so signing in to one would sign the reader out of the others. There `SignIn` returns `ErrPathRouted` and `Adopt` returns `(Session{}, false)`, each logging an error and setting no cookie. `From`, `Middleware` and `Require` read no session and never clear the cookie, which may be the hub's. `SignOut` does nothing. `Hash` returns `("", false)` and `RevokeOthers` returns `ErrPathRouted`, revoking nothing, because there is no session of this store's own to keep. Sessions come from the hub: use signed mode.
+
+In signed mode an app verifies the hub's cookie under its base path as usual, and reads no cookie on the direct host.
+
+On the direct host, `Require` and `RequireFresh` send a signed-out `GET` or `HEAD` to the same page under the product path, `basepath.ProductURL`, in both modes. The platform's own calls get 403 instead.
 
 ## Rotating the signing key
 

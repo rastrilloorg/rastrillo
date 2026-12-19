@@ -243,7 +243,7 @@ func TestS3FromEnv(t *testing.T) {
 func TestPresignVector(t *testing.T) {
 	ts := time.Date(2013, 5, 24, 0, 0, 0, 0, time.UTC)
 	u, err := presignURL(http.MethodGet,
-		"https://examplebucket.s3.amazonaws.com/test.txt",
+		"https://examplebucket.s3.amazonaws.com/test.txt", binding{},
 		"us-east-1", "AKIAIOSFODNN7EXAMPLE", "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
 		86400*time.Second, ts)
 	if err != nil {

@@ -36,6 +36,12 @@ const PageSize = 10
 // immutable.
 var Assets = rastrillo.NewAssets(blogassets.StaticFS)
 
+// site names the blog in link previews and on a home screen.
+var site = ui.Site{
+	Name:        "The blog",
+	Description: "The latest posts, newest first.",
+}
+
 // RTEAssets fingerprints rte's stylesheet and scripts, served from the
 // rastrillo module rather than copied into static/, so the editor's
 // script and the server's codec are always the same version. One
@@ -158,6 +164,8 @@ func NewApp(cfg locales.Config) (*App, error) {
 		Locale:  cfg,
 		Catalog: genlocales.BaseCatalog,
 		Funcs:   template.FuncMap{"asset": Assets.Path, "rteAsset": RTEAssets.Path},
+		Assets:  Assets,
+		Site:    site,
 	})
 	if err != nil {
 		return nil, err
@@ -187,8 +195,9 @@ func (a *App) Middleware(next http.Handler) http.Handler {
 // page-name default for those.
 type pageData struct {
 	ui.Localized
-	Head Head
-	Data any
+	Head   Head
+	Chrome Chrome
+	Data   any
 }
 
 // notAViewMsg is Appendix C.2's op.render.not_a_view, verbatim: data
@@ -223,7 +232,8 @@ func (a *App) Render(ctx *rastrillo.Ctx, w http.ResponseWriter, page string, sta
 	if page == "posts/form" {
 		data = formStripData(ctx, data, loc)
 	}
-	pd := pageData{Localized: loc, Head: headFor(page, data), Data: data}
+	pd := pageData{Localized: loc, Head: headFor(page, data),
+		Chrome: chromeFor(page), Data: data}
 	var buf bytes.Buffer
 	if err := a.pages.Execute(&buf, page, pd); err != nil {
 		Fail(ctx, w, "rendering "+page, err)

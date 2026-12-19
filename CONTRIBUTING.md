@@ -29,3 +29,12 @@ The failure must be the test's own: `--- FAIL` with its name, and a message that
 A new test for behaviour that already works says so, and need not fail first. A change with nothing to test, such as a docs edit, says so in the branch description.
 
 Then `make ci` must pass on the final commit. AGENTS.md says how to land the branch, and covers the rest of how work is done here.
+
+## Security review
+
+Rastrillo is reviewed for security by three models from different providers, with `hack/securityreview/run.sh`. Its README says how to run it.
+
+- Run it for every area, with all three reviewers, once a quarter. Also run it on a release that changes an A1 to A3 package (identity, authorization, API), once the last full run is a quarter old.
+- Findings stay private until they are fixed. Raw findings live in `~/.cache/rastrillo-security-review/`, never on a branch, a discussion or an issue. A confirmed critical or high fix is made in the private repository and reaches main in a release, with its advisory. Medium and low fixes are made in the open.
+- Put a summary of each review in `docs/security-reviews/`, with no detail that helps someone exploit a finding that is still open.
+- `hack/securityreview/areas.txt` must place every package. The run checks this and stops on a new package that is in no area and not skipped, so add each new package there in the change that creates it.

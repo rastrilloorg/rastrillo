@@ -7,6 +7,7 @@ import (
 	"net/http"
 
 	"amadan.net/rastrillo/rastrillo"
+	"amadan.net/rastrillo/rastrillo/basepath"
 	"amadan.net/rastrillo/rastrillo/rte"
 	"amadan.net/rastrillo/rastrillo/ui"
 	"amadan.net/rastrillo/rastrillo/view"
@@ -33,7 +34,7 @@ func Handle(ctx *rastrillo.Ctx, w http.ResponseWriter, r *http.Request) {
 			"Title": n.Title,
 			"Body":  ops_posts.PostBodyEditor.Normalize(n.Body),
 		},
-		BasicsAction: fmt.Sprintf("/admin/posts/%d/edit-basics", id),
+		BasicsAction: basepath.Path(r, fmt.Sprintf("/admin/posts/%d/edit-basics", id)),
 	})
 }
 

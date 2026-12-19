@@ -60,6 +60,10 @@ Do this instead:
 
 ```go
 n, err := a.find(r)
+if err != nil { // without n's id, the update would hit every row you own
+	http.NotFound(w, r)
+	return
+}
 update := map[string]any{"Title": title, "Body": body}
 a.owned(r).Model(&n).Select("Title", "Body", "UpdatedAt").Updates(update)
 ```

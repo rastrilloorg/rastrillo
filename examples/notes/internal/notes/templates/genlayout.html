@@ -12,8 +12,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width">
+{{template "site-head" .}}
 <link rel="stylesheet" href="/static/app.css">
-<title>Notes</title>
+<title>{{block "title" .}}{{(siteHead).Name}}{{end}}</title>
 </head>
 <body>
 <header>
@@ -34,6 +35,7 @@
 {{template "content" (withL (.Content) $L)}}
 </main>
 <script defer src="/static/rastrillo.js"></script>
+<script defer src="/static/fiesta.js"></script>
 <script defer src="/static/busy.js"></script>
 </body>
 </html>

@@ -7,9 +7,11 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
+	"github.com/chromedp/cdproto/cdp"
 	"github.com/chromedp/cdproto/emulation"
 	cdppage "github.com/chromedp/cdproto/page"
 	"github.com/chromedp/cdproto/runtime"
@@ -21,13 +23,15 @@ import (
 // shellDoc is a page in the vocabulary the sidebar and console layouts
 // write for shell.js: a root marked with its view, a back link, a rail
 // of nav links, and a main with a same-page link. The markup is by hand
-// because this drive is about the script. It links shell.css but not
-// tokens.css, so what is measured is shell.js and not the stylesheet's
-// narrow layout: a link the stylesheet hides cannot take focus, and the
-// drive would fail for a reason that has nothing to do with the script.
+// because this drive is about the script. It links the slide's rules,
+// which end every shell's file (slideCSS), but not core.css or a
+// shell's layout, so what is measured is shell.js and not the
+// stylesheet's narrow layout: a link the stylesheet hides cannot take
+// focus, and the drive would fail for a reason that has nothing to do
+// with the script.
 func shellDoc(view, up, nav, main string) string {
 	return `<!doctype html><html lang="en" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>shell</title>` +
-		`<link rel="stylesheet" href="/shell.css">` +
+		`<link rel="stylesheet" href="/slide.css">` +
 		`<script defer blocking="render" src="/shell.js"></script></head><body>` +
 		`<div rst-shell-sidebar="` + view + `"><div rst-shell-back><a id="back" href="` + up + `" rel="up">Sections</a></div>` +
 		`<aside rst-shell-rail><nav rst-shell-nav>` + nav + `</nav></aside>` +
@@ -67,7 +71,10 @@ func shellSite(t *testing.T) func(origin string) http.Handler {
 		}
 		mux := http.NewServeMux()
 		stylesheets(t, mux)
-		for name, body := range map[string][]byte{"shell.js": ShellJS(), "shell.css": ShellCSS()} {
+		files := map[string][]byte{
+			"shell.js": ShellJS(), "slide.css": slideCSS(),
+		}
+		for name, body := range files {
 			body, ct := body, map[bool]string{true: "text/javascript", false: "text/css"}[strings.HasSuffix(name, ".js")]
 			mux.HandleFunc("GET /"+name, func(w http.ResponseWriter, _ *http.Request) {
 				w.Header().Set("Content-Type", ct)
@@ -92,27 +99,44 @@ func shellSite(t *testing.T) func(origin string) http.Handler {
 // tab opens a fresh tab (a fresh session history, so "what is behind
 // this entry" is only what the leg put there) at 390 wide, with an
 // optional script run in every document before the page's own.
-func tab(t *testing.T, rig *harness.Rig, init string, media ...*emulation.MediaFeature) (context.Context, func(), *[]string) {
+func tab(
+	t *testing.T, rig *harness.Rig, init string,
+	media ...*emulation.MediaFeature,
+) (context.Context, func(), func() []string) {
 	t.Helper()
 	ctx, cancel := chromedp.NewContext(rig.Context())
 	ctx, stop := context.WithTimeout(ctx, 90*time.Second)
-	thrown := &[]string{}
-	chromedp.ListenTarget(ctx, func(ev any) {
-		if e, ok := ev.(*runtime.EventExceptionThrown); ok {
-			*thrown = append(*thrown, e.ExceptionDetails.Error())
-		}
-	})
-	acts := []chromedp.Action{chromedp.EmulateViewport(390, 844)}
+	var mu sync.Mutex
+	var exceptions []string
+	harness.Listen(rig, ctx, runtime.ExceptionThrown,
+		func(e *runtime.EventExceptionThrown) {
+			details := &chromedp.ExceptionError{
+				ExceptionDetails: e.ExceptionDetails,
+			}
+			mu.Lock()
+			defer mu.Unlock()
+			exceptions = append(exceptions, details.Error())
+		})
+	thrown := func() []string {
+		mu.Lock()
+		defer mu.Unlock()
+		return append([]string(nil), exceptions...)
+	}
+	acts := []chromedp.Action[chromedp.Void]{chromedp.EmulateViewport(390, 844)}
 	if len(media) > 0 {
-		acts = append(acts, emulation.SetEmulatedMedia().WithFeatures(media))
+		acts = append(acts, send(emulation.SetEmulatedMedia,
+			emulation.SetEmulatedMediaParams{Features: media}))
 	}
 	if init != "" {
-		acts = append(acts, chromedp.ActionFunc(func(c context.Context) error {
-			_, err := cdppage.AddScriptToEvaluateOnNewDocument(init).Do(c)
+		addInit := func(c context.Context, target *chromedp.Target) error {
+			_, err := cdp.Call(c, target,
+				cdppage.AddScriptToEvaluateOnNewDocument,
+				cdppage.AddScriptToEvaluateOnNewDocumentParams{Source: init})
 			return err
-		}))
+		}
+		acts = append(acts, chromedp.Func(addInit))
 	}
-	if err := chromedp.Run(ctx, acts...); err != nil {
+	if err := chromedp.Do(ctx, acts...); err != nil {
 		t.Fatal(err)
 	}
 	return ctx, func() { stop(); cancel() }, thrown
@@ -138,20 +162,35 @@ func state(t *testing.T, ctx context.Context) shellState {
 // fires there, so chromedp's own waits would hang).
 func visit(t *testing.T, ctx context.Context, url string) {
 	t.Helper()
-	if err := chromedp.Run(ctx, chromedp.Navigate(url)); err != nil {
+	if err := chromedp.Do(ctx, chromedp.Navigate(url)); err != nil {
 		t.Fatal(err)
 	}
 }
 
 // follow clicks sel from a timer, so the evaluation returns before the
 // document it runs in is replaced, then waits until the destination's
-// own marker holds.
+// own marker holds and the destination has loaded.
 func follow(t *testing.T, ctx context.Context, sel, until string) {
 	t.Helper()
-	if err := chromedp.Run(ctx, chromedp.Evaluate(fmt.Sprintf(`setTimeout(() => document.querySelector(%q).click(), 0), true`, sel), nil)); err != nil {
+	click := chromedp.Evaluate[chromedp.Void](fmt.Sprintf(
+		`setTimeout(() => document.querySelector(%q).click(), 0), true`, sel))
+	if err := chromedp.Do(ctx, click); err != nil {
 		t.Fatal(err)
 	}
-	settleUntil(t, ctx, until)
+	settleUntil(t, ctx, loaded(until))
+}
+
+// loaded adds "and the document has loaded" to a leg's marker. A path
+// holds the moment the new document commits, before its deferred
+// shell.js has run; blocking="render" holds back paint, not a click
+// from the drive. A click in that gap reaches a page with no listener
+// and takes the scriptless path, which is correct for a reader and
+// wrong for a leg that means to drive the script: on a loaded fleet
+// runner the back control then followed its link and history grew by
+// one (#127). Deferred scripts run before readyState is "complete",
+// and a page restored from the back/forward cache is already complete.
+func loaded(until string) string {
+	return "(" + until + `) && document.readyState === "complete"`
 }
 
 // revealed waits until the page has loaded and painted twice more, by
@@ -161,8 +200,10 @@ func follow(t *testing.T, ctx context.Context, sel, until string) {
 func revealed(t *testing.T, ctx context.Context) {
 	t.Helper()
 	settleUntil(t, ctx, `document.readyState === "complete"`)
-	if err := chromedp.Run(ctx, chromedp.Evaluate(`new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(true))))`, nil,
-		func(p *runtime.EvaluateParams) *runtime.EvaluateParams { return p.WithAwaitPromise(true) })); err != nil {
+	if err := chromedp.Do(ctx, chromedp.Evaluate[chromedp.Void](
+		`new Promise(r => requestAnimationFrame(() =>
+			requestAnimationFrame(() => r(true))))`,
+		chromedp.EvalAwaitPromise)); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -184,8 +225,8 @@ func TestTheBackControlReusesHistoryWhenItCanProveWhatIsBehind(t *testing.T) {
 		if after := state(t, ctx); after.Len != before.Len || after.Path != "/" || after.Focus != "nav-invoices" {
 			t.Errorf("after the back control: %+v (before it %+v); want history unchanged, at /, focus on nav-invoices", after, before)
 		}
-		if len(*thrown) > 0 {
-			t.Errorf("uncaught: %v", *thrown)
+		if seen := thrown(); len(seen) > 0 {
+			t.Errorf("uncaught: %v", seen)
 		}
 	})
 
@@ -232,8 +273,8 @@ func TestTheBackControlReusesHistoryWhenItCanProveWhatIsBehind(t *testing.T) {
 		follow(t, ctx, "#nav-orders", `location.pathname === "/orders"`)
 		back(t, ctx, `location.pathname === "/"`)
 		settleUntil(t, ctx, `document.activeElement.id === "nav-invoices"`)
-		if len(*thrown) > 0 {
-			t.Errorf("storage that throws broke the script: %v", *thrown)
+		if seen := thrown(); len(seen) > 0 {
+			t.Errorf("storage that throws broke the script: %v", seen)
 		}
 	})
 
@@ -246,8 +287,8 @@ func TestTheBackControlReusesHistoryWhenItCanProveWhatIsBehind(t *testing.T) {
 		if s := state(t, ctx); s.Focus != "BODY" {
 			t.Errorf("with no record and no fragment, focus is on %q, want the browser's default", s.Focus)
 		}
-		if len(*thrown) > 0 {
-			t.Errorf("uncaught: %v", *thrown)
+		if seen := thrown(); len(seen) > 0 {
+			t.Errorf("uncaught: %v", seen)
 		}
 	})
 
@@ -263,8 +304,9 @@ func TestTheBackControlReusesHistoryWhenItCanProveWhatIsBehind(t *testing.T) {
 			// navigation so the next click starts from the same page.
 			js := `(() => { let seen = null; addEventListener("click", e => { seen = e.defaultPrevented; e.preventDefault(); }, {once: true});
 			  document.getElementById("back").dispatchEvent(new MouseEvent("click", Object.assign({bubbles: true, cancelable: true, button: 0}, ` + init + `)));
-			  return seen; })()`
-			if err := chromedp.Run(ctx, chromedp.Evaluate(js, &prevented)); err != nil {
+			  return seen ?? false; })()`
+			read := harness.Into(&prevented, chromedp.Evaluate[bool](js))
+			if err := chromedp.Do(ctx, read); err != nil {
 				t.Fatal(err)
 			}
 			if prevented {
@@ -272,9 +314,12 @@ func TestTheBackControlReusesHistoryWhenItCanProveWhatIsBehind(t *testing.T) {
 			}
 		}
 		// The control: a plain click IS intercepted here.
-		var plain bool
-		if err := chromedp.Run(ctx, chromedp.Evaluate(`(() => { let seen = null; addEventListener("click", e => { seen = e.defaultPrevented; }, {once: true});
-		  document.getElementById("back").dispatchEvent(new MouseEvent("click", {bubbles: true, cancelable: true, button: 0})); return seen; })()`, &plain)); err != nil {
+		plain, err := chromedp.Run(ctx, chromedp.Evaluate[bool](`(() => {
+		  let seen = null;
+		  addEventListener("click", e => { seen = e.defaultPrevented; },
+		    {once: true});
+		  document.getElementById("back").dispatchEvent(new MouseEvent("click", {bubbles: true, cancelable: true, button: 0})); return seen ?? false; })()`))
+		if err != nil {
 			t.Fatal(err)
 		}
 		if !plain {
@@ -327,18 +372,30 @@ func TestTheBackControlReusesHistoryWhenItCanProveWhatIsBehind(t *testing.T) {
 
 	// An engine with cross-document view transitions but no types: the
 	// stub, installed before shell.js's listener, hands every reveal a
-	// transition without a types set. The slide's direction is cosmetic;
-	// the focus return must still happen and nothing may throw.
-	t.Run("a transition with no types: focus still returns", func(t *testing.T) {
-		const untyped = `addEventListener("pagereveal", e => Object.defineProperty(e, "viewTransition", {value: {}}));`
+	// transition without a types set, which skipTransition, there from
+	// the API's start, counts. With no type to slide by, the transition
+	// is skipped rather than left to cross-fade (1.x let it fade); the
+	// focus return must still happen and nothing may throw.
+	t.Run("a transition with no types: skipped", func(t *testing.T) {
+		const untyped = `addEventListener("pagereveal", e =>
+		  Object.defineProperty(e, "viewTransition", {value: {
+		    skipTransition() { sessionStorage.setItem("skips",
+		      Number(sessionStorage.getItem("skips")) + 1); }}}));`
 		ctx, done, thrown := tab(t, rig, untyped)
 		defer done()
 		visit(t, ctx, rig.Origin+"/")
 		follow(t, ctx, "#nav-invoices", `location.pathname === "/invoices"`)
 		follow(t, ctx, "#back", `location.pathname === "/"`)
 		settleUntil(t, ctx, `document.activeElement.id === "nav-invoices"`)
-		if len(*thrown) > 0 {
-			t.Errorf("a transition without types broke the script: %v", *thrown)
+		if seen := thrown(); len(seen) > 0 {
+			t.Errorf("a transition without types broke the script: %v", seen)
+		}
+		var skips int
+		at(t, ctx, `JSON.stringify(Number(sessionStorage.getItem("skips")))`,
+			&skips)
+		if skips != 3 {
+			t.Errorf("%d of 3 untyped transitions skipped; want every one, "+
+				"so none cross-fades", skips)
 		}
 	})
 
@@ -349,13 +406,13 @@ func TestTheBackControlReusesHistoryWhenItCanProveWhatIsBehind(t *testing.T) {
 	t.Run("a wide reveal consumes the record", func(t *testing.T) {
 		ctx, done, _ := tab(t, rig, "")
 		defer done()
-		if err := chromedp.Run(ctx, chromedp.EmulateViewport(1280, 800)); err != nil {
+		if err := chromedp.Do(ctx, chromedp.EmulateViewport(1280, 800)); err != nil {
 			t.Fatal(err)
 		}
 		visit(t, ctx, rig.Origin+"/b/invoices")
 		follow(t, ctx, "#back", `location.pathname === "/b/"`)
 		revealed(t, ctx)
-		if err := chromedp.Run(ctx, chromedp.EmulateViewport(390, 844)); err != nil {
+		if err := chromedp.Do(ctx, chromedp.EmulateViewport(390, 844)); err != nil {
 			t.Fatal(err)
 		}
 		visit(t, ctx, rig.Origin+"/b/")
@@ -389,22 +446,30 @@ func TestTheBackControlReusesHistoryWhenItCanProveWhatIsBehind(t *testing.T) {
 // page put there and not what the page kept from before it was left.
 func back(t *testing.T, ctx context.Context, until string) {
 	t.Helper()
-	if err := chromedp.Run(ctx, chromedp.Evaluate(`document.activeElement && document.activeElement.blur(), setTimeout(() => history.back(), 0), true`, nil)); err != nil {
+	if err := chromedp.Do(ctx, chromedp.Evaluate[chromedp.Void](
+		`document.activeElement && document.activeElement.blur(),
+		setTimeout(() => history.back(), 0), true`)); err != nil {
 		t.Fatal(err)
 	}
-	settleUntil(t, ctx, until)
+	settleUntil(t, ctx, loaded(until))
 }
 
-// recordReveal logs every pagereveal's transition types into
-// sessionStorage. This listener is installed before the page's own
-// scripts, so it runs BEFORE shell.js's, when no type has been added
-// yet: the types are read in log, which runs once the reveal is over
-// (after the transition's finished promise settles, or on a timer when
-// there is no transition), by which point every listener has run. The
-// drive waits for each entry before it starts the next navigation, so
-// no step begins while the previous slide is still running.
+// recordReveal logs every pagereveal's transition into sessionStorage:
+// its types; "skipped" for one with none that never got as far as
+// animating, which is a navigation that swaps instantly; "untyped" for
+// one with none that ran, which would be a cross-fade; or "none". This
+// listener is installed before the page's own scripts, so it runs
+// BEFORE shell.js's, when no type has been added yet: the types are
+// read in log, which runs once the reveal is over (after the
+// transition's finished promise settles, or on a timer when there is no
+// transition), by which point every listener has run. The drive waits
+// for each entry before it starts the next navigation, so no step
+// begins while the previous slide is still running.
 const recordReveal = `addEventListener("pagereveal", e => { const vt = e.viewTransition;
-  const log = () => { const types = vt ? [...vt.types].join("+") || "untyped" : "none";
+  let ran = false;
+  if (vt) vt.ready.then(() => { ran = true; }, () => {});
+  const log = () => { const types = !vt ? "none" :
+      [...vt.types].join("+") || (ran ? "untyped" : "skipped");
     const l = JSON.parse(sessionStorage.getItem("reveal-log") || "[]");
     l.push(location.pathname + ":" + types); sessionStorage.setItem("reveal-log", JSON.stringify(l)); };
   if (vt) vt.finished.then(log, log); else setTimeout(log, 0); });`
@@ -413,17 +478,24 @@ const recordReveal = `addEventListener("pagereveal", e => { const vt = e.viewTra
 // through the back control, through the browser's own Back (which sets
 // no flag, so only the Navigation API's traverse can say which way it
 // went), and through a back control that follows its link (a new entry,
-// not a traverse, so only the flag can); and no transition at all under
-// reduced motion (shell.css never opts in).
+// not a traverse, so only the flag can); no slide and no cross-fade
+// from one page to another, by a link or by the browser's Back, since
+// Fiesta 2 slides only between an index and its pages; and no
+// transition at all under reduced motion (the slide never opts in).
 func TestTheSlideKnowsWhichWayItIsGoing(t *testing.T) {
 	rig := harness.New(t, shellSite(t))
 	for _, reduced := range []bool{false, true} {
 		t.Run(fmt.Sprintf("reduced motion %v", reduced), func(t *testing.T) {
 			var media []*emulation.MediaFeature
-			want := `["/:none","/invoices:forward","/:back","/orders:forward","/:back","/invoices:forward","/:back"]`
+			want := `["/:none","/invoices:forward","/:back",` +
+				`"/orders:forward",` +
+				`"/invoices:skipped","/orders:skipped","/:back",` +
+				`"/invoices:forward","/:back"]`
 			if reduced {
 				media = []*emulation.MediaFeature{{Name: "prefers-reduced-motion", Value: "reduce"}}
-				want = `["/:none","/invoices:none","/:none","/orders:none","/:none","/invoices:none","/:none"]`
+				want = `["/:none","/invoices:none","/:none","/orders:none",` +
+					`"/invoices:none","/orders:none","/:none",` +
+					`"/invoices:none","/:none"]`
 			}
 			ctx, done, _ := tab(t, rig, recordReveal, media...)
 			defer done()
@@ -435,14 +507,19 @@ func TestTheSlideKnowsWhichWayItIsGoing(t *testing.T) {
 			follow(t, ctx, "#nav-invoices", `location.pathname === "/invoices" && `+logged(2))
 			follow(t, ctx, "#back", `location.pathname === "/" && `+logged(3))
 			follow(t, ctx, "#nav-orders", `location.pathname === "/orders" && `+logged(4))
-			back(t, ctx, `location.pathname === "/" && `+logged(5))
+			// From one page to another and back again: instant both ways.
+			follow(t, ctx, "#nav-invoices",
+				`location.pathname === "/invoices" && `+logged(5))
+			back(t, ctx, `location.pathname === "/orders" && `+logged(6))
+			back(t, ctx, `location.pathname === "/" && `+logged(7))
 			// A same-page fragment first, so the back control cannot
 			// reuse history and follows its link.
-			follow(t, ctx, "#nav-invoices", `location.pathname === "/invoices" && `+logged(6))
+			follow(t, ctx, "#nav-invoices",
+				`location.pathname === "/invoices" && `+logged(8))
 			follow(t, ctx, "#section-link", `location.hash === "#part"`)
-			follow(t, ctx, "#back", `location.pathname === "/" && `+logged(7))
-			var log string
-			if err := chromedp.Run(ctx, chromedp.Evaluate(`sessionStorage.getItem("reveal-log")`, &log)); err != nil {
+			follow(t, ctx, "#back", `location.pathname === "/" && `+logged(9))
+			log, err := chromedp.Run(ctx, chromedp.Evaluate[string](`sessionStorage.getItem("reveal-log") ?? ""`))
+			if err != nil {
 				t.Fatal(err)
 			}
 			if log != want {
@@ -483,7 +560,7 @@ func TestALinkBesideTheBackControlIsNotTheBackControl(t *testing.T) {
 	if after.Len != before.Len+1 {
 		t.Errorf("history %d -> %d after the menu link; want it followed (+1)", before.Len, after.Len)
 	}
-	if errs, _ := scriptErrors(t, *thrown); len(errs) > 0 {
+	if errs, _ := scriptErrors(t, thrown()); len(errs) > 0 {
 		t.Errorf("uncaught: %v", errs)
 	}
 }

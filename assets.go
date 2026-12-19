@@ -8,9 +8,12 @@ import (
 	"net/http"
 	"path"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"time"
+
+	"amadan.net/rastrillo/rastrillo/internal/vendored"
 )
 
 // Assets fingerprints an app's static files so they can be cached
@@ -29,6 +32,14 @@ type Assets struct {
 
 	mu    sync.Mutex
 	cache map[string]assetInfo
+
+	// slicing guards slices apart from mu, so cutting a page's first
+	// slice does not hold up every other file's lookup.
+	slicing sync.Mutex
+	slices  map[string]*slicesOfFile
+	// unjoined is each failure to read a file joined to a stylesheet
+	// already logged, by stylesheet and error, so it is said once.
+	unjoined map[string]bool
 }
 
 // assetInfo caches one file's hash keyed by the stat that produced it.
@@ -38,17 +49,27 @@ type Assets struct {
 // (os.DirFS), an edit changes (mtime, size) and the next lookup
 // rehashes — which is what keeps a non-embedding app fresh without a
 // restart.
+//
+// A vendored file (vendored.Is) also keeps the bytes it is served as,
+// minified, and their gzip, so the minifier runs once per version of
+// the file rather than once per request. served is nil for every other
+// file, which is served as read.
 type assetInfo struct {
-	hash  string
-	mtime time.Time
-	size  int64
+	hash            string
+	mtime           time.Time
+	size            int64
+	served, gzipped []byte
 }
 
 // NewAssets wraps a file tree — the scaffold's embedded StaticFS, or
 // os.DirFS for an app serving a live directory — in a content-hash
 // registry.
 func NewAssets(fsys fs.FS) *Assets {
-	return &Assets{fsys: fsys, cache: make(map[string]assetInfo)}
+	return &Assets{
+		fsys:   fsys,
+		cache:  make(map[string]assetInfo),
+		slices: make(map[string]*slicesOfFile),
+	}
 }
 
 // assetHashLen is how much of the SHA-256 hex survives into the URL.
@@ -58,54 +79,79 @@ const assetHashLen = 16
 
 // Path maps an FS path to its currently-hashed absolute URL path:
 //
-//	Path("static/tokens.css") → "/static/tokens.d1e8a70b5ccab1dc.css"
+//	Path("static/core.css") → "/static/core.d1e8a70b5ccab1dc.css"
 //
 // A missing file returns "/" + name unchanged, so the 404 surfaces at
 // request time — visible in the network tab — instead of a render-time
 // panic.
-func (a *Assets) Path(name string) string {
-	h, err := a.hashFor(name)
+func (assets *Assets) Path(name string) string {
+	entry, err := assets.lookup(name)
 	if err != nil {
 		return "/" + name
 	}
-	dir, base := path.Split(name)
-	ext := path.Ext(base)
-	return "/" + dir + strings.TrimSuffix(base, ext) + "." + h + ext
+	return hashedPath(name, entry.hash)
 }
 
-// hashFor returns name's content hash, recomputing only when the
-// file's (mtime, size) differ from the cached stat.
-func (a *Assets) hashFor(name string) (string, error) {
-	info, err := fs.Stat(a.fsys, name)
+// hashedPath inserts hash before name's extension, the URL shape
+// Handler and hashedName read back.
+func hashedPath(name, hash string) string {
+	dir, base := path.Split(name)
+	ext := path.Ext(base)
+	return "/" + dir + strings.TrimSuffix(base, ext) + "." + hash + ext
+}
+
+// lookup returns name's cached entry, rebuilding it only when the
+// file's (mtime, size) differ from the cached stat. The hash is of the
+// bytes served, so a minified file's URL changes with what it sends.
+func (assets *Assets) lookup(name string) (assetInfo, error) {
+	info, err := fs.Stat(assets.fsys, name)
 	if err != nil {
-		return "", err
+		return assetInfo{}, err
 	}
 	if info.IsDir() {
-		return "", fs.ErrNotExist
+		return assetInfo{}, fs.ErrNotExist
 	}
-
-	a.mu.Lock()
-	cached, ok := a.cache[name]
-	a.mu.Unlock()
-	if ok && cached.mtime.Equal(info.ModTime()) && cached.size == info.Size() {
-		return cached.hash, nil
+	assets.mu.Lock()
+	cached, ok := assets.cache[name]
+	assets.mu.Unlock()
+	if ok && cached.mtime.Equal(info.ModTime()) &&
+		cached.size == info.Size() {
+		return cached, nil
 	}
-
-	b, err := fs.ReadFile(a.fsys, name)
+	body, err := fs.ReadFile(assets.fsys, name)
 	if err != nil {
-		return "", err
+		return assetInfo{}, err
 	}
-	sum := sha256.Sum256(b)
-	h := hex.EncodeToString(sum[:])[:assetHashLen]
+	entry := assetInfo{mtime: info.ModTime(), size: info.Size()}
+	if vendored.Is(name) {
+		entry.served, entry.gzipped = servedForms(name, body)
+		body = entry.served
+	}
+	entry.hash = fingerprint(body)
+	assets.mu.Lock()
+	assets.cache[name] = entry
+	assets.mu.Unlock()
+	return entry, nil
+}
 
-	a.mu.Lock()
-	a.cache[name] = assetInfo{hash: h, mtime: info.ModTime(), size: info.Size()}
-	a.mu.Unlock()
-	return h, nil
+// cachePolicy is immutable for a URL naming exactly the bytes sent, and
+// no-cache for a bare name or a stale hash.
+func cachePolicy(hash, hashInURL string) string {
+	if hashInURL != "" && hash == hashInURL {
+		return "public, max-age=31536000, immutable"
+	}
+	return "no-cache"
+}
+
+// fingerprint is the part of body's SHA-256 that goes in a URL and an
+// ETag.
+func fingerprint(body []byte) string {
+	sum := sha256.Sum256(body)
+	return hex.EncodeToString(sum[:])[:assetHashLen]
 }
 
 // hashedName matches a basename carrying an inserted hash —
-// "tokens.<16 hex>.css" or extension-less "LICENSE.<16 hex>" — and
+// "core.<16 hex>.css" or extension-less "LICENSE.<16 hex>" — and
 // captures the pieces needed to reconstruct the original name.
 var hashedName = regexp.MustCompile(`^(.+)\.([0-9a-f]{16})(\.[^.]*)?$`)
 
@@ -114,8 +160,11 @@ var hashedName = regexp.MustCompile(`^(.+)\.([0-9a-f]{16})(\.[^.]*)?$`)
 //   - a hashed name matching the file's current content is immutable —
 //     Cache-Control: public, max-age=31536000, immutable — because that
 //     exact URL can never serve different bytes;
+//   - a hashed name of a slice of the file as it is now (Stylesheet)
+//     is that slice, immutable on the same terms;
 //   - a hashed name that no longer matches (a stale page asking for an
-//     old version) serves the *current* content with no-cache: a
+//     old version, or an old version's slice) serves the *current*
+//     whole content with no-cache: a
 //     slightly-stale stylesheet on a stale page beats a 404;
 //   - a bare name serves no-cache, so deep links keep working;
 //   - a real file whose name merely looks hashed wins over
@@ -125,36 +174,53 @@ var hashedName = regexp.MustCompile(`^(.+)\.([0-9a-f]{16})(\.[^.]*)?$`)
 // static/:
 //
 //	mux.Handle("GET /static/", assets.Handler())
-func (a *Assets) Handler() http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		name := strings.TrimPrefix(path.Clean(r.URL.Path), "/")
-		if a.serveFile(w, r, name, "no-cache") {
+func (assets *Assets) Handler() http.Handler {
+	return http.HandlerFunc(func(
+		writer http.ResponseWriter, request *http.Request,
+	) {
+		name, ok := assetName(request.URL.Path)
+		if !ok {
+			http.NotFound(writer, request)
+			return
+		}
+		if assets.serveFile(writer, request, name, "") {
 			return
 		}
 		dir, base := path.Split(name)
-		m := hashedName.FindStringSubmatch(base)
-		if m == nil {
-			http.NotFound(w, r)
+		match := hashedName.FindStringSubmatch(base)
+		if match == nil {
+			http.NotFound(writer, request)
 			return
 		}
-		orig := dir + m[1] + m[3]
-		current, err := a.hashFor(orig)
-		if err != nil {
-			http.NotFound(w, r)
+		original := dir + match[1] + match[3]
+		if assets.serveSlice(writer, request, original, match[2]) {
 			return
 		}
-		cc := "no-cache"
-		if current == m[2] {
-			cc = "public, max-age=31536000, immutable"
-		}
-		if !a.serveFile(w, r, orig, cc) {
-			http.NotFound(w, r)
+		if !assets.serveFile(writer, request, original, match[2]) {
+			http.NotFound(writer, request)
 		}
 	})
 }
 
-// serveFile writes name's content with the given Cache-Control,
-// reporting whether name resolved to a servable file. ServeContent
+// assetName is the FS name a request path asks for. A ".." element is
+// refused rather than cleaned away: an escaped slash ("..%2f") reaches
+// here past the router's own cleaning, and resolving it would serve
+// the files an app embeds beside static/, such as its templates.
+func assetName(urlPath string) (string, bool) {
+	elements := strings.FieldsFunc(urlPath, func(char rune) bool {
+		return char == '/' || char == '\\'
+	})
+	if slices.Contains(elements, "..") {
+		return "", false
+	}
+	return strings.TrimPrefix(path.Clean(urlPath), "/"), true
+}
+
+// serveFile writes name's content, reporting whether name resolved to a
+// servable file. The answer is immutable only when the bytes it sends
+// hash to hashInURL, and no-cache otherwise: the policy is chosen from
+// the bytes written, so a file edited mid-request is never cached for a
+// year under the old version's URL. ServeContent
 // picks the Content-Type from the name's extension and handles ranges.
 //
 // Every answer carries the content's fingerprint as a strong ETag, so
@@ -165,18 +231,34 @@ func (a *Assets) Handler() http.Handler {
 // being written, so the validator can never describe different bytes
 // from the ones it arrived with. Tito Go's theme assets carry the same
 // ETag for the same content.
-func (a *Assets) serveFile(w http.ResponseWriter, r *http.Request, name, cacheControl string) bool {
-	info, err := fs.Stat(a.fsys, name)
+//
+// A vendored file is served from its cached entry, minified, or gzipped
+// for a client that accepts it (serveVendored).
+func (assets *Assets) serveFile(
+	writer http.ResponseWriter,
+	request *http.Request,
+	name, hashInURL string,
+) bool {
+	info, err := fs.Stat(assets.fsys, name)
 	if err != nil || info.IsDir() {
 		return false
 	}
-	b, err := fs.ReadFile(a.fsys, name)
+	if vendored.Is(name) {
+		return assets.serveVendored(writer, request, name, hashInURL)
+	}
+	body, err := fs.ReadFile(assets.fsys, name)
 	if err != nil {
 		return false
 	}
-	sum := sha256.Sum256(b)
-	w.Header().Set("Cache-Control", cacheControl)
-	w.Header().Set("ETag", `"`+hex.EncodeToString(sum[:])[:assetHashLen]+`"`)
-	http.ServeContent(w, r, name, info.ModTime(), bytes.NewReader(b))
+	hash := fingerprint(body)
+	writer.Header().Set("Cache-Control", cachePolicy(hash, hashInURL))
+	writer.Header().Set("ETag", `"`+hash+`"`)
+	// Go's own table lacks it, and a server may have no mime.types.
+	if path.Ext(name) == ".webmanifest" {
+		writer.Header().Set("Content-Type", "application/manifest+json")
+	}
+	http.ServeContent(
+		writer, request, name, info.ModTime(), bytes.NewReader(body),
+	)
 	return true
 }

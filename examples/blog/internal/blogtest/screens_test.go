@@ -153,7 +153,8 @@ const linkInvalidWords = `data-rst-rte-link-invalid="Start the address with http
 // and nothing the browser fetches from another origin. The layout's
 // stylesheet links are the app's only other asset references, so unlike
 // the library's own sweep this one permits <link and checks the target
-// instead.
+// instead. A link preview's two addresses name the blog's own origin
+// whole, so only those tags are taken out first.
 func TestNoScreenContainsScriptOrAnOffOriginReference(t *testing.T) {
 	for name, html := range allScreens(t) {
 		form := strings.HasSuffix(name, "/new") || strings.HasSuffix(name, "/edit")
@@ -161,6 +162,7 @@ func TestNoScreenContainsScriptOrAnOffOriginReference(t *testing.T) {
 			t.Errorf("%s loads the editor's script %d times", name, got)
 		}
 		html = editorScript.ReplaceAllString(html, "")
+		html = ownPreview.ReplaceAllString(html, "")
 		html = strings.ReplaceAll(html, linkInvalidWords, "")
 		for _, bad := range []string{"<script", "<iframe", "onload=", "onclick=", "http://", "https://", "//cdn", "srcset", "@import"} {
 			if strings.Contains(html, bad) {
@@ -176,6 +178,10 @@ func TestNoScreenContainsScriptOrAnOffOriginReference(t *testing.T) {
 		}
 	}
 }
+
+// ownPreview is an og:url or og:image tag on the blog's own origin.
+var ownPreview = regexp.MustCompile(`<meta property="og:(url|image)" ` +
+	`content="` + regexp.QuoteMeta(blogOrigin) + `/[^"]*">`)
 
 // attributeValues returns every value of one attribute in the HTML.
 func attributeValues(html, attr string) []string {

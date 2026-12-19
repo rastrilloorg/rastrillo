@@ -14,9 +14,11 @@ assertion before a session exists.
 A passkey signs someone in on its own only through the discover
 endpoints, and only by proving it holds a key registered here: a
 stolen credential id on its own opens no door. Step-up endpoints
-demand a valid session; stale is fine, absent is not. The sign-in pair
-demands a live pending half-session, which only a verified first factor
-mints.
+demand a valid session; stale is fine, absent is not. The register pair
+demands a session proved within `Config.RegisterWithin`, ten minutes by
+default, and not by a passkey without user verification, and answers
+401 otherwise. The sign-in pair demands a live
+pending half-session, which only a verified first factor mints.
 
 ## New, Config and Schema
 
@@ -44,7 +46,6 @@ Mount them behind `csrf.Protect` like every other mutating route:
 | `POST /passkey/stepup/finish` | `Handlers.StepUpFinish` |
 | `POST /passkey/signin/begin` | `Handlers.SignInBegin` |
 | `POST /passkey/signin/finish` | `Handlers.SignInFinish` |
-| `POST /passkey/signin/recovery` | `Handlers.SignInRecovery` |
 | `POST /passkey/discover/begin` | `Handlers.DiscoverBegin` |
 | `POST /passkey/discover/finish` | `Handlers.DiscoverFinish` |
 
@@ -58,9 +59,14 @@ a fresh `AuthTime` — exactly what `sessions.RequireFresh` checks — and a
 method that says how the authenticator checked the person: `Method`
 (`"passkey"`) when it verified them with a PIN, fingerprint or face,
 `MethodUnverified` (`"passkey-nouv"`) when it only found somebody
-present. A finished registration rotates the session the same way: the
-ceremony proved the new passkey as surely as an assertion would. The Gate
-flow suffixes the same two words onto the first factor.
+present. A `MethodUnverified` session never satisfies `RequireFresh`: it
+proves that the person holds the key, not who they are, so they must
+prove their identity another way, such as with an emailed link. A
+finished registration rotates the session the same way: the ceremony
+proved the new passkey as surely as an assertion would. The Gate flow
+suffixes the same two words onto the first factor.
+
+Under a [`basepath`](/docs/reference/basepath), and on the app's direct host, every endpoint answers 404 and logs an error, because a tenant there signs people in through its hub.
 
 ## Discover: the passkey as the front door
 
@@ -75,12 +81,30 @@ way — the roster check the app's other doors take.
 An assertion WITHOUT user verification is a weaker proof. With
 `Config.OtherFactor` reporting another factor for the subject, the
 sign-in is held at the Gate as `MethodUnverified` for that factor to
-complete, and the JSON answer's `"to"` is the confirm page; with nothing
+complete, and the JSON answer's `"to"` is the confirm page. The sign-in
+pair refuses to complete it with a passkey, since another assertion
+proves only possession again. With nothing
 else to prove, the person is signed in at the weaker method and it is
 the app's job to nudge. Verified or not, the answer carries `"to"`, the
 same-site `return_to` or `Config.SignedInPath`.
 
 `Config.Remember` takes `auth`'s `RememberJar()`. With it, a verified discover assertion ends the sign-in screen's attempt and remembers passkey as this browser's way in, with no address.
+
+`RegisterJS()` is the script for a page that adds a passkey: it runs
+`RegisterBegin` and `RegisterFinish` and goes to the answer's `"to"`
+only after a successful one, or, when either answers 401, to the
+sign-in page its `"reauth"` names. It imports `JS()` as `./signin.mjs`, so
+serve the two side by side under those names.
+
+`ProbeJS()` is a classic script, not a module. Load it in the sign-in
+page's `<head>`, before the stylesheets, as `ui`'s `signin-head` does in
+the `head-early` block. Use the URL you set as
+`auth.PasskeyDoor.ProbeURL`. Before the page is first drawn, it shows the
+passkey button where the browser supports passkeys and enables the add
+page's button, so neither moves when its module loads. Without it, the
+button appears only once its module loads, and moves the page as it
+does. Give its URL a content hash and a long
+cache: the page waits for it.
 
 ## The inventory
 
@@ -143,8 +167,8 @@ func (h *Handlers) RecoveryCodesRemaining(subject string) (int, error)
 existing set. Show them once, from a page you mount behind
 `sessions.RequireFresh`.
 
-`SignInRecovery` redeems one against the pending half-session where an
-assertion would have gone. It is a plain form POST reading the field `code`, with no JavaScript,
+`secondfactor`'s `Gate.SignInRecovery`, at `POST /signin/recovery`, redeems one against the pending half-session where an assertion would have gone.
+It is a plain form POST reading the field `code`, with no JavaScript,
 deliberately: recovery is exactly the moment WebAuthn is not working.
 
 A wrong code does not consume the half-session; it redirects to
@@ -166,5 +190,6 @@ force far below any practical odds inside that window.
 func Sweep(db *sql.DB, now time.Time) error
 ```
 
-Deletes expired challenges and pending half-sessions. Both are refused
-on read once expired, so this is hygiene rather than enforcement.
+Deletes expired challenges. They are refused on read once expired, but
+`DiscoverBegin` writes one for anyone who asks, so call `Sweep` on a
+timer wherever the discover pair is mounted. `signin`'s `Sweep` calls it.

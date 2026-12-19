@@ -27,11 +27,18 @@ const testOrigin = "http://app.test"
 const period = 30 * time.Second
 
 type env struct {
-	h    *totp.Handlers
-	g    *secondfactor.Gate
-	sess *sessions.Sessions
-	db   *sql.DB
+	h     *totp.Handlers
+	g     *secondfactor.Gate
+	sess  *sessions.Sessions
+	db    *sql.DB
+	clock *clock
 }
+
+// clock is the time the guess budget runs on. It starts at the real
+// time because codes are checked against the real clock.
+type clock struct{ now time.Time }
+
+func (moment *clock) Now() time.Time { return moment.now }
 
 func newEnv(t *testing.T) env {
 	t.Helper()
@@ -52,12 +59,15 @@ func newEnv(t *testing.T) env {
 	if err != nil {
 		t.Fatal(err)
 	}
-	h, err := totp.New(totp.Config{DB: sqlDB, Sessions: sess, Gate: g, Key: crypto.Derive([]byte("instance"), "rastrillo/totp"), Issuer: "Acme"})
+	moment := &clock{now: time.Now()}
+	h, err := totp.New(totp.Config{DB: sqlDB, Sessions: sess, Gate: g,
+		Key:    crypto.Derive([]byte("instance"), "rastrillo/totp"),
+		Issuer: "Acme", Now: moment.Now})
 	if err != nil {
 		t.Fatal(err)
 	}
 	g.Add(h)
-	return env{h: h, g: g, sess: sess, db: sqlDB}
+	return env{h: h, g: g, sess: sess, db: sqlDB, clock: moment}
 }
 
 // enrol walks the set-up: Begin, then Confirm with the code the
@@ -327,5 +337,55 @@ func TestNewValidatesConfig(t *testing.T) {
 	}
 	if w := postForm(t, h.SignIn, nil, url.Values{"code": {"000000"}}); w.Code != http.StatusForbidden {
 		t.Fatalf("SignIn with no Gate: %d, want 403", w.Code)
+	}
+}
+
+func TestCheckSpendsTheStep(t *testing.T) {
+	env := newEnv(t)
+	key := enrol(t, env, "alice@example.com")
+	// The next step: confirming the scan spent the current one.
+	code, _ := totp.Code(key, time.Now().Add(period))
+	if ok, err := env.h.Check("alice@example.com", code); err != nil || !ok {
+		t.Fatalf("Check with a fresh code = %v, %v; want true", ok, err)
+	}
+	if ok, err := env.h.Check("alice@example.com", code); err != nil || ok {
+		t.Fatalf("Check with the same code again = %v, %v; want false", ok, err)
+	}
+}
+
+func TestCheckRefusesUnconfirmed(t *testing.T) {
+	env := newEnv(t)
+	en, err := env.h.Begin("alice@example.com", "alice@example.com")
+	if err != nil {
+		t.Fatal(err)
+	}
+	code, _ := totp.Code(en.Key, time.Now())
+	ok, err := env.h.Check("alice@example.com", code)
+	if err != nil || ok {
+		t.Fatalf("Check on an unconfirmed secret = %v, %v; want false",
+			ok, err)
+	}
+}
+
+func TestCheckUnknownSubject(t *testing.T) {
+	env := newEnv(t)
+	ok, err := env.h.Check("nobody@example.com", "123456")
+	if err != nil || ok {
+		t.Fatalf("Check for an unknown subject = %v, %v; want false, nil",
+			ok, err)
+	}
+}
+
+func TestCheckDecoyOpensItsSecretAndNeverMatches(t *testing.T) {
+	env := newEnv(t)
+	decoy, err := env.h.NewDecoy()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := env.h.CheckDecoy(decoy, "123456"); err != nil {
+		t.Fatalf("CheckDecoy on its own decoy: %v", err)
+	}
+	if err := env.h.CheckDecoy([]byte("not sealed"), "123456"); err == nil {
+		t.Fatal("CheckDecoy opened a secret that was never sealed")
 	}
 }

@@ -32,13 +32,16 @@ Every operation gets a `rastrillo.Actor` on `Ctx.Actor`:
 | `Access` | `Read` or `Write`: what the token allows, and `Write` for a browser |
 | `Session` | the agent's `Agent-Session` header, when it sent one |
 | `Harness` | the agent's `Agent-Harness` header, when it sent one |
+| `Grant` | a connection service's grant: its ID, issuers, audience, teams and scopes; nil for a browser and a personal token |
 
 `Subject`, `Agent`, `Credential` and `Access` come from the verified
 token, never from the request. `Session` and `Harness` are what the
 agent says about itself. They are recorded as its claims, and only for a
 token made for an agent.
 
-The zero `Actor` is the app itself: a job, a sidecar, a migration.
+The zero `Actor` is the app itself: a job, a sidecar, a migration. A
+visitor who has not signed in is not: the page router marks them
+`Anonymous`.
 
 ## What the audit trail records
 
@@ -48,6 +51,7 @@ it appends:
 | Who | `String()` |
 |---|---|
 | the app | `app` |
+| a visitor who has not signed in | `anonymous` |
 | a person in a browser | `user:42` |
 | a person's own token | `user:42 token:k3Jx9QpL2mWa` |
 | an agent | `agent:Claude for user:42 token:k3Jx9QpL2mWa` |

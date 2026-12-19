@@ -9,11 +9,27 @@ import (
 
 	"github.com/keymaildev/signin"
 
+	"amadan.net/rastrillo/rastrillo/basepath"
 	"amadan.net/rastrillo/rastrillo/clientip"
-	"amadan.net/rastrillo/rastrillo/lastsignin"
 	"amadan.net/rastrillo/rastrillo/pow"
 	"amadan.net/rastrillo/rastrillo/sessions"
 )
+
+// pathRouted answers 404 under a base path or on its direct host, and
+// logs it. Every tenant on a shared origin would set the same root
+// __Host- cookies and mail links built for the bare origin, so a sign-in
+// started here would sign the reader out of the hub and every other
+// tenant (spec §6.3: tenants verify, never mint; see
+// sessions.ErrPathRouted). A tenant signs people in through its hub. It
+// runs before anything is read, mailed or set.
+func (a *Auth) pathRouted(w http.ResponseWriter, r *http.Request) bool {
+	if !basepath.PathRouted(r) {
+		return false
+	}
+	a.cfg.Logger.Error("rastrillo/auth: sign-in refused under a base path; sign in at the hub", "path", basepath.Path(r, r.URL.Path))
+	http.NotFound(w, r)
+	return true
+}
 
 // Begin is POST /signin: classify the submitted address and start
 // whichever ceremony it gets. CSRF-checked here, not left to the app —
@@ -45,8 +61,10 @@ import (
 // the authorize URL but to SigninPath?continue=<id>, the URL kept in a
 // sealed continuation cookie (continueKeymail says why).
 func (a *Auth) Begin(w http.ResponseWriter, r *http.Request) {
-	if !a.sameOrigin(r) {
-		http.Error(w, "cross-origin form submission refused", http.StatusForbidden)
+	if a.pathRouted(w, r) {
+		return
+	}
+	if !a.acceptsForm(w, r) {
 		return
 	}
 	recovered, ok := a.frontDoor(w, r)
@@ -61,7 +79,7 @@ func (a *Auth) Begin(w http.ResponseWriter, r *http.Request) {
 		method = signin.MethodMagicLink
 	}
 
-	next, err := a.flow.Begin(r.Context(), address, clientip.From(r, a.hops), method)
+	next, err := a.begin(r.Context(), address, clientip.From(r, a.hops), method)
 	switch {
 	case errors.Is(err, signin.ErrRateLimited):
 		a.noteAttempt(w, attemptProblem, address, false)
@@ -229,7 +247,8 @@ func (a *Auth) continueKeymail(w http.ResponseWriter, r *http.Request, address s
 		a.redirect(w, r, a.problemURL("1", recovered, false, postedReturnTo(r)))
 		return
 	}
-	id, value, err := a.sealContinuation(next.Redirect, next.Pending)
+	id, value, err := a.sealRoundTrip(next.Redirect, next.Pending,
+		a.postedReauth(r))
 	if err != nil {
 		a.cfg.Logger.Error("rastrillo/auth: seal continuation", "err", err)
 		a.redirect(w, r, a.problemURL("1", recovered, false, postedReturnTo(r)))
@@ -264,8 +283,10 @@ func (a *Auth) continueKeymail(w http.ResponseWriter, r *http.Request, address s
 // It does not hide what classification and the per-address rate limit
 // reveal; docs/site/magic-links.md says what does.
 func (a *Auth) AnswerAsSent(w http.ResponseWriter, r *http.Request) {
-	if !a.sameOrigin(r) {
-		http.Error(w, "cross-origin form submission refused", http.StatusForbidden)
+	if a.pathRouted(w, r) {
+		return
+	}
+	if !a.acceptsForm(w, r) {
 		return
 	}
 	if _, ok := a.frontDoor(w, r); !ok {
@@ -282,30 +303,19 @@ func (a *Auth) AnswerAsSent(w http.ResponseWriter, r *http.Request) {
 // ?force=1&err=keymail so the page can offer the plain-email path.
 // With SigninScreen on, a callback whose state is not the attempt the
 // browser's continuation describes answers Expired without clearing
-// anything (see the comment inside).
+// anything (otherAttempt), keeping a step-up as roundTripReauth says.
 func (a *Auth) Callback(w http.ResponseWriter, r *http.Request) {
-	pending, ok := a.pendingValue(r)
-	if !ok {
-		a.redirect(w, r, a.signinAgain(r, "?err=expired"))
+	if a.pathRouted(w, r) {
 		return
 	}
-	if a.cfg.SigninScreen {
-		// Today the pending cookie is cleared the moment it is read and
-		// the library then finds a state mismatch — so a late callback
-		// from tab A, or a callback URL a third party makes the browser
-		// open, throws away tab B's newer attempt. When the continuation
-		// describes the pending cookie just read and this callback's
-		// state is not that attempt's, the callback belongs to some other
-		// attempt: answer Expired and leave the pair alone. The pending
-		// blob's own authenticated expiry still bounds it; nothing is
-		// refreshed. Any other case — no continuation, or one left from
-		// an earlier attempt or a screen-off Begin — is today's path.
-		if p, st := a.openContinuation(r); st == cookieValid && p.PH == digest(pending) &&
-			p.ST != digest(r.URL.Query().Get("state")) {
-			a.redirect(w, r, a.signinAgain(r, "?err=expired"))
-			return
-		}
-		a.clearCookie(w, a.continueCookie())
+	pending, ok := a.pendingValue(r)
+	again := a.roundTripReauth(r, pending)
+	if !ok {
+		a.redirect(w, r, a.signinAgain(r, "?err=expired"+again))
+		return
+	}
+	if a.cfg.SigninScreen && a.otherAttempt(w, r, pending, again) {
+		return
 	}
 	a.clearCookie(w, a.pendingCookie())
 
@@ -314,21 +324,21 @@ func (a *Auth) Callback(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case errors.Is(err, signin.ErrPendingInvalid):
 		// Expired, tampered with, or a state mismatch — all "start again".
-		a.redirect(w, r, a.signinAgain(r, "?err=expired"))
+		a.redirect(w, r, a.signinAgain(r, "?err=expired"+again))
 		return
 	case errors.Is(err, signin.ErrAddressMismatch):
-		// Keymail's identity service is deliberately anonymous: the
-		// gesture proves some passkey was verified in this browser, and
-		// only the address comparison ties it to the address the flow
+		// Keymail's identity service is anonymous: only the address
+		// comparison ties the verified passkey to the address the flow
 		// started for. A mismatch is a hard stop, not a retry.
-		http.Error(w, "Keymail returned a different address from the one you entered.", http.StatusForbidden)
+		http.Error(w, "This sign-in used a different email address. Try again.",
+			http.StatusForbidden)
 		return
 	case err != nil:
 		a.logError("rastrillo/auth: keymail callback", err)
-		a.redirect(w, r, a.signinAgain(r, "?force=1&err=keymail"))
+		a.redirect(w, r, a.signinAgain(r, "?force=1&err=keymail"+again))
 		return
 	}
-	a.admit(w, r, id)
+	a.Admit(w, r, id, "")
 }
 
 // Verify is the magic-link landing, and it answers on two methods —
@@ -351,6 +361,9 @@ func (a *Auth) Callback(w http.ResponseWriter, r *http.Request) {
 // One error for unknown, used and expired alike — signin refuses to be
 // an oracle, and so does this handler.
 func (a *Auth) Verify(w http.ResponseWriter, r *http.Request) {
+	if a.pathRouted(w, r) {
+		return
+	}
 	switch r.Method {
 	case http.MethodGet, http.MethodHead:
 		a.confirm(w, r)
@@ -368,8 +381,7 @@ func (a *Auth) Verify(w http.ResponseWriter, r *http.Request) {
 // carrying no browser evidence of same-origin submission (a scanner
 // that decided to submit the form out of band, say) is refused.
 func (a *Auth) redeem(w http.ResponseWriter, r *http.Request) {
-	if !a.sameOrigin(r) {
-		http.Error(w, "cross-origin form submission refused", http.StatusForbidden)
+	if !a.acceptsForm(w, r) {
 		return
 	}
 	id, err := a.flow.CompleteMagicLink(r.Context(), r.FormValue("token"))
@@ -377,15 +389,17 @@ func (a *Auth) redeem(w http.ResponseWriter, r *http.Request) {
 		a.redirect(w, r, a.signinAgain(r, "?err=expired"))
 		return
 	}
-	a.admit(w, r, id)
+	a.Admit(w, r, id, "")
 }
 
 // Signout is POST /signout: revoke the session row (real revocation —
 // the cookie alone dying would leave the token valid) and clear the
 // cookie.
 func (a *Auth) Signout(w http.ResponseWriter, r *http.Request) {
-	if !a.sameOrigin(r) {
-		http.Error(w, "cross-origin form submission refused", http.StatusForbidden)
+	if a.pathRouted(w, r) {
+		return
+	}
+	if !a.acceptsForm(w, r) {
 		return
 	}
 	a.sessions.SignOut(w, r)
@@ -410,6 +424,9 @@ func (a *Auth) Signout(w http.ResponseWriter, r *http.Request) {
 // cookie kept: answering success for a revocation that did not happen
 // would leave a stolen copy working while the person believes it dead.
 func (a *Auth) SignoutEverywhere(w http.ResponseWriter, r *http.Request) {
+	if a.pathRouted(w, r) {
+		return
+	}
 	if a.users == nil {
 		http.NotFound(w, r)
 		return
@@ -419,14 +436,13 @@ func (a *Auth) SignoutEverywhere(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
-	if !a.sameOrigin(r) {
-		http.Error(w, "cross-origin form submission refused", http.StatusForbidden)
+	if !a.acceptsForm(w, r) {
 		return
 	}
 	if a.sessions.RefreshIfExpired(w, r) {
 		return
 	}
-	s, ok := a.sessions.From(r)
+	s, ok := a.sessionFrom(r)
 	if !ok {
 		a.redirect(w, r, a.cfg.SigninPath)
 		return
@@ -449,91 +465,11 @@ func (a *Auth) SignoutEverywhere(w http.ResponseWriter, r *http.Request) {
 // every method at Signed.RefreshPath (default /_carlos/refresh). An
 // expired cookie, here or on a tenant, is sent there to be reissued.
 // With a database it answers 404.
-func (a *Auth) Refresh(w http.ResponseWriter, r *http.Request) { a.sessions.Refresh(w, r) }
-
-// admit runs the admission gate, offers the session to the
-// SecondFactor hook (which may trade it for a pending half-session
-// and take over the response), and otherwise mints it and lands on
-// return_to — Begin's own cookie if this request carries none itself
-// — falling back to SignedInPath.
-func (a *Auth) admit(w http.ResponseWriter, r *http.Request, id Identity) {
-	// A first factor has verified, so this browser's attempt is over
-	// whether or not the address is admitted. Left behind, it would keep
-	// prefilling the form with an address already proved (round 3,
-	// finding 25).
-	a.jar.EndAttempt(w)
-	// The kept destination goes onto this request's own form, where
-	// sessions.SafeReturn and secondfactor.Hold already look, so the
-	// SecondFactor hook and the redirect at the end agree on it without
-	// either knowing the cookie exists. Spent here, admitted or not: the
-	// attempt it belonged to is over.
-	if _, err := r.Cookie(a.returnCookie()); err == nil {
-		to := a.keptReturnTo(r)
-		a.clearCookie(w, a.returnCookie())
-		_ = r.ParseForm()
-		if to != "" && r.Form.Get("return_to") == "" {
-			r.Form.Set("return_to", to)
-		}
-	}
-	if a.cfg.Authorize != nil && !a.cfg.Authorize(id.Address) {
-		if a.cfg.Refused != nil {
-			a.cfg.Refused(w, r, id)
-			return
-		}
-		http.Error(w, "This address is verified but not admitted here.", http.StatusForbidden)
+func (a *Auth) Refresh(w http.ResponseWriter, r *http.Request) {
+	if a.pathRouted(w, r) {
 		return
 	}
-	subject := id.Address
-	if a.users != nil {
-		// After Authorize, so an address that is refused writes no user.
-		u, err := a.users.ensure(r.Context(), id.Address)
-		if err != nil {
-			a.logError("rastrillo/auth: user for address", err)
-			http.Error(w, "sign-in failed", http.StatusInternalServerError)
-			return
-		}
-		subject = u.ID
-	} else if a.cfg.SubjectFor != nil {
-		s, err := a.cfg.SubjectFor(id.Address)
-		if err != nil {
-			// No fallback to the address: an app sets this hook
-			// precisely because writing one is the failure it cannot
-			// have.
-			a.cfg.Logger.Error("rastrillo/auth: subject for address", "err", err)
-			http.Error(w, "sign-in failed", http.StatusInternalServerError)
-			return
-		}
-		subject = s
-	}
-	// The address, never the subject: SubjectFor may make subjects
-	// opaque, and the screen shows this address back. Before the
-	// SecondFactor hook because nothing after it knows the address —
-	// Gate.Complete holds only the subject — so a sign-in held for a
-	// second factor is remembered too. The record says which door this
-	// browser used, never that the person got in.
-	a.jar.Remember(w, lastsignin.Record{Method: string(id.Method), Address: id.Address})
-	sess := sessions.Session{
-		Subject:  subject,
-		Method:   string(id.Method),
-		AuthTime: id.AuthTime,
-	}
-	if a.cfg.SecondFactor != nil {
-		done, err := a.cfg.SecondFactor(w, r, sess)
-		if err != nil {
-			a.cfg.Logger.Error("rastrillo/auth: second factor", "err", err)
-			http.Error(w, "sign-in failed", http.StatusInternalServerError)
-			return
-		}
-		if done {
-			return
-		}
-	}
-	if err := a.sessions.SignIn(w, r, sess); err != nil {
-		a.logError("rastrillo/auth: store session", err)
-		http.Error(w, "sign-in failed", http.StatusInternalServerError)
-		return
-	}
-	a.redirect(w, r, sessions.SafeReturn(r, a.cfg.SignedInPath))
+	a.sessions.Refresh(w, r)
 }
 
 // identityFrom converts a resolved sessions.Session to this plugin's
@@ -551,7 +487,7 @@ func identityFrom(s sessions.Session) Identity {
 // the direct lookup, for handlers outside RequireSession that want to
 // know who (a public page with a signed-in header, say).
 func (a *Auth) SessionFrom(r *http.Request) (Identity, bool) {
-	s, ok := a.sessions.From(r)
+	s, ok := a.sessionFrom(r)
 	if !ok {
 		return Identity{}, false
 	}
@@ -570,14 +506,14 @@ type identityCtxKey struct{}
 // answered nothing at all — the uid-0 trap's uglier sibling.)
 func (a *Auth) RequireSession(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		s, ok := a.sessions.From(r)
+		s, ok := a.sessionFrom(r)
 		if !ok {
 			// An expired signed cookie on the centre refreshes as one on a
 			// tenant does; in row mode this does nothing.
 			if a.sessions.RefreshIfExpired(w, r) {
 				return
 			}
-			a.refuseSession(w, r, false)
+			a.refuseSession(w, r, "")
 			return
 		}
 		r = sessions.WithSession(r, s)
@@ -586,10 +522,11 @@ func (a *Auth) RequireSession(next http.Handler) http.Handler {
 }
 
 // RequireFreshSession is RequireSession plus step-up: the credential
-// must have been verified within maxAge (keymail's auth_time when the
-// deployment reports one, else the session's own minting time — see
-// sessions.Fresh). A stale-but-valid page request redirects to the
-// sign-in page with reauth=1 so it can say "confirm it's you";
+// must have been verified within maxAge (the AuthTime Admit stamped,
+// keymail's own auth_time, or with none the session's minting time —
+// see sessions.Fresh). A stale-but-valid page request redirects to the
+// sign-in page with sessions.StepUp's query, so it can say "confirm
+// it's you" and, for Keymail with no auth_time, offer a link;
 // re-verifying rotates the session fresh. Against a keymail deployment
 // that advertises reauth, signin sends prompt=login, so the ceremony
 // really re-authenticates rather than silently reusing the inbox
@@ -597,12 +534,12 @@ func (a *Auth) RequireSession(next http.Handler) http.Handler {
 func (a *Auth) RequireFreshSession(maxAge time.Duration) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			s, ok := a.sessions.From(r)
+			s, ok := a.sessionFrom(r)
 			if !ok {
 				if a.sessions.RefreshIfExpired(w, r) {
 					return
 				}
-				a.refuseSession(w, r, false)
+				a.refuseSession(w, r, "")
 				return
 			}
 			// Records mode judges on the clock the cookie was minted and
@@ -612,34 +549,13 @@ func (a *Auth) RequireFreshSession(maxAge time.Duration) func(http.Handler) http
 				now = a.now()
 			}
 			if !sessions.Fresh(s, maxAge, now) {
-				a.refuseSession(w, r, true)
+				a.refuseSession(w, r, sessions.StepUp(s))
 				return
 			}
 			r = sessions.WithSession(r, s)
 			next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), identityCtxKey{}, identityFrom(s))))
 		})
 	}
-}
-
-// refuseSession sends a page request to the sign-in page with a
-// return_to naming the page that was asked for, plus reauth=1 when a
-// stale session needs step-up, and answers anything else 403. The same
-// shape as sessions.refuse, so a page guarded through auth and one
-// guarded through sessions send a visitor back the same way.
-func (a *Auth) refuseSession(w http.ResponseWriter, r *http.Request, reauth bool) {
-	if r.Method == http.MethodGet || r.Method == http.MethodHead {
-		to := a.cfg.SigninPath + "?return_to=" + url.QueryEscape(r.URL.RequestURI())
-		if reauth {
-			to += "&reauth=1"
-		}
-		a.redirect(w, r, to)
-		return
-	}
-	if reauth {
-		http.Error(w, "re-authentication required", http.StatusForbidden)
-		return
-	}
-	http.Error(w, "signed out", http.StatusForbidden)
 }
 
 // From returns the identity RequireSession resolved for this request.
@@ -649,5 +565,5 @@ func From(r *http.Request) (Identity, bool) {
 }
 
 func (a *Auth) redirect(w http.ResponseWriter, r *http.Request, to string) {
-	http.Redirect(w, r, to, http.StatusSeeOther)
+	http.Redirect(w, r, a.keepReauth(r, to), http.StatusSeeOther)
 }
