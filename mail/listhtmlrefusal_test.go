@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"net/http/httptest"
 	"net/textproto"
 	"os"
 	"path/filepath"
@@ -140,117 +141,140 @@ func TestListHTMLKeepsThePlatformsAnswer(t *testing.T) {
 	assertListAlternative(t, "refused submit", fake.raws[0])
 }
 
-// A wedged relay does not hold list HTML past the caller's deadline.
+// Wait for EHLO so cancellation has to interrupt an established
+// connection, well before the default socket deadline.
 func TestListHTMLHonoursContextCancellation(t *testing.T) {
-	listener, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
+	client, relay := net.Pipe()
+	defer client.Close()
+	defer relay.Close()
+	if err := relay.SetDeadline(time.Now().Add(5 * time.Second)); err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { listener.Close() })
-	accepted := make(chan struct{}, 1)
-	go func() {
-		for {
-			conn, err := listener.Accept()
-			if err != nil {
-				return
-			}
-			accepted <- struct{}{}
-			t.Cleanup(func() { conn.Close() })
-		}
-	}()
-	host, port, err := net.SplitHostPort(listener.Addr().String())
-	if err != nil {
-		t.Fatal(err)
+	sender := SMTP("127.0.0.1", "", "app@example.com", "", "").(*smtpSender)
+	sender.dial = func(context.Context, string, string) (net.Conn, error) {
+		return client, nil
 	}
-	ctx, cancel := context.WithTimeout(context.Background(),
-		100*time.Millisecond)
+	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
-	start := time.Now()
-	done := make(chan error, 1)
-	go func() {
-		done <- SendList(ctx, SMTP(host, port, "app@example.com", "", ""),
-			htmlList)
-	}()
-	select {
-	case err := <-done:
-		// An error from the deadline, not from something that failed
-		// before the relay was reached.
-		if err == nil || len(accepted) != 1 ||
-			time.Since(start) < 90*time.Millisecond {
-			t.Fatalf("SendList = %v after %s, connected %d", err,
-				time.Since(start), len(accepted))
-		}
-	case <-time.After(5 * time.Second):
-		t.Fatal("SendList ignored the context deadline")
+	done := sendListInFlight(ctx, sender)
+	if _, err := io.WriteString(relay, "220 fake ESMTP\r\n"); err != nil {
+		t.Fatal(err)
+	}
+	line, err := bufio.NewReader(relay).ReadString('\n')
+	if err != nil || !strings.HasPrefix(line, "EHLO ") {
+		t.Fatalf("waiting for EHLO: %q, %v", line, err)
+	}
+	cancel()
+	err = listSendResult(t, done)
+	if !errors.Is(err, io.ErrClosedPipe) || errors.Is(err, ErrMaybeSent) {
+		t.Fatalf("err = %v, want the connection closed before DATA", err)
 	}
 }
 
-// The platform holding list HTML past the deadline is a send in doubt,
-// as for plain mail: the request was written, and may have been acted
-// on.
-func TestSubmittedListHTMLPastTheDeadlineMaybeSent(t *testing.T) {
-	fake := newFakeControl(t)
-	fake.hold = make(chan struct{})
-	t.Cleanup(func() { close(fake.hold) })
-	ctx, cancel := context.WithTimeout(context.Background(),
-		100*time.Millisecond)
+func TestSubmittedListHTMLCancelledAfterWriteMaybeSent(t *testing.T) {
+	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
-	err := SendList(ctx, fake.sender("app@example.com"), htmlList)
-	if !errors.Is(err, ErrMaybeSent) ||
-		!errors.Is(err, context.DeadlineExceeded) {
-		t.Fatalf("err = %v, want ErrMaybeSent from the deadline", err)
-	}
-	if fake.requests() != 0 {
-		t.Fatalf("the platform answered %d messages before the deadline",
-			fake.requests())
+	_, done := pendingListSubmission(t, ctx)
+	cancel()
+	err := listSendResult(t, done)
+	if !errors.Is(err, ErrMaybeSent) || !errors.Is(err, context.Canceled) {
+		t.Fatalf("err = %v, want ErrMaybeSent and context.Canceled", err)
 	}
 }
 
-// A control socket that hangs up after reading list HTML leaves it in
-// doubt.
 func TestSubmittedListHTMLDroppedAfterWriteMaybeSent(t *testing.T) {
-	socket, read := droppingSocket(t)
-	err := SendList(context.Background(),
-		Submit(socket, "token", "app@example.com"), htmlList)
-	if !errors.Is(err, ErrMaybeSent) {
+	conn, done := pendingListSubmission(t, t.Context())
+	conn.Close()
+	if err := listSendResult(t, done); !errors.Is(err, ErrMaybeSent) {
 		t.Fatalf("err = %v, want ErrMaybeSent", err)
 	}
-	if body := <-read; !strings.Contains(body, "\"raw\"") {
-		t.Fatalf("the socket read %q, not an envelope", body)
+}
+
+func TestListHTMLPastItsDeadlineIsNotInDoubt(t *testing.T) {
+	fake := newFakeControl(t)
+	_, address := fakeRelay(t)
+	host, port, err := net.SplitHostPort(address)
+	if err != nil {
+		t.Fatal(err)
+	}
+	past := time.Now().Add(-time.Second)
+	ctx, cancel := context.WithDeadline(t.Context(), past)
+	defer cancel()
+	for via, sender := range map[string]Sender{
+		"smtp":   SMTP(host, port, "app@example.com", "", ""),
+		"submit": fake.sender("app@example.com"),
+	} {
+		err := SendList(ctx, sender, htmlList)
+		if !errors.Is(err, context.DeadlineExceeded) ||
+			errors.Is(err, ErrMaybeSent) {
+			t.Errorf("%s: err = %v, want the expired deadline alone", via, err)
+		}
+	}
+	if fake.requests() != 0 {
+		t.Fatalf("the platform received %d messages", fake.requests())
 	}
 }
 
-// droppingSocket is a control socket that reads one request whole and
-// closes the connection without answering; read carries what it read.
-func droppingSocket(t *testing.T) (socket string, read <-chan string) {
+func sendListInFlight(ctx context.Context, sender Sender) <-chan error {
+	done := make(chan error, 1)
+	go func() { done <- SendList(ctx, sender, htmlList) }()
+	return done
+}
+
+func listSendResult(t *testing.T, done <-chan error) error {
+	t.Helper()
+	select {
+	case err := <-done:
+		return err
+	case <-time.After(5 * time.Second):
+		t.Fatal("SendList did not return after the interruption")
+		return nil
+	}
+}
+
+// Wait for the complete POST before interrupting the client. A failure
+// during the write would leave no doubt about delivery.
+func pendingListSubmission(
+	t *testing.T, ctx context.Context,
+) (net.Conn, <-chan error) {
 	t.Helper()
 	dir, err := os.MkdirTemp("", "mailsock")
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { os.RemoveAll(dir) })
-	socket = filepath.Join(dir, "control.sock")
-	listener, err := net.Listen("unix", socket)
+	socket := filepath.Join(dir, "control.sock")
+	listener, err := net.ListenUnix("unix", &net.UnixAddr{
+		Net: "unix", Name: socket,
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { listener.Close() })
-	body := make(chan string, 1)
-	go func() {
-		conn, err := listener.Accept()
-		if err != nil {
-			return
-		}
-		defer conn.Close()
-		request, err := http.ReadRequest(bufio.NewReader(conn))
-		if err != nil {
-			body <- err.Error()
-			return
-		}
-		raw, _ := io.ReadAll(request.Body)
-		body <- string(raw)
-	}()
-	return socket, body
+	defer listener.Close()
+	end := time.Now().Add(5 * time.Second)
+	if err := listener.SetDeadline(end); err != nil {
+		t.Fatal(err)
+	}
+	done := sendListInFlight(ctx, Submit(socket, "token", "app@example.com"))
+	conn, err := listener.Accept()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { conn.Close() })
+	if err := conn.SetReadDeadline(end); err != nil {
+		t.Fatal(err)
+	}
+	request, err := http.ReadRequest(bufio.NewReader(conn))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer request.Body.Close()
+	_, raw, ok := platformEnvelope(httptest.NewRecorder(), request)
+	if !ok {
+		t.Fatal("the platform could not read the envelope")
+	}
+	assertListAlternative(t, "pending submit", raw)
+	return conn, done
 }
 
 // Logged refuses list HTML rather than log it and report a newsletter
