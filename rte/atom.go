@@ -101,10 +101,13 @@ func (atom Atom) check() error {
 // when the declaration is wrong. The codecs then read its markup as words,
 // which is the way it fails.
 func (field Field) atoms() map[string]*Atom {
-	if len(field.Atoms) == 0 {
+	if len(field.Atoms) == 0 && field.Pictures == nil {
 		return nil
 	}
 	byName := make(map[string]*Atom, len(field.Atoms))
+	if field.Pictures != nil {
+		byName[pictureAtom.Name] = &pictureAtom
+	}
 	for index := range field.Atoms {
 		atom := &field.Atoms[index]
 		if _, dup := byName[atom.Name]; !dup && atom.check() == nil {
@@ -128,13 +131,19 @@ func (field Field) AtomNames() string {
 	return strings.Join(names, " ")
 }
 
-// Check reports the first atom declaration the stored form cannot carry: a
+// Check rejects invalid picture settings and atom declarations, such as a
 // name or attribute outside [a-z][a-z0-9-]*, a name the editor uses itself,
 // a reserved or repeated attribute, a name declared twice. Such an atom is
 // not an atom anywhere (its markup reads as words), so a page that draws the
 // field checks first and fails loudly instead (ui's rte-field does).
 func (field Field) Check() error {
 	seen := map[string]bool{}
+	if field.Pictures != nil {
+		if err := field.Pictures.check(field); err != nil {
+			return err
+		}
+		seen[pictureAtom.Name] = true
+	}
 	for _, atom := range field.Atoms {
 		if err := atom.check(); err != nil {
 			return err

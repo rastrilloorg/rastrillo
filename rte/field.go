@@ -55,10 +55,11 @@ const lineFeatures = Heading | Subheading | Bullets | Numbers
 // Field is what one field allows and how it is stored. The zero value is the
 // full editor storing HTML.
 type Field struct {
-	Format Format
-	Off    Feature // features this field refuses
-	Single bool    // one line of inline content (titles)
-	Atoms  []Atom
+	Format   Format
+	Off      Feature // features this field refuses
+	Single   bool    // one line of inline content (titles)
+	Atoms    []Atom
+	Pictures *Pictures // nil keeps the field text-only unless it has app atoms
 }
 
 // Normalize rewrites a submitted value into the field's stored form. Run it
@@ -72,11 +73,8 @@ type Field struct {
 // document with any words or any atom is written exactly as before, empty
 // lines and all.
 func (field Field) Normalize(stored string) string {
-	doc := field.read(stored)
-	if wordless(doc) {
-		return ""
-	}
-	return field.write(doc)
+	value, _ := field.Parse(stored)
+	return value.Stored
 }
 
 // codec is the round trip the two languages share: read, lower, write, with
@@ -136,8 +134,8 @@ const EditorMark = ".rte"
 // NormalizeFor is Normalize for the value r posts as field name, read the way
 // it was written. It is what a form handler passes as form.Field.Normalize:
 //
-//		form.Field{Name: "Body", Kind: form.Textarea,
-//	    Normalize: body.NormalizeFor(request, "Body")}
+//	form.Field{Name: "Body", Kind: form.Textarea,
+//		Normalize: body.NormalizeFor(request, "Body")}
 //
 // In an HTML field, a value the mounted editor wrote arrives with the
 // EditorMark input beside it and is HTML. One without it was typed into the
@@ -161,12 +159,9 @@ func (field Field) NormalizeFor(
 	request *http.Request,
 	name string,
 ) func(string) string {
-	return func(value string) string {
-		if field.Format == HTML &&
-			request.PostFormValue(name+EditorMark) == "" {
-			value = typedEscaper.Replace(value)
-		}
-		return field.Normalize(value)
+	return func(raw string) string {
+		value, _ := field.submission(request, name, raw)
+		return value.Stored
 	}
 }
 
@@ -183,11 +178,27 @@ var typedEscaper = strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;")
 // one markup this does not write itself; Atom has the trust rule), or as
 // stored when they have none.
 func (field Field) Render(stored string) template.HTML {
+	markup, _ := field.RenderChecked(stored)
+	return markup
+}
+
+// RenderChecked revalidates the whole value before handing the app any
+// pictures. Use it when an unavailable picture must stop the operation.
+func (field Field) RenderChecked(stored string) (template.HTML, error) {
 	doc := field.read(stored)
+	pictures, err := field.resolve(doc)
+	if err != nil {
+		return "", err
+	}
 	atoms := field.atoms()
 	// The attrs map is the renderer's own copy, so an app that changes it
 	// changes nothing stored.
 	draw := func(atom *atomNode, block bool) string {
+		if field.Pictures != nil && block && atom.name == pictureAtom.Name {
+			picture := pictures[0]
+			pictures = pictures[1:]
+			return string(field.Pictures.Render(picture))
+		}
 		decl := atoms[atom.name]
 		if decl == nil || decl.Render == nil {
 			return storedAtomHTML(atom, block)
@@ -197,18 +208,21 @@ func (field Field) Render(stored string) template.HTML {
 	// What Normalize would store as "" draws as nothing too, so an HTML
 	// field's Render stays the same bytes as its Normalize.
 	if wordless(doc) {
-		return ""
+		return "", nil
 	}
 	if field.Single {
-		return template.HTML(writeRunsHTML(lineRuns(doc), draw))
+		return template.HTML(writeRunsHTML(lineRuns(doc), draw)), nil
 	}
-	return template.HTML(writeHTML(doc, draw))
+	return template.HTML(writeHTML(doc, draw)), nil
 }
 
 // Text is the value as plain text, for previews and search: one line per
 // line, no markup. An atom reads as its Text says, or as its words.
 func (field Field) Text(stored string) string {
 	doc := field.read(stored)
+	if _, err := field.resolve(doc); err != nil {
+		return ""
+	}
 	atoms := field.atoms()
 	say := func(atom *atomNode) string {
 		if decl := atoms[atom.name]; decl != nil && decl.Text != nil {
