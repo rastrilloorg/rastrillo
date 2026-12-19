@@ -45,7 +45,8 @@ type Sender interface {
 
 // ListSender additionally delivers a ListMessage. Both senders this
 // package returns implement it; a wrapper around a Sender does not
-// unless it says so, which is why SendList exists to ask.
+// unless it says so, which is why SendList exists to ask. A ListMessage
+// with HTML needs ListHTMLSender as well.
 type ListSender interface {
 	Sender
 	SendList(ctx context.Context, m ListMessage) error
@@ -121,11 +122,17 @@ type ListMessage struct {
 // SendList sends m through s, which must be a ListSender. It refuses
 // rather than quietly falling back to Send: dropping to Send would
 // deliver the message without its List-Unsubscribe, which is the one
-// header the caller reached for this method to get.
+// header the caller reached for this method to get. HTML goes only to a
+// sender that says it delivers it (SendsListHTML), for the same reason.
 func SendList(ctx context.Context, s Sender, m ListMessage) error {
 	ls, ok := s.(ListSender)
 	if !ok {
 		return fmt.Errorf("rastrillo/mail: %T is a Sender but not a ListSender, so it cannot send list headers", s)
+	}
+	if m.HTML != "" {
+		if err := listHTMLRefusal(s, m); err != nil {
+			return err
+		}
 	}
 	return ls.SendList(ctx, m)
 }
