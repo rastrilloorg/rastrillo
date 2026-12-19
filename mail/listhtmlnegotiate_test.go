@@ -93,6 +93,19 @@ func TestAWrapperThatSaysSoSendsListHTML(t *testing.T) {
 	assertListAlternative(t, "wrapped smtp", received())
 }
 
+// Checking just the outer wrapper's method set would let the inner
+// wrapper lose the HTML despite the explicit negative answer.
+func TestSendListHonoursAWrapperThatDeclinesHTML(t *testing.T) {
+	called := false
+	inner := oldWrapper{refusingSMTP(t), &called}
+	outer := newWrapper{oldWrapper{inner, &called}}
+	err := SendList(t.Context(), outer, htmlList)
+	if called || err == nil || !strings.Contains(err.Error(), "SendsListHTML") {
+		t.Fatalf("err = %v, wrapper called %v, want refusal before dispatch",
+			err, called)
+	}
+}
+
 // A wrapper around Logged that forwards both answers is refused list
 // HTML as Logged is, before it is called.
 func TestAWrapperAroundLoggedIsRefusedListHTML(t *testing.T) {

@@ -49,6 +49,15 @@ func TestListHTMLIsRefusedBeforeSending(t *testing.T) {
 		"To with a name": {func(list *ListMessage) {
 			list.To = "Who <who@example.com>"
 		}, "display name"},
+		"Reply-To mailbox": {func(list *ListMessage) {
+			list.ReplyTo = "Editor <josé@example.com>"
+		}, "ASCII"},
+		"List-Id": {func(list *ListMessage) {
+			list.ListID = "nouvelles.équipe.example"
+		}, "ASCII"},
+		"Message-Id": {func(list *ListMessage) {
+			list.MessageID = "numéro-4@example.com"
+		}, "ASCII"},
 		"unfoldable Reply-To": {func(list *ListMessage) {
 			list.ReplyTo = "É <" + strings.Repeat("a", 62) + "@example.com>"
 		}, "76"},
@@ -131,7 +140,8 @@ func TestListHTMLKeepsThePlatformsAnswer(t *testing.T) {
 	err := SendList(context.Background(), fake.sender("app@example.com"),
 		htmlList)
 	var refusal *SubmitError
-	if !errors.As(err, &refusal) || refusal.Code != CodeFromNotAllowed ||
+	if !errors.As(err, &refusal) || refusal.Status != http.StatusForbidden ||
+		refusal.Code != CodeFromNotAllowed || refusal.Temporary() ||
 		errors.Is(err, ErrMaybeSent) {
 		t.Fatalf("err = %v, want the platform's FROM_NOT_ALLOWED", err)
 	}
@@ -139,6 +149,25 @@ func TestListHTMLKeepsThePlatformsAnswer(t *testing.T) {
 		t.Fatalf("requests = %d, want 1", fake.requests())
 	}
 	assertListAlternative(t, "refused submit", fake.raws[0])
+}
+
+// A retry after a 503 must repeat the original envelope. Rebuilding
+// the MIME body would give the same Message-Id a different boundary.
+func TestListHTMLRetriesTheSameMessageAfterA503(t *testing.T) {
+	fastBackoff(t)
+	fake := newFakeControl(t,
+		fakeAnswer{503, CodeMailerUnavailable, ""},
+		fakeAnswer{status: http.StatusOK})
+	err := SendList(t.Context(), fake.sender("app@example.com"), htmlList)
+	if err != nil || fake.requests() != 2 {
+		t.Fatalf("SendList = %v after %d requests", err, fake.requests())
+	}
+	first, retry := fake.received[0], fake.received[1]
+	if first.From != retry.From || len(first.To) != 1 || len(retry.To) != 1 ||
+		first.To[0] != retry.To[0] || first.Raw != retry.Raw {
+		t.Error("the retry changed the envelope or MIME message")
+	}
+	assertListAlternative(t, "retried submit", fake.raws[1])
 }
 
 // Wait for EHLO so cancellation has to interrupt an established
