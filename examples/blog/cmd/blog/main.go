@@ -43,69 +43,8 @@ func main() {
 		// binary does not link.
 		Locales:       genlocales.Locales,
 		DefaultLocale: genlocales.DefaultLocale,
-		Router: func(db *sql.DB) (*http.ServeMux, error) {
-			// Bodies stored before the editor were plain text; this
-			// rewrites them as HTML, once, before anything reads one
-			// (see its doc comment). Here for the same reason as Boot:
-			// Router runs after the schema is applied.
-			if err := blog.UpgradePlainBodies(context.Background(), db); err != nil {
-				return nil, err
-			}
-			// Boot runs here because Router is called after OpenDB has
-			// applied Migrations, the schema Boot upgrades and checks;
-			// its error stops the start rather than serve that data.
-			booted, err := gen.Boot(context.Background(), db)
-			if err != nil {
-				return nil, err
-			}
-
-			// locales.CheckConfig already ran inside rastrillo.Handler
-			// (Options.Locales/DefaultLocale above); this call is only
-			// to get its result back, for ui.Pages to format and
-			// dispatch by (Task 9, 13).
-			cfg, err := locales.CheckConfig(genlocales.DefaultLocale, genlocales.Locales)
-			if err != nil {
-				return nil, err
-			}
-			app, err := blog.NewApp(cfg)
-			if err != nil {
-				return nil, err
-			}
-
-			// A fresh Ctx per request. Nobody signs in here, so the
-			// admin screens answer only because OpenToEveryone lets
-			// them. Render is the manifest system's seam (design
-			// doc): app.Render serves both the app's own hand pages
-			// and the generated ones (see genrender.go).
-			mux := gen.Router(booted, func(*http.Request) *rastrillo.Ctx {
-				return &rastrillo.Ctx{DB: db, Logger: logger,
-					Authorize: blog.OpenToEveryone, Render: app.Render}
-			})
-
-			// The app serves its own static files — the framework
-			// never does. They are embedded (see assets.go), so the
-			// binary is self-contained wherever it starts (F8), and
-			// fingerprinted: the layout's {{asset ...}} hrefs carry
-			// each file's content hash, and blog.Assets.Handler
-			// serves those URLs cacheable-forever (the same Assets
-			// instance, so href and handler always agree).
-			// "GET /static/" is a longer pattern than "GET /{$}", so
-			// the stdlib mux prefers it and no ordering care is
-			// needed.
-			mux.Handle("GET /static/", blog.Assets.Handler())
-			// The rich-text editor's stylesheet and module, served
-			// from the rastrillo module (blog.RTEAssets) as pow is in
-			// examples/notes, under the paths the layout's rteAsset
-			// hrefs name.
-			mux.Handle("GET /rte/", http.StripPrefix("/rte/", blog.RTEAssets.Handler()))
-
-			// app.Middleware puts the request's localizer on the
-			// context (ui.Pages.Middleware); Router must return a
-			// *http.ServeMux, so an outer one carries it instead of
-			// wrapping mux in place.
-			outer := http.NewServeMux()
-			outer.Handle("/", app.Middleware(mux))
-			return outer, nil
+		Router: func(database *sql.DB) (*http.ServeMux, error) {
+			return blogRouter(database, logger)
 		},
 		// Link previews need the app's public address.
 		Wrap: ui.WithOrigin(rastrillo.Origin("BLOG_ORIGIN", logger)),
@@ -114,4 +53,44 @@ func main() {
 		logger.Error("serve failed", "err", err)
 		os.Exit(1)
 	}
+}
+
+// Upgrade plain posts only after Run has applied the schema. Both the
+// template and the operations expect HTML when the first request arrives.
+func blogRouter(database *sql.DB, logger *slog.Logger) (
+	*http.ServeMux, error,
+) {
+	ctx := context.Background()
+	if err := blog.UpgradePlainBodies(ctx, database); err != nil {
+		return nil, err
+	}
+	booted, err := gen.Boot(ctx, database)
+	if err != nil {
+		return nil, err
+	}
+	cfg, err := locales.CheckConfig(genlocales.DefaultLocale,
+		genlocales.Locales)
+	if err != nil {
+		return nil, err
+	}
+	app, err := blog.NewApp(cfg)
+	if err != nil {
+		return nil, err
+	}
+
+	// Nobody signs in to this example. The admin screens answer only
+	// because OpenToEveryone lets them.
+	mux := gen.Router(booted, func(*http.Request) *rastrillo.Ctx {
+		return &rastrillo.Ctx{DB: database, Logger: logger,
+			Authorize: blog.OpenToEveryone, Render: app.Render}
+	})
+	mux.Handle("GET /static/", blog.Assets.Handler())
+	mux.Handle("GET /rte/",
+		http.StripPrefix("/rte/", blog.RTEAssets.Handler()))
+
+	// Router must return a ServeMux, so an outer one carries the
+	// middleware that supplies each page's localizer.
+	outer := http.NewServeMux()
+	outer.Handle("/", app.Middleware(mux))
+	return outer, nil
 }

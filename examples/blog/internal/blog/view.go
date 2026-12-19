@@ -19,7 +19,6 @@ import (
 
 	"amadan.net/rastrillo/rastrillo"
 	"amadan.net/rastrillo/rastrillo/locales"
-	"amadan.net/rastrillo/rastrillo/rte"
 	"amadan.net/rastrillo/rastrillo/ui"
 )
 
@@ -41,14 +40,6 @@ var site = ui.Site{
 	Name:        "The blog",
 	Description: "The latest posts, newest first.",
 }
-
-// RTEAssets fingerprints rte's stylesheet and scripts, served from the
-// rastrillo module rather than copied into static/, so the editor's
-// script and the server's codec are always the same version. One
-// instance shared by the "rteAsset" template func and the /rte/ mount,
-// as Assets is. The module's own imports are relative and unhashed;
-// the handler serves those too, revalidated by ETag.
-var RTEAssets = rastrillo.NewAssets(rte.Assets())
 
 // App is this app's one template set and its render seam: a single
 // ui.Pages built once at NewApp, in every locale cfg offers (tickets'
@@ -163,9 +154,11 @@ func NewApp(cfg locales.Config) (*App, error) {
 		Pages:   pages,
 		Locale:  cfg,
 		Catalog: genlocales.BaseCatalog,
-		Funcs:   template.FuncMap{"asset": Assets.Path, "rteAsset": RTEAssets.Path},
-		Assets:  Assets,
-		Site:    site,
+		Funcs: template.FuncMap{
+			"asset": Assets.Path, "rteAsset": RTEAssets.Path,
+		},
+		Assets: Assets,
+		Site:   site,
 	})
 	if err != nil {
 		return nil, err
@@ -477,9 +470,8 @@ func EditForm(p Post) AdminFormView {
 
 // ── Formatting, all of it in Go ────────────────────────────────────────
 //
-// The app's own template funcs are only the asset paths (asset,
-// rteAsset); the rest is ui.Funcs(). Every date, every meta line, every page item is computed here,
-// where a test reaches it directly.
+// Format dates, meta lines and pagination here so tests can check them
+// without rendering a whole page.
 
 // FormatDate renders a timestamp the way the screens read it.
 func FormatDate(t time.Time) string { return t.Format("2 January 2006") }

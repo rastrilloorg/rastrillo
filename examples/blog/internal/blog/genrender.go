@@ -118,7 +118,8 @@ type postFormView struct {
 // generated formView answers it.
 func (formView postFormView) Editor(name string) (rte.Field, error) {
 	if formView.editor == nil {
-		return rte.Field{}, fmt.Errorf("posts/form: the view has no Editor method, so %q has no editor", name)
+		return rte.Field{}, fmt.Errorf("posts/form: the view has no Editor "+
+			"method, so %q has no editor", name)
 	}
 	return formView.editor(name)
 }
