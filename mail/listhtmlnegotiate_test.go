@@ -76,6 +76,10 @@ func TestSendListRefusesListHTMLToAWrapperThatHasNotSaid(t *testing.T) {
 	if err := SendList(context.Background(), wrapper, plain); err != nil {
 		t.Fatalf("plain list mail through the wrapper: %v", err)
 	}
+	if !called || fake.requests() != 1 {
+		t.Fatalf("plain list mail: wrapper called %v, %d requests", called,
+			fake.requests())
+	}
 }
 
 // A wrapper that says it passes HTML on gets it, and it reaches the

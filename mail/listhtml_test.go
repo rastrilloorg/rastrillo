@@ -19,7 +19,10 @@ type listTransport struct {
 	send func(t *testing.T, list ListMessage) ([]byte, error)
 }
 
-// listTransports are the two senders SendList reaches the wire through.
+// listTransports check the envelope as well as returning the message,
+// because a right To header over a wrong RCPT TO still delivers to the
+// wrong person. fakeRelay takes one connection, so a second delivery
+// would fail the send.
 var listTransports = []listTransport{
 	{"smtp", func(t *testing.T, list ListMessage) ([]byte, error) {
 		got, address := fakeRelay(t)
@@ -34,9 +37,7 @@ var listTransports = []listTransport{
 		}
 		select {
 		case wire := <-got:
-			if count := strings.Count(wire, "\r\nDATA\r\n"); count != 1 {
-				t.Fatalf("the client sent DATA %d times", count)
-			}
+			assertOneEnvelope(t, wire)
 			return undotted(dataOf(t, wire)), nil
 		case <-time.After(5 * time.Second):
 			t.Fatal("the relay never saw the message")
@@ -52,6 +53,11 @@ var listTransports = []listTransport{
 		if fake.requests() != 1 {
 			t.Fatalf("requests = %d, want 1", fake.requests())
 		}
+		if envelope := fake.received[0]; envelope.From !=
+			"app@example.com" || len(envelope.To) != 1 ||
+			envelope.To[0] != "who@example.com" {
+			t.Fatalf("envelope = %+v", envelope)
+		}
 		return fake.raws[0], nil
 	}},
 }
@@ -66,7 +72,6 @@ func undotted(data []byte) []byte {
 	return []byte(strings.Join(lines, "\r\n"))
 }
 
-// leave is where htmlList's reader goes to leave the list.
 const leave = "https://example.com/u/abc?x=1"
 
 // htmlList is a newsletter whose two parts and Subject each need
@@ -110,7 +115,8 @@ func TestListHTMLGoesOutAsOneMessageWithItsListHeaders(t *testing.T) {
 	}
 }
 
-// assertListAlternative wants raw to be htmlList as one message.
+// assertListAlternative reads raw back as a client would, so it holds
+// whatever the framing and header order become.
 func assertListAlternative(t *testing.T, name string, raw []byte) {
 	t.Helper()
 	parts := readAlternatives(t, raw)
@@ -143,6 +149,7 @@ func assertListAlternative(t *testing.T, name string, raw []byte) {
 	if subject := decodedSubject(t, raw); subject != htmlList.Subject {
 		t.Errorf("%s: Subject decodes to %q", name, subject)
 	}
+	assertEncodedHeader(t, name, raw)
 	if _, err := platformHeaderBlock(raw); err != nil {
 		t.Errorf("%s: the platform refuses the header: %v", name, err)
 	}
@@ -161,4 +168,47 @@ func onlyHeader(t *testing.T, raw []byte, header string) string {
 		t.Fatalf("%d %s headers, want 1:\n%s", len(values), header, raw)
 	}
 	return values[0]
+}
+
+// assertOneEnvelope wants a relay conversation to name the sender and
+// who@example.com once each before its one DATA. MAIL FROM may carry
+// parameters (BODY=8BITMIME), so a command is matched by its start.
+func assertOneEnvelope(t *testing.T, wire string) {
+	t.Helper()
+	if count := strings.Count(wire, "\r\nDATA\r\n"); count != 1 {
+		t.Fatalf("the client sent DATA %d times:\n%s", count, wire)
+	}
+	commands, _, _ := strings.Cut(wire, "\r\nDATA\r\n")
+	want := map[string]string{
+		"MAIL FROM:": "MAIL FROM:<app@example.com>",
+		"RCPT TO:":   "RCPT TO:<who@example.com>",
+	}
+	for verb, line := range want {
+		var seen []string
+		for _, command := range strings.Split(commands, "\r\n") {
+			if strings.HasPrefix(command, verb) {
+				seen = append(seen, command)
+			}
+		}
+		if len(seen) != 1 || !strings.HasPrefix(seen[0], line) {
+			t.Fatalf("%s commands %q, want one %s", verb, seen, line)
+		}
+	}
+}
+
+// assertEncodedHeader wants raw's header block ASCII, its Subject RFC
+// 2047 words folded over more than one line: decoding alone would
+// accept a raw UTF-8 Subject, which some relays mangle.
+func assertEncodedHeader(t *testing.T, name string, raw []byte) {
+	t.Helper()
+	header, _, _ := strings.Cut(string(raw), "\r\n\r\n")
+	if !ascii(header) {
+		t.Errorf("%s: the header block is not ASCII:\n%s", name, header)
+	}
+	_, subject, _ := strings.Cut(header, "\r\nSubject: ")
+	if !strings.HasPrefix(subject, "=?utf-8?q?") ||
+		!strings.Contains(subject, "?=\r\n =?utf-8?q?") {
+		t.Errorf("%s: Subject is not folded encoded words:\n%s", name,
+			header)
+	}
 }
