@@ -1,5 +1,57 @@
 # Rich-text editor (`rte`) Implementation Plan
 
+## 2026-12-19 · Completing the approved field for #707
+
+This is the active plan. The October tasks below record how the first
+version was built. Paul approved pictures on 18 December. Follow the
+dated section of the [design](../specs/2026-10-19-rte-editor-design.md)
+for the storage, form and upload contracts. Work on `rte-editor`.
+Record before and after runs for each new behaviour in separate
+worktrees, including any stubs needed to run the old code.
+
+1. **709. Bring the merge through the gate.** Use the merged main at
+   b91724a6 and the current typed chromedp API. Check Fiesta 2 hooks and
+   icons, discovery through `ui.Pages`, generated examples and the
+   compiled corpus in shadow mode. Exercise a real Go module zip under
+   an application prefix. Keep the 43 gate roles in step.
+2. **710. Record the amendment.** Describe the unsaved draft, private
+   upload, stored block, history, accessibility, CSP and source fallback.
+   Keep the October decisions available as history.
+3. **711. Implement pictures.** Extend `rte.Field` with an optional
+   request-scoped adapter. Reuse the block atom spelling in both codecs.
+   Check declarations, references, descriptions, metadata and rendering
+   in Go. Wire the partial and field module to the picker, clipboard,
+   drop and pending helpers. Test the same multipart endpoint through
+   the three entry points. Cover a new draft and an existing draft,
+   insertion between and within lines, a missed drop, URL-only HTML,
+   slow and failed responses, retry, deletion, undo and redo. Drive
+   movement and removal from the keyboard and on a narrow screen.
+4. **712. Preserve what the writer typed.** Submit escaped source and
+   the actual format choice without JavaScript. Test delayed scripts,
+   refused mounts, teardown, repeated mounts, reset, browser history and
+   a form that starts with plain text. Exercise save and preview under
+   a strict same-origin CSP, including a prefixed upload and preview.
+   Regenerate the compiled templates and run their shadow checks.
+5. **713. Document adoption.** Update `docs/site/reference/rte.md`,
+   the skill within its byte budget, related form instructions, the blog
+   example and the unreleased change log. Explain which steps belong
+   to the app and how to upgrade saved HTML and plain drafts.
+6. **714. Review the English in place.** Give Luna screenshots of
+   working screens and rendered instructions. Apply the chosen wording
+   verbatim, then draft the other eleven locales. Verify locale coverage
+   and the controls on phone and desktop.
+7. **715. Leave a reviewable branch.** Run `make ci` on the final
+   commit, repeat the archive check and push. Leave the branch
+   description, task status, test transcripts and handoff for Claude.
+   Per the handover, Claude arranges the cross-provider review of
+   Astra’s changes. Stop there. No merge, tag or release.
+
+
+---
+
+## October build record
+
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Ship Tito Go's ProseMirror editor as Rastrillo's `rte` package: a `rte-field` form partial over a real textarea, stored as normalised HTML (default) or Markdown, configurable per field, extensible with app atoms, and used by `examples/blog`.

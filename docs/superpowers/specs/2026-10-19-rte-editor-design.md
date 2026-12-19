@@ -1,6 +1,8 @@
 # Rich-text editor (`rte`) — design
 
-Status: draft after builder check, 2026-10-19. Branch `rte-editor`.
+Approved on 2026-12-18 for branch `rte-editor`. See the [picture and
+source editing amendment](#2026-12-19--pictures-and-lossless-source-editing-707)
+for the changes to the October design.
 
 ## Intent
 
@@ -359,3 +361,135 @@ proving it end to end. It does not ship any real atoms.
 - The Node runner: titogo's copy or Rastrillo's own.
 - How `rte` styles map onto Rastrillo's tokens (titogo maps its tokens onto
   `--rte-*` variables; do the same).
+
+## 2026-12-19 · Pictures and lossless source editing (#707)
+
+Paul approved the design on 18 December with pictures in scope. This
+amendment supersedes October’s exclusion of pictures and uploads and
+the description of a scriptless edit losing its formatting. It also
+supersedes the rule that only a running editor can mark HTML. The rest
+of the October decisions stand. See
+[https://amadan.net/rastrillo/rastrillo/-/discussion/707](https://amadan.net/rastrillo/rastrillo/-/discussion/707).
+
+### What the app owns
+
+An ordinary `rte.Field` has no picture button, upload endpoint, preview
+requests or picture schema. Set `Field.Pictures` on a multiline field
+to opt in. The value is request-specific. It supplies the app’s upload
+path, a draft reference, a policy for requiring descriptions, a lookup
+that checks each reference and a renderer. A single-line field cannot
+hold a block. An app atom named `picture` can still be used on a field
+without the built-in picture feature.
+
+The app issues a draft reference before drawing the form. It can name
+a private reservation for the signed-in writer of a new message or an
+existing draft and revision. No campaign row or preliminary save is
+required. The form returns that reference as `body.draft` for a field
+named `body`. The app must verify it against the current writer and
+draft on upload, preview and save. Knowing a reference confers no rights.
+
+One request per file goes to the app’s local path. Use a same-origin
+multipart POST, with `draft` first so the app can refuse it before
+reading the `file` part. Include same-origin credentials, refuse
+redirects and allow cancellation. A successful response is JSON in
+the shape of `rte.Picture`.
+
+```json
+{"ref":"p_42","preview":"/private/pictures/p_42","width":800,"height":600,"alt":"Boats at the pier"}
+```
+
+`ref` is an opaque identifier, one to 256 ASCII letters, digits,
+underscores or hyphens. The two paths are absolute within the app,
+before its base path. Use ordinary path segments, with no authority,
+query, fragment, backslash, escapes or traversal. The field receives
+`Base` from the page. A form under `/team` posts to `/team` plus the
+upload path and loads the authenticated preview under `/team` too.
+The width and height are positive intrinsic pixel dimensions. `alt`
+is a suggestion that the writer can replace or clear.
+
+The app authenticates the requests, checks permissions and the
+draft revision, limits and decodes each file, handles storage and
+reclaims abandoned uploads. Only the app can make a reservation
+permanent or a picture public. For correomona this keeps the upload
+line, catalogue, campaign transaction and private previews together.
+The app still owns native file submission without script, audience
+checks, mail rendering, the text alternative and the approval digest.
+
+### What survives a save
+
+The existing block atom spelling works in both HTML and Markdown.
+Only the opaque reference and the writer’s description survive.
+
+```html
+<div data-rst-atom="picture" data-ref="p_42">Boats at the pier</div>
+```
+
+A preview path, dimensions, file, pending ID, signed URL or access
+token has no place in that value. The server rebuilds it from the
+document model. `Field.Read` checks a form submission and `Field.Parse`
+checks a stored or imported value. Both return the canonical spelling
+and the resolved pictures in reading order, including repeated uses.
+Resolve each distinct reference against the app’s authorised catalogue
+and require its identity to match. Use the submitted description for
+each occurrence, even if the upload suggested something different.
+
+Treat a bad reference, a failed lookup or a missing required description
+as a refusal of the whole value. Keep the submitted source for correction.
+`RenderChecked` rechecks the references before invoking trusted app
+renderers, which must escape descriptions as they would any user text.
+The string-only convenience methods fail closed. Use the methods that
+return errors for saving a draft and showing a preview. An unavailable
+picture in an edit has a removable placeholder and cannot be submitted
+as if it had loaded.
+
+### Editing and history
+
+Choosing a file, pasting image files and dropping files share one
+insertion path. Insert at the caret, splitting text or a list item when
+necessary, or at the indicated gap between blocks. Insert a batch as
+one edit. A missed drop must never replace a page of unsaved words.
+Do not dereference a pasted or dragged image URL, even in clipboard
+HTML that resembles the editor’s own. Only local files enter the upload
+queue. The normal text paste path still handles words and formatting.
+
+Put every placeholder in the document immediately and label it with
+the file being uploaded. Queue the work in document order, with one
+request in flight at a time to fit correomona’s one turn per writer.
+Find a placeholder by its pending ID when its response arrives. Typing
+and moving pictures while a request runs cannot move the caret back
+or send a response to a neighbour. Settle outside the undo history.
+Removing or undoing an unfinished insertion cancels its request or
+removes its queue entry. Remember cancellation for redo. A completed
+insertion can be redone without making another request.
+
+Keep a failed placeholder, its file and the writer’s description for
+retry. Announce progress and failures. Give each picture a labelled
+description field, move controls and a remove button. All work with a
+keyboard or touch. Keep focus useful when a control moves or vanishes.
+Never overwrite a description the writer has already edited. A pending
+or failed file blocks save and preview, as does a blank description
+when the app requires one. The server enforces the description rule
+independently. The native form also carries an incomplete state while
+uploads are outstanding so a direct form submission can be refused.
+
+### The successful control
+
+The textarea contains escaped source, with one source switch on HTML
+fields. A saved HTML value opens checked. New text starts unchecked.
+An app can pass the previous choice explicitly when returning a form.
+With no script or a failed mount, the source stays editable and the
+switch itself sends `body.rte=1` only for intentional HTML. In plain
+mode angle brackets remain literal. Markdown has no HTML marker.
+
+Mount from the current controls, including edits made while scripts or
+an atom module were loading. Do not copy a server snapshot back over
+the textarea. Hide the switch on success and update it together with
+the field when the editor serialises HTML. Preserve the controls on
+teardown. Use the browser’s reset values on an uncancelled reset.
+Repeated mounts and history restores must respect newer typing and
+keep a single editor and marker per field. No local storage is needed.
+
+Serve the module and stylesheet locally. No inline scripts, HTML style
+attributes, remote images, data URLs or blob URLs are necessary for the
+feature. Exercise the mounted field with a same-origin policy for
+scripts, styles, connections and images and no unsafe exemptions.
