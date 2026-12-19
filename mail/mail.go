@@ -110,6 +110,12 @@ type ListMessage struct {
 	// ReplyTo is where replies go when the envelope From is a
 	// no-reply address.
 	ReplyTo string
+
+	// HTML is Body laid out, sent beside it as multipart/alternative
+	// with the same headers. Body stays required: it is what a client
+	// that shows text displays. Empty sends Body alone, exactly as
+	// before HTML existed.
+	HTML string
 }
 
 // SendList sends m through s, which must be a ListSender. It refuses
@@ -162,6 +168,9 @@ func (s *smtpSender) Send(ctx context.Context, to, subject, body string) error {
 }
 
 func (s *smtpSender) SendList(ctx context.Context, m ListMessage) error {
+	if m.HTML != "" {
+		return s.sendListHTML(ctx, m)
+	}
 	msg, err := message(s.from, m, time.Now())
 	if err != nil {
 		return err
