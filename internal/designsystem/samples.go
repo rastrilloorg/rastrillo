@@ -6,7 +6,6 @@ import (
 
 	"amadan.net/rastrillo/rastrillo"
 	"amadan.net/rastrillo/rastrillo/apitoken"
-	"amadan.net/rastrillo/rastrillo/rte"
 )
 
 // This file is the page's content: which partial goes in which family,
@@ -604,46 +603,8 @@ func families() []family {
 					},
 				},
 				fieldNumberDoc(),
-				{
-					Name:  "field-textarea",
-					Blurb: "field-text's wrapper around a textarea.",
-					Wrap:  wrapForm,
-					States: []sample{
-						{State: "Bare", Data: map[string]any{"Name": "ta_bare", "Label": "Notes", "Rows": 3}},
-						{State: "With a hint", Data: map[string]any{
-							"Name": "ta_hint", "Label": "Bio", "Rows": 3, "Hint": "Shown on your profile.",
-						}},
-						{State: "With an error", Data: map[string]any{
-							"Name": "ta_error", "Label": "Summary", "Rows": 3,
-							"Value": "…", "Error": "A summary needs at least twenty characters.",
-						}},
-						{State: "Required", Data: map[string]any{
-							"Name": "ta_required", "Label": "Reason for refund", "Rows": 3, "Required": true,
-						}},
-					},
-				},
-				{
-					// Enhanced: the preview loads rte-field.js as a
-					// module (previewScripts), so the editor mounts
-					// over the textarea and the toolbar shows what each
-					// Editor allows. Editor is bound, because an
-					// rte.Field is a struct an app has in hand, never a
-					// value it writes out at the call site.
-					Name:  "rte-field",
-					Blurb: "Use for long text that people format, such as posts, pages and descriptions. Pass Editor to choose what the field allows and whether it stores HTML or Markdown.",
-					Wrap:  wrapForm,
-					States: []sample{
-						{State: "Bare", Data: map[string]any{
-							"Name": "rte_bare", "Label": "Notes", "Rows": 3, "Editor": rte.Field{},
-						}, Bind: map[string]string{"Editor": "Editor"},
-							Note: "The full editor. It stores HTML."},
-						{State: "Markdown, no headings", Data: map[string]any{
-							"Name": "rte_markdown", "Label": "Bio", "Rows": 3,
-							"Editor": rte.Field{Format: rte.Markdown, Off: rte.Heading | rte.Subheading},
-						}, Bind: map[string]string{"Editor": "Editor"},
-							Note: "Set Format to Markdown, and turn headings off with Off. The toolbar drops those buttons, and the server turns any heading it receives into a paragraph."},
-					},
-				},
+				textAreaDoc(),
+				richTextDoc(),
 			},
 		},
 		{

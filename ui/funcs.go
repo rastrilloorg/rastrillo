@@ -13,7 +13,6 @@ import (
 	"amadan.net/rastrillo/rastrillo"
 	"amadan.net/rastrillo/rastrillo/basepath"
 	"amadan.net/rastrillo/rastrillo/form"
-	"amadan.net/rastrillo/rastrillo/rte"
 )
 
 // Option configures Funcs. No options is the framework's own behaviour,
@@ -111,12 +110,8 @@ func WithT(t func(key string, args ...any) string) Option {
 // stageArt draws the stage shell's default backdrop from a seed, optTime
 // reads an optional date, and siteHead is what the head tags need.
 //
-// rowMenuItems checks the row-menu partial's Items and hands the partial
-// one ready-to-render item each, stopping the render on an item it
-// cannot show. rteEditor does the same for rte-field's Editor, which the
-// partial cannot do without: a missing one stops the render instead of
-// drawing an editor with no format. paginationItems reads the pagination partial's Items and
-// marks what a phone shows of them (see its own comment).
+// rowMenuItems and rteEditor stop rendering on invalid inputs.
+// paginationItems marks which items to show on a phone.
 //
 // displayURL and safeHref are form.DisplayURL and form.SafeHref, the
 // read side of field-url: a stored address shown without its scheme,
@@ -734,32 +729,6 @@ type paginationItem struct {
 	Href, Step             string
 	Current, Disabled, Gap bool
 	Wide, Narrow           bool
-}
-
-// rteEditor is rte-field's Editor, checked: an rte.Field, or a non-nil
-// pointer to one. A missing key, a nil, or any other type is an Execute
-// error. Without this a template calling .Editor.Allows on a missing
-// value gets no error at all, only a partial that draws an empty toolbar
-// and an empty data-rst-rte-format, so the script would mount over a
-// field whose stored format nobody chose. The zero rte.Field is the full
-// editor storing HTML, so naming it costs the caller nothing.
-//
-// An Editor whose atom declarations Check refuses is an error too: the field
-// would treat those atoms as words on both sides, and an app finds that out
-// from its first render rather than from a save that quietly stored words.
-func rteEditor(value any) (rte.Field, error) {
-	switch editor := value.(type) {
-	case rte.Field:
-		return editor, editor.Check()
-	case *rte.Field:
-		if editor != nil {
-			return *editor, editor.Check()
-		}
-	}
-	if value == nil {
-		return rte.Field{}, fmt.Errorf("ui: rte-field wants Editor, an rte.Field (the zero rte.Field is the full editor storing HTML)")
-	}
-	return rte.Field{}, fmt.Errorf("ui: rte-field wants Editor to be an rte.Field, got %T", value)
 }
 
 // paginationItems reads the pagination partial's Items, a dict-built

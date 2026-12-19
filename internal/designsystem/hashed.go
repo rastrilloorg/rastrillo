@@ -198,6 +198,27 @@ func executeLinked(
 	return page.String(), err
 }
 
+func galleryAssetFiles() map[string][]byte {
+	// Every asset twice. The hashed name is the only one a page links,
+	// so a deploy can never pair new HTML with an old cached stylesheet
+	// or script: a page asks for exactly the bytes it was rendered
+	// against. The plain name is the same bytes, linked by no page, kept
+	// for what is not a page of this tree: a reader hotlinking a
+	// stylesheet as the Getting Started page invites, and the website's
+	// own checks, which look for the stylesheets by name.
+	out := map[string][]byte{}
+	for name, body := range galleryAssets() {
+		out[hashedNames()[name]] = body
+		out[name] = body
+	}
+	// rte's files once each, unhashed, in a directory named for all of
+	// them (rteDir says why), for rte-field's preview to load.
+	for name, body := range rteFiles() {
+		out[rteDir()+"/"+name] = body
+	}
+	return out
+}
+
 // rteFiles is rte.Assets(), every file by its path inside the tree: the
 // editor's modules, the vendored ProseMirror bundle under prosemirror/,
 // and rte.css. The modules import one another by relative name
@@ -206,18 +227,19 @@ func executeLinked(
 // no longer find. They are written as they are instead, under rteDir.
 var rteFiles = sync.OnceValue(func() map[string][]byte {
 	out := map[string][]byte{}
-	err := fs.WalkDir(rte.Assets(), ".", func(path string, entry fs.DirEntry, err error) error {
+	files := rte.Assets()
+	read := func(path string, entry fs.DirEntry, err error) error {
 		if err != nil || entry.IsDir() {
 			return err
 		}
-		body, err := fs.ReadFile(rte.Assets(), path)
+		body, err := fs.ReadFile(files, path)
 		if err != nil {
 			return err
 		}
 		out[path] = body
 		return nil
-	})
-	if err != nil {
+	}
+	if err := fs.WalkDir(files, ".", read); err != nil {
 		panic("designsystem: reading rte.Assets(): " + err.Error())
 	}
 	return out
