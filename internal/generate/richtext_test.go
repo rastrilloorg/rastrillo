@@ -43,27 +43,27 @@ func richTextResource() rastrillo.Resource {
 
 // emitRichText runs the operation and action emitters for r and
 // returns every emitted Go file's text by its path under gen/.
-func emitRichText(t *testing.T, r rastrillo.Resource) map[string]string {
+func emitRichText(t *testing.T, resource rastrillo.Resource) map[string]string {
 	t.Helper()
 	root := newActionsAppRoot(t)
 	genDir := filepath.Join(root, "gen")
-	if _, _, err := opsgen.Emit(root, genDir, r); err != nil {
+	if _, _, err := opsgen.Emit(root, genDir, resource); err != nil {
 		t.Fatalf("opsgen.Emit: %v", err)
 	}
-	if _, _, err := EmitActions(root, genDir, r); err != nil {
+	if _, _, err := EmitActions(root, genDir, resource); err != nil {
 		t.Fatalf("EmitActions: %v", err)
 	}
 	out := map[string]string{}
-	err := filepath.WalkDir(genDir, func(p string, d os.DirEntry, err error) error {
-		if err != nil || d.IsDir() {
+	err := filepath.WalkDir(genDir, func(path string, entry os.DirEntry, err error) error {
+		if err != nil || entry.IsDir() {
 			return err
 		}
-		b, err := os.ReadFile(p)
+		body, err := os.ReadFile(path)
 		if err != nil {
 			return err
 		}
-		rel, _ := filepath.Rel(genDir, p)
-		out[filepath.ToSlash(rel)] = string(b)
+		rel, _ := filepath.Rel(genDir, path)
+		out[filepath.ToSlash(rel)] = string(body)
 		return nil
 	})
 	if err != nil {
@@ -81,9 +81,9 @@ func wantIn(t *testing.T, files map[string]string, path string, parts ...string)
 	// Whitespace runs collapse, so the parts need not match gofmt's
 	// column alignment.
 	flat := strings.Join(strings.Fields(src), " ")
-	for _, p := range parts {
-		if !strings.Contains(flat, strings.Join(strings.Fields(p), " ")) {
-			t.Errorf("%s lacks %q:\n%s", path, p, src)
+	for _, part := range parts {
+		if !strings.Contains(flat, strings.Join(strings.Fields(part), " ")) {
+			t.Errorf("%s lacks %q:\n%s", path, part, src)
 		}
 	}
 }
@@ -114,8 +114,8 @@ const editorRefusal = "return rte.Field{}, fmt.Errorf("
 // a second place a field's configuration is written down.
 func strayEditors(path, src string, vars []string) int {
 	if strings.HasPrefix(path, "ops/") && strings.HasSuffix(path, "/types.go") {
-		for _, v := range vars {
-			line := regexp.MustCompile(`(?m)^var ` + regexp.QuoteMeta(v) + ` = rte\.Field\{[^\n]*\}$`)
+		for _, variable := range vars {
+			line := regexp.MustCompile(`(?m)^var ` + regexp.QuoteMeta(variable) + ` = rte\.Field\{[^\n]*\}$`)
 			if loc := line.FindStringIndex(src); loc != nil {
 				src = src[:loc[0]] + src[loc[1]:]
 			}
@@ -130,8 +130,8 @@ func strayEditors(path, src string, vars []string) int {
 // richTextVars is richTextResource's editors, by var name.
 func richTextVars() []string {
 	var out []string
-	for _, e := range shape.Editors(richTextResource()) {
-		out = append(out, e.Var)
+	for _, editor := range shape.Editors(richTextResource()) {
+		out = append(out, editor.Var)
 	}
 	return out
 }
@@ -170,8 +170,8 @@ func TestRichTextStrayEditorGuard(t *testing.T) {
 // parse with it, and the form template hands it to rte-field. There is
 // no second place the field's format is written down.
 func TestRichTextColumnGeneratesEditor(t *testing.T) {
-	r := richTextResource()
-	files := emitRichText(t, r)
+	resource := richTextResource()
+	files := emitRichText(t, resource)
 
 	wantIn(t, files, "ops/articles/types.go",
 		`"amadan.net/rastrillo/rastrillo/rte"`,
@@ -198,12 +198,12 @@ func TestRichTextColumnGeneratesEditor(t *testing.T) {
 		editorMethodGo)
 	wantIn(t, files, "actions/articles/id/edit_advanced_post/edit-advanced.POST.go",
 		`form.Field{Name: "Notes", Kind: form.Textarea, Normalize: ops_articles.ArticleNotesEditor.NormalizeFor(r, "Notes")},`)
-	for _, p := range []string{
+	for _, path := range []string{
 		"actions/articles/new_get/new.GET.go",
 		"actions/articles/id/edit_get/edit.GET.go",
 		"actions/articles/id/edit_basics_post/edit-basics.POST.go",
 	} {
-		wantIn(t, files, p, editorMethodGo)
+		wantIn(t, files, path, editorMethodGo)
 	}
 	// The editor is handed what the field would store, never the
 	// stored bytes, so an old row's style attribute never reaches the
@@ -216,7 +216,7 @@ func TestRichTextColumnGeneratesEditor(t *testing.T) {
 	wantIn(t, files, "actions/articles/index_get/index.GET.go",
 		`Sub: ops_articles.ArticleSummaryEditor.Text(n.Summary),`)
 
-	form := string(formHTML(r))
+	form := string(formHTML(resource))
 	for _, want := range []string{
 		`{{template "rte-field" dict "L" $L "Name" "Body" "Label" (T $L "resource.articles.field.body") "Value" .Fields.Body "Editor" (.Editor "Body") "Error" (Tf $L (index .Errors "Body") (index .ErrorArgs "Body")) "Required" true}}`,
 		`{{template "rte-field" dict "L" $L "Name" "Notes" `,
@@ -234,12 +234,12 @@ func TestRichTextColumnGeneratesEditor(t *testing.T) {
 // and attribute names: a search for "strong" would find every post with
 // bold in it. It is left out of the search clause.
 func TestRichTextIsNotSearched(t *testing.T) {
-	q := string(queriesSQL(richTextResource()))
-	if strings.Contains(q, "summary LIKE") {
-		t.Errorf("queries.sql searches the rich-text column:\n%s", q)
+	queries := string(queriesSQL(richTextResource()))
+	if strings.Contains(queries, "summary LIKE") {
+		t.Errorf("queries.sql searches the rich-text column:\n%s", queries)
 	}
-	if !strings.Contains(q, "title LIKE") {
-		t.Errorf("queries.sql no longer searches the text column:\n%s", q)
+	if !strings.Contains(queries, "title LIKE") {
+		t.Errorf("queries.sql no longer searches the text column:\n%s", queries)
 	}
 	if got := sqlColumnType(rastrillo.RichText); got != "TEXT NOT NULL DEFAULT ''" {
 		t.Errorf("sqlColumnType(RichText) = %q", got)

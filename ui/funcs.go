@@ -747,19 +747,19 @@ type paginationItem struct {
 // An Editor whose atom declarations Check refuses is an error too: the field
 // would treat those atoms as words on both sides, and an app finds that out
 // from its first render rather than from a save that quietly stored words.
-func rteEditor(v any) (rte.Field, error) {
-	switch e := v.(type) {
+func rteEditor(value any) (rte.Field, error) {
+	switch editor := value.(type) {
 	case rte.Field:
-		return e, e.Check()
+		return editor, editor.Check()
 	case *rte.Field:
-		if e != nil {
-			return *e, e.Check()
+		if editor != nil {
+			return *editor, editor.Check()
 		}
 	}
-	if v == nil {
+	if value == nil {
 		return rte.Field{}, fmt.Errorf("ui: rte-field wants Editor, an rte.Field (the zero rte.Field is the full editor storing HTML)")
 	}
-	return rte.Field{}, fmt.Errorf("ui: rte-field wants Editor to be an rte.Field, got %T", v)
+	return rte.Field{}, fmt.Errorf("ui: rte-field wants Editor to be an rte.Field, got %T", value)
 }
 
 // paginationItems reads the pagination partial's Items, a dict-built

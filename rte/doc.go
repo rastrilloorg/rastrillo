@@ -49,11 +49,11 @@ type atomNode struct {
 }
 
 // sameAtom reports two atoms that store the same bytes.
-func sameAtom(a, b *atomNode) bool {
-	if a == nil || b == nil {
-		return a == b
+func sameAtom(left, right *atomNode) bool {
+	if left == nil || right == nil {
+		return left == right
 	}
-	return a.name == b.name && a.text == b.text && maps.Equal(a.attrs, b.attrs)
+	return left.name == right.name && left.text == right.text && maps.Equal(left.attrs, right.attrs)
 }
 
 // htmlSpace is HTML's whitespace, the set its parser and renderer collapse
@@ -63,8 +63,8 @@ const htmlSpace = " \t\n\f\r"
 
 // blank reports a line with no words: nothing but HTML whitespace.
 func blank(runs []run) bool {
-	for _, r := range runs {
-		if r.atom != nil || strings.Trim(r.text, htmlSpace) != "" {
+	for _, part := range runs {
+		if part.atom != nil || strings.Trim(part.text, htmlSpace) != "" {
 			return false
 		}
 	}
@@ -81,28 +81,28 @@ func blank(runs []run) bool {
 // tags would cost the server seconds per request.
 func mergeRuns(runs []run) []run {
 	kept := make([]run, 0, len(runs))
-	for _, r := range runs {
-		if r.atom != nil || r.text != "" {
-			kept = append(kept, r)
+	for _, part := range runs {
+		if part.atom != nil || part.text != "" {
+			kept = append(kept, part)
 		}
 	}
 	out := kept[:0]
-	for i := 0; i < len(kept); {
-		r := kept[i]
-		j := i + 1
-		for r.atom == nil && j < len(kept) && kept[j].atom == nil &&
-			kept[j].bold == r.bold && kept[j].italic == r.italic && kept[j].href == r.href {
-			j++
+	for index := 0; index < len(kept); {
+		part := kept[index]
+		end := index + 1
+		for part.atom == nil && end < len(kept) && kept[end].atom == nil &&
+			kept[end].bold == part.bold && kept[end].italic == part.italic && kept[end].href == part.href {
+			end++
 		}
-		if j-i > 1 {
-			var b strings.Builder
-			for _, k := range kept[i:j] {
-				b.WriteString(k.text)
+		if end-index > 1 {
+			var builder strings.Builder
+			for _, piece := range kept[index:end] {
+				builder.WriteString(piece.text)
 			}
-			r.text = b.String()
+			part.text = builder.String()
 		}
-		out = append(out, r)
-		i = j
+		out = append(out, part)
+		index = end
 	}
 	return out
 }
@@ -111,33 +111,33 @@ func mergeRuns(runs []run) []run {
 // dropped on the way: a refused line kind becomes a paragraph and a refused
 // mark leaves its words, so turning a feature off never loses text that was
 // saved while it was on.
-func lower(doc []line, f Field) []line {
+func lower(doc []line, field Field) []line {
 	out := make([]line, 0, len(doc))
-	for _, l := range doc {
+	for _, block := range doc {
 		switch {
-		case l.kind == kHeading && f.Off&Heading != 0,
-			l.kind == kSubheading && f.Off&Subheading != 0,
-			l.kind == kBullet && f.Off&Bullets != 0,
-			l.kind == kNumber && f.Off&Numbers != 0:
-			l.kind = kParagraph
+		case block.kind == kHeading && field.Off&Heading != 0,
+			block.kind == kSubheading && field.Off&Subheading != 0,
+			block.kind == kBullet && field.Off&Bullets != 0,
+			block.kind == kNumber && field.Off&Numbers != 0:
+			block.kind = kParagraph
 		}
-		runs := make([]run, len(l.runs))
-		for i, r := range l.runs {
-			if f.Off&Bold != 0 {
-				r.bold = false
+		runs := make([]run, len(block.runs))
+		for index, part := range block.runs {
+			if field.Off&Bold != 0 {
+				part.bold = false
 			}
-			if f.Off&Italic != 0 {
-				r.italic = false
+			if field.Off&Italic != 0 {
+				part.italic = false
 			}
-			if f.Off&Link != 0 {
-				r.href = ""
+			if field.Off&Link != 0 {
+				part.href = ""
 			}
-			runs[i] = r
+			runs[index] = part
 		}
-		l.runs = mergeRuns(runs)
-		out = append(out, l)
+		block.runs = mergeRuns(runs)
+		out = append(out, block)
 	}
-	if f.Single {
+	if field.Single {
 		return []line{joinLines(out)}
 	}
 	return out
@@ -154,24 +154,24 @@ var lineBreaks = strings.NewReplacer("\r", " ", "\n", " ")
 // edits would change the value.
 func joinLines(doc []line) line {
 	var runs []run
-	for _, l := range doc {
-		if l.kind == kAtom {
+	for _, block := range doc {
+		if block.kind == kAtom {
 			// A block atom has no place in one line, and turning a
 			// feature off never loses words: it becomes its words.
-			l.runs = nil
-			if l.atom.text != "" {
-				l.runs = []run{{text: l.atom.text}}
+			block.runs = nil
+			if block.atom.text != "" {
+				block.runs = []run{{text: block.atom.text}}
 			}
 		}
-		if len(l.runs) == 0 {
+		if len(block.runs) == 0 {
 			continue
 		}
 		if len(runs) > 0 {
 			runs = append(runs, run{text: " "})
 		}
-		for _, r := range l.runs {
-			r.text = lineBreaks.Replace(r.text)
-			runs = append(runs, r)
+		for _, part := range block.runs {
+			part.text = lineBreaks.Replace(part.text)
+			runs = append(runs, part)
 		}
 	}
 	for len(runs) > 0 && runs[0].atom == nil {
@@ -181,12 +181,12 @@ func joinLines(doc []line) line {
 		}
 		runs = runs[1:]
 	}
-	for n := len(runs); n > 0 && runs[n-1].atom == nil; n = len(runs) {
-		runs[n-1].text = strings.TrimRight(runs[n-1].text, htmlSpace)
-		if runs[n-1].text != "" {
+	for count := len(runs); count > 0 && runs[count-1].atom == nil; count = len(runs) {
+		runs[count-1].text = strings.TrimRight(runs[count-1].text, htmlSpace)
+		if runs[count-1].text != "" {
 			break
 		}
-		runs = runs[:n-1]
+		runs = runs[:count-1]
 	}
 	return line{kind: kParagraph, runs: mergeRuns(runs)}
 }

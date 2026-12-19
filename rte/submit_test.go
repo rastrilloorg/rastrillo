@@ -10,16 +10,16 @@ import (
 )
 
 func posted(form url.Values) *http.Request {
-	r := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(form.Encode()))
-	r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	return r
+	request := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(form.Encode()))
+	request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	return request
 }
 
 // A value typed into the bare textarea (no editor mark) is plain text in an
 // HTML field: every character survives, each line a paragraph. The editor's
 // own submissions (marked) are HTML. Markdown is read as Markdown either way.
 func TestNormalizeForReadsTheValueAsItWasWritten(t *testing.T) {
-	for _, c := range []struct {
+	for _, testCase := range []struct {
 		name   string
 		f      Field
 		value  string
@@ -37,14 +37,14 @@ func TestNormalizeForReadsTheValueAsItWasWritten(t *testing.T) {
 		{"markdown: unmarked", Field{Format: Markdown}, "**b** x<y", false, `**b** x\<y`},
 		{"markdown: marked", Field{Format: Markdown}, "**b** x<y", true, `**b** x\<y`},
 	} {
-		t.Run(c.name, func(t *testing.T) {
-			form := url.Values{"Body": {c.value}}
-			if c.marked {
+		t.Run(testCase.name, func(t *testing.T) {
+			form := url.Values{"Body": {testCase.value}}
+			if testCase.marked {
 				form.Set("Body"+EditorMark, "1")
 			}
-			r := posted(form)
-			if got := c.f.NormalizeFor(r, "Body")(r.PostFormValue("Body")); got != c.want {
-				t.Errorf("stored %q, want %q", got, c.want)
+			request := posted(form)
+			if got := testCase.f.NormalizeFor(request, "Body")(request.PostFormValue("Body")); got != testCase.want {
+				t.Errorf("stored %q, want %q", got, testCase.want)
 			}
 		})
 	}
@@ -52,8 +52,8 @@ func TestNormalizeForReadsTheValueAsItWasWritten(t *testing.T) {
 
 // Another field's mark is not this one's.
 func TestNormalizeForReadsOnlyItsOwnMark(t *testing.T) {
-	r := posted(url.Values{"Body": {"x<y"}, "Summary" + EditorMark: {"1"}})
-	if got := (Field{}).NormalizeFor(r, "Body")("x<y"); got != "<p>x&lt;y</p>" {
+	request := posted(url.Values{"Body": {"x<y"}, "Summary" + EditorMark: {"1"}})
+	if got := (Field{}).NormalizeFor(request, "Body")("x<y"); got != "<p>x&lt;y</p>" {
 		t.Errorf("stored %q", got)
 	}
 }
@@ -76,7 +76,7 @@ func TestEditorMarkMatchesTheScript(t *testing.T) {
 // words keeps its empty lines byte for byte.
 func TestNormalizeStoresAWordlessBodyEmpty(t *testing.T) {
 	html, md := Field{}, Field{Format: Markdown}
-	for _, c := range []struct {
+	for _, testCase := range []struct {
 		name   string
 		f      Field
 		value  string
@@ -110,27 +110,27 @@ func TestNormalizeStoresAWordlessBodyEmpty(t *testing.T) {
 		{"html: words keep their empty lines", html, "<p>a</p><p></p><p></p>", true, "<p>a</p>\n<p></p>\n<p></p>"},
 		{"markdown: words", md, "a\n\n\n\nb", false, "a\n\nb"},
 	} {
-		t.Run(c.name, func(t *testing.T) {
-			if c.marked {
+		t.Run(testCase.name, func(t *testing.T) {
+			if testCase.marked {
 				// A marked value is the format's own markup, which is also
 				// what an API write hands Normalize directly.
-				if got := c.f.Normalize(c.value); got != c.want {
-					t.Errorf("Normalize stored %q, want %q", got, c.want)
+				if got := testCase.f.Normalize(testCase.value); got != testCase.want {
+					t.Errorf("Normalize stored %q, want %q", got, testCase.want)
 				}
 			}
-			form := url.Values{"Body": {c.value}}
-			if c.marked {
+			form := url.Values{"Body": {testCase.value}}
+			if testCase.marked {
 				form.Set("Body"+EditorMark, "1")
 			}
-			r := posted(form)
-			if got := c.f.NormalizeFor(r, "Body")(r.PostFormValue("Body")); got != c.want {
-				t.Errorf("NormalizeFor stored %q, want %q", got, c.want)
+			request := posted(form)
+			if got := testCase.f.NormalizeFor(request, "Body")(request.PostFormValue("Body")); got != testCase.want {
+				t.Errorf("NormalizeFor stored %q, want %q", got, testCase.want)
 			}
 		})
 	}
 
 	// Only an atom, in either format: kept, so Required passes.
-	for _, c := range []struct {
+	for _, testCase := range []struct {
 		name  string
 		f     Field
 		value string
@@ -141,9 +141,9 @@ func TestNormalizeStoresAWordlessBodyEmpty(t *testing.T) {
 		{"html: atom with no words", Field{Atoms: testAtoms}, `<p><span data-rst-atom="tag" data-id="7"></span></p>`},
 		{"markdown: inline atom alone", Field{Format: Markdown, Atoms: testAtoms}, `<span data-rst-atom="tag" data-id="7">seven</span>`},
 	} {
-		t.Run(c.name, func(t *testing.T) {
-			if got := c.f.Normalize(c.value); got == "" || !strings.Contains(got, "data-rst-atom") {
-				t.Errorf("Normalize(%q) = %q, want the atom kept", c.value, got)
+		t.Run(testCase.name, func(t *testing.T) {
+			if got := testCase.f.Normalize(testCase.value); got == "" || !strings.Contains(got, "data-rst-atom") {
+				t.Errorf("Normalize(%q) = %q, want the atom kept", testCase.value, got)
 			}
 		})
 	}

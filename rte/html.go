@@ -21,31 +21,31 @@ import (
 // letters there and Unicode lowercasing maps some lookalikes (U+0130) onto
 // them. The address itself is kept exactly as written.
 func linkOK(href string) bool {
-	for _, c := range href {
-		if unicode.IsControl(c) {
+	for _, char := range href {
+		if unicode.IsControl(char) {
 			return false
 		}
 	}
-	s := strings.TrimLeft(href, " ")
-	colon := strings.IndexByte(s, ':')
+	text := strings.TrimLeft(href, " ")
+	colon := strings.IndexByte(text, ':')
 	if colon < 0 {
 		return false
 	}
-	switch asciiLower(s[:colon]) {
+	switch asciiLower(text[:colon]) {
 	case "https", "http", "mailto":
 		return true
 	}
 	return false
 }
 
-func asciiLower(s string) string {
-	b := []byte(s)
-	for i, c := range b {
-		if 'A' <= c && c <= 'Z' {
-			b[i] = c + 'a' - 'A'
+func asciiLower(text string) string {
+	data := []byte(text)
+	for index, char := range data {
+		if 'A' <= char && char <= 'Z' {
+			data[index] = char + 'a' - 'A'
 		}
 	}
-	return string(b)
+	return string(data)
 }
 
 // dropped are the elements whose whole subtree goes, in any namespace (SVG
@@ -69,24 +69,24 @@ var dropped = map[string]bool{
 // DOMParser does, because the JS codec must build the same tree from the same
 // bytes and the two parsers only agree when both follow the HTML5 tree
 // builder from the same starting point.
-func parseHTML(s string, f Field) []line {
-	s = cleanHTML(s)
-	root, err := html.ParseWithOptions(strings.NewReader(s), html.ParseOptionEnableScripting(false))
+func parseHTML(text string, field Field) []line {
+	text = cleanHTML(text)
+	root, err := html.ParseWithOptions(strings.NewReader(text), html.ParseOptionEnableScripting(false))
 	if err != nil {
 		// x/net/html refuses a tree nested deeper than 512 elements, and a
 		// strings.Reader cannot fail, so this is that. No editor writes such
 		// a thing, but storing "" for it would silently lose a person's words.
-		return parseHTMLTokens(s)
+		return parseHTMLTokens(text)
 	}
 	body := findBody(root)
 	if body == nil {
 		// A frameset document has no body and so no words.
 		return nil
 	}
-	r := &reader{atoms: f.atoms()}
-	r.walk(body, scope{})
-	r.flush(false, kParagraph)
-	return r.doc
+	readerState := &reader{atoms: field.atoms()}
+	readerState.walk(body, scope{})
+	readerState.flush(false, kParagraph)
+	return readerState.doc
 }
 
 // cleanHTML is what both parsers here read instead of the value as sent.
@@ -102,8 +102,8 @@ func parseHTML(s string, f Field) []line {
 // U+FFFD by context (an attribute, a title, a table) and both agree, but a
 // NUL is never a character a person meant, so dropping it everywhere costs
 // nothing and leaves no context to disagree about. rte-html.js does the same.
-func cleanHTML(s string) string {
-	return strings.ReplaceAll(strings.ToValidUTF8(s, "\uFFFD"), "\x00", "")
+func cleanHTML(text string) string {
+	return strings.ReplaceAll(strings.ToValidUTF8(text, "\uFFFD"), "\x00", "")
 }
 
 func findBody(doc *html.Node) *html.Node {
@@ -111,9 +111,9 @@ func findBody(doc *html.Node) *html.Node {
 		if top.Type != html.ElementNode || top.Data != "html" {
 			continue
 		}
-		for c := top.FirstChild; c != nil; c = c.NextSibling {
-			if c.Type == html.ElementNode && c.Data == "body" && c.Namespace == "" {
-				return c
+		for child := top.FirstChild; child != nil; child = child.NextSibling {
+			if child.Type == html.ElementNode && child.Data == "body" && child.Namespace == "" {
+				return child
 			}
 		}
 	}
@@ -172,7 +172,7 @@ type frame struct {
 // foreign is an SVG or MathML element: those share names with HTML ones (an
 // svg <a> takes an href too), so only HTML elements carry meaning and the
 // rest give their words. href is asked for only on an <a>.
-func (r *reader) enter(name string, foreign bool, href func() (string, bool), sc scope) frame {
+func (readerState *reader) enter(name string, foreign bool, href func() (string, bool), sc scope) frame {
 	if dropped[name] {
 		return frame{role: roleDrop}
 	}
@@ -181,7 +181,7 @@ func (r *reader) enter(name string, foreign bool, href func() (string, bool), sc
 	}
 	switch name {
 	case "br":
-		r.breakLine(sc.kind)
+		readerState.breakLine(sc.kind)
 		return frame{role: roleBreak}
 	case "strong", "b":
 		sc.bold = true
@@ -191,42 +191,42 @@ func (r *reader) enter(name string, foreign bool, href func() (string, bool), sc
 		// An unsafe address unlinks its words even inside a safe link, so
 		// what a reader sees linked is always the address the markup says.
 		sc.href = ""
-		if h, ok := href(); ok && linkOK(h) {
-			sc.href = h
+		if address, ok := href(); ok && linkOK(address) {
+			sc.href = address
 		}
 	case "ul":
-		return r.enterList(sc, kBullet)
+		return readerState.enterList(sc, kBullet)
 	case "ol":
-		return r.enterList(sc, kNumber)
+		return readerState.enterList(sc, kNumber)
 	case "h1", "h2":
-		return r.enterBlock(sc, kHeading)
+		return readerState.enterBlock(sc, kHeading)
 	case "h3", "h4", "h5", "h6":
-		return r.enterBlock(sc, kSubheading)
+		return readerState.enterBlock(sc, kSubheading)
 	case "li":
 		if sc.list != kParagraph {
-			return r.enterBlock(sc, sc.list)
+			return readerState.enterBlock(sc, sc.list)
 		}
 		// An item outside any list is only a line, like a div.
-		return r.enterBlock(sc, sc.kind)
+		return readerState.enterBlock(sc, sc.kind)
 	case "p", "div":
 		// A paragraph inside a heading or an item is how pasted markup
 		// often wraps words (<li><p>a</p></li>); it marks where a line
 		// starts and ends but leaves the line the kind its container gave.
-		return r.enterBlock(sc, sc.kind)
+		return readerState.enterBlock(sc, sc.kind)
 	}
 	return frame{sc: sc}
 }
 
-func (r *reader) enterBlock(sc scope, kind lineKind) frame {
-	r.flush(false, sc.kind)
+func (readerState *reader) enterBlock(sc scope, kind lineKind) frame {
+	readerState.flush(false, sc.kind)
 	sc.kind, sc.inLine = kind, true
-	return frame{role: roleBlock, sc: sc, kind: kind, start: len(r.doc)}
+	return frame{role: roleBlock, sc: sc, kind: kind, start: len(readerState.doc)}
 }
 
 // enterList: a list is not a line, but it is a boundary, so words before a
 // nested list belong to the item above it, not to the first item inside it.
-func (r *reader) enterList(sc scope, kind lineKind) frame {
-	r.flush(false, sc.kind)
+func (readerState *reader) enterList(sc scope, kind lineKind) frame {
+	readerState.flush(false, sc.kind)
 	sc.list = kind
 	return frame{role: roleList, sc: sc}
 }
@@ -234,54 +234,54 @@ func (r *reader) enterList(sc scope, kind lineKind) frame {
 // leave ends an element enter started. A block that produced no line is an
 // empty line of its own: that is how <p></p> keeps an empty line while
 // <div><p>a</p></div> stays one line, not two.
-func (r *reader) leave(f frame) {
-	switch f.role {
+func (readerState *reader) leave(element frame) {
+	switch element.role {
 	case roleBlock:
-		r.flush(false, f.kind)
-		if len(r.doc) == f.start {
-			r.doc = append(r.doc, line{kind: f.kind})
+		readerState.flush(false, element.kind)
+		if len(readerState.doc) == element.start {
+			readerState.doc = append(readerState.doc, line{kind: element.kind})
 		}
 	case roleList:
-		r.flush(false, f.sc.kind)
+		readerState.flush(false, element.sc.kind)
 	}
 }
 
-func (r *reader) walk(n *html.Node, sc scope) {
-	for c := n.FirstChild; c != nil; c = c.NextSibling {
-		switch c.Type {
+func (readerState *reader) walk(node *html.Node, sc scope) {
+	for child := node.FirstChild; child != nil; child = child.NextSibling {
+		switch child.Type {
 		case html.TextNode:
-			r.text(c.Data, sc)
+			readerState.text(child.Data, sc)
 		case html.ElementNode:
-			r.element(c, sc)
+			readerState.element(child, sc)
 		}
 	}
 }
 
-func (r *reader) element(n *html.Node, sc scope) {
-	if a := r.atomOf(n); a != nil {
-		r.atom(a, n, sc)
+func (readerState *reader) element(node *html.Node, sc scope) {
+	if atom := readerState.atomOf(node); atom != nil {
+		readerState.atom(atom, node, sc)
 		return
 	}
-	f := r.enter(n.Data, n.Namespace != "", func() (string, bool) { return nodeAttr(n, "href") }, sc)
-	if f.role == roleDrop || f.role == roleBreak {
+	element := readerState.enter(node.Data, node.Namespace != "", func() (string, bool) { return nodeAttr(node, "href") }, sc)
+	if element.role == roleDrop || element.role == roleBreak {
 		return
 	}
-	r.walk(n, f.sc)
-	r.leave(f)
+	readerState.walk(node, element.sc)
+	readerState.leave(element)
 }
 
 // atomOf is the declared atom an element stores, or nil. Only an HTML span
 // or div is one, and only by a name the field declares: anything else with a
 // data-rst-atom is read as the markup it is, which keeps its words.
-func (r *reader) atomOf(n *html.Node) *Atom {
-	if len(r.atoms) == 0 || n.Namespace != "" || n.Data != "span" && n.Data != "div" {
+func (readerState *reader) atomOf(node *html.Node) *Atom {
+	if len(readerState.atoms) == 0 || node.Namespace != "" || node.Data != "span" && node.Data != "div" {
 		return nil
 	}
-	name, ok := nodeAttr(n, "data-rst-atom")
+	name, ok := nodeAttr(node, "data-rst-atom")
 	if !ok {
 		return nil
 	}
-	return r.atoms[name]
+	return readerState.atoms[name]
 }
 
 // atom reads a declared atom's element whole: nothing inside it is markup to
@@ -292,80 +292,80 @@ func (r *reader) atomOf(n *html.Node) *Atom {
 // that what owns the line is the atom and not a heading or an item it sits
 // in. One in any other place, or spelt with the other tag, becomes its words
 // where it stands, which is what an atom the field did not declare becomes.
-func (r *reader) atom(a *Atom, n *html.Node, sc scope) {
-	node := &atomNode{name: a.Name, attrs: make(map[string]string, len(a.Attrs)), text: atomWords(n)}
-	for _, k := range a.Attrs {
-		node.attrs[k], _ = nodeAttr(n, "data-"+k)
+func (readerState *reader) atom(atom *Atom, elementNode *html.Node, sc scope) {
+	node := &atomNode{name: atom.Name, attrs: make(map[string]string, len(atom.Attrs)), text: atomWords(elementNode)}
+	for _, key := range atom.Attrs {
+		node.attrs[key], _ = nodeAttr(elementNode, "data-"+key)
 	}
 	switch {
-	case !a.Block && n.Data == "span":
-		if !r.open {
-			r.open, r.kind, r.cur = true, sc.kind, nil
+	case !atom.Block && elementNode.Data == "span":
+		if !readerState.open {
+			readerState.open, readerState.kind, readerState.cur = true, sc.kind, nil
 		}
-		r.cur = append(r.cur, run{atom: node, bold: sc.bold, italic: sc.italic, href: sc.href})
-	case a.Block && n.Data == "div" && !sc.inLine && sc.list == kParagraph:
-		r.flush(false, sc.kind)
-		r.doc = append(r.doc, line{kind: kAtom, atom: node})
+		readerState.cur = append(readerState.cur, run{atom: node, bold: sc.bold, italic: sc.italic, href: sc.href})
+	case atom.Block && elementNode.Data == "div" && !sc.inLine && sc.list == kParagraph:
+		readerState.flush(false, sc.kind)
+		readerState.doc = append(readerState.doc, line{kind: kAtom, atom: node})
 	default:
-		r.add(node.text, sc)
+		readerState.add(node.text, sc)
 	}
 }
 
 // atomWords is an atom's words: the text inside its element, at any depth,
 // less the elements whose content is never words (dropped). Markup inside
 // is not kept, so the atom's words are text and nothing else.
-func atomWords(n *html.Node) string {
-	var b strings.Builder
+func atomWords(node *html.Node) string {
+	var builder strings.Builder
 	var walk func(*html.Node)
-	walk = func(n *html.Node) {
-		for c := n.FirstChild; c != nil; c = c.NextSibling {
+	walk = func(node *html.Node) {
+		for char := node.FirstChild; char != nil; char = char.NextSibling {
 			switch {
-			case c.Type == html.TextNode:
-				b.WriteString(c.Data)
-			case c.Type == html.ElementNode && !dropped[c.Data]:
-				walk(c)
+			case char.Type == html.TextNode:
+				builder.WriteString(char.Data)
+			case char.Type == html.ElementNode && !dropped[char.Data]:
+				walk(char)
 			}
 		}
 	}
-	walk(n)
-	return b.String()
+	walk(node)
+	return builder.String()
 }
 
-func (r *reader) text(s string, sc scope) {
+func (readerState *reader) text(text string, sc scope) {
 	if sc.inLine {
-		r.add(s, sc)
+		readerState.add(text, sc)
 		return
 	}
-	for i, piece := range strings.Split(s, "\n") {
-		if i > 0 {
-			r.flush(false, sc.kind)
+	for index, piece := range strings.Split(text, "\n") {
+		if index > 0 {
+			readerState.flush(false, sc.kind)
 		}
-		r.add(piece, sc)
+		readerState.add(piece, sc)
 	}
 }
 
-func (r *reader) add(s string, sc scope) {
-	if s == "" {
+func (readerState *reader) add(text string, sc scope) {
+	if text == "" {
 		return
 	}
-	if !r.open {
-		r.open, r.kind, r.cur = true, sc.kind, nil
+	if !readerState.open {
+		readerState.open, readerState.kind, readerState.cur = true, sc.kind, nil
 	}
-	r.cur = append(r.cur, run{text: s, bold: sc.bold, italic: sc.italic, href: sc.href})
+	readerState.cur = append(readerState.cur, run{text: text, bold: sc.bold, italic: sc.italic, href: sc.href})
 }
 
 // flush ends the open line. A line of nothing but whitespace is not a line:
 // it is the indentation and newlines between blocks in hand-written markup.
 // force (a br) emits it even so, empty, because a br is a person ending a
 // line on purpose.
-func (r *reader) flush(force bool, kind lineKind) {
+func (readerState *reader) flush(force bool, kind lineKind) {
 	switch {
-	case r.open && !blank(r.cur):
-		r.doc = append(r.doc, line{kind: r.kind, runs: mergeRuns(r.cur)})
+	case readerState.open && !blank(readerState.cur):
+		readerState.doc = append(readerState.doc, line{kind: readerState.kind, runs: mergeRuns(readerState.cur)})
 	case force:
-		r.doc = append(r.doc, line{kind: kind})
+		readerState.doc = append(readerState.doc, line{kind: kind})
 	}
-	r.open, r.cur = false, nil
+	readerState.open, readerState.cur = false, nil
 }
 
 // breakLine is a br. It ends the line, empty or not, and the next line
@@ -378,8 +378,8 @@ func (r *reader) flush(force bool, kind lineKind) {
 // browsers' own) write <p><br></p> for one empty line, and a trailing br is
 // invisible when rendered, so counting it would add a line to every value
 // those editors wrote.
-func (r *reader) breakLine(kind lineKind) {
-	r.flush(true, kind)
+func (readerState *reader) breakLine(kind lineKind) {
+	readerState.flush(true, kind)
 }
 
 // voidElements never have content, so a tag of theirs opens nothing.
@@ -445,26 +445,26 @@ var stopAt = map[string]bool{"svg": true, "math": true, "noscript": true, "frame
 // TestHTMLTokenPathMatchesTreePath holds it to the tree path on every shared
 // fixture instead; FuzzNormalizeHTML fuzzes it, and FuzzDeepPathHidesDropped
 // checks that no text the tree path hides comes out of it.
-func parseHTMLTokens(s string) []line {
+func parseHTMLTokens(text string) []line {
 	type open struct {
 		name string
 		f    frame
 	}
-	r := &reader{}
+	readerState := &reader{}
 	var stack []open
 	// opened counts the open elements of each name, so an end tag with no
 	// element to close is ignored without scanning the stack: scanning on
 	// every stray end tag made 50,000 of them under 50,000 open spans cost
 	// two seconds. A scan now only passes elements it then closes.
 	opened := map[string]int{}
-	push := func(o open) {
-		stack = append(stack, o)
-		opened[o.name]++
+	push := func(entry open) {
+		stack = append(stack, entry)
+		opened[entry.name]++
 	}
 	pop := func() {
-		o := stack[len(stack)-1]
-		r.leave(o.f)
-		opened[o.name]--
+		entry := stack[len(stack)-1]
+		readerState.leave(entry.f)
+		opened[entry.name]--
 		stack = stack[:len(stack)-1]
 	}
 	top := func() scope {
@@ -481,9 +481,9 @@ func parseHTMLTokens(s string) []line {
 	// until something that belongs to the body arrives. A title's words
 	// there are the page's name inside the dropped head, not the document's.
 	inHead := true
-	z := html.NewTokenizer(strings.NewReader(s))
+	tokens := html.NewTokenizer(strings.NewReader(text))
 	for {
-		tt := z.Next()
+		tt := tokens.Next()
 		if tt == html.ErrorToken {
 			break
 		}
@@ -494,10 +494,10 @@ func parseHTMLTokens(s string) []line {
 		isStart := tt == html.StartTagToken || tt == html.SelfClosingTagToken
 		switch tt {
 		case html.StartTagToken, html.EndTagToken, html.SelfClosingTagToken:
-			b, more := z.TagName()
-			name, hasAttr = string(b), more
+			tag, more := tokens.TagName()
+			name, hasAttr = string(tag), more
 		case html.TextToken:
-			text = string(z.Text())
+			text = string(tokens.Text())
 		}
 		// Checked before the skip: a <template> holding an <svg> is the
 		// same unknown ground.
@@ -555,7 +555,7 @@ func parseHTMLTokens(s string) []line {
 		switch tt {
 		case html.TextToken:
 			// No NUL reaches here: cleanHTML took them out.
-			r.text(text, sc)
+			readerState.text(text, sc)
 		case html.StartTagToken, html.SelfClosingTagToken:
 			if name == "head" {
 				// The tree builder ignores a head start tag in the body.
@@ -563,30 +563,30 @@ func parseHTMLTokens(s string) []line {
 			}
 			href := func() (string, bool) {
 				for more := hasAttr; more; {
-					var k, v []byte
-					k, v, more = z.TagAttr()
-					if string(k) == "href" {
-						return string(v), true
+					var key, value []byte
+					key, value, more = tokens.TagAttr()
+					if string(key) == "href" {
+						return string(value), true
 					}
 				}
 				return "", false
 			}
-			f := r.enter(name, false, href, sc)
+			element := readerState.enter(name, false, href, sc)
 			switch {
-			case f.role == roleDrop:
+			case element.role == roleDrop:
 				// HTML ignores the slash on <template/>: it still opens.
 				skip, depth = name, 1
 				continue
-			case f.role == roleBreak, voidElements[name]:
+			case element.role == roleBreak, voidElements[name]:
 				continue
 			}
-			push(open{name: name, f: f})
+			push(open{name: name, f: element})
 		case html.EndTagToken:
 			if opened[name] == 0 {
 				// The tree builder reads a stray </br> as <br> and a stray
 				// </p> as an empty paragraph.
 				if name == "br" || name == "p" {
-					r.leave(r.enter(name, false, nil, sc))
+					readerState.leave(readerState.enter(name, false, nil, sc))
 				}
 				continue
 			}
@@ -599,16 +599,16 @@ func parseHTMLTokens(s string) []line {
 	for len(stack) > 0 {
 		pop()
 	}
-	r.flush(false, kParagraph)
-	return r.doc
+	readerState.flush(false, kParagraph)
+	return readerState.doc
 }
 
 // nodeAttr is the first value of an attribute, as a browser's getAttribute
 // returns it.
-func nodeAttr(n *html.Node, key string) (string, bool) {
-	for _, a := range n.Attr {
-		if a.Namespace == "" && a.Key == key {
-			return a.Val, true
+func nodeAttr(node *html.Node, key string) (string, bool) {
+	for _, attribute := range node.Attr {
+		if attribute.Namespace == "" && attribute.Key == key {
+			return attribute.Val, true
 		}
 	}
 	return "", false
@@ -624,7 +624,7 @@ func nodeAttr(n *html.Node, key string) (string, bool) {
 //
 // draw writes an atom (block: one that owns its line); nil writes the stored
 // tag. Render passes the app's renderers here, and nothing else does.
-func writeHTML(doc []line, draw func(a *atomNode, block bool) string) string {
+func writeHTML(doc []line, draw func(atom *atomNode, block bool) string) string {
 	// A field nobody filled in is stored empty, not as "<p></p>", so an
 	// untouched optional field reads as empty to the app.
 	if len(doc) == 0 || len(doc) == 1 && doc[0].kind == kParagraph && len(mergeRuns(doc[0].runs)) == 0 {
@@ -634,30 +634,30 @@ func writeHTML(doc []line, draw func(a *atomNode, block bool) string) string {
 		draw = storedAtomHTML
 	}
 	blocks := make([]string, 0, len(doc))
-	for i := 0; i < len(doc); i++ {
-		l := doc[i]
-		switch l.kind {
+	for index := 0; index < len(doc); index++ {
+		block := doc[index]
+		switch block.kind {
 		case kParagraph:
-			blocks = append(blocks, "<p>"+writeRunsHTML(l.runs, draw)+"</p>")
+			blocks = append(blocks, "<p>"+writeRunsHTML(block.runs, draw)+"</p>")
 		case kHeading:
-			blocks = append(blocks, "<h2>"+writeRunsHTML(l.runs, draw)+"</h2>")
+			blocks = append(blocks, "<h2>"+writeRunsHTML(block.runs, draw)+"</h2>")
 		case kSubheading:
-			blocks = append(blocks, "<h3>"+writeRunsHTML(l.runs, draw)+"</h3>")
+			blocks = append(blocks, "<h3>"+writeRunsHTML(block.runs, draw)+"</h3>")
 		case kBullet, kNumber:
 			tag := "ul"
-			if l.kind == kNumber {
+			if block.kind == kNumber {
 				tag = "ol"
 			}
-			var b strings.Builder
-			b.WriteString("<" + tag + ">\n")
-			for ; i < len(doc) && doc[i].kind == l.kind; i++ {
-				b.WriteString("<li>" + writeRunsHTML(doc[i].runs, draw) + "</li>\n")
+			var builder strings.Builder
+			builder.WriteString("<" + tag + ">\n")
+			for ; index < len(doc) && doc[index].kind == block.kind; index++ {
+				builder.WriteString("<li>" + writeRunsHTML(doc[index].runs, draw) + "</li>\n")
 			}
-			i--
-			b.WriteString("</" + tag + ">")
-			blocks = append(blocks, b.String())
+			index--
+			builder.WriteString("</" + tag + ">")
+			blocks = append(blocks, builder.String())
 		case kAtom:
-			blocks = append(blocks, draw(l.atom, true))
+			blocks = append(blocks, draw(block.atom, true))
 		}
 	}
 	return strings.Join(blocks, "\n")
@@ -668,27 +668,27 @@ func writeHTML(doc []line, draw func(a *atomNode, block bool) string) string {
 // value, since a missing one reads back as "": so equal atoms write equal
 // bytes on both sides, and the JS codec, whose atoms always carry every
 // attribute, cannot disagree about an empty one.
-func storedAtomHTML(a *atomNode, block bool) string {
+func storedAtomHTML(atom *atomNode, block bool) string {
 	tag := "span"
 	if block {
 		tag = "div"
 	}
-	var b strings.Builder
-	b.WriteString("<" + tag + ` data-rst-atom="` + a.name + `"`)
-	for _, k := range sortedAttrs(a) {
-		b.WriteString(" data-" + k + `="` + attrEscaper.Replace(a.attrs[k]) + `"`)
+	var builder strings.Builder
+	builder.WriteString("<" + tag + ` data-rst-atom="` + atom.name + `"`)
+	for _, key := range sortedAttrs(atom) {
+		builder.WriteString(" data-" + key + `="` + attrEscaper.Replace(atom.attrs[key]) + `"`)
 	}
-	b.WriteString(">" + textEscaper.Replace(a.text) + "</" + tag + ">")
-	return b.String()
+	builder.WriteString(">" + textEscaper.Replace(atom.text) + "</" + tag + ">")
+	return builder.String()
 }
 
 // sortedAttrs is the keys of an atom's attributes that have a value, in name
 // order: the order both writers write them in.
-func sortedAttrs(a *atomNode) []string {
-	keys := make([]string, 0, len(a.attrs))
-	for k, v := range a.attrs {
-		if v != "" {
-			keys = append(keys, k)
+func sortedAttrs(atom *atomNode) []string {
+	keys := make([]string, 0, len(atom.attrs))
+	for key, value := range atom.attrs {
+		if value != "" {
+			keys = append(keys, key)
 		}
 	}
 	slices.Sort(keys)
@@ -698,59 +698,59 @@ func sortedAttrs(a *atomNode) []string {
 // writeRunsHTML is one line's inline content, nesting marks link outside bold
 // outside italic. Fixing the order is what lets equal documents write equal
 // bytes, whatever order the input nested its tags in. draw is as writeHTML's.
-func writeRunsHTML(runs []run, draw func(a *atomNode, block bool) string) string {
+func writeRunsHTML(runs []run, draw func(atom *atomNode, block bool) string) string {
 	if draw == nil {
 		draw = storedAtomHTML
 	}
-	var b strings.Builder
-	writeLinks(&b, mergeRuns(runs), draw)
-	return b.String()
+	var builder strings.Builder
+	writeLinks(&builder, mergeRuns(runs), draw)
+	return builder.String()
 }
 
-func writeLinks(b *strings.Builder, runs []run, draw func(*atomNode, bool) string) {
+func writeLinks(builder *strings.Builder, runs []run, draw func(*atomNode, bool) string) {
 	for len(runs) > 0 {
-		n := 1
-		for n < len(runs) && runs[n].href == runs[0].href {
-			n++
+		count := 1
+		for count < len(runs) && runs[count].href == runs[0].href {
+			count++
 		}
-		if h := runs[0].href; h != "" {
-			b.WriteString(`<a href="` + attrEscaper.Replace(h) + `">`)
-			writeBold(b, runs[:n], draw)
-			b.WriteString("</a>")
+		if address := runs[0].href; address != "" {
+			builder.WriteString(`<a href="` + attrEscaper.Replace(address) + `">`)
+			writeBold(builder, runs[:count], draw)
+			builder.WriteString("</a>")
 		} else {
-			writeBold(b, runs[:n], draw)
+			writeBold(builder, runs[:count], draw)
 		}
-		runs = runs[n:]
+		runs = runs[count:]
 	}
 }
 
-func writeBold(b *strings.Builder, runs []run, draw func(*atomNode, bool) string) {
+func writeBold(builder *strings.Builder, runs []run, draw func(*atomNode, bool) string) {
 	for len(runs) > 0 {
-		n := 1
-		for n < len(runs) && runs[n].bold == runs[0].bold {
-			n++
+		count := 1
+		for count < len(runs) && runs[count].bold == runs[0].bold {
+			count++
 		}
 		if runs[0].bold {
-			b.WriteString("<strong>")
-			writeItalic(b, runs[:n], draw)
-			b.WriteString("</strong>")
+			builder.WriteString("<strong>")
+			writeItalic(builder, runs[:count], draw)
+			builder.WriteString("</strong>")
 		} else {
-			writeItalic(b, runs[:n], draw)
+			writeItalic(builder, runs[:count], draw)
 		}
-		runs = runs[n:]
+		runs = runs[count:]
 	}
 }
 
-func writeItalic(b *strings.Builder, runs []run, draw func(*atomNode, bool) string) {
-	for _, r := range runs {
-		s := textEscaper.Replace(r.text)
-		if r.atom != nil {
-			s = draw(r.atom, false)
+func writeItalic(builder *strings.Builder, runs []run, draw func(*atomNode, bool) string) {
+	for _, part := range runs {
+		text := textEscaper.Replace(part.text)
+		if part.atom != nil {
+			text = draw(part.atom, false)
 		}
-		if r.italic {
-			b.WriteString("<em>" + s + "</em>")
+		if part.italic {
+			builder.WriteString("<em>" + text + "</em>")
 		} else {
-			b.WriteString(s)
+			builder.WriteString(text)
 		}
 	}
 }

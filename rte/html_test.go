@@ -44,12 +44,12 @@ func parseOff(t testing.TB, names []string) Feature {
 		"numbers": Numbers, "bold": Bold, "italic": Italic, "link": Link,
 	}
 	var off Feature
-	for _, n := range names {
-		b, ok := bits[n]
+	for _, name := range names {
+		bit, ok := bits[name]
 		if !ok {
-			t.Fatalf("fixture names unknown feature %q", n)
+			t.Fatalf("fixture names unknown feature %q", name)
 		}
-		off |= b
+		off |= bit
 	}
 	return off
 }
@@ -57,13 +57,13 @@ func parseOff(t testing.TB, names []string) Feature {
 func TestHTMLFixtures(t *testing.T) {
 	for _, fx := range loadFixtures(t, "testdata/codec/html.json") {
 		t.Run(fx.Name, func(t *testing.T) {
-			f := Field{Off: parseOff(t, fx.Off), Single: fx.Single}
-			if got := f.codec(fx.In); got != fx.Out {
+			field := Field{Off: parseOff(t, fx.Off), Single: fx.Single}
+			if got := field.codec(fx.In); got != fx.Out {
 				t.Errorf("codec(%q)\n got %q\nwant %q", fx.In, got, fx.Out)
 			}
 			// The output is itself a stored value: saving it again unchanged
 			// must not drift, or every edit-and-save rewrites the document.
-			if got := f.codec(fx.Out); got != fx.Out {
+			if got := field.codec(fx.Out); got != fx.Out {
 				t.Errorf("codec(out) drifted\n got %q\nwant %q", got, fx.Out)
 			}
 		})
@@ -127,16 +127,16 @@ var hostileValues = []string{
 var onAttribute = regexp.MustCompile(`(?i)<[^>]*\son[a-z]+\s*=`)
 
 func TestRenderNeverEmitsStoredBytes(t *testing.T) {
-	for _, v := range hostileValues {
-		for _, f := range []Field{{}, {Single: true}} {
-			got := strings.ToLower(string(f.Render(v)))
+	for _, value := range hostileValues {
+		for _, field := range []Field{{}, {Single: true}} {
+			got := strings.ToLower(string(field.Render(value)))
 			for _, bad := range []string{"<script", "style=", "javascript:", "<img", "<iframe", "<svg"} {
 				if strings.Contains(got, bad) {
-					t.Errorf("Render(%q) (single=%v) = %q, contains %q", v, f.Single, got, bad)
+					t.Errorf("Render(%q) (single=%v) = %q, contains %q", value, field.Single, got, bad)
 				}
 			}
 			if onAttribute.MatchString(got) {
-				t.Errorf("Render(%q) (single=%v) = %q, carries an on* attribute", v, f.Single, got)
+				t.Errorf("Render(%q) (single=%v) = %q, carries an on* attribute", value, field.Single, got)
 			}
 		}
 	}
@@ -159,13 +159,13 @@ var tooDeep = strings.Repeat("<span>", 600) + strings.Repeat("</span>", 600)
 func TestHTMLDeepNestingKeepsWords(t *testing.T) {
 	// Every case below depends on the tree builder refusing these values;
 	// if a later x/net raises its limit they would all pass vacuously.
-	for _, v := range []string{deepValue, tooDeep} {
-		if _, err := html.Parse(strings.NewReader(v)); err == nil {
+	for _, value := range []string{deepValue, tooDeep} {
+		if _, err := html.Parse(strings.NewReader(value)); err == nil {
 			t.Fatalf("x/net/html parsed a value meant to be too deep; the fallback is untested")
 		}
 	}
 	link := `<a href="https://example.com">words</a>`
-	for _, c := range []struct {
+	for _, testCase := range []struct {
 		name, in, want string
 		f              Field
 	}{
@@ -208,12 +208,12 @@ func TestHTMLDeepNestingKeepsWords(t *testing.T) {
 		{"whitespace after an explicit head stays out of the body", "<head></head> x" + tooDeep, "<p>x</p>", Field{}},
 		{"a title in the body keeps its words", "<p>a</p><title>t</title>" + tooDeep, "<p>a</p>\n<p>t</p>", Field{}},
 	} {
-		t.Run(c.name, func(t *testing.T) {
-			got := c.f.Normalize(c.in)
-			if got != c.want {
-				t.Errorf("Normalize = %q, want %q", got, c.want)
+		t.Run(testCase.name, func(t *testing.T) {
+			got := testCase.f.Normalize(testCase.in)
+			if got != testCase.want {
+				t.Errorf("Normalize = %q, want %q", got, testCase.want)
 			}
-			if again := c.f.Normalize(got); again != got {
+			if again := testCase.f.Normalize(got); again != got {
 				t.Errorf("Normalize drifted: %q then %q", got, again)
 			}
 		})
@@ -239,7 +239,7 @@ const hidden, visible = "hidden", "visible"
 // only before it, since behind it the value is body content and the word
 // would be visible.
 func TestHTMLDeepPathHidesDroppedText(t *testing.T) {
-	for _, c := range []struct {
+	for _, testCase := range []struct {
 		name, in, want string
 		head           bool
 	}{
@@ -269,12 +269,12 @@ func TestHTMLDeepPathHidesDroppedText(t *testing.T) {
 		{"an empty head element does not end the head", `<basefont><title>hidden</title><p>visible</p>`, "<p>visible</p>", true},
 		{"a template in the head", `<head><template>hidden</template></head><p>visible</p>`, "<p>visible</p>", true},
 	} {
-		t.Run(c.name, func(t *testing.T) {
-			oracle := shallow + c.in
-			variants := map[string]string{"before": tooDeep + c.in, "after": c.in + tooDeep}
+		t.Run(testCase.name, func(t *testing.T) {
+			oracle := shallow + testCase.in
+			variants := map[string]string{"before": tooDeep + testCase.in, "after": testCase.in + tooDeep}
 			primary := "before"
-			if c.head {
-				oracle = c.in
+			if testCase.head {
+				oracle = testCase.in
 				delete(variants, "before")
 				primary = "after"
 			}
@@ -287,8 +287,8 @@ func TestHTMLDeepPathHidesDroppedText(t *testing.T) {
 				if strings.Contains(got, hidden) {
 					t.Errorf("deep nesting %s: Normalize = %q shows the word", label, got)
 				}
-				if label == primary && got != c.want {
-					t.Errorf("deep nesting %s: Normalize = %q, want %q", label, got, c.want)
+				if label == primary && got != testCase.want {
+					t.Errorf("deep nesting %s: Normalize = %q, want %q", label, got, testCase.want)
 				}
 			}
 		})
@@ -301,20 +301,20 @@ func TestHTMLDeepPathHidesDroppedText(t *testing.T) {
 // (zqhid<span>denqz</span> comes out as one word), and each attribute value
 // on its own (an href can reach the output, but never joined to text).
 // Comments and doctypes cannot reach it.
-func visibleText(n *html.Node, droppedAbove bool, text *strings.Builder, attrs *[]string) {
-	switch n.Type {
+func visibleText(node *html.Node, droppedAbove bool, text *strings.Builder, attrs *[]string) {
+	switch node.Type {
 	case html.TextNode:
 		if !droppedAbove {
-			text.WriteString(n.Data)
+			text.WriteString(node.Data)
 		}
 	case html.ElementNode:
-		droppedAbove = droppedAbove || dropped[n.Data]
-		for _, a := range n.Attr {
-			*attrs = append(*attrs, a.Val)
+		droppedAbove = droppedAbove || dropped[node.Data]
+		for _, attribute := range node.Attr {
+			*attrs = append(*attrs, attribute.Val)
 		}
 	}
-	for c := n.FirstChild; c != nil; c = c.NextSibling {
-		visibleText(c, droppedAbove, text, attrs)
+	for child := node.FirstChild; child != nil; child = child.NextSibling {
+		visibleText(child, droppedAbove, text, attrs)
 	}
 }
 
@@ -326,8 +326,8 @@ func sentinelVisible(root *html.Node, sentinel string) bool {
 	if strings.Contains(text.String(), sentinel) {
 		return true
 	}
-	for _, v := range attrs {
-		if strings.Contains(v, sentinel) {
+	for _, value := range attrs {
+		if strings.Contains(value, sentinel) {
 			return true
 		}
 	}
@@ -342,7 +342,7 @@ func sentinelVisible(root *html.Node, sentinel string) bool {
 // place, which stands for the tree the browser builds for the deep one.
 func FuzzDeepPathHidesDropped(f *testing.F) {
 	const sentinel = "zqhiddenqz"
-	for _, s := range []string{
+	for _, text := range []string{
 		`<svg><foreignObject><style></svg>%s</style></foreignObject></svg><p>visible</p>`,
 		`<svg><style>x<foreignObject><script></style></svg>%s</script></foreignObject></svg>`,
 		`<svg><![CDATA[x></svg>]]><style><!--</style>-->%s</style>`,
@@ -365,7 +365,7 @@ func FuzzDeepPathHidesDropped(f *testing.F) {
 		// attribute between the halves.
 		`<p>zqhid<span title="x">denqz</span></p><!--%s-->`,
 	} {
-		f.Add(strings.ReplaceAll(s, "%s", sentinel))
+		f.Add(strings.ReplaceAll(text, "%s", sentinel))
 	}
 	f.Fuzz(func(t *testing.T, in string) {
 		if !strings.Contains(in, sentinel) {
@@ -375,18 +375,18 @@ func FuzzDeepPathHidesDropped(f *testing.F) {
 		// leading NUL moves the body's start in x/net's tree, so a raw
 		// oracle would judge a different document.
 		in = cleanHTML(in)
-		for label, v := range map[string][2]string{
+		for label, value := range map[string][2]string{
 			"before": {shallow + in, tooDeep + in},
 			"after":  {in + shallow, in + tooDeep},
 		} {
-			root, err := html.ParseWithOptions(strings.NewReader(v[0]), html.ParseOptionEnableScripting(false))
+			root, err := html.ParseWithOptions(strings.NewReader(value[0]), html.ParseOptionEnableScripting(false))
 			if err != nil {
 				continue
 			}
 			if sentinelVisible(root, sentinel) {
 				continue
 			}
-			if got := (Field{}).Normalize(v[1]); strings.Contains(got, sentinel) {
+			if got := (Field{}).Normalize(value[1]); strings.Contains(got, sentinel) {
 				t.Fatalf("the tree path hides the sentinel in %q; the token path (deep nesting %s) shows it: %q", in, label, got)
 			}
 		}
@@ -406,8 +406,8 @@ func TestHTMLTokenPathMatchesTreePath(t *testing.T) {
 			strings.Contains(in, "<noscript") || strings.Contains(in, "<frameset") {
 			continue
 		}
-		f := Field{Off: parseOff(t, fx.Off), Single: fx.Single}
-		got := f.write(lower(parseHTMLTokens(cleanHTML(fx.In)), f))
+		field := Field{Off: parseOff(t, fx.Off), Single: fx.Single}
+		got := field.write(lower(parseHTMLTokens(cleanHTML(fx.In)), field))
 		if got != fx.Out {
 			t.Errorf("%s: token path read %q, tree path %q", fx.Name, got, fx.Out)
 		}
@@ -434,25 +434,25 @@ func onlyWriterMarkup(t *testing.T, label, out string) {
 	if err != nil {
 		t.Fatalf("%s: parsing output: %v", label, err)
 	}
-	var walk func(n *html.Node)
-	walk = func(n *html.Node) {
-		switch n.Type {
+	var walk func(node *html.Node)
+	walk = func(node *html.Node) {
+		switch node.Type {
 		case html.ElementNode:
-			if n.Namespace != "" || !writerElements[n.Data] {
-				t.Errorf("%s: output %q holds element %s:%s", label, out, n.Namespace, n.Data)
+			if node.Namespace != "" || !writerElements[node.Data] {
+				t.Errorf("%s: output %q holds element %s:%s", label, out, node.Namespace, node.Data)
 			}
-			for _, a := range n.Attr {
-				if n.Data != "a" || a.Key != "href" || a.Namespace != "" {
-					t.Errorf("%s: output %q holds attribute %s on %s", label, out, a.Key, n.Data)
-				} else if !linkOK(a.Val) {
-					t.Errorf("%s: output %q links to %q", label, out, a.Val)
+			for _, attribute := range node.Attr {
+				if node.Data != "a" || attribute.Key != "href" || attribute.Namespace != "" {
+					t.Errorf("%s: output %q holds attribute %s on %s", label, out, attribute.Key, node.Data)
+				} else if !linkOK(attribute.Val) {
+					t.Errorf("%s: output %q links to %q", label, out, attribute.Val)
 				}
 			}
 		case html.CommentNode, html.DoctypeNode:
 			t.Errorf("%s: output %q holds a comment or doctype", label, out)
 		}
-		for c := n.FirstChild; c != nil; c = c.NextSibling {
-			walk(c)
+		for child := node.FirstChild; child != nil; child = child.NextSibling {
+			walk(child)
 		}
 	}
 	walk(root)
@@ -466,8 +466,8 @@ func FuzzNormalizeHTML(f *testing.F) {
 	for _, fx := range loadFixtures(f, "testdata/codec/html.json") {
 		f.Add(fx.In, uint16(parseOff(f, fx.Off)), fx.Single)
 	}
-	for _, v := range hostileValues {
-		f.Add(v, uint16(0), false)
+	for _, value := range hostileValues {
+		f.Add(value, uint16(0), false)
 	}
 	f.Add(deepValue, uint16(0), false)
 	f.Add(deepValue, uint16(0), true)
@@ -479,8 +479,8 @@ func FuzzNormalizeHTML(f *testing.F) {
 		}
 		// Render is the same rebuild for an HTML field; if they ever differ,
 		// a page shows something other than what was saved.
-		if r := fd.Render(in); string(r) != once {
-			t.Fatalf("Render(%q) = %q, Normalize = %q", in, r, once)
+		if rendered := fd.Render(in); string(rendered) != once {
+			t.Fatalf("Render(%q) = %q, Normalize = %q", in, rendered, once)
 		}
 		onlyWriterMarkup(t, "Normalize", once)
 

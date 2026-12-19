@@ -21,11 +21,11 @@ import (
 var tagChip = template.Must(template.New("chip").Parse(`<b class="chip" data-id="{{.ID}}">{{.Text}}</b>`))
 
 func renderTag(attrs map[string]string, text string) template.HTML {
-	var b bytes.Buffer
-	if err := tagChip.Execute(&b, map[string]string{"ID": attrs["id"], "Text": text}); err != nil {
+	var builder bytes.Buffer
+	if err := tagChip.Execute(&builder, map[string]string{"ID": attrs["id"], "Text": text}); err != nil {
 		panic(err)
 	}
-	return template.HTML(b.String())
+	return template.HTML(builder.String())
 }
 
 // TestRTEFieldAtom is an app atom end to end: declared once in Go (the
@@ -65,10 +65,10 @@ func TestRTEFieldAtom(t *testing.T) {
 		"body":  `<p>Hi <span data-rst-atom="tag" data-id="7">seven</span> there</p>`,
 		"notes": `Hi <span data-rst-atom="tag" data-id="7">seven</span> there`,
 	}
-	for _, f := range fields {
-		rig.Run(chromedp.Click(chromedp.CSS("#"+f.Name+"-editor")), typeText("Hi "),
-			chromedp.Click(chromedp.CSS(`[data-test-insert-tag="`+f.Name+`"]`)), typeText(" there"))
-		waitValue(t, rig, f.Name, want[f.Name])
+	for _, field := range fields {
+		rig.Run(chromedp.Click(chromedp.CSS("#"+field.Name+"-editor")), typeText("Hi "),
+			chromedp.Click(chromedp.CSS(`[data-test-insert-tag="`+field.Name+`"]`)), typeText(" there"))
+		waitValue(t, rig, field.Name, want[field.Name])
 
 		// The editor draws the app's chip, and moves it whole: the
 		// person's caret cannot go inside it.
@@ -76,30 +76,30 @@ func TestRTEFieldAtom(t *testing.T) {
 			Text, Editable string
 			N              int
 		}
-		rig.Run(readRTE(`(() => { const c = document.querySelectorAll("#`+f.Name+`-editor .test-atom-tag");
+		rig.Run(readRTE(`(() => { const c = document.querySelectorAll("#`+field.Name+`-editor .test-atom-tag");
 			return {N: c.length, Text: c[0] ? c[0].textContent : "", Editable: c[0] ? c[0].getAttribute("contenteditable") : ""}; })()`, &chip))
 		if chip.N != 1 || chip.Text != "seven" || chip.Editable != "false" {
-			t.Errorf("%s: the editor shows %d chips, the first %q with contenteditable=%q; want one, seven, false", f.Name, chip.N, chip.Text, chip.Editable)
+			t.Errorf("%s: the editor shows %d chips, the first %q with contenteditable=%q; want one, seven, false", field.Name, chip.N, chip.Text, chip.Editable)
 		}
 	}
 	rig.Screen("form", "an atom in each editor")
 
 	got := rteSubmit(t, rig, saves)
-	for _, f := range fields {
-		if raw := strings.ReplaceAll(got.Raw[f.Name], "\r\n", "\n"); raw != want[f.Name] || got.Stored[f.Name] != want[f.Name] {
-			t.Errorf("%s: posted %q, stored %q, want %q", f.Name, raw, got.Stored[f.Name], want[f.Name])
+	for _, field := range fields {
+		if raw := strings.ReplaceAll(got.Raw[field.Name], "\r\n", "\n"); raw != want[field.Name] || got.Stored[field.Name] != want[field.Name] {
+			t.Errorf("%s: posted %q, stored %q, want %q", field.Name, raw, got.Stored[field.Name], want[field.Name])
 		}
 		// The page the stored value is shown on draws the atom through the
 		// app's renderer, not as stored.
-		if r := string(f.Editor.Render(got.Stored[f.Name])); r != `<p>Hi <b class="chip" data-id="7">seven</b> there</p>` {
-			t.Errorf("%s: Render = %q", f.Name, r)
+		if rendered := string(field.Editor.Render(got.Stored[field.Name])); rendered != `<p>Hi <b class="chip" data-id="7">seven</b> there</p>` {
+			t.Errorf("%s: Render = %q", field.Name, rendered)
 		}
 	}
 
 	// Opened again, the stored atom comes back as an atom, and an
 	// untouched save stores it byte for byte.
-	for i := range fields {
-		fields[i].Value = want[fields[i].Name]
+	for index := range fields {
+		fields[index].Value = want[fields[index].Name]
 	}
 	rteOpen(t, rig, fields)
 	var chips int
@@ -108,9 +108,9 @@ func TestRTEFieldAtom(t *testing.T) {
 		t.Errorf("reopened, the editors show %d chips, want 2", chips)
 	}
 	got = rteSubmit(t, rig, saves)
-	for _, f := range fields {
-		if got.Stored[f.Name] != want[f.Name] {
-			t.Errorf("%s: an untouched save stored %q, want %q", f.Name, got.Stored[f.Name], want[f.Name])
+	for _, field := range fields {
+		if got.Stored[field.Name] != want[field.Name] {
+			t.Errorf("%s: an untouched save stored %q, want %q", field.Name, got.Stored[field.Name], want[field.Name])
 		}
 	}
 }
@@ -194,9 +194,9 @@ func TestRTEFieldNativeClipboardDropsUnreadContent(t *testing.T) {
 	for _, how := range []string{"paste", "drop"} {
 		t.Run(how, func(t *testing.T) {
 			rteOpen(t, rig, fields)
-			for _, f := range fields {
-				args, _ := json.Marshal([]string{f.Name + "-editor", how, clip})
-				rig.Run(chromedp.Click(chromedp.CSS("#"+f.Name+"-editor")), chromedp.Evaluate[chromedp.Void](`((id, how, html) => {
+			for _, field := range fields {
+				args, _ := json.Marshal([]string{field.Name + "-editor", how, clip})
+				rig.Run(chromedp.Click(chromedp.CSS("#"+field.Name+"-editor")), chromedp.Evaluate[chromedp.Void](`((id, how, html) => {
 					const ed = document.getElementById(id);
 					const dt = new DataTransfer();
 					dt.setData("text/plain", "ab");
@@ -209,17 +209,17 @@ func TestRTEFieldNativeClipboardDropsUnreadContent(t *testing.T) {
 					}
 					return true;
 				})(...`+string(args)+`)`))
-				waitValue(t, rig, f.Name, want[f.Name])
+				waitValue(t, rig, field.Name, want[field.Name])
 				var shown string
-				rig.Run(readRTE(`document.getElementById("`+f.Name+`-editor").textContent`, &shown))
+				rig.Run(readRTE(`document.getElementById("`+field.Name+`-editor").textContent`, &shown))
 				if shown != "asevenb" {
-					t.Errorf("%s: the editor shows %q, want only asevenb", f.Name, shown)
+					t.Errorf("%s: the editor shows %q, want only asevenb", field.Name, shown)
 				}
 			}
 			got := rteSubmit(t, rig, saves)
-			for _, f := range fields {
-				if raw := strings.ReplaceAll(got.Raw[f.Name], "\r\n", "\n"); raw != want[f.Name] || got.Stored[f.Name] != want[f.Name] {
-					t.Errorf("%s: posted %q, stored %q, want %q", f.Name, raw, got.Stored[f.Name], want[f.Name])
+			for _, field := range fields {
+				if raw := strings.ReplaceAll(got.Raw[field.Name], "\r\n", "\n"); raw != want[field.Name] || got.Stored[field.Name] != want[field.Name] {
+					t.Errorf("%s: posted %q, stored %q, want %q", field.Name, raw, got.Stored[field.Name], want[field.Name])
 				}
 			}
 		})

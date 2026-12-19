@@ -98,52 +98,52 @@ func rteRigWith(t *testing.T, fields []rteField, extras rteExtras) (*harness.Rig
 		mux.Handle("GET /testdata/", http.StripPrefix("/testdata/", http.FileServer(http.Dir("../rte/testdata"))))
 		for path, css := range map[string][]byte{"/core.css": ui.CoreCSS(), "/theme.css": theme} {
 			css := css
-			mux.HandleFunc("GET "+path, func(w http.ResponseWriter, _ *http.Request) {
-				w.Header().Set("Content-Type", "text/css")
-				w.Write(css)
+			mux.HandleFunc("GET "+path, func(response http.ResponseWriter, _ *http.Request) {
+				response.Header().Set("Content-Type", "text/css")
+				response.Write(css)
 			})
 		}
-		mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, _ *http.Request) {
+		mux.HandleFunc("GET /{$}", func(response http.ResponseWriter, _ *http.Request) {
 			var data []map[string]any
-			for _, f := range fields {
-				data = append(data, map[string]any{"Name": f.Name, "Label": f.Label, "Value": f.Value, "Editor": f.Editor})
+			for _, field := range fields {
+				data = append(data, map[string]any{"Name": field.Name, "Label": field.Label, "Value": field.Value, "Editor": field.Editor})
 			}
-			w.Header().Set("Content-Type", "text/html; charset=utf-8")
-			if err := tmpl.ExecuteTemplate(w, "page", map[string]any{
+			response.Header().Set("Content-Type", "text/html; charset=utf-8")
+			if err := tmpl.ExecuteTemplate(response, "page", map[string]any{
 				"CSS": "/static" + assets.Path("rte.css"), "JS": "/static" + assets.Path("rte-field.js"), "Fields": data,
 				"Modules": extras.modules, "Extra": extras.html,
 			}); err != nil {
 				t.Errorf("rendering the page: %v", err)
 			}
 		})
-		mux.HandleFunc("POST /save", func(w http.ResponseWriter, r *http.Request) {
+		mux.HandleFunc("POST /save", func(response http.ResponseWriter, request *http.Request) {
 			var specs []form.Field
-			for _, f := range fields {
-				specs = append(specs, form.Field{Name: f.Name, Kind: form.Textarea, Normalize: f.Editor.NormalizeFor(r, f.Name)})
+			for _, field := range fields {
+				specs = append(specs, form.Field{Name: field.Name, Kind: form.Textarea, Normalize: field.Editor.NormalizeFor(request, field.Name)})
 			}
-			p := form.Parse(r, specs...)
-			s := rteSave{Raw: map[string]string{}, Stored: map[string]string{}, Marked: map[string]bool{}, All: map[string][]string{}}
-			for k, v := range r.PostForm {
-				s.All[k] = append([]string(nil), v...)
+			parsed := form.Parse(request, specs...)
+			saved := rteSave{Raw: map[string]string{}, Stored: map[string]string{}, Marked: map[string]bool{}, All: map[string][]string{}}
+			for key, values := range request.PostForm {
+				saved.All[key] = append([]string(nil), values...)
 			}
-			for _, f := range fields {
-				s.Raw[f.Name] = r.PostFormValue(f.Name)
-				s.Stored[f.Name] = p.String(f.Name)
-				s.Marked[f.Name] = r.PostFormValue(f.Name+rte.EditorMark) == "1"
+			for _, field := range fields {
+				saved.Raw[field.Name] = request.PostFormValue(field.Name)
+				saved.Stored[field.Name] = parsed.String(field.Name)
+				saved.Marked[field.Name] = request.PostFormValue(field.Name+rte.EditorMark) == "1"
 			}
-			saves <- s
-			http.Redirect(w, r, "/saved", http.StatusSeeOther)
+			saves <- saved
+			http.Redirect(response, request, "/saved", http.StatusSeeOther)
 		})
-		mux.HandleFunc("GET /saved", func(w http.ResponseWriter, _ *http.Request) {
-			w.Header().Set("Content-Type", "text/html; charset=utf-8")
-			fmt.Fprint(w, `<!doctype html><html lang="en"><title>saved</title><main id="saved">Saved</main></html>`)
+		mux.HandleFunc("GET /saved", func(response http.ResponseWriter, _ *http.Request) {
+			response.Header().Set("Content-Type", "text/html; charset=utf-8")
+			fmt.Fprint(response, `<!doctype html><html lang="en"><title>saved</title><main id="saved">Saved</main></html>`)
 		})
-		h, closeAll, err := rastrillo.Handler(rastrillo.Options{Mux: mux})
+		handler, closeAll, err := rastrillo.Handler(rastrillo.Options{Mux: mux})
 		if err != nil {
 			t.Fatalf("rastrillo.Handler: %v", err)
 		}
 		t.Cleanup(func() { closeAll() })
-		return h
+		return handler
 	})
 	return rig, saves
 }
@@ -152,8 +152,8 @@ func rteRigWith(t *testing.T, fields []rteField, extras rteExtras) (*harness.Rig
 func rteOpen(t *testing.T, rig *harness.Rig, fields []rteField) {
 	t.Helper()
 	var sel []string
-	for _, f := range fields {
-		sel = append(sel, "#"+f.Name+"-editor")
+	for _, field := range fields {
+		sel = append(sel, "#"+field.Name+"-editor")
 	}
 	ctx, cancel := context.WithTimeout(rig.Context(), 60*time.Second)
 	defer cancel()
@@ -161,10 +161,10 @@ func rteOpen(t *testing.T, rig *harness.Rig, fields []rteField) {
 		t.Fatalf("the page did not load: %v", err)
 	}
 	// WaitReady matches the first; every field must have its editor.
-	var n int
-	rig.Run(readRTE(fmt.Sprintf(`document.querySelectorAll(%q).length`, strings.Join(sel, ", ")), &n))
-	if n != len(fields) {
-		t.Fatalf("%d of %d editors mounted", n, len(fields))
+	var count int
+	rig.Run(readRTE(fmt.Sprintf(`document.querySelectorAll(%q).length`, strings.Join(sel, ", ")), &count))
+	if count != len(fields) {
+		t.Fatalf("%d of %d editors mounted", count, len(fields))
 	}
 }
 
@@ -174,8 +174,8 @@ func rteSubmit(t *testing.T, rig *harness.Rig, saves <-chan rteSave) rteSave {
 	rig.Run(chromedp.Click(chromedp.CSS("#save")))
 	rig.Screen("#saved", "after saving")
 	select {
-	case s := <-saves:
-		return s
+	case saved := <-saves:
+		return saved
 	case <-time.After(10 * time.Second):
 		t.Fatal("the form was never posted")
 		return rteSave{}
@@ -211,10 +211,10 @@ func scriptsOff() chromedp.Action[chromedp.Void] {
 // encoding sends the text as a separate char event, which a browser takes
 // as a second key: Enter that way is two new lines. A command modifier
 // leaves the key no text at all.
-func press(r rune, mods chromedp.Modifier) chromedp.Action[chromedp.Void] {
+func press(char rune, mods chromedp.Modifier) chromedp.Action[chromedp.Void] {
 	var down, up *input.DispatchKeyEventParams
 	var text string
-	for _, ev := range kb.Encode(r) {
+	for _, ev := range kb.Encode(char) {
 		switch ev.Type {
 		case kb.KeyDown, kb.KeyRawDown:
 			down = ev
@@ -298,10 +298,10 @@ func TestRTEFieldUnderDefaultCSP(t *testing.T) {
 		"body":  "<p>Hello<strong> world</strong></p>\n<ul>\n<li>item</li>\n</ul>",
 		"notes": "Hello **world**\n\n- item",
 	}
-	for _, f := range fields {
-		rig.Run(chromedp.Click(chromedp.CSS("#"+f.Name+"-editor")), typeText("Hello"), press('b', mod), typeText(" world"))
-		rig.Run(press('\r', 0), chromedp.Click(chromedp.CSS(fmt.Sprintf(`[data-rst-rte-toolbar=%q] [data-cmd="insertUnorderedList"]`, f.Name))), typeText("item"))
-		waitValue(t, rig, f.Name, want[f.Name])
+	for _, field := range fields {
+		rig.Run(chromedp.Click(chromedp.CSS("#"+field.Name+"-editor")), typeText("Hello"), press('b', mod), typeText(" world"))
+		rig.Run(press('\r', 0), chromedp.Click(chromedp.CSS(fmt.Sprintf(`[data-rst-rte-toolbar=%q] [data-cmd="insertUnorderedList"]`, field.Name))), typeText("item"))
+		waitValue(t, rig, field.Name, want[field.Name])
 	}
 
 	// The refused feature is refused on the page too: no heading button.
@@ -313,14 +313,14 @@ func TestRTEFieldUnderDefaultCSP(t *testing.T) {
 	rig.Screen("form", "after typing")
 
 	got := rteSubmit(t, rig, saves)
-	for _, f := range fields {
+	for _, field := range fields {
 		// A form posts a textarea's line breaks as CRLF; the stored value
 		// is Normalize's, which reads either.
-		if raw := strings.ReplaceAll(got.Raw[f.Name], "\r\n", "\n"); raw != want[f.Name] {
-			t.Errorf("%s posted %q, want %q", f.Name, raw, want[f.Name])
+		if raw := strings.ReplaceAll(got.Raw[field.Name], "\r\n", "\n"); raw != want[field.Name] {
+			t.Errorf("%s posted %q, want %q", field.Name, raw, want[field.Name])
 		}
-		if got.Stored[f.Name] != want[f.Name] {
-			t.Errorf("%s stored %q, want %q", f.Name, got.Stored[f.Name], want[f.Name])
+		if got.Stored[field.Name] != want[field.Name] {
+			t.Errorf("%s stored %q, want %q", field.Name, got.Stored[field.Name], want[field.Name])
 		}
 	}
 }
@@ -339,15 +339,15 @@ func fixtureEditor(t *testing.T, format rte.Format, fx codecFixture) rte.Field {
 		"heading": rte.Heading, "subheading": rte.Subheading, "bullets": rte.Bullets,
 		"numbers": rte.Numbers, "bold": rte.Bold, "italic": rte.Italic, "link": rte.Link,
 	}
-	f := rte.Field{Format: format, Single: fx.Single}
-	for _, n := range fx.Off {
-		b, ok := bits[n]
+	field := rte.Field{Format: format, Single: fx.Single}
+	for _, name := range fx.Off {
+		bit, ok := bits[name]
 		if !ok {
-			t.Fatalf("fixture %q: unknown feature %q", fx.Name, n)
+			t.Fatalf("fixture %q: unknown feature %q", fx.Name, name)
 		}
-		f.Off |= b
+		field.Off |= bit
 	}
-	return f
+	return field
 }
 
 // TestRTEFieldRoundTripIsStable: a stored value opened in the editor and
@@ -357,12 +357,12 @@ func fixtureEditor(t *testing.T, format rte.Format, fx codecFixture) rte.Field {
 // every editor has written its document back to its field, which is what any
 // keystroke does.
 func TestRTEFieldRoundTripIsStable(t *testing.T) {
-	for _, c := range []struct {
+	for _, testCase := range []struct {
 		file   string
 		format rte.Format
 	}{{"html.json", rte.HTML}, {"markdown.json", rte.Markdown}} {
-		t.Run(c.file, func(t *testing.T) {
-			body, err := os.ReadFile("../rte/testdata/codec/" + c.file)
+		t.Run(testCase.file, func(t *testing.T) {
+			body, err := os.ReadFile("../rte/testdata/codec/" + testCase.file)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -371,8 +371,8 @@ func TestRTEFieldRoundTripIsStable(t *testing.T) {
 				t.Fatal(err)
 			}
 			var fields []rteField
-			for i, fx := range fxs {
-				fields = append(fields, rteField{Name: fmt.Sprintf("f%d", i), Label: fx.Name, Value: fx.Out, Editor: fixtureEditor(t, c.format, fx)})
+			for index, fx := range fxs {
+				fields = append(fields, rteField{Name: fmt.Sprintf("f%d", index), Label: fx.Name, Value: fx.Out, Editor: fixtureEditor(t, testCase.format, fx)})
 			}
 			rig, saves := rteRig(t, fields)
 			// The editor posts the fixture's bytes: they are the codec's,
@@ -385,14 +385,14 @@ func TestRTEFieldRoundTripIsStable(t *testing.T) {
 			// storing "".
 			check := func(when string, got rteSave) {
 				t.Helper()
-				for i, f := range fields {
-					stored := f.Editor.Normalize(f.Value)
-					if stored != f.Value && stored != "" {
-						t.Errorf("%s (%s): Normalize gives %q, neither the fixture's %q nor empty", fxs[i].Name, f.Name, stored, f.Value)
+				for index, field := range fields {
+					stored := field.Editor.Normalize(field.Value)
+					if stored != field.Value && stored != "" {
+						t.Errorf("%s (%s): Normalize gives %q, neither the fixture's %q nor empty", fxs[index].Name, field.Name, stored, field.Value)
 					}
-					raw := strings.ReplaceAll(got.Raw[f.Name], "\r\n", "\n")
-					if raw != f.Value || got.Stored[f.Name] != stored {
-						t.Errorf("%s: %s (%s): posted %q, stored %q, want posted %q, stored %q", when, fxs[i].Name, f.Name, raw, got.Stored[f.Name], f.Value, stored)
+					raw := strings.ReplaceAll(got.Raw[field.Name], "\r\n", "\n")
+					if raw != field.Value || got.Stored[field.Name] != stored {
+						t.Errorf("%s: %s (%s): posted %q, stored %q, want posted %q, stored %q", when, fxs[index].Name, field.Name, raw, got.Stored[field.Name], field.Value, stored)
 					}
 				}
 			}
@@ -462,13 +462,13 @@ func TestRTEFieldWithoutScriptEdits(t *testing.T) {
 func TestRTEFieldTeardownPostsText(t *testing.T) {
 	fields := []rteField{{Name: "body", Label: "Body", Editor: rte.Field{}, Value: "<h2>Intro</h2>\n<ul>\n<li>a &lt; b</li>\n</ul>"}}
 	rig, saves := rteRig(t, fields)
-	for _, c := range []struct {
+	for _, testCase := range []struct {
 		name, edit, want string
 	}{
 		{"unchanged", "", "<p>Intro</p>\n<p>a &lt; b more bold</p>"},
 		{"edited", "x<y", "<p>x&lt;y</p>"},
 	} {
-		t.Run(c.name, func(t *testing.T) {
+		t.Run(testCase.name, func(t *testing.T) {
 			rteOpen(t, rig, fields)
 			mod := modifier(t, rig)
 			rig.Run(chromedp.Click(chromedp.CSS("#body-editor")), press([]rune(kb.End)[0], 0), typeText(" more "),
@@ -487,15 +487,15 @@ func TestRTEFieldTeardownPostsText(t *testing.T) {
 			if after.Hidden || after.Value != "Intro\na < b more bold" {
 				t.Errorf("after teardown the textarea is hidden=%v holding %q, want the words", after.Hidden, after.Value)
 			}
-			if c.edit != "" {
-				rig.Run(chromedp.Evaluate[chromedp.Void](`document.getElementById("body").select()`), chromedp.Focus(chromedp.CSS("#body")), typeText(c.edit))
+			if testCase.edit != "" {
+				rig.Run(chromedp.Evaluate[chromedp.Void](`document.getElementById("body").select()`), chromedp.Focus(chromedp.CSS("#body")), typeText(testCase.edit))
 			}
 			got := rteSubmit(t, rig, saves)
 			if got.Marked["body"] {
 				t.Error("the bare textarea's submission carries the editor's mark")
 			}
-			if got.Stored["body"] != c.want {
-				t.Errorf("stored %q, want %q (posted %q)", got.Stored["body"], c.want, got.Raw["body"])
+			if got.Stored["body"] != testCase.want {
+				t.Errorf("stored %q, want %q (posted %q)", got.Stored["body"], testCase.want, got.Raw["body"])
 			}
 		})
 	}
@@ -554,7 +554,7 @@ func TestRTEFieldPasteIntoTheMiddle(t *testing.T) {
 	rig, _ := rteRig(t, fields)
 
 	type clip struct{ text, html string }
-	for _, c := range []struct {
+	for _, testCase := range []struct {
 		name   string
 		bullet bool // make the line a bullet before pasting
 		typed  string
@@ -610,10 +610,10 @@ func TestRTEFieldPasteIntoTheMiddle(t *testing.T) {
 		{"an html space between two marked words", false, "xy", 1, clip{text: "a b", html: "<i>a</i> <b>b</b>"},
 			"<p>x<em>a</em> <strong>b</strong>y</p>", []string{"P:xa by"}},
 	} {
-		t.Run(c.name, func(t *testing.T) {
+		t.Run(testCase.name, func(t *testing.T) {
 			rteOpen(t, rig, fields)
-			rig.Run(chromedp.Click(chromedp.CSS("#body-editor")), typeText(c.typed))
-			if c.bullet {
+			rig.Run(chromedp.Click(chromedp.CSS("#body-editor")), typeText(testCase.typed))
+			if testCase.bullet {
 				rig.Run(chromedp.Click(chromedp.CSS(`[data-rst-rte-toolbar="body"] [data-cmd="insertUnorderedList"]`)))
 			}
 			var end int
@@ -625,10 +625,10 @@ func TestRTEFieldPasteIntoTheMiddle(t *testing.T) {
 			// back at the end, and the paste went there ([11 11] for a
 			// caret wanted at 6).
 			rig.Run(chromedp.Evaluate[chromedp.Void](fmt.Sprintf(`(() => { const v = document.getElementById("body-editor").rteEditor.view;
-				v.dispatch(v.state.tr.setSelection(v.state.selection.constructor.create(v.state.doc, %d))); return true; })()`, end-c.back)))
-			waitCaret(t, rig, "body", end-c.back)
+				v.dispatch(v.state.tr.setSelection(v.state.selection.constructor.create(v.state.doc, %d))); return true; })()`, end-testCase.back)))
+			waitCaret(t, rig, "body", end-testCase.back)
 
-			args, _ := json.Marshal([]string{c.clip.text, c.clip.html})
+			args, _ := json.Marshal([]string{testCase.clip.text, testCase.clip.html})
 			rig.Run(chromedp.Evaluate[chromedp.Void](`((text, html) => {
 				const dt = new DataTransfer();
 				dt.setData("text/plain", text);
@@ -636,16 +636,16 @@ func TestRTEFieldPasteIntoTheMiddle(t *testing.T) {
 				document.getElementById("body-editor").dispatchEvent(new ClipboardEvent("paste", {clipboardData: dt, bubbles: true, cancelable: true}));
 				return true;
 			})(...` + string(args) + `)`))
-			waitValue(t, rig, "body", c.want)
+			waitValue(t, rig, "body", testCase.want)
 
 			var lines []string
 			rig.Run(readRTE(`[...document.getElementById("body-editor").children].map((b) => b.tagName + ":" + b.textContent)`, &lines))
-			if strings.Join(lines, "|") != strings.Join(c.lines, "|") {
-				t.Errorf("the editor shows %q, want %q", lines, c.lines)
+			if strings.Join(lines, "|") != strings.Join(testCase.lines, "|") {
+				t.Errorf("the editor shows %q, want %q", lines, testCase.lines)
 			}
 			// What the editor wrote is what the server keeps.
-			if n := fields[0].Editor.Normalize(c.want); n != c.want {
-				t.Errorf("the server would store %q, not the %q the editor wrote", n, c.want)
+			if normalized := fields[0].Editor.Normalize(testCase.want); normalized != testCase.want {
+				t.Errorf("the server would store %q, not the %q the editor wrote", normalized, testCase.want)
 			}
 			rig.Screen("form", "after the paste")
 		})
@@ -704,7 +704,7 @@ func TestRTEFieldOneLine(t *testing.T) {
 func TestRTEFieldNativePasteKeepsTheFieldsRules(t *testing.T) {
 	fields := []rteField{{Name: "body", Label: "Body", Editor: rte.Field{}}}
 	rig, saves := rteRig(t, fields)
-	for _, c := range []struct {
+	for _, testCase := range []struct {
 		name, html, want string
 		links            []string // the editor's links, by address
 		only             int      // lines carrying a data-only condition
@@ -718,10 +718,10 @@ func TestRTEFieldNativePasteKeepsTheFieldsRules(t *testing.T) {
 		{"a line condition is not kept", `<p data-pm-slice="0 0 []" data-only="vip">one</p><p data-only="vip">two</p>`,
 			"<p>one</p>\n<p>two</p>", nil, 0},
 	} {
-		t.Run(c.name, func(t *testing.T) {
+		t.Run(testCase.name, func(t *testing.T) {
 			rteOpen(t, rig, fields)
 			rig.Run(chromedp.Click(chromedp.CSS("#body-editor")))
-			args, _ := json.Marshal(c.html)
+			args, _ := json.Marshal(testCase.html)
 			rig.Run(chromedp.Evaluate[chromedp.Void](`((html) => {
 				const dt = new DataTransfer();
 				dt.setData("text/plain", "Tickets");
@@ -729,7 +729,7 @@ func TestRTEFieldNativePasteKeepsTheFieldsRules(t *testing.T) {
 				document.getElementById("body-editor").dispatchEvent(new ClipboardEvent("paste", {clipboardData: dt, bubbles: true, cancelable: true}));
 				return true;
 			})(` + string(args) + `)`))
-			waitValue(t, rig, "body", c.want)
+			waitValue(t, rig, "body", testCase.want)
 
 			var shown struct {
 				Links []string
@@ -737,12 +737,12 @@ func TestRTEFieldNativePasteKeepsTheFieldsRules(t *testing.T) {
 			}
 			rig.Run(readRTE(`(() => { const ed = document.getElementById("body-editor");
 				return {Links: [...ed.querySelectorAll("a")].map((a) => a.getAttribute("data-rte-href")), Only: ed.querySelectorAll("[data-only]").length}; })()`, &shown))
-			if strings.Join(shown.Links, " ") != strings.Join(c.links, " ") || shown.Only != c.only {
-				t.Errorf("the editor shows links %q and %d conditioned lines, want %q and %d", shown.Links, shown.Only, c.links, c.only)
+			if strings.Join(shown.Links, " ") != strings.Join(testCase.links, " ") || shown.Only != testCase.only {
+				t.Errorf("the editor shows links %q and %d conditioned lines, want %q and %d", shown.Links, shown.Only, testCase.links, testCase.only)
 			}
 			got := rteSubmit(t, rig, saves)
-			if raw := strings.ReplaceAll(got.Raw["body"], "\r\n", "\n"); raw != c.want || got.Stored["body"] != c.want {
-				t.Errorf("posted %q, stored %q, want %q", raw, got.Stored["body"], c.want)
+			if raw := strings.ReplaceAll(got.Raw["body"], "\r\n", "\n"); raw != testCase.want || got.Stored["body"] != testCase.want {
+				t.Errorf("posted %q, stored %q, want %q", raw, got.Stored["body"], testCase.want)
 			}
 		})
 	}
@@ -762,13 +762,13 @@ func TestRTEFieldFormReset(t *testing.T) {
 	}
 	rig, saves := rteRigWith(t, fields, rteExtras{html: `<button type="reset" id="reset">Reset</button>`})
 	shows := func(name string) string {
-		var s string
-		rig.Run(readRTE(`document.getElementById("`+name+`-editor").textContent`, &s))
-		return s
+		var shown string
+		rig.Run(readRTE(`document.getElementById("`+name+`-editor").textContent`, &shown))
+		return shown
 	}
 	edit := func() {
-		for _, f := range fields {
-			rig.Run(chromedp.Click(chromedp.CSS("#"+f.Name+"-editor")), press([]rune(kb.End)[0], 0), typeText(" friend"))
+		for _, field := range fields {
+			rig.Run(chromedp.Click(chromedp.CSS("#"+field.Name+"-editor")), press([]rune(kb.End)[0], 0), typeText(" friend"))
 		}
 		waitValue(t, rig, "body", "<p>Hello <strong>there friend</strong></p>")
 		waitValue(t, rig, "notes", "Hello **there friend**")
@@ -777,16 +777,16 @@ func TestRTEFieldFormReset(t *testing.T) {
 	rteOpen(t, rig, fields)
 	edit()
 	rig.Run(chromedp.Click(chromedp.CSS("#reset")))
-	for _, f := range fields {
-		waitValue(t, rig, f.Name, f.Value)
-		if s := shows(f.Name); s != "Hello there" {
-			t.Errorf("%s: after the reset the editor shows %q, want Hello there", f.Name, s)
+	for _, field := range fields {
+		waitValue(t, rig, field.Name, field.Value)
+		if shown := shows(field.Name); shown != "Hello there" {
+			t.Errorf("%s: after the reset the editor shows %q, want Hello there", field.Name, shown)
 		}
 	}
 	got := rteSubmit(t, rig, saves)
-	for _, f := range fields {
-		if raw := strings.ReplaceAll(got.Raw[f.Name], "\r\n", "\n"); raw != f.Value || got.Stored[f.Name] != f.Value || !got.Marked[f.Name] {
-			t.Errorf("%s: after a reset posted %q (marked %v), stored %q; want %q, marked", f.Name, raw, got.Marked[f.Name], got.Stored[f.Name], f.Value)
+	for _, field := range fields {
+		if raw := strings.ReplaceAll(got.Raw[field.Name], "\r\n", "\n"); raw != field.Value || got.Stored[field.Name] != field.Value || !got.Marked[field.Name] {
+			t.Errorf("%s: after a reset posted %q (marked %v), stored %q; want %q, marked", field.Name, raw, got.Marked[field.Name], got.Stored[field.Name], field.Value)
 		}
 	}
 
@@ -796,9 +796,9 @@ func TestRTEFieldFormReset(t *testing.T) {
 	edit()
 	rig.Run(chromedp.Evaluate[chromedp.Void](`document.querySelector("form").addEventListener("reset", (e) => e.preventDefault(), {once: true})`),
 		chromedp.Click(chromedp.CSS("#reset")), chromedp.Sleep(100*time.Millisecond))
-	for _, f := range fields {
-		if s := shows(f.Name); s != "Hello there friend" {
-			t.Errorf("%s: after a cancelled reset the editor shows %q, want the edits", f.Name, s)
+	for _, field := range fields {
+		if shown := shows(field.Name); shown != "Hello there friend" {
+			t.Errorf("%s: after a cancelled reset the editor shows %q, want the edits", field.Name, shown)
 		}
 	}
 	got = rteSubmit(t, rig, saves)
@@ -823,9 +823,9 @@ func TestRTEFieldFormReset(t *testing.T) {
 		case <-time.After(10 * time.Second):
 			t.Fatalf("%s: the form was never posted", how)
 		}
-		for _, f := range fields {
-			if raw := strings.ReplaceAll(got.Raw[f.Name], "\r\n", "\n"); raw != f.Value || got.Stored[f.Name] != f.Value || !got.Marked[f.Name] {
-				t.Errorf("reset then %s in one task: %s posted %q (marked %v), stored %q; want %q, marked", how, f.Name, raw, got.Marked[f.Name], got.Stored[f.Name], f.Value)
+		for _, field := range fields {
+			if raw := strings.ReplaceAll(got.Raw[field.Name], "\r\n", "\n"); raw != field.Value || got.Stored[field.Name] != field.Value || !got.Marked[field.Name] {
+				t.Errorf("reset then %s in one task: %s posted %q (marked %v), stored %q; want %q, marked", how, field.Name, raw, got.Marked[field.Name], got.Stored[field.Name], field.Value)
 			}
 		}
 		rig.Run(chromedp.WaitVisible(chromedp.CSS("#saved")))
@@ -863,8 +863,8 @@ func TestRTEFieldResetSubmitKeepsSameNameEntries(t *testing.T) {
 		rig.Run(chromedp.Evaluate[chromedp.Void](`(() => { const f = document.querySelector("form"), h = document.createElement("input");
 			h.type = "hidden"; h.name = "body"; h.value = "before"; f.prepend(h);
 			document.getElementById("second").name = "body"; return true; })()`))
-		for _, f := range fields {
-			rig.Run(chromedp.Click(chromedp.CSS("#"+f.Name+"-editor")), press([]rune(kb.End)[0], 0), typeText(" friend"))
+		for _, field := range fields {
+			rig.Run(chromedp.Click(chromedp.CSS("#"+field.Name+"-editor")), press([]rune(kb.End)[0], 0), typeText(" friend"))
 		}
 		waitValue(t, rig, "second", "<p>Second <em>one friend</em></p>")
 		rig.Run(chromedp.Evaluate[chromedp.Void](`(() => { const f = document.querySelector("form"), F = HTMLFormElement.prototype; F.reset.call(f); ` +
@@ -876,8 +876,8 @@ func TestRTEFieldResetSubmitKeepsSameNameEntries(t *testing.T) {
 			t.Fatalf("%s: the form was never posted", how)
 		}
 		var all []string
-		for _, v := range got.All["body"] {
-			all = append(all, strings.ReplaceAll(v, "\r\n", "\n"))
+		for _, value := range got.All["body"] {
+			all = append(all, strings.ReplaceAll(value, "\r\n", "\n"))
 		}
 		if strings.Join(all, "|") != strings.Join(want, "|") {
 			t.Errorf("reset then %s: posted body as %q, want %q", how, all, want)

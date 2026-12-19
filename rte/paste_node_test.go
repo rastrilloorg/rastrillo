@@ -77,17 +77,17 @@ func TestPasteNode(t *testing.T) {
 	if len(got) != len(fixtures) {
 		t.Fatalf("harness ran %d fixtures, table has %d", len(got), len(fixtures))
 	}
-	for i, f := range fixtures {
-		if got[i].Read != f.Want {
-			t.Errorf("%s\n  why: %s\n  got:  %q\n  want: %q", f.Name, f.Why, got[i].Read, f.Want)
+	for index, fixture := range fixtures {
+		if got[index].Read != fixture.Want {
+			t.Errorf("%s\n  why: %s\n  got:  %q\n  want: %q", fixture.Name, fixture.Why, got[index].Read, fixture.Want)
 		}
 		// What could not come with it is counted, because the organizer is
 		// told: a silent drop is the thing this feature exists to stop.
-		if got[i].Remote != f.Remote {
-			t.Errorf("%s: left out %d linked pictures, want %d", f.Name, got[i].Remote, f.Remote)
+		if got[index].Remote != fixture.Remote {
+			t.Errorf("%s: left out %d linked pictures, want %d", fixture.Name, got[index].Remote, fixture.Remote)
 		}
-		if got[i].Tables != f.Tables {
-			t.Errorf("%s: flattened %d tables, want %d", f.Name, got[i].Tables, f.Tables)
+		if got[index].Tables != fixture.Tables {
+			t.Errorf("%s: flattened %d tables, want %d", fixture.Name, got[index].Tables, fixture.Tables)
 		}
 	}
 }

@@ -89,8 +89,8 @@ func TestRTEImportsNothingFromTheApp(t *testing.T) {
 	t.Parallel()
 	fset := token.NewFileSet()
 	goFiles, _ := filepath.Glob("*.go")
-	for _, f := range goFiles {
-		file, err := parser.ParseFile(fset, f, nil, parser.ImportsOnly)
+	for _, filename := range goFiles {
+		file, err := parser.ParseFile(fset, filename, nil, parser.ImportsOnly)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -100,7 +100,7 @@ func TestRTEImportsNothingFromTheApp(t *testing.T) {
 			// or drive a browser, which is test tooling rather than the app.
 			// Each package is named, and only for _test.go files, so nothing
 			// else rides in beside them.
-			if strings.HasSuffix(f, "_test.go") && slices.Contains(testTooling, path) {
+			if strings.HasSuffix(filename, "_test.go") && slices.Contains(testTooling, path) {
 				continue
 			}
 			if slices.Contains(nonTestAllowed, path) {
@@ -108,24 +108,24 @@ func TestRTEImportsNothingFromTheApp(t *testing.T) {
 			}
 			first := strings.SplitN(path, "/", 2)[0]
 			if strings.Contains(first, ".") {
-				t.Errorf("%s imports %s: rte may import only the standard library and %v", f, path, nonTestAllowed)
+				t.Errorf("%s imports %s: rte may import only the standard library and %v", filename, path, nonTestAllowed)
 			}
 		}
 	}
 
 	vocab := regexp.MustCompile(`(?i)\bfigh\b|\btito\b|titogo|mark\.(bold|italic|link|bullet|number|heading)|block\.(ticket|button|picture|order)|internal/instance`)
-	err := filepath.WalkDir(".", func(p string, d fs.DirEntry, err error) error {
-		if err != nil || d.IsDir() {
+	err := filepath.WalkDir(".", func(path string, entry fs.DirEntry, err error) error {
+		if err != nil || entry.IsDir() {
 			return err
 		}
-		ext := filepath.Ext(p)
+		ext := filepath.Ext(path)
 		if ext != ".js" && ext != ".mjs" && ext != ".css" && ext != ".go" && ext != ".sh" {
 			return nil
 		}
-		if strings.HasSuffix(p, "_test.go") {
+		if strings.HasSuffix(path, "_test.go") {
 			return nil
 		}
-		slash := filepath.ToSlash(p)
+		slash := filepath.ToSlash(path)
 		// The vendored bundle is upstream's code, fenced on its own terms by
 		// TestVendoredProseMirrorMatchesItsManifest — but ONLY that one file:
 		// an extra .js/.css hand-added anywhere else under static/prosemirror/
@@ -133,12 +133,12 @@ func TestRTEImportsNothingFromTheApp(t *testing.T) {
 		if slash == vendoredBundle {
 			return nil
 		}
-		body, err := os.ReadFile(p)
+		body, err := os.ReadFile(path)
 		if err != nil {
 			return err
 		}
-		if m := vocab.Find(body); m != nil {
-			t.Errorf("%s names the app (%q): rte must not know who uses it", p, m)
+		if match := vocab.Find(body); match != nil {
+			t.Errorf("%s names the app (%q): rte must not know who uses it", path, match)
 		}
 		if ext != ".js" && ext != ".mjs" {
 			return nil
@@ -168,15 +168,15 @@ func TestRTEImportsNothingFromTheApp(t *testing.T) {
 			specCharset := regexp.MustCompile(`^(@[a-z0-9._-]+/)?[a-z0-9._-]+(/[a-z0-9._-]+)*$`)
 			for _, spec := range importSpecifiers(body) {
 				if !specCharset.MatchString(spec) {
-					t.Errorf("%s imports %q: a build-input specifier must match %s", p, spec, specCharset)
+					t.Errorf("%s imports %q: a build-input specifier must match %s", path, spec, specCharset)
 					continue
 				}
 				if strings.Contains(spec, ":") {
-					t.Errorf("%s imports %q: the build input may only name bare npm packages, never a URI scheme", p, spec)
+					t.Errorf("%s imports %q: the build input may only name bare npm packages, never a URI scheme", path, spec)
 					continue
 				}
 				if strings.HasPrefix(spec, ".") || strings.HasPrefix(spec, "/") {
-					t.Errorf("%s imports %q: the build input may only name bare npm packages, so nothing here can smuggle the app into the bundle", p, spec)
+					t.Errorf("%s imports %q: the build input may only name bare npm packages, so nothing here can smuggle the app into the bundle", path, spec)
 					continue
 				}
 				segs := strings.Split(spec, "/")
@@ -188,7 +188,7 @@ func TestRTEImportsNothingFromTheApp(t *testing.T) {
 					}
 				}
 				if dotdot {
-					t.Errorf("%s imports %q: a \"..\" segment could reach outside the named package", p, spec)
+					t.Errorf("%s imports %q: a \"..\" segment could reach outside the named package", path, spec)
 					continue
 				}
 				pkg := segs[0]
@@ -196,19 +196,19 @@ func TestRTEImportsNothingFromTheApp(t *testing.T) {
 					pkg = segs[0] + "/" + segs[1]
 				}
 				if !pkgs[pkg] {
-					t.Errorf("%s imports %q: %q is not a package pinned in static/prosemirror/manifest.txt", p, spec, pkg)
+					t.Errorf("%s imports %q: %q is not a package pinned in static/prosemirror/manifest.txt", path, spec, pkg)
 				}
 			}
 			return nil
 		}
 		for _, spec := range importSpecifiers(body) {
 			if !strings.HasPrefix(spec, "./") && !strings.HasPrefix(spec, "../") {
-				t.Errorf("%s imports %q: rte modules import only their own files, by relative path", p, spec)
+				t.Errorf("%s imports %q: rte modules import only their own files, by relative path", path, spec)
 				continue
 			}
-			target := filepath.Clean(filepath.Join(filepath.Dir(p), spec))
+			target := filepath.Clean(filepath.Join(filepath.Dir(path), spec))
 			if strings.HasPrefix(target, "..") {
-				t.Errorf("%s imports %q, which is outside rte", p, spec)
+				t.Errorf("%s imports %q, which is outside rte", path, spec)
 			}
 		}
 		return nil
@@ -225,12 +225,12 @@ func TestRTEImportsNothingFromTheApp(t *testing.T) {
 // ProseMirror in production only.
 func TestNoVendorDirectory(t *testing.T) {
 	t.Parallel()
-	err := filepath.WalkDir(".", func(p string, d fs.DirEntry, err error) error {
+	err := filepath.WalkDir(".", func(path string, entry fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
-		if d.IsDir() && d.Name() == "vendor" {
-			t.Errorf("%s: a directory named vendor is dropped from the module zip (x/mod/zip isVendoredPackage), so its files would not reach apps; name it something else", p)
+		if entry.IsDir() && entry.Name() == "vendor" {
+			t.Errorf("%s: a directory named vendor is dropped from the module zip (x/mod/zip isVendoredPackage), so its files would not reach apps; name it something else", path)
 		}
 		return nil
 	})

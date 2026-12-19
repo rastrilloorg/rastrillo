@@ -88,14 +88,14 @@ func TestSchemaNode(t *testing.T) {
 	if len(got.DryRun) < 12 {
 		t.Fatalf("only %d dry-run cases came back: the harness stopped checking commands", len(got.DryRun))
 	}
-	for _, c := range got.DryRun {
-		if c.Error != "" || !c.Boolean || !c.Unchanged {
+	for _, testCase := range got.DryRun {
+		if testCase.Error != "" || !testCase.Boolean || !testCase.Unchanged {
 			t.Errorf("%s with no dispatch: boolean=%v unchanged=%v error=%q — a state check must answer and change nothing",
-				c.Name, c.Boolean, c.Unchanged, c.Error)
+				testCase.Name, testCase.Boolean, testCase.Unchanged, testCase.Error)
 		}
 	}
-	for _, d := range got.DryAgrees {
-		t.Errorf("a command's dry answer disagrees with running it: %s", d)
+	for _, result := range got.DryAgrees {
+		t.Errorf("a command's dry answer disagrees with running it: %s", result)
 	}
 
 	// (e) Block atoms own their line.

@@ -48,18 +48,18 @@ func TestHTMLCodecParityUI(t *testing.T) {
 		if len(results) != len(fixtures) {
 			t.Fatalf("the page ran %d fixtures, html.json has %d", len(results), len(fixtures))
 		}
-		for i, fx := range fixtures {
-			r := results[i]
+		for index, fx := range fixtures {
+			result := results[index]
 			t.Run(fx.Name, func(t *testing.T) {
 				switch {
-				case r.Name != fx.Name:
-					t.Fatalf("result %d is for %q", i, r.Name)
-				case r.Error != "":
-					t.Fatalf("toDoc/toStored(%q) threw: %s", fx.In, r.Error)
-				case r.Got != fx.Out:
-					t.Errorf("JS toStored(toDoc(%q))\n got %q\nwant %q", fx.In, r.Got, fx.Out)
-				case r.Again != r.Got:
-					t.Errorf("JS round trip of its own output drifted\n got %q\nwant %q", r.Again, r.Got)
+				case result.Name != fx.Name:
+					t.Fatalf("result %d is for %q", index, result.Name)
+				case result.Error != "":
+					t.Fatalf("toDoc/toStored(%q) threw: %s", fx.In, result.Error)
+				case result.Got != fx.Out:
+					t.Errorf("JS toStored(toDoc(%q))\n got %q\nwant %q", fx.In, result.Got, fx.Out)
+				case result.Again != result.Got:
+					t.Errorf("JS round trip of its own output drifted\n got %q\nwant %q", result.Again, result.Got)
 				}
 			})
 		}
@@ -82,18 +82,18 @@ func TestHTMLCodecParityUI(t *testing.T) {
 		if len(results) != len(fixtures) || len(fixtures) == 0 {
 			t.Fatalf("the page ran %d atom fixtures, atoms.json has %d HTML ones", len(results), len(fixtures))
 		}
-		for i, fx := range fixtures {
-			r := results[i]
+		for index, fx := range fixtures {
+			result := results[index]
 			t.Run(fx.Name, func(t *testing.T) {
 				switch {
-				case r.Name != fx.Name:
-					t.Fatalf("result %d is for %q", i, r.Name)
-				case r.Error != "":
-					t.Fatalf("toDoc/toStored(%q) threw: %s", fx.In, r.Error)
-				case r.Got != fx.Out:
-					t.Errorf("JS toStored(toDoc(%q))\n got %q\nwant %q", fx.In, r.Got, fx.Out)
-				case r.Again != r.Got:
-					t.Errorf("JS round trip of its own output drifted\n got %q\nwant %q", r.Again, r.Got)
+				case result.Name != fx.Name:
+					t.Fatalf("result %d is for %q", index, result.Name)
+				case result.Error != "":
+					t.Fatalf("toDoc/toStored(%q) threw: %s", fx.In, result.Error)
+				case result.Got != fx.Out:
+					t.Errorf("JS toStored(toDoc(%q))\n got %q\nwant %q", fx.In, result.Got, fx.Out)
+				case result.Again != result.Got:
+					t.Errorf("JS round trip of its own output drifted\n got %q\nwant %q", result.Again, result.Got)
 				}
 			})
 		}
@@ -128,9 +128,9 @@ func TestHTMLCodecParityUI(t *testing.T) {
 		}
 		var got []bool
 		(&rtePage{t: t, ctx: ctx}).eval(string(arg)+`.map((h) => window.__linkOK(h))`, &got)
-		for i, h := range hrefs {
-			if want := linkOK(h); got[i] != want {
-				t.Errorf("JS linkOK(%q) = %v, Go says %v", h, got[i], want)
+		for index, href := range hrefs {
+			if want := linkOK(href); got[index] != want {
+				t.Errorf("JS linkOK(%q) = %v, Go says %v", href, got[index], want)
 			}
 		}
 	})
@@ -142,7 +142,7 @@ func TestHTMLCodecParityUI(t *testing.T) {
 			{"text": "b", "link": "https://example.com", "italic": true}, {"text": "\n"},
 			{"kind": "bullet"}, {"text": "c"},
 		}
-		for _, c := range []struct {
+		for _, testCase := range []struct {
 			name   string
 			single bool
 			off    []string
@@ -160,15 +160,15 @@ func TestHTMLCodecParityUI(t *testing.T) {
 				[]map[string]any{{"text": "a\nb", "bold": true}},
 				"a b"},
 		} {
-			t.Run(c.name, func(t *testing.T) {
-				args, err := json.Marshal([]any{c.single, append([]string{}, c.off...), c.parts})
+			t.Run(testCase.name, func(t *testing.T) {
+				args, err := json.Marshal([]any{testCase.single, append([]string{}, testCase.off...), testCase.parts})
 				if err != nil {
 					t.Fatal(err)
 				}
 				var got string
 				(&rtePage{t: t, ctx: ctx}).eval(`window.__parts(...`+string(args)+`)`, &got)
-				if got != c.want {
-					t.Errorf("paste stored\n got %q\nwant %q", got, c.want)
+				if got != testCase.want {
+					t.Errorf("paste stored\n got %q\nwant %q", got, testCase.want)
 				}
 			})
 		}

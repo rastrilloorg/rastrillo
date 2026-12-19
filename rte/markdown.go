@@ -27,26 +27,26 @@ import (
 // A single-line field reads no line markers at all: it has no lines, and a
 // title that starts "1. " or "# " is those characters, not a list or a
 // heading to be lowered away.
-func parseMarkdown(s string, f Field) []line {
+func parseMarkdown(source string, field Field) []line {
 	// The same cleaning the HTML codec does, for the same reasons: the
 	// browser sends invalid UTF-8 as U+FFFD, and a NUL is never a character
 	// a person meant.
-	s = cleanHTML(s)
+	source = cleanHTML(source)
 	// A browser submits a textarea's newlines as CRLF; CommonMark reads a
 	// lone CR as a newline too.
-	s = strings.ReplaceAll(s, "\r\n", "\n")
-	s = strings.ReplaceAll(s, "\r", "\n")
-	atoms := f.atoms()
+	source = strings.ReplaceAll(source, "\r\n", "\n")
+	source = strings.ReplaceAll(source, "\r", "\n")
+	atoms := field.atoms()
 	var doc []line
 	items := 0 // items so far in the numbered list the last line is in
-	for _, raw := range strings.Split(s, "\n") {
+	for _, raw := range strings.Split(source, "\n") {
 		if strings.Trim(raw, htmlSpace) == "" {
 			continue
 		}
 		// A block atom is a line holding its tag and nothing else. A
 		// single-line field has no lines for one to own; parseInline makes
 		// it its words there.
-		if !f.Single && len(atoms) > 0 {
+		if !field.Single && len(atoms) > 0 {
 			rs := []rune(strings.Trim(raw, htmlSpace))
 			if node, tag, end := mdAtomAt(rs, 0, atoms); node != nil && end == len(rs) && tag == "div" && atoms[node.name].Block {
 				doc = append(doc, line{kind: kAtom, atom: node})
@@ -55,7 +55,7 @@ func parseMarkdown(s string, f Field) []line {
 			}
 		}
 		kind, content := kParagraph, raw
-		if !f.Single {
+		if !field.Single {
 			kind, content = mdLineKind(raw, items)
 		}
 		if kind == kNumber {
@@ -79,26 +79,26 @@ func parseMarkdown(s string, f Field) []line {
 // "1990. A year" read as a list would come back as "1. A year", and that is
 // a changed word, not a changed spelling.
 func mdLineKind(raw string, items int) (lineKind, string) {
-	n := 0
-	for n < len(raw) && raw[n] == '#' {
-		n++
+	hashes := 0
+	for hashes < len(raw) && raw[hashes] == '#' {
+		hashes++
 	}
-	if n >= 1 && n <= 6 && n < len(raw) && raw[n] == ' ' {
-		if n <= 2 {
-			return kHeading, raw[n+1:]
+	if hashes >= 1 && hashes <= 6 && hashes < len(raw) && raw[hashes] == ' ' {
+		if hashes <= 2 {
+			return kHeading, raw[hashes+1:]
 		}
-		return kSubheading, raw[n+1:]
+		return kSubheading, raw[hashes+1:]
 	}
 	if len(raw) >= 2 && strings.IndexByte("-*+", raw[0]) >= 0 && raw[1] == ' ' {
 		return kBullet, raw[2:]
 	}
-	d := 0
-	for d < len(raw) && d < 10 && '0' <= raw[d] && raw[d] <= '9' {
-		d++
+	digitsUsed := 0
+	for digitsUsed < len(raw) && digitsUsed < 10 && '0' <= raw[digitsUsed] && raw[digitsUsed] <= '9' {
+		digitsUsed++
 	}
-	if d >= 1 && d <= 9 && d+1 < len(raw) && (raw[d] == '.' || raw[d] == ')') && raw[d+1] == ' ' {
-		if digits := raw[:d]; digits == "1" || items > 0 && digits == strconv.Itoa(items+1) {
-			return kNumber, raw[d+2:]
+	if digitsUsed >= 1 && digitsUsed <= 9 && digitsUsed+1 < len(raw) && (raw[digitsUsed] == '.' || raw[digitsUsed] == ')') && raw[digitsUsed+1] == ' ' {
+		if digits := raw[:digitsUsed]; digits == "1" || items > 0 && digits == strconv.Itoa(items+1) {
+			return kNumber, raw[digitsUsed+2:]
 		}
 	}
 	return kParagraph, raw
@@ -107,19 +107,19 @@ func mdLineKind(raw string, items int) (lineKind, string) {
 // mdSpace is what emphasis must not sit against: HTML's whitespace, the
 // set the model already calls blank. A no-break space is a character a
 // person typed, and the JS twin must agree on every one.
-func mdSpace(c rune) bool { return c < 0x80 && strings.ContainsRune(htmlSpace, c) }
+func mdSpace(char rune) bool { return char < 0x80 && strings.ContainsRune(htmlSpace, char) }
 
 // mdWord is what `_` may not touch on its outer side ("snake_case" is
 // text). Every non-ASCII character counts as a word character: Unicode's
 // letter tables differ between Go's and the browser's versions, and erring
 // this way leaves an underscore as literal text, never as a lost word.
-func mdWord(c rune) bool {
-	return c >= 0x80 || 'a' <= c && c <= 'z' || 'A' <= c && c <= 'Z' || '0' <= c && c <= '9'
+func mdWord(char rune) bool {
+	return char >= 0x80 || 'a' <= char && char <= 'z' || 'A' <= char && char <= 'Z' || '0' <= char && char <= '9'
 }
 
 // asciiPunct is what a backslash escapes: CommonMark's set.
-func asciiPunct(c rune) bool {
-	return c < 0x80 && strings.ContainsRune("!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~", c)
+func asciiPunct(char rune) bool {
+	return char < 0x80 && strings.ContainsRune("!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~", char)
 }
 
 // The kinds of item parseInline collects.
@@ -186,9 +186,9 @@ type mdParser struct {
 // the writer's own adjacent marks need its rules to read back: without the
 // rule of 3, the `*` that opens italic in **a*b*c** would close against the
 // `**` instead.
-func parseInline(s string, atoms map[string]*Atom) []run {
-	rs := []rune(s)
-	p := &mdParser{rs: rs, top: -1}
+func parseInline(source string, atoms map[string]*Atom) []run {
+	rs := []rune(source)
+	parser := &mdParser{rs: rs, top: -1}
 	sc := newMDScan(rs)
 	var brackets []mdBracketRef
 	// brackets[:dead] can no longer open a link. A count rather than a flag
@@ -198,104 +198,104 @@ func parseInline(s string, atoms map[string]*Atom) []run {
 	var text strings.Builder
 	flush := func() {
 		if text.Len() > 0 {
-			p.items = append(p.items, mdItem{kind: mdText, text: text.String()})
+			parser.items = append(parser.items, mdItem{kind: mdText, text: text.String()})
 			text.Reset()
 		}
 	}
-	for i := 0; i < len(rs); {
-		c := rs[i]
+	for index := 0; index < len(rs); {
+		char := rs[index]
 		switch {
-		case c == '\\' && i+1 < len(rs) && asciiPunct(rs[i+1]):
-			text.WriteRune(rs[i+1])
-			i += 2
-		case c == '*' || c == '_':
-			j := i
-			for j < len(rs) && rs[j] == c {
-				j++
+		case char == '\\' && index+1 < len(rs) && asciiPunct(rs[index+1]):
+			text.WriteRune(rs[index+1])
+			index += 2
+		case char == '*' || char == '_':
+			limit := index
+			for limit < len(rs) && rs[limit] == char {
+				limit++
 			}
 			before, after := rune(' '), rune(' ') // the line's ends count as space
-			if i > 0 {
-				before = rs[i-1]
+			if index > 0 {
+				before = rs[index-1]
 			}
-			if j < len(rs) {
-				after = rs[j]
+			if limit < len(rs) {
+				after = rs[limit]
 			}
 			canOpen, canClose := !mdSpace(after), !mdSpace(before)
-			if c == '_' {
+			if char == '_' {
 				canOpen = canOpen && !mdWord(before)
 				canClose = canClose && !mdWord(after)
 			}
 			if !canOpen && !canClose {
-				text.WriteString(string(rs[i:j]))
-				i = j
+				text.WriteString(string(rs[index:limit]))
+				index = limit
 				continue
 			}
 			flush()
-			p.items = append(p.items, mdItem{kind: mdDelim, ch: c, n: j - i, orig: j - i,
-				canOpen: canOpen, canClose: canClose, prev: p.top, next: -1})
-			d := len(p.items) - 1
-			if p.top >= 0 {
-				p.items[p.top].next = d
+			parser.items = append(parser.items, mdItem{kind: mdDelim, ch: char, n: limit - index, orig: limit - index,
+				canOpen: canOpen, canClose: canClose, prev: parser.top, next: -1})
+			delim := len(parser.items) - 1
+			if parser.top >= 0 {
+				parser.items[parser.top].next = delim
 			}
-			p.top = d
-			i = j
-		case c == '`':
-			j := i
-			for j < len(rs) && rs[j] == '`' {
-				j++
+			parser.top = delim
+			index = limit
+		case char == '`':
+			limit := index
+			for limit < len(rs) && rs[limit] == '`' {
+				limit++
 			}
 			// A code span runs to the next run of exactly as many
 			// backticks; with none, the run is just backticks.
-			end := sc.codeEnd(j, j-i)
+			end := sc.codeEnd(limit, limit-index)
 			if end < 0 {
-				end = j
+				end = limit
 			}
-			text.WriteString(string(rs[i:end]))
-			i = end
-		case c == '<':
-			if node, tag, end := mdAtomAt(rs, i, atoms); node != nil {
+			text.WriteString(string(rs[index:end]))
+			index = end
+		case char == '<':
+			if node, tag, end := mdAtomAt(rs, index, atoms); node != nil {
 				if tag == "span" && !atoms[node.name].Block {
 					flush()
-					p.items = append(p.items, mdItem{kind: mdAtom, atom: node})
+					parser.items = append(parser.items, mdItem{kind: mdAtom, atom: node})
 				} else {
 					// A block atom inside a line, or an atom spelt with
 					// the other tag: its words, as in an HTML value.
 					text.WriteString(node.text)
 				}
-				i = end
+				index = end
 				continue
 			}
-			end := sc.htmlEnd(i)
+			end := sc.htmlEnd(index)
 			if end < 0 {
-				end = i + 1
+				end = index + 1
 			}
-			text.WriteString(string(rs[i:end]))
-			i = end
-		case c == '[' || c == '!' && i+1 < len(rs) && rs[i+1] == '[':
-			image := c == '!'
+			text.WriteString(string(rs[index:end]))
+			index = end
+		case char == '[' || char == '!' && index+1 < len(rs) && rs[index+1] == '[':
+			image := char == '!'
 			flush()
-			p.items = append(p.items, mdItem{kind: mdBracket, text: string(c)})
+			parser.items = append(parser.items, mdItem{kind: mdBracket, text: string(char)})
 			if image {
-				p.items[len(p.items)-1].text = "!["
+				parser.items[len(parser.items)-1].text = "!["
 			}
-			brackets = append(brackets, mdBracketRef{item: len(p.items) - 1, pos: i, bottom: p.top, image: image})
-			if i++; image {
-				i++
+			brackets = append(brackets, mdBracketRef{item: len(parser.items) - 1, pos: index, bottom: parser.top, image: image})
+			if index++; image {
+				index++
 			}
-		case c == ']' && len(brackets) > 0:
-			b := brackets[len(brackets)-1]
-			active := b.image || len(brackets) > dead
+		case char == ']' && len(brackets) > 0:
+			opening := brackets[len(brackets)-1]
+			active := opening.image || len(brackets) > dead
 			brackets = brackets[:len(brackets)-1]
 			dead = min(dead, len(brackets))
 			if !active {
 				text.WriteRune(']')
-				i++
+				index++
 				continue
 			}
-			href, end, ok := linkDest(rs, i+1)
+			href, end, ok := linkDest(rs, index+1)
 			// A link needs words: "[](address)" read as one would show
 			// nothing, and the address a person typed would vanish.
-			if b.image || !ok || strings.Trim(string(rs[b.pos+1:i]), htmlSpace) == "" {
+			if opening.image || !ok || strings.Trim(string(rs[opening.pos+1:index]), htmlSpace) == "" {
 				// An image, or anything else shaped like a link that is
 				// not one (a title, spaces, an empty address), is read
 				// whole as the characters typed: emphasis read inside
@@ -303,11 +303,11 @@ func parseInline(s string, atoms map[string]*Atom) []run {
 				// recognised by its shape, not by whether the address
 				// would make a link, so no address slips past.
 				if !ok {
-					end = sc.tailEnd(i + 1)
+					end = sc.tailEnd(index + 1)
 				}
 				if end < 0 {
 					text.WriteRune(']')
-					i++
+					index++
 					continue
 				}
 				// Everything read since its [ or ![ goes back to being
@@ -317,32 +317,32 @@ func parseInline(s string, atoms map[string]*Atom) []run {
 				// range, and copying each would make nested ones
 				// quadratic.
 				text.Reset()
-				p.items = append(p.items[:b.item], mdItem{kind: mdRaw, from: b.pos, to: end})
-				if p.top = b.bottom; p.top >= 0 {
-					p.items[p.top].next = -1
+				parser.items = append(parser.items[:opening.item], mdItem{kind: mdRaw, from: opening.pos, to: end})
+				if parser.top = opening.bottom; parser.top >= 0 {
+					parser.items[parser.top].next = -1
 				}
-				i = end
+				index = end
 				continue
 			}
 			flush()
-			p.processEmphasis(b.bottom)
+			parser.processEmphasis(opening.bottom)
 			if !linkOK(href) {
 				href = ""
 			}
-			p.items[b.item].kind, p.items[b.item].href = mdLinkStart, href
-			p.items = append(p.items, mdItem{kind: mdLinkEnd})
+			parser.items[opening.item].kind, parser.items[opening.item].href = mdLinkStart, href
+			parser.items = append(parser.items, mdItem{kind: mdLinkEnd})
 			// No links inside links: a [ before this one can no longer
 			// open one.
 			dead = len(brackets)
-			i = end
+			index = end
 		default:
-			text.WriteRune(c)
-			i++
+			text.WriteRune(char)
+			index++
 		}
 	}
 	flush()
-	p.processEmphasis(-1)
-	return p.runs()
+	parser.processEmphasis(-1)
+	return parser.runs()
 }
 
 // mdScan finds where a code span or an HTML token that starts at a given
@@ -369,31 +369,31 @@ func newMDScan(rs []rune) *mdScan {
 // codeEnd is the end of the code span whose opening run of n backticks
 // ends at from, or -1. The closing run is the first later run of exactly n.
 // Searches only move forward along the line, so each length keeps a cursor.
-func (s *mdScan) codeEnd(from, n int) int {
-	if s.ticks == nil {
-		s.ticks, s.tickNext = map[int][]int{}, map[int]int{}
-		for i := 0; i < len(s.rs); {
-			if s.rs[i] != '`' {
-				i++
+func (scan *mdScan) codeEnd(from, width int) int {
+	if scan.ticks == nil {
+		scan.ticks, scan.tickNext = map[int][]int{}, map[int]int{}
+		for index := 0; index < len(scan.rs); {
+			if scan.rs[index] != '`' {
+				index++
 				continue
 			}
-			j := i
-			for j < len(s.rs) && s.rs[j] == '`' {
-				j++
+			limit := index
+			for limit < len(scan.rs) && scan.rs[limit] == '`' {
+				limit++
 			}
-			s.ticks[j-i] = append(s.ticks[j-i], i)
-			i = j
+			scan.ticks[limit-index] = append(scan.ticks[limit-index], index)
+			index = limit
 		}
 	}
-	runs, k := s.ticks[n], s.tickNext[n]
-	for k < len(runs) && runs[k] < from {
-		k++
+	runs, cursor := scan.ticks[width], scan.tickNext[width]
+	for cursor < len(runs) && runs[cursor] < from {
+		cursor++
 	}
-	s.tickNext[n] = k
-	if k == len(runs) {
+	scan.tickNext[width] = cursor
+	if cursor == len(runs) {
 		return -1
 	}
-	return runs[k] + n
+	return runs[cursor] + width
 }
 
 // tailEnd is the end of a link-shaped tail, `(` up to its matching `)`, for
@@ -408,216 +408,216 @@ func (s *mdScan) codeEnd(from, n int) int {
 // from the right finds every tail's end: a ( ends where its matching ) ends
 // the tail read after it. A line of unclosed tails is then one pass, not one
 // per tail.
-func (s *mdScan) tailEnd(open int) int {
-	rs, n := s.rs, len(s.rs)
-	if open >= n || rs[open] != '(' {
+func (scan *mdScan) tailEnd(open int) int {
+	rs, length := scan.rs, len(scan.rs)
+	if open >= length || rs[open] != '(' {
 		return -1
 	}
-	if s.closeAt == nil {
+	if scan.closeAt == nil {
 		next := map[rune]int{'"': -1, '\'': -1}
-		quoteAfter := make([]int, n) // the next quote of rs[j]'s kind after j
-		for j := n - 1; j >= 0; j-- {
-			if c := rs[j]; c == '"' || c == '\'' {
-				quoteAfter[j] = next[c]
-				next[c] = j
+		quoteAfter := make([]int, length) // the next quote of rs[j]'s kind after j
+		for limit := length - 1; limit >= 0; limit-- {
+			if char := rs[limit]; char == '"' || char == '\'' {
+				quoteAfter[limit] = next[char]
+				next[char] = limit
 			}
 		}
-		s.closeAt = make([]int, n+1)
-		s.closeAt[n] = -1
-		for j := n - 1; j >= 0; j-- {
-			c := rs[j]
+		scan.closeAt = make([]int, length+1)
+		scan.closeAt[length] = -1
+		for limit := length - 1; limit >= 0; limit-- {
+			char := rs[limit]
 			switch {
-			case c == '\\' && j+1 < n && asciiPunct(rs[j+1]):
-				s.closeAt[j] = s.closeAt[j+2]
-			case (c == '"' || c == '\'') && j > 0 && (rs[j-1] == ' ' || rs[j-1] == '\t') && quoteAfter[j] >= 0:
-				s.closeAt[j] = s.closeAt[quoteAfter[j]+1]
-			case c == ')':
-				s.closeAt[j] = j
-			case c == '(':
-				s.closeAt[j] = -1
-				if m := s.closeAt[j+1]; m >= 0 {
-					s.closeAt[j] = s.closeAt[m+1]
+			case char == '\\' && limit+1 < length && asciiPunct(rs[limit+1]):
+				scan.closeAt[limit] = scan.closeAt[limit+2]
+			case (char == '"' || char == '\'') && limit > 0 && (rs[limit-1] == ' ' || rs[limit-1] == '\t') && quoteAfter[limit] >= 0:
+				scan.closeAt[limit] = scan.closeAt[quoteAfter[limit]+1]
+			case char == ')':
+				scan.closeAt[limit] = limit
+			case char == '(':
+				scan.closeAt[limit] = -1
+				if matchEnd := scan.closeAt[limit+1]; matchEnd >= 0 {
+					scan.closeAt[limit] = scan.closeAt[matchEnd+1]
 				}
 			default:
-				s.closeAt[j] = s.closeAt[j+1]
+				scan.closeAt[limit] = scan.closeAt[limit+1]
 			}
 		}
 	}
-	if m := s.closeAt[open+1]; m >= 0 {
-		return m + 1
+	if matchEnd := scan.closeAt[open+1]; matchEnd >= 0 {
+		return matchEnd + 1
 	}
 	return -1
 }
 
-func mdAlpha(c rune) bool { return 'a' <= c && c <= 'z' || 'A' <= c && c <= 'Z' }
-func mdAlnum(c rune) bool { return mdAlpha(c) || '0' <= c && c <= '9' }
+func mdAlpha(char rune) bool { return 'a' <= char && char <= 'z' || 'A' <= char && char <= 'Z' }
+func mdAlnum(char rune) bool { return mdAlpha(char) || '0' <= char && char <= '9' }
 
 // htmlEnd is the end of the autolink, HTML comment or HTML tag that starts
 // with the < at rs[i], or -1. The shapes are CommonMark's (raw HTML and
 // autolinks), within one line; processing instructions, declarations and
 // CDATA are not among them and stay ordinary text.
-func (s *mdScan) htmlEnd(i int) int {
-	if e := s.autolinkEnd(i); e > 0 {
-		return e
+func (scan *mdScan) htmlEnd(index int) int {
+	if after := scan.autolinkEnd(index); after > 0 {
+		return after
 	}
-	if e := s.commentEnd(i); e > 0 {
-		return e
+	if after := scan.commentEnd(index); after > 0 {
+		return after
 	}
-	return s.tagEnd(i)
+	return scan.tagEnd(index)
 }
 
-func (s *mdScan) autolinkEnd(i int) int {
-	rs, n := s.rs, len(s.rs)
+func (scan *mdScan) autolinkEnd(index int) int {
+	rs, length := scan.rs, len(scan.rs)
 	// <scheme:address>, the scheme 2 to 32 characters.
-	p := i + 1
-	if p < n && mdAlpha(rs[p]) {
-		for p++; p < n && (mdAlnum(rs[p]) || strings.ContainsRune("+.-", rs[p])); p++ {
+	pos := index + 1
+	if pos < length && mdAlpha(rs[pos]) {
+		for pos++; pos < length && (mdAlnum(rs[pos]) || strings.ContainsRune("+.-", rs[pos])); pos++ {
 		}
-		if l := p - (i + 1); l >= 2 && l <= 32 && p < n && rs[p] == ':' {
-			for p++; p < n; p++ {
-				c := rs[p]
-				if c == '>' {
-					return p + 1
+		if width := pos - (index + 1); width >= 2 && width <= 32 && pos < length && rs[pos] == ':' {
+			for pos++; pos < length; pos++ {
+				char := rs[pos]
+				if char == '>' {
+					return pos + 1
 				}
-				if c <= ' ' || c == 0x7f || c == '<' {
+				if char <= ' ' || char == 0x7f || char == '<' {
 					break
 				}
 			}
 		}
 	}
 	// <local@domain>
-	p = i + 1
-	for p < n && (mdAlnum(rs[p]) || strings.ContainsRune(".!#$%&'*+/=?^_`{|}~-", rs[p])) {
-		p++
+	pos = index + 1
+	for pos < length && (mdAlnum(rs[pos]) || strings.ContainsRune(".!#$%&'*+/=?^_`{|}~-", rs[pos])) {
+		pos++
 	}
-	if p == i+1 || p >= n || rs[p] != '@' {
+	if pos == index+1 || pos >= length || rs[pos] != '@' {
 		return -1
 	}
-	for p++; ; p++ {
-		start := p
-		for p < n && (mdAlnum(rs[p]) || rs[p] == '-') {
-			p++
+	for pos++; ; pos++ {
+		start := pos
+		for pos < length && (mdAlnum(rs[pos]) || rs[pos] == '-') {
+			pos++
 		}
-		if l := p - start; l < 1 || l > 63 || !mdAlnum(rs[start]) || !mdAlnum(rs[p-1]) || p >= n {
+		if width := pos - start; width < 1 || width > 63 || !mdAlnum(rs[start]) || !mdAlnum(rs[pos-1]) || pos >= length {
 			return -1
 		}
-		if rs[p] == '>' {
-			return p + 1
+		if rs[pos] == '>' {
+			return pos + 1
 		}
-		if rs[p] != '.' {
+		if rs[pos] != '.' {
 			return -1
 		}
 	}
 }
 
-func (s *mdScan) commentEnd(i int) int {
-	rs, n := s.rs, len(s.rs)
-	if i+3 >= n || rs[i+1] != '!' || rs[i+2] != '-' || rs[i+3] != '-' {
+func (scan *mdScan) commentEnd(index int) int {
+	rs, length := scan.rs, len(scan.rs)
+	if index+3 >= length || rs[index+1] != '!' || rs[index+2] != '-' || rs[index+3] != '-' {
 		return -1
 	}
-	p := i + 4
+	pos := index + 4
 	switch {
-	case p < n && rs[p] == '>': // <!-->
-		return p + 1
-	case p+1 < n && rs[p] == '-' && rs[p+1] == '>': // <!--->
-		return p + 2
+	case pos < length && rs[pos] == '>': // <!-->
+		return pos + 1
+	case pos+1 < length && rs[pos] == '-' && rs[pos+1] == '>': // <!--->
+		return pos + 2
 	}
-	if p >= s.noComment {
+	if pos >= scan.noComment {
 		return -1
 	}
-	for q := p; q+2 < n; q++ {
-		if rs[q] == '-' && rs[q+1] == '-' && rs[q+2] == '>' {
-			return q + 3
+	for cursor := pos; cursor+2 < length; cursor++ {
+		if rs[cursor] == '-' && rs[cursor+1] == '-' && rs[cursor+2] == '>' {
+			return cursor + 3
 		}
 	}
-	s.noComment = p
+	scan.noComment = pos
 	return -1
 }
 
 // quote is the index of the next q at or after from, or -1.
-func (s *mdScan) quote(q rune, from int) int {
-	k := 0
-	if q == '\'' {
-		k = 1
+func (scan *mdScan) quote(quote rune, from int) int {
+	key := 0
+	if quote == '\'' {
+		key = 1
 	}
-	if from >= s.noQuote[k] {
+	if from >= scan.noQuote[key] {
 		return -1
 	}
-	for p := from; p < len(s.rs); p++ {
-		if s.rs[p] == q {
-			return p
+	for pos := from; pos < len(scan.rs); pos++ {
+		if scan.rs[pos] == quote {
+			return pos
 		}
 	}
-	s.noQuote[k] = from
+	scan.noQuote[key] = from
 	return -1
 }
 
 // tagEnd reads an open tag (name, attributes, optional /) or a closing tag.
-func (s *mdScan) tagEnd(i int) int {
-	rs, n := s.rs, len(s.rs)
-	ws := func(p int) int {
-		for p < n && (rs[p] == ' ' || rs[p] == '\t') {
-			p++
+func (scan *mdScan) tagEnd(index int) int {
+	rs, length := scan.rs, len(scan.rs)
+	ws := func(pos int) int {
+		for pos < length && (rs[pos] == ' ' || rs[pos] == '\t') {
+			pos++
 		}
-		return p
+		return pos
 	}
-	name := func(p int) int {
-		for p < n && (mdAlnum(rs[p]) || rs[p] == '-') {
-			p++
+	name := func(pos int) int {
+		for pos < length && (mdAlnum(rs[pos]) || rs[pos] == '-') {
+			pos++
 		}
-		return p
+		return pos
 	}
-	p := i + 1
-	closing := p < n && rs[p] == '/'
+	pos := index + 1
+	closing := pos < length && rs[pos] == '/'
 	if closing {
-		p++
+		pos++
 	}
-	if p >= n || !mdAlpha(rs[p]) {
+	if pos >= length || !mdAlpha(rs[pos]) {
 		return -1
 	}
-	p = name(p + 1)
+	pos = name(pos + 1)
 	if closing {
-		if p = ws(p); p < n && rs[p] == '>' {
-			return p + 1
+		if pos = ws(pos); pos < length && rs[pos] == '>' {
+			return pos + 1
 		}
 		return -1
 	}
 	for {
-		q := ws(p)
+		attrStart := ws(pos)
 		switch {
-		case q < n && rs[q] == '>':
-			return q + 1
-		case q+1 < n && rs[q] == '/' && rs[q+1] == '>':
-			return q + 2
-		case q == p || q >= n || !(mdAlpha(rs[q]) || rs[q] == '_' || rs[q] == ':'):
+		case attrStart < length && rs[attrStart] == '>':
+			return attrStart + 1
+		case attrStart+1 < length && rs[attrStart] == '/' && rs[attrStart+1] == '>':
+			return attrStart + 2
+		case attrStart == pos || attrStart >= length || !(mdAlpha(rs[attrStart]) || rs[attrStart] == '_' || rs[attrStart] == ':'):
 			// An attribute needs space before it and a name.
 			return -1
 		}
-		for p = q + 1; p < n && (mdAlnum(rs[p]) || strings.ContainsRune("_.:-", rs[p])); p++ {
+		for pos = attrStart + 1; pos < length && (mdAlnum(rs[pos]) || strings.ContainsRune("_.:-", rs[pos])); pos++ {
 		}
-		r := ws(p)
-		if r >= n || rs[r] != '=' {
+		valueStart := ws(pos)
+		if valueStart >= length || rs[valueStart] != '=' {
 			continue
 		}
-		if r = ws(r + 1); r >= n {
+		if valueStart = ws(valueStart + 1); valueStart >= length {
 			return -1
 		}
-		if c := rs[r]; c == '"' || c == '\'' {
-			e := s.quote(c, r+1)
-			if e < 0 {
+		if char := rs[valueStart]; char == '"' || char == '\'' {
+			after := scan.quote(char, valueStart+1)
+			if after < 0 {
 				return -1
 			}
-			p = e + 1
+			pos = after + 1
 			continue
 		}
-		start := r
-		for r < n && !strings.ContainsRune(" \t\"'=<>`", rs[r]) {
-			r++
+		start := valueStart
+		for valueStart < length && !strings.ContainsRune(" \t\"'=<>`", rs[valueStart]) {
+			valueStart++
 		}
-		if r == start {
+		if valueStart == start {
 			return -1
 		}
-		p = r
+		pos = valueStart
 	}
 }
 
@@ -641,81 +641,81 @@ func (s *mdScan) tagEnd(i int) int {
 //
 // It reads forward only and stops at the first < or " that ends a part, so
 // a line of unclosed tags costs one pass.
-func mdAtomAt(rs []rune, i int, atoms map[string]*Atom) (*atomNode, string, int) {
+func mdAtomAt(rs []rune, index int, atoms map[string]*Atom) (*atomNode, string, int) {
 	if len(atoms) == 0 {
 		return nil, "", 0
 	}
-	n := len(rs)
-	has := func(p int, s string) bool {
-		for _, c := range s {
-			if p >= n || rs[p] != c {
+	length := len(rs)
+	has := func(pos int, literal string) bool {
+		for _, char := range literal {
+			if pos >= length || rs[pos] != char {
 				return false
 			}
-			p++
+			pos++
 		}
 		return true
 	}
 	tag := ""
 	switch {
-	case has(i, "<span"):
+	case has(index, "<span"):
 		tag = "span"
-	case has(i, "<div"):
+	case has(index, "<div"):
 		tag = "div"
 	default:
 		return nil, "", 0
 	}
-	p := i + 1 + len(tag)
+	pos := index + 1 + len(tag)
 	attrs := map[string]string{}
 	for {
-		q := p
-		for q < n && (rs[q] == ' ' || rs[q] == '\t') {
-			q++
+		attrStart := pos
+		for attrStart < length && (rs[attrStart] == ' ' || rs[attrStart] == '\t') {
+			attrStart++
 		}
-		if q < n && rs[q] == '>' {
-			p = q + 1
+		if attrStart < length && rs[attrStart] == '>' {
+			pos = attrStart + 1
 			break
 		}
-		if q == p || q >= n || rs[q] < 'a' || rs[q] > 'z' {
+		if attrStart == pos || attrStart >= length || rs[attrStart] < 'a' || rs[attrStart] > 'z' {
 			return nil, "", 0
 		}
-		start := q
-		for q < n && ('a' <= rs[q] && rs[q] <= 'z' || '0' <= rs[q] && rs[q] <= '9' || rs[q] == '-') {
-			q++
+		start := attrStart
+		for attrStart < length && ('a' <= rs[attrStart] && rs[attrStart] <= 'z' || '0' <= rs[attrStart] && rs[attrStart] <= '9' || rs[attrStart] == '-') {
+			attrStart++
 		}
-		name := string(rs[start:q])
-		if !has(q, `="`) {
+		name := string(rs[start:attrStart])
+		if !has(attrStart, `="`) {
 			return nil, "", 0
 		}
-		q += 2
-		vstart := q
-		for q < n && rs[q] != '"' {
-			q++
+		attrStart += 2
+		vstart := attrStart
+		for attrStart < length && rs[attrStart] != '"' {
+			attrStart++
 		}
-		if q >= n {
+		if attrStart >= length {
 			return nil, "", 0
 		}
 		if _, seen := attrs[name]; !seen {
-			attrs[name] = mdAtomUnescape(rs[vstart:q])
+			attrs[name] = mdAtomUnescape(rs[vstart:attrStart])
 		}
-		p = q + 1
+		pos = attrStart + 1
 	}
-	tstart := p
-	for p < n && rs[p] != '<' {
-		p++
+	tstart := pos
+	for pos < length && rs[pos] != '<' {
+		pos++
 	}
-	if !has(p, "</"+tag+">") {
+	if !has(pos, "</"+tag+">") {
 		return nil, "", 0
 	}
 	name, named := attrs["data-rst-atom"]
-	a := atoms[name]
-	if !named || a == nil {
+	atom := atoms[name]
+	if !named || atom == nil {
 		return nil, "", 0
 	}
-	node := &atomNode{name: a.Name, attrs: make(map[string]string, len(a.Attrs)), text: mdAtomUnescape(rs[tstart:p])}
-	for _, k := range a.Attrs {
-		node.attrs[k] = attrs["data-"+k]
+	node := &atomNode{name: atom.Name, attrs: make(map[string]string, len(atom.Attrs)), text: mdAtomUnescape(rs[tstart:pos])}
+	for _, key := range atom.Attrs {
+		node.attrs[key] = attrs["data-"+key]
 	}
-	return node, tag, p + len(tag) + 3
+	return node, tag, pos + len(tag) + 3
 }
 
 // mdAtomRefs are the character references an atom tag's value and text may
@@ -725,18 +725,18 @@ var mdAtomRefs = []struct{ ref, char string }{
 }
 
 func mdAtomUnescape(rs []rune) string {
-	s := string(rs)
-	if !strings.Contains(s, "&") {
-		return s
+	text := string(rs)
+	if !strings.Contains(text, "&") {
+		return text
 	}
-	var b strings.Builder
-	for i := 0; i < len(s); {
-		if s[i] == '&' {
+	var builder strings.Builder
+	for index := 0; index < len(text); {
+		if text[index] == '&' {
 			found := false
-			for _, r := range mdAtomRefs {
-				if strings.HasPrefix(s[i:], r.ref) {
-					b.WriteString(r.char)
-					i += len(r.ref)
+			for _, entity := range mdAtomRefs {
+				if strings.HasPrefix(text[index:], entity.ref) {
+					builder.WriteString(entity.char)
+					index += len(entity.ref)
 					found = true
 					break
 				}
@@ -745,10 +745,10 @@ func mdAtomUnescape(rs []rune) string {
 				continue
 			}
 		}
-		b.WriteByte(s[i])
-		i++
+		builder.WriteByte(text[index])
+		index++
 	}
-	return b.String()
+	return builder.String()
 }
 
 // mdAtomEscaper escapes an atom tag's value and text in Markdown: what would
@@ -757,18 +757,18 @@ var mdAtomEscaper = strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;", 
 
 // mdAtomTag is an atom's tag as the Markdown writer spells it: the HTML
 // writer's shape, attributes in name order, escaped by mdAtomEscaper.
-func mdAtomTag(a *atomNode, block bool) string {
+func mdAtomTag(atom *atomNode, block bool) string {
 	tag := "span"
 	if block {
 		tag = "div"
 	}
-	var b strings.Builder
-	b.WriteString("<" + tag + ` data-rst-atom="` + a.name + `"`)
-	for _, k := range sortedAttrs(a) {
-		b.WriteString(" data-" + k + `="` + mdAtomEscaper.Replace(a.attrs[k]) + `"`)
+	var builder strings.Builder
+	builder.WriteString("<" + tag + ` data-rst-atom="` + atom.name + `"`)
+	for _, key := range sortedAttrs(atom) {
+		builder.WriteString(" data-" + key + `="` + mdAtomEscaper.Replace(atom.attrs[key]) + `"`)
 	}
-	b.WriteString(">" + mdAtomEscaper.Replace(a.text) + "</" + tag + ">")
-	return b.String()
+	builder.WriteString(">" + mdAtomEscaper.Replace(atom.text) + "</" + tag + ">")
+	return builder.String()
 }
 
 // linkDest reads `(address)` or `(<address>)` starting at rs[p], returning
@@ -779,65 +779,65 @@ func mdAtomTag(a *atomNode, block bool) string {
 // than leaving "(1))" behind as words; nesting is capped at 32 as cmark caps
 // it, so a line of open parentheses cannot make every bracket rescan it. An
 // empty address is no link, for the same reason as empty link words.
-func linkDest(rs []rune, p int) (string, int, bool) {
-	if p >= len(rs) || rs[p] != '(' {
+func linkDest(rs []rune, pos int) (string, int, bool) {
+	if pos >= len(rs) || rs[pos] != '(' {
 		return "", 0, false
 	}
-	p++
-	var b strings.Builder
-	if p < len(rs) && rs[p] == '<' {
-		for p++; p < len(rs); p++ {
-			switch c := rs[p]; {
-			case c == '>':
-				if p+1 < len(rs) && rs[p+1] == ')' && b.Len() > 0 {
-					return b.String(), p + 2, true
+	pos++
+	var builder strings.Builder
+	if pos < len(rs) && rs[pos] == '<' {
+		for pos++; pos < len(rs); pos++ {
+			switch char := rs[pos]; {
+			case char == '>':
+				if pos+1 < len(rs) && rs[pos+1] == ')' && builder.Len() > 0 {
+					return builder.String(), pos + 2, true
 				}
 				return "", 0, false
-			case c == '<':
+			case char == '<':
 				return "", 0, false
-			case c == '\\' && p+1 < len(rs) && asciiPunct(rs[p+1]):
-				p++
-				b.WriteRune(rs[p])
+			case char == '\\' && pos+1 < len(rs) && asciiPunct(rs[pos+1]):
+				pos++
+				builder.WriteRune(rs[pos])
 			default:
-				b.WriteRune(c)
+				builder.WriteRune(char)
 			}
 		}
 		return "", 0, false
 	}
 	depth := 0
-	for ; p < len(rs); p++ {
-		c := rs[p]
+	for ; pos < len(rs); pos++ {
+		char := rs[pos]
 		switch {
-		case c == '\\' && p+1 < len(rs) && asciiPunct(rs[p+1]):
-			p++
-			b.WriteRune(rs[p])
+		case char == '\\' && pos+1 < len(rs) && asciiPunct(rs[pos+1]):
+			pos++
+			builder.WriteRune(rs[pos])
 			continue
-		case c == '(':
+		case char == '(':
 			if depth++; depth > 32 {
 				return "", 0, false
 			}
-		case c == ')':
+		case char == ')':
 			if depth == 0 {
-				return b.String(), p + 1, b.Len() > 0
+				return builder.String(), pos + 1, builder.Len() > 0
 			}
 			depth--
-		case c <= ' ' || c == 0x7f:
+		case char <= ' ' || char == 0x7f:
 			return "", 0, false
 		}
-		b.WriteRune(c)
+		builder.WriteRune(char)
 	}
 	return "", 0, false
 }
 
-func (p *mdParser) remove(d int) {
-	it := &p.items[d]
+func (parser *mdParser) remove(delim int) {
+	it := &parser.items[delim]
 	if it.prev >= 0 {
-		p.items[it.prev].next = it.next
+		parser.items[it.prev].next = it.next
 	}
 	if it.next >= 0 {
-		p.items[it.next].prev = it.prev
+		parser.items[it.next].prev = it.prev
 	} else {
-		p.top = it.prev
+		parser.top = it.prev
 	}
 }
 
@@ -845,78 +845,78 @@ func (p *mdParser) remove(d int) {
 // above bottom, with its openers_bottom bound, which is what keeps a line of
 // unmatched delimiters linear rather than quadratic. Each match takes two
 // characters (bold) when both runs have two, else one (italic).
-func (p *mdParser) processEmphasis(bottom int) {
-	if p.top == bottom {
+func (parser *mdParser) processEmphasis(bottom int) {
+	if parser.top == bottom {
 		return
 	}
 	var openersBottom [12]int
-	for i := range openersBottom {
-		openersBottom[i] = bottom
+	for index := range openersBottom {
+		openersBottom[index] = bottom
 	}
-	closer := p.top
-	for closer >= 0 && p.items[closer].prev != bottom {
-		closer = p.items[closer].prev
+	closer := parser.top
+	for closer >= 0 && parser.items[closer].prev != bottom {
+		closer = parser.items[closer].prev
 	}
 	for closer >= 0 {
-		c := &p.items[closer]
-		if !c.canClose {
-			closer = c.next
+		closing := &parser.items[closer]
+		if !closing.canClose {
+			closer = closing.next
 			continue
 		}
-		key := c.orig % 3
-		if c.canOpen {
+		key := closing.orig % 3
+		if closing.canOpen {
 			key += 3
 		}
-		if c.ch == '*' {
+		if closing.ch == '*' {
 			key += 6
 		}
-		opener, found := c.prev, false
+		opener, found := closing.prev, false
 		for opener >= 0 && opener != bottom && opener != openersBottom[key] {
-			o := &p.items[opener]
-			odd := (c.canOpen || o.canClose) && c.orig%3 != 0 && (o.orig+c.orig)%3 == 0
-			if o.ch == c.ch && o.canOpen && !odd {
+			opening := &parser.items[opener]
+			odd := (closing.canOpen || opening.canClose) && closing.orig%3 != 0 && (opening.orig+closing.orig)%3 == 0
+			if opening.ch == closing.ch && opening.canOpen && !odd {
 				found = true
 				break
 			}
-			opener = o.prev
+			opener = opening.prev
 		}
 		if !found {
 			old := closer
-			closer = c.next
-			openersBottom[key] = p.items[old].prev
-			if !p.items[old].canOpen {
-				p.remove(old)
+			closer = closing.next
+			openersBottom[key] = parser.items[old].prev
+			if !parser.items[old].canOpen {
+				parser.remove(old)
 			}
 			continue
 		}
-		o := &p.items[opener]
+		opening := &parser.items[opener]
 		use := 1
-		if c.n >= 2 && o.n >= 2 {
+		if closing.n >= 2 && opening.n >= 2 {
 			use = 2
 		}
-		o.n -= use
-		c.n -= use
+		opening.n -= use
+		closing.n -= use
 		if use == 2 {
-			o.openB++
-			c.closeB++
+			opening.openB++
+			closing.closeB++
 		} else {
-			o.openI++
-			c.closeI++
+			opening.openI++
+			closing.closeI++
 		}
 		// Delimiters between the two can match nothing now: emphasis
 		// does not cross.
-		o.next, c.prev = closer, opener
-		if o.n == 0 {
-			p.remove(opener)
+		opening.next, closing.prev = closer, opener
+		if opening.n == 0 {
+			parser.remove(opener)
 		}
-		if c.n == 0 {
-			next := c.next
-			p.remove(closer)
+		if closing.n == 0 {
+			next := closing.next
+			parser.remove(closer)
 			closer = next
 		}
 	}
-	for p.top >= 0 && p.top != bottom {
-		p.remove(p.top)
+	for parser.top >= 0 && parser.top != bottom {
+		parser.remove(parser.top)
 	}
 }
 
@@ -924,20 +924,20 @@ func (p *mdParser) processEmphasis(bottom int) {
 // closes, leaves its unmatched characters as text, then opens what it opens:
 // closing takes characters from its left and opening from its right, so the
 // literal ones sit between.
-func (p *mdParser) runs() []run {
+func (parser *mdParser) runs() []run {
 	var out []run
 	bold, italic, href := 0, 0, ""
-	emit := func(s string) {
-		if s != "" {
-			out = append(out, run{text: s, bold: bold > 0, italic: italic > 0, href: href})
+	emit := func(text string) {
+		if text != "" {
+			out = append(out, run{text: text, bold: bold > 0, italic: italic > 0, href: href})
 		}
 	}
-	for _, it := range p.items {
+	for _, it := range parser.items {
 		switch it.kind {
 		case mdText:
 			emit(it.text)
 		case mdRaw:
-			emit(string(p.rs[it.from:it.to]))
+			emit(string(parser.rs[it.from:it.to]))
 		case mdAtom:
 			out = append(out, run{atom: it.atom, bold: bold > 0, italic: italic > 0, href: href})
 		case mdDelim:
@@ -964,37 +964,37 @@ func (p *mdParser) runs() []run {
 // written: Markdown has no spelling for one.
 func writeMarkdown(doc []line) string {
 	lines := mdLines(doc)
-	var b strings.Builder
-	n := 0
-	for i, l := range lines {
-		listGoesOn := i > 0 && l.kind == lines[i-1].kind && (l.kind == kBullet || l.kind == kNumber)
+	var builder strings.Builder
+	length := 0
+	for index, block := range lines {
+		listGoesOn := index > 0 && block.kind == lines[index-1].kind && (block.kind == kBullet || block.kind == kNumber)
 		switch {
 		case listGoesOn:
-			b.WriteString("\n")
-		case i > 0:
-			b.WriteString("\n\n")
+			builder.WriteString("\n")
+		case index > 0:
+			builder.WriteString("\n\n")
 		}
-		switch l.kind {
+		switch block.kind {
 		case kHeading:
-			b.WriteString("## ")
+			builder.WriteString("## ")
 		case kSubheading:
-			b.WriteString("### ")
+			builder.WriteString("### ")
 		case kBullet:
-			b.WriteString("- ")
+			builder.WriteString("- ")
 		case kNumber:
 			if !listGoesOn {
-				n = 0
+				length = 0
 			}
-			n++
-			b.WriteString(strconv.Itoa(n) + ". ")
+			length++
+			builder.WriteString(strconv.Itoa(length) + ". ")
 		case kAtom:
-			b.WriteString(mdAtomTag(l.atom, true))
+			builder.WriteString(mdAtomTag(block.atom, true))
 			continue
 		}
-		out, _ := spellInline(l.runs, true)
-		b.WriteString(out)
+		out, _ := spellInline(block.runs, true)
+		builder.WriteString(out)
 	}
-	return b.String()
+	return builder.String()
 }
 
 // mdLines is the lines the writer writes. A newline inside a line's words
@@ -1005,33 +1005,33 @@ func writeMarkdown(doc []line) string {
 // line breaks.
 func mdLines(doc []line) []line {
 	var out []line
-	for _, l := range doc {
-		if l.kind == kAtom {
-			out = append(out, l)
+	for _, block := range doc {
+		if block.kind == kAtom {
+			out = append(out, block)
 			continue
 		}
-		cur := line{kind: l.kind}
-		for _, r := range l.runs {
-			if r.atom != nil {
-				cur.runs = append(cur.runs, r)
+		cur := line{kind: block.kind}
+		for _, part := range block.runs {
+			if part.atom != nil {
+				cur.runs = append(cur.runs, part)
 				continue
 			}
-			pieces := strings.Split(strings.ReplaceAll(strings.ReplaceAll(r.text, "\r\n", "\n"), "\r", "\n"), "\n")
-			for i, piece := range pieces {
-				if i > 0 {
+			pieces := strings.Split(strings.ReplaceAll(strings.ReplaceAll(part.text, "\r\n", "\n"), "\r", "\n"), "\n")
+			for index, piece := range pieces {
+				if index > 0 {
 					out = append(out, cur)
 					cur = line{kind: kParagraph}
 				}
-				r.text = piece
-				cur.runs = append(cur.runs, r)
+				part.text = piece
+				cur.runs = append(cur.runs, part)
 			}
 		}
 		out = append(out, cur)
 	}
 	kept := out[:0]
-	for _, l := range out {
-		if l.runs = mergeRuns(l.runs); l.kind == kAtom || !blank(l.runs) {
-			kept = append(kept, l)
+	for _, block := range out {
+		if block.runs = mergeRuns(block.runs); block.kind == kAtom || !blank(block.runs) {
+			kept = append(kept, block)
 		}
 	}
 	return kept
@@ -1045,81 +1045,81 @@ func mdLines(doc []line) []line {
 // stretch, since the writer nests link outside bold outside italic.
 func mdShape(runs []run) []run {
 	rs := mergeRuns(runs)
-	for i := 0; i < len(rs); {
-		j := i + 1
-		for j < len(rs) && rs[j].href == rs[i].href {
-			j++
+	for index := 0; index < len(rs); {
+		limit := index + 1
+		for limit < len(rs) && rs[limit].href == rs[index].href {
+			limit++
 		}
-		if rs[i].href != "" && blank(rs[i:j]) {
-			for k := i; k < j; k++ {
-				rs[k].href = ""
+		if rs[index].href != "" && blank(rs[index:limit]) {
+			for pos := index; pos < limit; pos++ {
+				rs[pos].href = ""
 			}
 		}
-		i = j
+		index = limit
 	}
 	rs = unmarkEdges(mergeRuns(rs),
-		func(r run) bool { return r.bold },
-		func(r *run) { r.bold = false },
-		func(a, b run) bool { return a.href == b.href })
+		func(part run) bool { return part.bold },
+		func(part *run) { part.bold = false },
+		func(left, right run) bool { return left.href == right.href })
 	rs = unmarkEdges(rs,
-		func(r run) bool { return r.italic },
-		func(r *run) { r.italic = false },
-		func(a, b run) bool { return a.href == b.href && a.bold == b.bold })
+		func(part run) bool { return part.italic },
+		func(part *run) { part.italic = false },
+		func(left, right run) bool { return left.href == right.href && left.bold == right.bold })
 	return mergeRuns(rs)
 }
 
 // unmarkEdges clears a mark from the spaces at each end of every stretch of
 // runs that carries it (a stretch being runs that have it and are alike).
-func unmarkEdges(rs []run, has func(run) bool, clear func(*run), alike func(a, b run) bool) []run {
+func unmarkEdges(rs []run, has func(run) bool, clear func(*run), alike func(left, right run) bool) []run {
 	out := make([]run, 0, len(rs)+2)
-	for i := 0; i < len(rs); {
-		if !has(rs[i]) {
-			out = append(out, rs[i])
-			i++
+	for index := 0; index < len(rs); {
+		if !has(rs[index]) {
+			out = append(out, rs[index])
+			index++
 			continue
 		}
-		j := i + 1
-		for j < len(rs) && has(rs[j]) && alike(rs[i], rs[j]) {
-			j++
+		limit := index + 1
+		for limit < len(rs) && has(rs[limit]) && alike(rs[index], rs[limit]) {
+			limit++
 		}
-		g := append([]run(nil), rs[i:j]...)
+		group := append([]run(nil), rs[index:limit]...)
 		var head, tail []run
-		for len(g) > 0 {
-			t := g[0].text
-			k := len(t) - len(strings.TrimLeft(t, htmlSpace))
-			if k == 0 {
+		for len(group) > 0 {
+			text := group[0].text
+			spaces := len(text) - len(strings.TrimLeft(text, htmlSpace))
+			if spaces == 0 {
 				break
 			}
-			sp := g[0]
-			sp.text = t[:k]
+			sp := group[0]
+			sp.text = text[:spaces]
 			clear(&sp)
 			head = append(head, sp)
-			if k < len(t) {
-				g[0].text = t[k:]
+			if spaces < len(text) {
+				group[0].text = text[spaces:]
 				break
 			}
-			g = g[1:]
+			group = group[1:]
 		}
-		for len(g) > 0 {
-			t := g[len(g)-1].text
-			k := len(strings.TrimRight(t, htmlSpace))
-			if k == len(t) {
+		for len(group) > 0 {
+			text := group[len(group)-1].text
+			spaces := len(strings.TrimRight(text, htmlSpace))
+			if spaces == len(text) {
 				break
 			}
-			sp := g[len(g)-1]
-			sp.text = t[k:]
+			sp := group[len(group)-1]
+			sp.text = text[spaces:]
 			clear(&sp)
 			tail = append([]run{sp}, tail...)
-			if k > 0 {
-				g[len(g)-1].text = t[:k]
+			if spaces > 0 {
+				group[len(group)-1].text = text[:spaces]
 				break
 			}
-			g = g[:len(g)-1]
+			group = group[:len(group)-1]
 		}
 		out = append(out, head...)
-		out = append(out, g...)
+		out = append(out, group...)
 		out = append(out, tail...)
-		i = j
+		index = limit
 	}
 	return out
 }
@@ -1158,16 +1158,16 @@ func spellInline(runs []run, lineStart bool) (string, []run) {
 	want := mdShape(runs)
 	atoms := runAtoms(want)
 	for step := 1; ; step++ {
-		r := want
+		candidate := want
 		switch step {
 		case 5:
-			r = withoutMarks(want, false, true)
+			candidate = withoutMarks(want, false, true)
 		case 6:
-			r = withoutMarks(want, true, true)
+			candidate = withoutMarks(want, true, true)
 		}
-		out := spellRuns(r, step == 2 || step == 4, step == 3 || step == 4, lineStart)
-		if step == 6 || runsEqual(parseInline(out, atoms), r) {
-			return out, r
+		out := spellRuns(candidate, step == 2 || step == 4, step == 3 || step == 4, lineStart)
+		if step == 6 || runsEqual(parseInline(out, atoms), candidate) {
+			return out, candidate
 		}
 	}
 }
@@ -1177,19 +1177,19 @@ func spellInline(runs []run, lineStart bool) (string, []run) {
 // spelling of the runs can be read back as the field would read it.
 func runAtoms(runs []run) map[string]*Atom {
 	var atoms map[string]*Atom
-	for _, r := range runs {
-		if r.atom == nil {
+	for _, part := range runs {
+		if part.atom == nil {
 			continue
 		}
 		if atoms == nil {
 			atoms = map[string]*Atom{}
 		}
-		if atoms[r.atom.name] == nil {
-			a := &Atom{Name: r.atom.name}
-			for k := range r.atom.attrs {
-				a.Attrs = append(a.Attrs, k)
+		if atoms[part.atom.name] == nil {
+			decl := &Atom{Name: part.atom.name}
+			for key := range part.atom.attrs {
+				decl.Attrs = append(decl.Attrs, key)
 			}
-			atoms[a.Name] = a
+			atoms[decl.Name] = decl
 		}
 	}
 	return atoms
@@ -1197,21 +1197,21 @@ func runAtoms(runs []run) map[string]*Atom {
 
 func withoutMarks(runs []run, bold, italic bool) []run {
 	out := make([]run, len(runs))
-	for i, r := range runs {
-		r.bold = r.bold && !bold
-		r.italic = r.italic && !italic
-		out[i] = r
+	for index, part := range runs {
+		part.bold = part.bold && !bold
+		part.italic = part.italic && !italic
+		out[index] = part
 	}
 	return mergeRuns(out)
 }
 
-func runsEqual(a, b []run) bool {
-	if len(a) != len(b) {
+func runsEqual(left, right []run) bool {
+	if len(left) != len(right) {
 		return false
 	}
-	for i := range a {
-		if a[i].text != b[i].text || a[i].bold != b[i].bold || a[i].italic != b[i].italic || a[i].href != b[i].href ||
-			!sameAtom(a[i].atom, b[i].atom) {
+	for index := range left {
+		if left[index].text != right[index].text || left[index].bold != right[index].bold || left[index].italic != right[index].italic || left[index].href != right[index].href ||
+			!sameAtom(left[index].atom, right[index].atom) {
 			return false
 		}
 	}
@@ -1238,52 +1238,52 @@ func spellRuns(runs []run, underscore, split, lineStart bool) string {
 	// piece indexes, so its spelling can be chosen once its neighbours are.
 	var pieces []string
 	var italics [][2]int
-	add := func(s string) { pieces = append(pieces, s) }
+	add := func(text string) { pieces = append(pieces, text) }
 	for len(runs) > 0 {
-		n := 1
-		for n < len(runs) && runs[n].href == runs[0].href {
-			n++
+		linkEnd := 1
+		for linkEnd < len(runs) && runs[linkEnd].href == runs[0].href {
+			linkEnd++
 		}
-		group, href := runs[:n], runs[0].href
-		runs = runs[n:]
+		group, href := runs[:linkEnd], runs[0].href
+		runs = runs[linkEnd:]
 		if href != "" {
 			// "!" then "[" would read back as an image, which is
 			// literal text, and the link would be lost.
-			if k := len(pieces) - 1; k >= 0 && strings.HasSuffix(pieces[k], "!") {
-				pieces[k] = pieces[k][:len(pieces[k])-1] + `\!`
+			if last := len(pieces) - 1; last >= 0 && strings.HasSuffix(pieces[last], "!") {
+				pieces[last] = pieces[last][:len(pieces[last])-1] + `\!`
 			}
 			add("[")
 		}
 		for len(group) > 0 {
-			m := 1
-			for !split && m < len(group) && group[m].bold == group[0].bold {
-				m++
+			boldEnd := 1
+			for !split && boldEnd < len(group) && group[boldEnd].bold == group[0].bold {
+				boldEnd++
 			}
 			bold := group[0].bold
 			if bold {
 				add("**")
 			}
-			for _, r := range group[:m] {
-				t := mdTextEscaper.Replace(r.text)
-				if r.atom != nil {
-					t = mdAtomTag(r.atom, false)
+			for _, part := range group[:boldEnd] {
+				text := mdTextEscaper.Replace(part.text)
+				if part.atom != nil {
+					text = mdAtomTag(part.atom, false)
 				}
-				if r.italic {
+				if part.italic {
 					italics = append(italics, [2]int{len(pieces), len(pieces) + 2})
 					add("*")
-					add(t)
+					add(text)
 					add("*")
 					continue
 				}
-				if lineStart && len(pieces) == 0 && r.atom == nil {
-					t = escapeLineStart(t)
+				if lineStart && len(pieces) == 0 && part.atom == nil {
+					text = escapeLineStart(text)
 				}
-				add(t)
+				add(text)
 			}
 			if bold {
 				add("**")
 			}
-			group = group[m:]
+			group = group[boldEnd:]
 		}
 		if href != "" {
 			add("](" + mdDest(href) + ")")
@@ -1302,8 +1302,8 @@ func spellRuns(runs []run, underscore, split, lineStart bool) string {
 // lastRune is the last character of pieces joined, or a space (the line's
 // edge, which no emphasis rule treats as a word) when there is none.
 func lastRune(pieces []string) rune {
-	for i := len(pieces) - 1; i >= 0; i-- {
-		if rs := []rune(pieces[i]); len(rs) > 0 {
+	for index := len(pieces) - 1; index >= 0; index-- {
+		if rs := []rune(pieces[index]); len(rs) > 0 {
 			return rs[len(rs)-1]
 		}
 	}
@@ -1311,9 +1311,9 @@ func lastRune(pieces []string) rune {
 }
 
 func firstRune(pieces []string) rune {
-	for _, p := range pieces {
-		for _, c := range p {
-			return c
+	for _, piece := range pieces {
+		for _, char := range piece {
+			return char
 		}
 	}
 	return ' '
@@ -1323,18 +1323,18 @@ func firstRune(pieces []string) rune {
 // would take for a line marker: `#`, `-` and `+`, and the `.` or `)` after a
 // run of digits. `*` is escaped everywhere already. It is done whether or not
 // a space follows, which costs a backslash and saves a rule.
-func escapeLineStart(t string) string {
-	if t != "" && strings.IndexByte("#-+", t[0]) >= 0 {
-		return `\` + t
+func escapeLineStart(text string) string {
+	if text != "" && strings.IndexByte("#-+", text[0]) >= 0 {
+		return `\` + text
 	}
-	d := 0
-	for d < len(t) && '0' <= t[d] && t[d] <= '9' {
-		d++
+	digitsUsed := 0
+	for digitsUsed < len(text) && '0' <= text[digitsUsed] && text[digitsUsed] <= '9' {
+		digitsUsed++
 	}
-	if d > 0 && d < len(t) && (t[d] == '.' || t[d] == ')') {
-		return t[:d] + `\` + t[d:]
+	if digitsUsed > 0 && digitsUsed < len(text) && (text[digitsUsed] == '.' || text[digitsUsed] == ')') {
+		return text[:digitsUsed] + `\` + text[digitsUsed:]
 	}
-	return t
+	return text
 }
 
 // mdDest is a link address as written: in angle brackets when it holds a

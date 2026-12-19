@@ -12,22 +12,22 @@ import (
 // over it, and behaves as a file system everywhere an app or http.FileServer
 // will use it: open, stat, read, seek, list.
 func TestAssetsServesFilesAndOneStylesheet(t *testing.T) {
-	a := Assets()
-	if err := fstest.TestFS(a, "rte.css", "rte-field.js", "rte-editor.js", "prosemirror/prosemirror.js"); err != nil {
+	assets := Assets()
+	if err := fstest.TestFS(assets, "rte.css", "rte-field.js", "rte-editor.js", "prosemirror/prosemirror.js"); err != nil {
 		t.Fatal(err)
 	}
 
 	// Every file of Files() is there, with the same bytes.
-	err := fs.WalkDir(Files(), ".", func(p string, d fs.DirEntry, err error) error {
-		if err != nil || d.IsDir() {
+	err := fs.WalkDir(Files(), ".", func(path string, entry fs.DirEntry, err error) error {
+		if err != nil || entry.IsDir() {
 			return err
 		}
-		want, _ := fs.ReadFile(Files(), p)
-		got, err := fs.ReadFile(a, p)
+		want, _ := fs.ReadFile(Files(), path)
+		got, err := fs.ReadFile(assets, path)
 		if err != nil {
-			t.Errorf("Assets is missing %s: %v", p, err)
+			t.Errorf("Assets is missing %s: %v", path, err)
 		} else if !bytes.Equal(got, want) {
-			t.Errorf("Assets serves %s with different bytes", p)
+			t.Errorf("Assets serves %s with different bytes", path)
 		}
 		return nil
 	})
@@ -40,16 +40,16 @@ func TestAssetsServesFilesAndOneStylesheet(t *testing.T) {
 	// Rastrillo's tokens, which has to follow the rules that read it.
 	var want bytes.Buffer
 	for _, name := range []string{"prosemirror.css", "editor.css", "popover.css", "rastrillo.css"} {
-		b, err := fs.ReadFile(Styles(), name)
+		body, err := fs.ReadFile(Styles(), name)
 		if err != nil {
 			t.Fatal(err)
 		}
-		want.Write(b)
-		if !bytes.HasSuffix(b, []byte("\n")) {
+		want.Write(body)
+		if !bytes.HasSuffix(body, []byte("\n")) {
 			want.WriteByte('\n')
 		}
 	}
-	got, err := fs.ReadFile(a, "rte.css")
+	got, err := fs.ReadFile(assets, "rte.css")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -65,19 +65,19 @@ func TestAssetsServesFilesAndOneStylesheet(t *testing.T) {
 	}
 
 	// The server's range requests seek.
-	f, err := a.Open("rte.css")
+	file, err := assets.Open("rte.css")
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer f.Close()
-	s, ok := f.(io.ReadSeeker)
+	defer file.Close()
+	seeker, ok := file.(io.ReadSeeker)
 	if !ok {
 		t.Fatal("rte.css does not seek")
 	}
-	if _, err := s.Seek(-4, io.SeekEnd); err != nil {
+	if _, err := seeker.Seek(-4, io.SeekEnd); err != nil {
 		t.Fatal(err)
 	}
-	tail, _ := io.ReadAll(s)
+	tail, _ := io.ReadAll(seeker)
 	if !bytes.Equal(tail, got[len(got)-4:]) {
 		t.Errorf("after a seek rte.css reads %q", tail)
 	}

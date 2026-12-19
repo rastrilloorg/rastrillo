@@ -45,31 +45,31 @@ func loadAtomFixtures(t testing.TB) []atomFixture {
 
 func (fx atomFixture) field(t testing.TB) Field {
 	t.Helper()
-	f := Field{Off: parseOff(t, fx.Off), Single: fx.Single, Atoms: testAtoms}
+	field := Field{Off: parseOff(t, fx.Off), Single: fx.Single, Atoms: testAtoms}
 	switch fx.Format {
 	case "html":
 	case "markdown":
-		f.Format = Markdown
+		field.Format = Markdown
 	default:
 		t.Fatalf("fixture %q names unknown format %q", fx.Name, fx.Format)
 	}
-	return f
+	return field
 }
 
 func TestAtomFixtures(t *testing.T) {
 	for _, fx := range loadAtomFixtures(t) {
 		t.Run(fx.Name, func(t *testing.T) {
-			f := fx.field(t)
-			if got := f.codec(fx.In); got != fx.Out {
+			field := fx.field(t)
+			if got := field.codec(fx.In); got != fx.Out {
 				t.Errorf("codec(%q)\n got %q\nwant %q", fx.In, got, fx.Out)
 			}
-			if got := f.codec(fx.Out); got != fx.Out {
+			if got := field.codec(fx.Out); got != fx.Out {
 				t.Errorf("codec(out) drifted\n got %q\nwant %q", got, fx.Out)
 			}
 			// With no Render of its own an atom is drawn as it is stored,
 			// so an HTML field renders exactly what it stores.
-			if f.Format == HTML {
-				if got := string(f.Render(fx.In)); got != fx.Out {
+			if field.Format == HTML {
+				if got := string(field.Render(fx.In)); got != fx.Out {
 					t.Errorf("Render(%q)\n got %q\nwant %q", fx.In, got, fx.Out)
 				}
 			}
@@ -89,16 +89,16 @@ func TestAtomRenderGetsUntrustedAttrs(t *testing.T) {
 	var gotText string
 	render := func(attrs map[string]string, text string) template.HTML {
 		gotAttrs, gotText = attrs, text
-		var b bytes.Buffer
-		if err := chip.Execute(&b, map[string]string{"ID": attrs["id"], "Text": text}); err != nil {
+		var builder bytes.Buffer
+		if err := chip.Execute(&builder, map[string]string{"ID": attrs["id"], "Text": text}); err != nil {
 			t.Fatal(err)
 		}
-		return template.HTML(b.String())
+		return template.HTML(builder.String())
 	}
-	f := Field{Atoms: []Atom{{Name: "tag", Attrs: []string{"id"}, Render: render}}}
-	stored := f.Normalize(`<p><span data-rst-atom="tag" data-id="` + html.EscapeString(hostile) + `">&lt;i&gt;seven</span></p>`)
+	field := Field{Atoms: []Atom{{Name: "tag", Attrs: []string{"id"}, Render: render}}}
+	stored := field.Normalize(`<p><span data-rst-atom="tag" data-id="` + html.EscapeString(hostile) + `">&lt;i&gt;seven</span></p>`)
 
-	out := string(f.Render(stored))
+	out := string(field.Render(stored))
 	if gotAttrs["id"] != hostile || gotText != "<i>seven" {
 		t.Errorf("Render got attrs %q and text %q, want the stored values unescaped: %q and %q", gotAttrs, gotText, hostile, "<i>seven")
 	}
@@ -112,13 +112,13 @@ func TestAtomRenderGetsUntrustedAttrs(t *testing.T) {
 
 	// The map is the renderer's own: changing it cannot reach the document,
 	// so a second render sees the stored value again.
-	f.Atoms[0].Render = func(attrs map[string]string, text string) template.HTML {
+	field.Atoms[0].Render = func(attrs map[string]string, text string) template.HTML {
 		attrs["id"] = "changed"
 		return render(attrs, text)
 	}
-	f.Render(stored)
-	f.Atoms[0].Render = render
-	f.Render(stored)
+	field.Render(stored)
+	field.Atoms[0].Render = render
+	field.Render(stored)
 	if gotAttrs["id"] != hostile {
 		t.Errorf("a renderer changing its attrs changed the document: second render got %q", gotAttrs["id"])
 	}
@@ -138,16 +138,16 @@ func TestAtomRender(t *testing.T) {
 		{Name: "card", Block: true, Attrs: []string{"size", "id"}, Render: card},
 	}
 	want := `<p><strong>a <mark data-id="7">seven</mark></strong></p>` + "\n" + `<figure>big:Card</figure>`
-	for _, c := range []struct {
+	for _, testCase := range []struct {
 		format Format
 		stored string
 	}{
 		{HTML, `<p><strong>a <span data-rst-atom="tag" data-id="7">seven</span></strong></p><div data-rst-atom="card" data-size="big">Card</div>`},
 		{Markdown, "**a <span data-rst-atom=\"tag\" data-id=\"7\">seven</span>**\n\n<div data-rst-atom=\"card\" data-size=\"big\">Card</div>"},
 	} {
-		f := Field{Format: c.format, Atoms: atoms}
-		if got := string(f.Render(c.stored)); got != want {
-			t.Errorf("%s Render\n got %q\nwant %q", f.FormatName(), got, want)
+		field := Field{Format: testCase.format, Atoms: atoms}
+		if got := string(field.Render(testCase.stored)); got != want {
+			t.Errorf("%s Render\n got %q\nwant %q", field.FormatName(), got, want)
 		}
 	}
 	single := Field{Single: true, Atoms: atoms}
@@ -196,11 +196,11 @@ func TestAtomNames(t *testing.T) {
 		{Name: "x", Attrs: []string{"text"}}, {Name: "x", Attrs: []string{"rst-atom"}},
 		{Name: "x", Attrs: []string{"id", "id"}},
 	} {
-		f := Field{Atoms: []Atom{bad, {Name: "ok"}}}
-		if err := f.Check(); err == nil {
+		field := Field{Atoms: []Atom{bad, {Name: "ok"}}}
+		if err := field.Check(); err == nil {
 			t.Errorf("Check accepts %+v", bad)
 		}
-		if got := f.AtomNames(); got != "ok" {
+		if got := field.AtomNames(); got != "ok" {
 			t.Errorf("AtomNames with %+v = %q, want only the good one", bad, got)
 		}
 	}
@@ -222,8 +222,8 @@ func TestAtomNames(t *testing.T) {
 // atom there keeps its words and loses being an atom, which is the way it
 // fails: never markup the field does not declare.
 func TestAtomDeepPathReadsText(t *testing.T) {
-	f := Field{Atoms: testAtoms}
-	got := f.Normalize(tooDeep + `<p><span data-rst-atom="tag" data-id="7">seven</span></p>`)
+	field := Field{Atoms: testAtoms}
+	got := field.Normalize(tooDeep + `<p><span data-rst-atom="tag" data-id="7">seven</span></p>`)
 	if got != "<p>seven</p>" {
 		t.Errorf("Normalize past the nesting limit = %q, want the atom's words", got)
 	}
@@ -238,50 +238,50 @@ func atomMarkupOK(t *testing.T, label, out string, atoms []Atom) {
 	if err != nil {
 		t.Fatalf("%s: parsing output: %v", label, err)
 	}
-	var walk func(n *html.Node)
-	walk = func(n *html.Node) {
-		if n.Type == html.ElementNode && (n.Data == "span" || n.Data == "div") && n.Namespace == "" {
-			name, _ := nodeAttr(n, "data-rst-atom")
+	var walk func(node *html.Node)
+	walk = func(node *html.Node) {
+		if node.Type == html.ElementNode && (node.Data == "span" || node.Data == "div") && node.Namespace == "" {
+			name, _ := nodeAttr(node, "data-rst-atom")
 			var decl *Atom
-			for i := range atoms {
-				if atoms[i].Name == name && atoms[i].Block == (n.Data == "div") {
-					decl = &atoms[i]
+			for index := range atoms {
+				if atoms[index].Name == name && atoms[index].Block == (node.Data == "div") {
+					decl = &atoms[index]
 				}
 			}
 			if decl == nil {
-				t.Errorf("%s: output %q holds a %s that is no declared atom", label, out, n.Data)
+				t.Errorf("%s: output %q holds a %s that is no declared atom", label, out, node.Data)
 				return
 			}
-			for _, a := range n.Attr {
-				ok := a.Key == "data-rst-atom"
-				for _, k := range decl.Attrs {
-					ok = ok || a.Key == "data-"+k
+			for _, attribute := range node.Attr {
+				ok := attribute.Key == "data-rst-atom"
+				for _, key := range decl.Attrs {
+					ok = ok || attribute.Key == "data-"+key
 				}
-				if !ok || a.Namespace != "" {
-					t.Errorf("%s: output %q holds attribute %s on atom %s", label, out, a.Key, name)
+				if !ok || attribute.Namespace != "" {
+					t.Errorf("%s: output %q holds attribute %s on atom %s", label, out, attribute.Key, name)
 				}
 			}
-			for c := n.FirstChild; c != nil; c = c.NextSibling {
-				if c.Type != html.TextNode {
+			for child := node.FirstChild; child != nil; child = child.NextSibling {
+				if child.Type != html.TextNode {
 					t.Errorf("%s: output %q holds markup inside atom %s", label, out, name)
 				}
 			}
 			return
 		}
-		if n.Type == html.ElementNode {
-			if n.Namespace != "" || !writerElements[n.Data] {
-				t.Errorf("%s: output %q holds element %s:%s", label, out, n.Namespace, n.Data)
+		if node.Type == html.ElementNode {
+			if node.Namespace != "" || !writerElements[node.Data] {
+				t.Errorf("%s: output %q holds element %s:%s", label, out, node.Namespace, node.Data)
 			}
-			for _, a := range n.Attr {
-				if n.Data != "a" || a.Key != "href" || a.Namespace != "" {
-					t.Errorf("%s: output %q holds attribute %s on %s", label, out, a.Key, n.Data)
-				} else if !linkOK(a.Val) {
-					t.Errorf("%s: output %q links to %q", label, out, a.Val)
+			for _, attribute := range node.Attr {
+				if node.Data != "a" || attribute.Key != "href" || attribute.Namespace != "" {
+					t.Errorf("%s: output %q holds attribute %s on %s", label, out, attribute.Key, node.Data)
+				} else if !linkOK(attribute.Val) {
+					t.Errorf("%s: output %q links to %q", label, out, attribute.Val)
 				}
 			}
 		}
-		for c := n.FirstChild; c != nil; c = c.NextSibling {
-			walk(c)
+		for child := node.FirstChild; child != nil; child = child.NextSibling {
+			walk(child)
 		}
 	}
 	walk(root)
@@ -295,8 +295,8 @@ func FuzzNormalizeAtoms(f *testing.F) {
 	for _, fx := range loadAtomFixtures(f) {
 		f.Add(fx.In, fx.Format == "markdown", uint16(parseOff(f, fx.Off)), fx.Single)
 	}
-	for _, v := range hostileValues {
-		f.Add(v, false, uint16(0), false)
+	for _, value := range hostileValues {
+		f.Add(value, false, uint16(0), false)
 	}
 	f.Add(`<span data-rst-atom="tag" data-id="1"><span data-rst-atom="tag" data-id="2">x</span></span>`, false, uint16(0), false)
 	f.Add(`<div data-rst-atom="card"><div data-rst-atom="card">x</div></div>`, false, uint16(0), false)
@@ -316,8 +316,8 @@ func FuzzNormalizeAtoms(f *testing.F) {
 		if once != kept && !(once == "" && wordless(fd.read(in))) {
 			t.Fatalf("Normalize(%q) = %q, but the codec wrote %q and the document shows something", in, once, kept)
 		}
-		if a, b := fd.Text(in), fd.Text(kept); wordLines(a) != wordLines(b) {
-			t.Fatalf("a save changed the words of %q (md=%v off=%b single=%v)\nbefore %q\n after %q", in, md, off, single, a, b)
+		if before, after := fd.Text(in), fd.Text(kept); wordLines(before) != wordLines(after) {
+			t.Fatalf("a save changed the words of %q (md=%v off=%b single=%v)\nbefore %q\n after %q", in, md, off, single, before, after)
 		}
 		rendered := string(fd.Render(in))
 		atomMarkupOK(t, "Render", rendered, testAtoms)
@@ -350,14 +350,14 @@ func TestAtomNormalizeIsLinear(t *testing.T) {
 	if testing.Short() {
 		t.Skip("timing test")
 	}
-	for _, f := range []Field{{Format: Markdown, Atoms: testAtoms}, {Atoms: testAtoms}} {
+	for _, field := range []Field{{Format: Markdown, Atoms: testAtoms}, {Atoms: testAtoms}} {
 		for name, in := range atomHeavyLines {
 			done := make(chan struct{})
-			go func() { f.Normalize(in); close(done) }()
+			go func() { field.Normalize(in); close(done) }()
 			select {
 			case <-done:
 			case <-time.After(5 * time.Second):
-				t.Errorf("%s %s: Normalize of %d bytes took over 5s", f.FormatName(), name, len(in))
+				t.Errorf("%s %s: Normalize of %d bytes took over 5s", field.FormatName(), name, len(in))
 				<-done
 			}
 		}
@@ -381,23 +381,23 @@ func TestAtomReservedNamesNode(t *testing.T) {
 		t.Fatalf("harness returned unparseable results: %v\n%s", err, raw)
 	}
 	js := map[string]bool{}
-	for _, n := range got.Reserved {
-		js[n] = true
-		if !reservedAtomNames[n] {
-			t.Errorf("JS reserves %q and Go does not", n)
+	for _, name := range got.Reserved {
+		js[name] = true
+		if !reservedAtomNames[name] {
+			t.Errorf("JS reserves %q and Go does not", name)
 		}
 	}
-	for n := range reservedAtomNames {
-		if !js[n] {
-			t.Errorf("Go reserves %q and JS does not", n)
+	for name := range reservedAtomNames {
+		if !js[name] {
+			t.Errorf("Go reserves %q and JS does not", name)
 		}
 	}
 	if len(got.SchemaUses) == 0 {
 		t.Fatal("the harness found no names in the schema")
 	}
-	for _, n := range got.SchemaUses {
-		if !reservedAtomNames[n] {
-			t.Errorf("rte-schema.js uses %q, which an atom may still take", n)
+	for _, name := range got.SchemaUses {
+		if !reservedAtomNames[name] {
+			t.Errorf("rte-schema.js uses %q, which an atom may still take", name)
 		}
 	}
 	for what, err := range got.Accepted {

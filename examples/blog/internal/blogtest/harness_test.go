@@ -75,13 +75,13 @@ func newAppWith(t *testing.T, def string, offered []string) (http.Handler, *sql.
 
 // appRouter is the Router cmd/blog/main.go wires, step for step, with
 // def and offered standing in for the manifest's locale declaration.
-func appRouter(d *sql.DB, logger *slog.Logger, def string, offered []string) (*http.ServeMux, error) {
+func appRouter(database *sql.DB, logger *slog.Logger, def string, offered []string) (*http.ServeMux, error) {
 	// Before Boot, as main.go does: bodies stored before the editor are
 	// rewritten as HTML once, before anything reads them.
-	if err := blog.UpgradePlainBodies(context.Background(), d); err != nil {
+	if err := blog.UpgradePlainBodies(context.Background(), database); err != nil {
 		return nil, err
 	}
-	booted, err := gen.Boot(context.Background(), d)
+	booted, err := gen.Boot(context.Background(), database)
 	if err != nil {
 		return nil, err
 	}
@@ -96,7 +96,7 @@ func appRouter(d *sql.DB, logger *slog.Logger, def string, offered []string) (*h
 		return nil, err
 	}
 	mux := gen.Router(booted, func(*http.Request) *rastrillo.Ctx {
-		return &rastrillo.Ctx{DB: d, Logger: logger,
+		return &rastrillo.Ctx{DB: database, Logger: logger,
 			Authorize: blog.OpenToEveryone, Render: app.Render}
 	})
 	// The same fingerprinting mounts main.go wires, so asset tests

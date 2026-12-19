@@ -116,11 +116,11 @@ type postFormView struct {
 
 // Editor is the rte.Field for the richtext field name, as the
 // generated formView answers it.
-func (v postFormView) Editor(name string) (rte.Field, error) {
-	if v.editor == nil {
+func (formView postFormView) Editor(name string) (rte.Field, error) {
+	if formView.editor == nil {
 		return rte.Field{}, fmt.Errorf("posts/form: the view has no Editor method, so %q has no editor", name)
 	}
-	return v.editor(name)
+	return formView.editor(name)
 }
 
 // formStripData builds the ejected form template's data value from
@@ -208,16 +208,16 @@ func idFromBasicsAction(action string) (int64, bool) {
 
 // editorMethod reads the generated formView's Editor method, nil when
 // the value has none (a hand-built test view, say).
-func editorMethod(v reflect.Value) func(string) (rte.Field, error) {
-	if !v.IsValid() {
+func editorMethod(input reflect.Value) func(string) (rte.Field, error) {
+	if !input.IsValid() {
 		return nil
 	}
-	m := v.MethodByName("Editor")
-	if !m.IsValid() {
+	method := input.MethodByName("Editor")
+	if !method.IsValid() {
 		return nil
 	}
-	f, _ := m.Interface().(func(string) (rte.Field, error))
-	return f
+	editor, _ := method.Interface().(func(string) (rte.Field, error))
+	return editor
 }
 
 // boolField, stringField and stringMapField read one named field off

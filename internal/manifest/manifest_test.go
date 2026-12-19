@@ -394,9 +394,9 @@ func TestLoadRichTextFormat(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%s: Load: %v", basics, err)
 		}
-		f := rs[0].Form.Basics[1]
-		if f.Kind != rastrillo.RichText || f.Format != want {
-			t.Errorf("%s: loaded %+v, want kind richtext, format %q", basics, f, want)
+		field := rs[0].Form.Basics[1]
+		if field.Kind != rastrillo.RichText || field.Format != want {
+			t.Errorf("%s: loaded %+v, want kind richtext, format %q", basics, field, want)
 		}
 	}
 }
@@ -444,7 +444,7 @@ func TestLoadRichTextUnknownFormat(t *testing.T) {
 // and the generated form would refer to an editor the operations never
 // declared.
 func TestLoadRichTextDeclaredTheSameWayTwice(t *testing.T) {
-	for _, c := range []struct{ column, field string }{
+	for _, testCase := range []struct{ column, field string }{
 		{`{ field = "Body" }`, `{ name = "Body", kind = "richtext" }`},
 		{`{ field = "Body", kind = "richtext" }`, `{ name = "Body", kind = "textarea" }`},
 		{`{ field = "Body", kind = "richtext" }`, `{ name = "Body", kind = "richtext", format = "markdown" }`},
@@ -454,13 +454,13 @@ func TestLoadRichTextDeclaredTheSameWayTwice(t *testing.T) {
 route = "/articles"
 
 [list]
-columns = [`+c.column+`]
+columns = [`+testCase.column+`]
 
 [form]
-basics = [`+c.field+`]
+basics = [`+testCase.field+`]
 `)
 		if _, err := Load("", dir); err == nil || !strings.Contains(err.Error(), `"Body"`) {
-			t.Errorf("%s / %s: Load error %v, want one naming \"Body\"", c.column, c.field, err)
+			t.Errorf("%s / %s: Load error %v, want one naming \"Body\"", testCase.column, testCase.field, err)
 		}
 	}
 	dir := t.TempDir()
@@ -481,12 +481,12 @@ basics = [{ name = "Body", kind = "richtext", format = "markdown" }]
 // The artifact gains format only where one is set, so every manifest
 // without one regenerates gen/manifest.json byte for byte.
 func TestArtifactCarriesRichTextFormatOnlyWhenSet(t *testing.T) {
-	r := fixtureResource()
-	if art := string(Artifact([]rastrillo.Resource{r})); strings.Contains(art, `"format"`) {
+	resource := fixtureResource()
+	if art := string(Artifact([]rastrillo.Resource{resource})); strings.Contains(art, `"format"`) {
 		t.Fatalf("artifact without a format mentions it:\n%s", art)
 	}
-	r.Form.Basics[1] = rastrillo.Field{Name: "Body", Kind: rastrillo.RichText, Format: "markdown"}
-	if art := string(Artifact([]rastrillo.Resource{r})); !strings.Contains(art, `"format": "markdown"`) {
+	resource.Form.Basics[1] = rastrillo.Field{Name: "Body", Kind: rastrillo.RichText, Format: "markdown"}
+	if art := string(Artifact([]rastrillo.Resource{resource})); !strings.Contains(art, `"format": "markdown"`) {
 		t.Fatalf("artifact with a markdown field omits its format:\n%s", art)
 	}
 }

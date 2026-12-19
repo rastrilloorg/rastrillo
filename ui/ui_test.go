@@ -1503,25 +1503,25 @@ func reachesOutside(src string) []string {
 // clean EOF, or the pieces it hands back do not add up to the input, what
 // it did not examine is kept whole, so it is checked in full.
 func withoutDataValues(src string) string {
-	z := xhtml.NewTokenizer(strings.NewReader(src))
+	tokens := xhtml.NewTokenizer(strings.NewReader(src))
 	var out, seen strings.Builder
 	for {
-		tt := z.Next()
+		tt := tokens.Next()
 		if tt == xhtml.ErrorToken {
 			break
 		}
-		raw := string(z.Raw()) // copied: the tokenizer reuses its buffer
+		raw := string(tokens.Raw()) // copied: the tokenizer reuses its buffer
 		seen.WriteString(raw)
 		if tt == xhtml.StartTagToken || tt == xhtml.SelfClosingTagToken {
 			raw = blankDataValues(raw)
 		}
 		out.WriteString(raw)
 	}
-	n := seen.Len()
-	if n > len(src) || seen.String() != src[:n] {
+	count := seen.Len()
+	if count > len(src) || seen.String() != src[:count] {
 		return src
 	}
-	out.WriteString(src[n:])
+	out.WriteString(src[count:])
 	return out.String()
 }
 
@@ -1530,76 +1530,78 @@ func withoutDataValues(src string) string {
 // does: a name, then optionally "=" and a double-quoted, single-quoted or
 // unquoted value. Anything it cannot read as that is left as it was.
 func blankDataValues(tag string) string {
-	isSpace := func(c byte) bool { return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f' }
-	var out strings.Builder
-	i := 0
-	// The tag name, "<p".
-	for i < len(tag) && !isSpace(tag[i]) && tag[i] != '>' && tag[i] != '/' {
-		i++
+	isSpace := func(char byte) bool {
+		return char == ' ' || char == '\t' || char == '\n' || char == '\r' || char == '\f'
 	}
-	out.WriteString(tag[:i])
-	for i < len(tag) {
+	var out strings.Builder
+	index := 0
+	// The tag name, "<p".
+	for index < len(tag) && !isSpace(tag[index]) && tag[index] != '>' && tag[index] != '/' {
+		index++
+	}
+	out.WriteString(tag[:index])
+	for index < len(tag) {
 		// Whitespace and slashes between attributes.
-		start := i
-		for i < len(tag) && (isSpace(tag[i]) || tag[i] == '/') {
-			i++
+		start := index
+		for index < len(tag) && (isSpace(tag[index]) || tag[index] == '/') {
+			index++
 		}
-		out.WriteString(tag[start:i])
-		if i >= len(tag) || tag[i] == '>' {
+		out.WriteString(tag[start:index])
+		if index >= len(tag) || tag[index] == '>' {
 			break
 		}
 		// The name runs to whitespace, "=", "/" or ">" (a leading "=" is
 		// part of the name, as in the spec).
-		start = i
-		i++
-		for i < len(tag) && !isSpace(tag[i]) && tag[i] != '=' && tag[i] != '/' && tag[i] != '>' {
-			i++
+		start = index
+		index++
+		for index < len(tag) && !isSpace(tag[index]) && tag[index] != '=' && tag[index] != '/' && tag[index] != '>' {
+			index++
 		}
-		name := tag[start:i]
+		name := tag[start:index]
 		out.WriteString(name)
-		j := i
-		for j < len(tag) && isSpace(tag[j]) {
-			j++
+		end := index
+		for end < len(tag) && isSpace(tag[end]) {
+			end++
 		}
-		if j >= len(tag) || tag[j] != '=' {
+		if end >= len(tag) || tag[end] != '=' {
 			continue // no value
 		}
-		j++
-		for j < len(tag) && isSpace(tag[j]) {
-			j++
+		end++
+		for end < len(tag) && isSpace(tag[end]) {
+			end++
 		}
-		vstart := j
+		vstart := end
 		switch {
-		case j < len(tag) && (tag[j] == '"' || tag[j] == '\''):
-			q := tag[j]
-			j++
-			for j < len(tag) && tag[j] != q {
-				j++
+		case end < len(tag) && (tag[end] == '"' || tag[end] == '\''):
+			quote := tag[end]
+			end++
+			for end < len(tag) && tag[end] != quote {
+				end++
 			}
-			if j < len(tag) {
-				j++ // the closing quote
+			if end < len(tag) {
+				end++ // the closing quote
 			}
 		default:
-			for j < len(tag) && !isSpace(tag[j]) && tag[j] != '>' {
-				j++
+			for end < len(tag) && !isSpace(tag[end]) && tag[end] != '>' {
+				end++
 			}
 		}
 		if strings.HasPrefix(strings.ToLower(name), "data-") {
-			out.WriteString(tag[i:vstart]) // the "=" and any spaces
+			out.WriteString(tag[index:vstart]) // the "=" and any spaces
 			// the value itself is dropped
 		} else {
-			out.WriteString(tag[i:j])
+			out.WriteString(tag[index:end])
 		}
-		i = j
+		index = end
 	}
-	out.WriteString(tag[i:])
+	out.WriteString(tag[index:])
 	return out.String()
 }
 
 // The data-* exemption is exactly that wide: a scheme in a data value
 // passes, and the same scheme anywhere a browser could fetch it does not.
 func TestSelfContainedCheckExemptsOnlyDataAttributeSchemes(t *testing.T) {
-	for _, c := range []struct {
+	for _, testCase := range []struct {
 		name, html string
 		want       []string
 	}{
@@ -1628,9 +1630,9 @@ func TestSelfContainedCheckExemptsOnlyDataAttributeSchemes(t *testing.T) {
 		{"script in a data value still fails", `<p data-a="<script>">x</p>`, []string{"<script"}},
 		{"url( in a data value still fails", `<p data-a="url(x)">x</p>`, []string{"url("}},
 	} {
-		got := reachesOutside(c.html)
-		if strings.Join(got, ",") != strings.Join(c.want, ",") {
-			t.Errorf("%s: reachesOutside(%s) = %v, want %v", c.name, c.html, got, c.want)
+		got := reachesOutside(testCase.html)
+		if strings.Join(got, ",") != strings.Join(testCase.want, ",") {
+			t.Errorf("%s: reachesOutside(%s) = %v, want %v", testCase.name, testCase.html, got, testCase.want)
 		}
 	}
 }

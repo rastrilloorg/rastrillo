@@ -26,11 +26,11 @@ import (
 
 func storedBody(t *testing.T, db *sql.DB, id int64) string {
 	t.Helper()
-	p, err := blog.Get(db, id)
+	post, err := blog.Get(db, id)
 	if err != nil {
 		t.Fatalf("get %d: %v", id, err)
 	}
-	return p.Body
+	return post.Body
 }
 
 // A scriptless or hand-made POST never went through the editor, so the
@@ -94,19 +94,19 @@ func TestScriptlessEditKeepsEveryWord(t *testing.T) {
 	id := seed(t, db, "T", "<p>x&lt;y</p>\n<p>use &lt;b&gt; for <strong>bold</strong></p>", false)
 
 	body := get(t, app, fmt.Sprintf("/admin/posts/%d/edit", id)).Body.String()
-	m := regexp.MustCompile(`(?s)<textarea[^>]*name="Body"[^>]*>(.*?)</textarea>`).FindStringSubmatch(body)
-	if m == nil {
+	match := regexp.MustCompile(`(?s)<textarea[^>]*name="Body"[^>]*>(.*?)</textarea>`).FindStringSubmatch(body)
+	if match == nil {
 		t.Fatalf("no Body textarea:\n%s", body)
 	}
-	shown := html.UnescapeString(m[1])
+	shown := html.UnescapeString(match[1])
 	if shown != "x<y\nuse <b> for bold" {
 		t.Fatalf("the textarea shows %q", shown)
 	}
-	for i := 0; i < 2; i++ {
+	for index := 0; index < 2; index++ {
 		rec := post(t, app, fmt.Sprintf("/admin/posts/%d/edit-basics", id), url.Values{"Title": {"T"}, "Body": {strings.ReplaceAll(shown, "\n", "\r\n")}})
 		wantStatus(t, rec, http.StatusSeeOther)
 		if got, want := storedBody(t, db, id), "<p>x&lt;y</p>\n<p>use &lt;b&gt; for bold</p>"; got != want {
-			t.Errorf("save %d stored %q, want %q", i+1, got, want)
+			t.Errorf("save %d stored %q, want %q", index+1, got, want)
 		}
 	}
 }
@@ -197,11 +197,11 @@ func TestFormScreensLoadTheEditor(t *testing.T) {
 		if css == nil || js == nil {
 			t.Fatalf("%s does not link the editor's assets:\n%s", target, body)
 		}
-		for _, u := range []struct{ path, typ string }{{css[1], "text/css"}, {js[1], "text/javascript"}} {
-			rec := get(t, app, u.path)
+		for _, asset := range []struct{ path, typ string }{{css[1], "text/css"}, {js[1], "text/javascript"}} {
+			rec := get(t, app, asset.path)
 			wantStatus(t, rec, http.StatusOK)
-			if ct := rec.Header().Get("Content-Type"); !strings.HasPrefix(ct, u.typ) {
-				t.Errorf("%s: Content-Type %q, want %s", u.path, ct, u.typ)
+			if ct := rec.Header().Get("Content-Type"); !strings.HasPrefix(ct, asset.typ) {
+				t.Errorf("%s: Content-Type %q, want %s", asset.path, ct, asset.typ)
 			}
 		}
 	}
@@ -232,22 +232,22 @@ func bootAt(t *testing.T, path string) (http.Handler, *sql.DB, func()) {
 	t.Helper()
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
 	var db *sql.DB
-	h, closeApp, err := rastrillo.Handler(rastrillo.Options{
+	handler, closeApp, err := rastrillo.Handler(rastrillo.Options{
 		DBPath:        path,
 		Migrations:    blog.Migrations,
 		BaseCatalog:   genlocales.BaseCatalog,
 		Logger:        logger,
 		Locales:       genlocales.Locales,
 		DefaultLocale: genlocales.DefaultLocale,
-		Router: func(d *sql.DB) (*http.ServeMux, error) {
-			db = d
-			return appRouter(d, logger, genlocales.DefaultLocale, genlocales.Locales)
+		Router: func(database *sql.DB) (*http.ServeMux, error) {
+			db = database
+			return appRouter(database, logger, genlocales.DefaultLocale, genlocales.Locales)
 		},
 	})
 	if err != nil {
 		t.Fatalf("handler: %v", err)
 	}
-	return h, db, func() { closeApp() }
+	return handler, db, func() { closeApp() }
 }
 
 // Bodies stored before the editor are plain text. Read as HTML, "x<y"
@@ -279,23 +279,23 @@ func TestPlainTextBodiesFromBeforeTheEditorKeepEveryWord(t *testing.T) {
 	old.Close()
 
 	for start := 1; start <= 2; start++ {
-		h, db, closeApp := bootAt(t, path)
+		handler, db, closeApp := bootAt(t, path)
 		for text, want := range bodies {
 			if got := storedBody(t, db, ids[text]); got != want {
 				t.Errorf("start %d: %q stored as %q, want %q", start, text, got, want)
 			}
 		}
-		page := get(t, h, fmt.Sprintf("/posts/%d", ids["x<y"])).Body.String()
+		page := get(t, handler, fmt.Sprintf("/posts/%d", ids["x<y"])).Body.String()
 		wantContains(t, page, "<p>x&lt;y</p>")
-		page = get(t, h, fmt.Sprintf("/posts/%d", ids["use <b> for bold"])).Body.String()
+		page = get(t, handler, fmt.Sprintf("/posts/%d", ids["use <b> for bold"])).Body.String()
 		wantContains(t, page, "<p>use &lt;b&gt; for bold</p>")
 		closeApp()
 	}
 
 	// A body saved through the editor after the upgrade is HTML
 	// already, and a later start leaves it alone.
-	h, _, closeApp := bootAt(t, path)
-	rec := post(t, h, fmt.Sprintf("/admin/posts/%d/edit-basics", ids["x<y"]), url.Values{"Title": {"Old"}, "Body": {"<p>a &lt; b</p>"}, "Body.rte": {"1"}})
+	handler, _, closeApp := bootAt(t, path)
+	rec := post(t, handler, fmt.Sprintf("/admin/posts/%d/edit-basics", ids["x<y"]), url.Values{"Title": {"Old"}, "Body": {"<p>a &lt; b</p>"}, "Body.rte": {"1"}})
 	wantStatus(t, rec, http.StatusSeeOther)
 	closeApp()
 	_, db, closeApp := bootAt(t, path)

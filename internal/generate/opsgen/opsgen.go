@@ -99,25 +99,25 @@ func describe(r rastrillo.Resource, module string) resource {
 }
 
 // editorVar is f's editor var when f is richtext, else "".
-func editorVar(r rastrillo.Resource, f rastrillo.Field) string {
-	if f.Kind != rastrillo.RichText {
+func editorVar(resource rastrillo.Resource, field rastrillo.Field) string {
+	if field.Kind != rastrillo.RichText {
 		return ""
 	}
-	return shape.EditorVar(r, f.Name)
+	return shape.EditorVar(resource, field.Name)
 }
 
 // stored is the expression a create or update stores for text field f
 // from the sent value v: a textarea as sent, a richtext field through
 // its editor's Normalize (so the API stores what the page's form
 // would), anything else trimmed.
-func stored(f field, v string) string {
+func stored(field field, value string) string {
 	switch {
-	case f.Editor != "":
-		return f.Editor + ".Normalize(" + v + ")"
-	case f.Textarea:
-		return v
+	case field.Editor != "":
+		return field.Editor + ".Normalize(" + value + ")"
+	case field.Textarea:
+		return value
 	}
-	return "strings.TrimSpace(" + v + ")"
+	return "strings.TrimSpace(" + value + ")"
 }
 
 // article is "an" before a vowel sound, so a sentence about an

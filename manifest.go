@@ -479,31 +479,31 @@ func checkKind(name string, kind Kind, format string) error {
 // declaration as the column, so the store and the form would disagree
 // about what the column holds, and the form would refer to an editor
 // the operations never declared.
-func (r *Resource) checkRichTextDeclarations() error {
+func (resource *Resource) checkRichTextDeclarations() error {
 	type decl struct {
 		kind   Kind
 		format string
 	}
 	first := map[string]decl{}
-	check := func(name string, d decl) error {
+	check := func(name string, declaration decl) error {
 		key := identSQLName(name)
 		prev, ok := first[key]
 		if !ok {
-			first[key] = d
+			first[key] = declaration
 			return nil
 		}
-		if (prev.kind == RichText || d.kind == RichText) && prev != d {
+		if (prev.kind == RichText || declaration.kind == RichText) && prev != declaration {
 			return fmt.Errorf(msgRichTextTwoWays, name)
 		}
 		return nil
 	}
-	for _, c := range r.List.Columns {
-		if err := check(c.Field, decl{c.Kind, c.Format}); err != nil {
+	for _, column := range resource.List.Columns {
+		if err := check(column.Field, decl{column.Kind, column.Format}); err != nil {
 			return err
 		}
 	}
-	for _, f := range append(append([]Field(nil), r.Form.Basics...), r.Form.Advanced...) {
-		if err := check(f.Name, decl{f.Kind, f.Format}); err != nil {
+	for _, field := range append(append([]Field(nil), resource.Form.Basics...), resource.Form.Advanced...) {
+		if err := check(field.Name, decl{field.Kind, field.Format}); err != nil {
 			return err
 		}
 	}

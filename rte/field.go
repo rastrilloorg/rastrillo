@@ -111,28 +111,28 @@ var reservedAtomAttrs = map[string]bool{"rst-atom": true, "text": true}
 // atomWord reports a name or attribute key as the stored form can carry it:
 // lowercase because the HTML parser lowercases attribute names, and with no
 // character an attribute name or a quoted value would need escaped.
-func atomWord(s string) bool {
-	if s == "" || s[0] < 'a' || s[0] > 'z' {
+func atomWord(text string) bool {
+	if text == "" || text[0] < 'a' || text[0] > 'z' {
 		return false
 	}
-	for i := 1; i < len(s); i++ {
-		if c := s[i]; !('a' <= c && c <= 'z' || '0' <= c && c <= '9' || c == '-') {
+	for index := 1; index < len(text); index++ {
+		if char := text[index]; !('a' <= char && char <= 'z' || '0' <= char && char <= '9' || char == '-') {
 			return false
 		}
 	}
 	return true
 }
 
-func (a Atom) check() error {
-	if !atomWord(a.Name) || reservedAtomNames[a.Name] {
-		return fmt.Errorf("rte: atom name %q is not [a-z][a-z0-9-]* or is the editor's own", a.Name)
+func (atom Atom) check() error {
+	if !atomWord(atom.Name) || reservedAtomNames[atom.Name] {
+		return fmt.Errorf("rte: atom name %q is not [a-z][a-z0-9-]* or is the editor's own", atom.Name)
 	}
 	seen := map[string]bool{}
-	for _, k := range a.Attrs {
-		if !atomWord(k) || reservedAtomAttrs[k] || seen[k] {
-			return fmt.Errorf("rte: atom %s: attribute %q is not [a-z][a-z0-9-]*, is reserved or is repeated", a.Name, k)
+	for _, key := range atom.Attrs {
+		if !atomWord(key) || reservedAtomAttrs[key] || seen[key] {
+			return fmt.Errorf("rte: atom %s: attribute %q is not [a-z][a-z0-9-]*, is reserved or is repeated", atom.Name, key)
 		}
-		seen[k] = true
+		seen[key] = true
 	}
 	return nil
 }
@@ -142,29 +142,29 @@ func (a Atom) check() error {
 // (AtomNames), so the browser and the server agree on what is an atom even
 // when the declaration is wrong. The codecs then read its markup as words,
 // which is the way it fails.
-func (f Field) atoms() map[string]*Atom {
-	if len(f.Atoms) == 0 {
+func (field Field) atoms() map[string]*Atom {
+	if len(field.Atoms) == 0 {
 		return nil
 	}
-	m := make(map[string]*Atom, len(f.Atoms))
-	for i := range f.Atoms {
-		a := &f.Atoms[i]
-		if _, dup := m[a.Name]; !dup && a.check() == nil {
-			m[a.Name] = a
+	byName := make(map[string]*Atom, len(field.Atoms))
+	for index := range field.Atoms {
+		atom := &field.Atoms[index]
+		if _, dup := byName[atom.Name]; !dup && atom.check() == nil {
+			byName[atom.Name] = atom
 		}
 	}
-	return m
+	return byName
 }
 
 // AtomNames is the field's atoms by name, space-separated in declaration
 // order, for the page's data-rst-rte-atoms: the browser builds exactly these
 // from what the app's module registered.
-func (f Field) AtomNames() string {
-	m := f.atoms()
+func (field Field) AtomNames() string {
+	byName := field.atoms()
 	var names []string
-	for _, a := range f.Atoms {
-		if m[a.Name] != nil && !slices.Contains(names, a.Name) {
-			names = append(names, a.Name)
+	for _, atom := range field.Atoms {
+		if byName[atom.Name] != nil && !slices.Contains(names, atom.Name) {
+			names = append(names, atom.Name)
 		}
 	}
 	return strings.Join(names, " ")
@@ -175,16 +175,16 @@ func (f Field) AtomNames() string {
 // a reserved or repeated attribute, a name declared twice. Such an atom is
 // not an atom anywhere (its markup reads as words), so a page that draws the
 // field checks first and fails loudly instead (ui's rte-field does).
-func (f Field) Check() error {
+func (field Field) Check() error {
 	seen := map[string]bool{}
-	for _, a := range f.Atoms {
-		if err := a.check(); err != nil {
+	for _, atom := range field.Atoms {
+		if err := atom.check(); err != nil {
 			return err
 		}
-		if seen[a.Name] {
-			return fmt.Errorf("rte: atom %s is declared twice", a.Name)
+		if seen[atom.Name] {
+			return fmt.Errorf("rte: atom %s is declared twice", atom.Name)
 		}
-		seen[a.Name] = true
+		seen[atom.Name] = true
 	}
 	return nil
 }
@@ -209,12 +209,12 @@ type Field struct {
 // stored as markup, "<p></p>\n<p></p>" would pass Required as a body. A
 // document with any words or any atom is written exactly as before, empty
 // lines and all.
-func (f Field) Normalize(stored string) string {
-	doc := f.read(stored)
+func (field Field) Normalize(stored string) string {
+	doc := field.read(stored)
 	if wordless(doc) {
 		return ""
 	}
-	return f.write(doc)
+	return field.write(doc)
 }
 
 // codec is the round trip the two languages share: read, lower, write, with
@@ -222,8 +222,8 @@ func (f Field) Normalize(stored string) string {
 // JS/Go parity tests hold the JS codec to it byte for byte. Normalize is it
 // plus one storage rule the JS side has no need of, since the server is what
 // stores: a document that shows nothing is stored as "".
-func (f Field) codec(s string) string {
-	return f.write(f.read(s))
+func (field Field) codec(text string) string {
+	return field.write(field.read(text))
 }
 
 // wordless reports a document with nothing on any line to read: no atom,
@@ -234,12 +234,12 @@ func (f Field) codec(s string) string {
 // codec must agree on byte for byte. Here a line of no-break spaces is still
 // nothing a reader can see, and a Required body made of them must fail.
 func wordless(doc []line) bool {
-	for _, l := range doc {
-		if l.kind == kAtom {
+	for _, block := range doc {
+		if block.kind == kAtom {
 			return false
 		}
-		for _, r := range l.runs {
-			if r.atom != nil || strings.IndexFunc(r.text, shows) >= 0 {
+		for _, part := range block.runs {
+			if part.atom != nil || strings.IndexFunc(part.text, shows) >= 0 {
 				return false
 			}
 		}
@@ -259,8 +259,8 @@ func wordless(doc []line) bool {
 // A known limit: a few letters render blank, the Hangul fillers (U+3164,
 // U+115F, U+1160) among them. They are letters (Lo), not format characters,
 // so they still count as words here.
-func shows(c rune) bool {
-	return !unicode.IsSpace(c) && !unicode.Is(unicode.Cf, c)
+func shows(char rune) bool {
+	return !unicode.IsSpace(char) && !unicode.Is(unicode.Cf, char)
 }
 
 // EditorMark is the suffix of the hidden input rte-field.js adds beside a
@@ -294,12 +294,12 @@ const EditorMark = ".rte"
 // the reader keeps unsupported syntax as the characters typed. A value that
 // arrives some other way (a JSON API, an import) has no form to carry the
 // mark; call Normalize, which reads an HTML field's value as HTML.
-func (f Field) NormalizeFor(r *http.Request, name string) func(string) string {
-	return func(v string) string {
-		if f.Format == HTML && r.PostFormValue(name+EditorMark) == "" {
-			v = typedEscaper.Replace(v)
+func (field Field) NormalizeFor(request *http.Request, name string) func(string) string {
+	return func(value string) string {
+		if field.Format == HTML && request.PostFormValue(name+EditorMark) == "" {
+			value = typedEscaper.Replace(value)
 		}
-		return f.Normalize(v)
+		return field.Normalize(value)
 	}
 }
 
@@ -315,24 +315,24 @@ var typedEscaper = strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;")
 // cannot put its own markup on the page. Atoms are drawn by their Render (the
 // one markup this does not write itself; Atom has the trust rule), or as
 // stored when they have none.
-func (f Field) Render(stored string) template.HTML {
-	doc := f.read(stored)
-	atoms := f.atoms()
+func (field Field) Render(stored string) template.HTML {
+	doc := field.read(stored)
+	atoms := field.atoms()
 	// The attrs map is the renderer's own copy, so an app that changes it
 	// changes nothing stored.
-	draw := func(a *atomNode, block bool) string {
-		decl := atoms[a.name]
+	draw := func(atom *atomNode, block bool) string {
+		decl := atoms[atom.name]
 		if decl == nil || decl.Render == nil {
-			return storedAtomHTML(a, block)
+			return storedAtomHTML(atom, block)
 		}
-		return string(decl.Render(maps.Clone(a.attrs), a.text))
+		return string(decl.Render(maps.Clone(atom.attrs), atom.text))
 	}
 	// What Normalize would store as "" draws as nothing too, so an HTML
 	// field's Render stays the same bytes as its Normalize.
 	if wordless(doc) {
 		return ""
 	}
-	if f.Single {
+	if field.Single {
 		return template.HTML(writeRunsHTML(lineRuns(doc), draw))
 	}
 	return template.HTML(writeHTML(doc, draw))
@@ -340,37 +340,37 @@ func (f Field) Render(stored string) template.HTML {
 
 // Text is the value as plain text, for previews and search: one line per
 // line, no markup. An atom reads as its Text says, or as its words.
-func (f Field) Text(stored string) string {
-	doc := f.read(stored)
-	atoms := f.atoms()
-	say := func(a *atomNode) string {
-		if decl := atoms[a.name]; decl != nil && decl.Text != nil {
-			return decl.Text(maps.Clone(a.attrs), a.text)
+func (field Field) Text(stored string) string {
+	doc := field.read(stored)
+	atoms := field.atoms()
+	say := func(atom *atomNode) string {
+		if decl := atoms[atom.name]; decl != nil && decl.Text != nil {
+			return decl.Text(maps.Clone(atom.attrs), atom.text)
 		}
-		return a.text
+		return atom.text
 	}
 	lines := make([]string, len(doc))
-	for i, l := range doc {
-		if l.kind == kAtom {
-			lines[i] = say(l.atom)
+	for index, block := range doc {
+		if block.kind == kAtom {
+			lines[index] = say(block.atom)
 			continue
 		}
-		var b strings.Builder
-		for _, r := range l.runs {
-			if r.atom != nil {
-				b.WriteString(say(r.atom))
+		var builder strings.Builder
+		for _, part := range block.runs {
+			if part.atom != nil {
+				builder.WriteString(say(part.atom))
 			} else {
-				b.WriteString(r.text)
+				builder.WriteString(part.text)
 			}
 		}
-		lines[i] = b.String()
+		lines[index] = builder.String()
 	}
 	return strings.Join(lines, "\n")
 }
 
 // FormatName is the format's name as the page's script reads it.
-func (f Field) FormatName() string {
-	if f.Format == Markdown {
+func (field Field) FormatName() string {
+	if field.Format == Markdown {
 		return "markdown"
 	}
 	return "html"
@@ -379,15 +379,15 @@ func (f Field) FormatName() string {
 // Allows reports whether the field offers the named feature. An unknown name
 // is refused, so a misspelt toolbar button stays hidden rather than offering
 // something the server then lowers away.
-func (f Field) Allows(name string) bool {
+func (field Field) Allows(name string) bool {
 	for _, ft := range features {
 		if ft.name != name {
 			continue
 		}
-		if f.Single && ft.bit&lineFeatures != 0 {
+		if field.Single && ft.bit&lineFeatures != 0 {
 			return false
 		}
-		return f.Off&ft.bit == 0
+		return field.Off&ft.bit == 0
 	}
 	return false
 }
@@ -397,10 +397,10 @@ func (f Field) Allows(name string) bool {
 // hands it to the script so the editor refuses exactly what the server will
 // lower away; it asks Allows rather than reading Off so a single-line field's
 // refused line features are listed too.
-func (f Field) OffNames() string {
+func (field Field) OffNames() string {
 	var off []string
 	for _, ft := range features {
-		if !f.Allows(ft.name) {
+		if !field.Allows(ft.name) {
 			off = append(off, ft.name)
 		}
 	}
@@ -409,17 +409,17 @@ func (f Field) OffNames() string {
 
 // read parses a stored value into the field's document, already lowered to
 // what the field allows.
-func (f Field) read(stored string) []line {
-	if f.Format == Markdown {
-		return lower(parseMarkdown(stored, f), f)
+func (field Field) read(stored string) []line {
+	if field.Format == Markdown {
+		return lower(parseMarkdown(stored, field), field)
 	}
-	return lower(parseHTML(stored, f), f)
+	return lower(parseHTML(stored, field), field)
 }
 
 // write is the stored form of a lowered document.
-func (f Field) write(doc []line) string {
-	if f.Format == Markdown {
-		if f.Single {
+func (field Field) write(doc []line) string {
+	if field.Format == Markdown {
+		if field.Single {
 			// A single-line field reads no line markers, so its words
 			// need no escaping as one.
 			out, _ := spellInline(lineRuns(doc), false)
@@ -427,7 +427,7 @@ func (f Field) write(doc []line) string {
 		}
 		return writeMarkdown(doc)
 	}
-	if f.Single {
+	if field.Single {
 		return writeRunsHTML(lineRuns(doc), nil)
 	}
 	return writeHTML(doc, nil)

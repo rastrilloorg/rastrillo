@@ -69,23 +69,23 @@ func TestMarkdownCodecParityNodeRandomAtoms(t *testing.T) {
 	rng := rand.New(rand.NewPCG(11, 0x6174))
 	offs := [][]string{nil, nil, {"bold"}, {"link"}, {"heading", "numbers"}}
 	var cases []mdFixture
-	for i := range 3000 {
-		var b strings.Builder
+	for index := range 3000 {
+		var builder strings.Builder
 		for range rng.IntN(20) {
-			b.WriteString(mdAlphabet[rng.IntN(len(mdAlphabet))])
+			builder.WriteString(mdAlphabet[rng.IntN(len(mdAlphabet))])
 			switch rng.IntN(6) {
 			case 0:
-				b.WriteString(atomFragments[rng.IntN(len(atomFragments))])
+				builder.WriteString(atomFragments[rng.IntN(len(atomFragments))])
 			case 1:
-				b.WriteString(randomFragments[rng.IntN(len(randomFragments))])
+				builder.WriteString(randomFragments[rng.IntN(len(randomFragments))])
 			}
 		}
 		off := offs[rng.IntN(len(offs))]
 		single := rng.IntN(5) == 0
 		fd := Field{Format: Markdown, Off: parseOff(t, off), Single: single, Atoms: testAtoms}
-		in := b.String()
+		in := builder.String()
 		cases = append(cases, mdFixture{codecFixture: codecFixture{
-			Name: "random atom input " + strconv.Itoa(i), In: in, Out: fd.codec(in), Off: off, Single: single,
+			Name: "random atom input " + strconv.Itoa(index), In: in, Out: fd.codec(in), Off: off, Single: single,
 		}, Atoms: []string{"tag", "card"}})
 	}
 	raw, err := json.Marshal(cases)
@@ -115,36 +115,36 @@ func TestMarkdownCodecParityNodeRandom(t *testing.T) {
 	rng := rand.New(rand.NewPCG(7, 0x6a73))
 	offs := [][]string{nil, nil, {"bold"}, {"italic"}, {"link"}, {"heading", "numbers"}}
 	var cases []mdFixture
-	for i := range 3000 {
-		var b strings.Builder
+	for index := range 3000 {
+		var builder strings.Builder
 		for range rng.IntN(30) {
-			b.WriteString(mdAlphabet[rng.IntN(len(mdAlphabet))])
+			builder.WriteString(mdAlphabet[rng.IntN(len(mdAlphabet))])
 			if rng.IntN(8) == 0 {
-				b.WriteString(randomFragments[rng.IntN(len(randomFragments))])
+				builder.WriteString(randomFragments[rng.IntN(len(randomFragments))])
 			}
 		}
 		off := offs[rng.IntN(len(offs))]
 		single := rng.IntN(5) == 0
 		fd := Field{Format: Markdown, Off: parseOff(t, off), Single: single}
-		in := b.String()
+		in := builder.String()
 		cases = append(cases, mdFixture{codecFixture: codecFixture{
-			Name: "random input " + strconv.Itoa(i), In: in, Out: fd.codec(in), Off: off, Single: single,
+			Name: "random input " + strconv.Itoa(index), In: in, Out: fd.codec(in), Off: off, Single: single,
 		}})
 	}
-	for i := range 3000 {
+	for index := range 3000 {
 		data := make([]byte, rng.IntN(40))
-		for j := range data {
-			data[j] = byte(rng.UintN(256))
+		for pos := range data {
+			data[pos] = byte(rng.UintN(256))
 		}
 		doc := docFromBytes(data)
 		fd := Field{Format: Markdown}
-		fx := mdFixture{codecFixture: codecFixture{Name: "random doc " + strconv.Itoa(i), Out: fd.write(lower(doc, fd))}, Doc: []fxLine{}}
-		for _, l := range doc {
+		fx := mdFixture{codecFixture: codecFixture{Name: "random doc " + strconv.Itoa(index), Out: fd.write(lower(doc, fd))}, Doc: []fxLine{}}
+		for _, block := range doc {
 			var runs []fxRun
-			for _, r := range l.runs {
-				runs = append(runs, fxRun{Text: r.text, Bold: r.bold, Italic: r.italic, Href: r.href})
+			for _, part := range block.runs {
+				runs = append(runs, fxRun{Text: part.text, Bold: part.bold, Italic: part.italic, Href: part.href})
 			}
-			fx.Doc = append(fx.Doc, fxLine{Kind: []string{"paragraph", "heading", "subheading", "bullet", "number"}[l.kind], Runs: runs})
+			fx.Doc = append(fx.Doc, fxLine{Kind: []string{"paragraph", "heading", "subheading", "bullet", "number"}[block.kind], Runs: runs})
 		}
 		cases = append(cases, fx)
 	}
@@ -175,7 +175,7 @@ func TestMarkdownCodecLargeParagraphNode(t *testing.T) {
 // runMarkdownNode feeds cases to markdown_node.mjs, which exits non-zero
 // listing every mismatch (nodetest.Run fails the test with that listing),
 // and checks it ran them all, so an early exit cannot pass as agreement.
-func runMarkdownNode(t *testing.T, cases []byte, n int) {
+func runMarkdownNode(t *testing.T, cases []byte, count int) {
 	t.Helper()
 	out := nodetest.Run(t, nodetest.Cmd{Args: []string{"markdown_node.mjs"}, Stdin: cases})
 	var got struct {
@@ -184,8 +184,8 @@ func runMarkdownNode(t *testing.T, cases []byte, n int) {
 	if err := json.Unmarshal(out, &got); err != nil {
 		t.Fatalf("harness returned unparseable results: %v\n%s", err, out)
 	}
-	if got.Ran != n {
-		t.Fatalf("harness ran %d cases, sent %d", got.Ran, n)
+	if got.Ran != count {
+		t.Fatalf("harness ran %d cases, sent %d", got.Ran, count)
 	}
 }
 

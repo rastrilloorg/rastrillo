@@ -73,17 +73,17 @@ type Editor struct {
 // format is written down in exactly one place in the generated code.
 // Validate has already made a column's two declarations agree, so
 // reading the first is reading both.
-func Editors(r rastrillo.Resource) []Editor {
+func Editors(resource rastrillo.Resource) []Editor {
 	var out []Editor
-	for _, c := range Columns(r) {
-		if c.Kind != rastrillo.RichText {
+	for _, column := range Columns(resource) {
+		if column.Kind != rastrillo.RichText {
 			continue
 		}
 		value := "rte.Field{}"
-		if c.Format == rastrillo.FormatMarkdown {
+		if column.Format == rastrillo.FormatMarkdown {
 			value = "rte.Field{Format: rte.Markdown}"
 		}
-		out = append(out, Editor{Field: c.Name, Var: EditorVar(r, c.Name), Value: value})
+		out = append(out, Editor{Field: column.Name, Var: EditorVar(resource, column.Name), Value: value})
 	}
 	return out
 }
@@ -91,8 +91,8 @@ func Editors(r rastrillo.Resource) []Editor {
 // EditorVar is the name of field's editor var in r's operations
 // package: the singular resource name, the field, then Editor, so it
 // reads as what it is (PostBodyEditor) beside the package's Post type.
-func EditorVar(r rastrillo.Resource, field string) string {
-	return SingularPascal(r.Name) + field + "Editor"
+func EditorVar(resource rastrillo.Resource, field string) string {
+	return SingularPascal(resource.Name) + field + "Editor"
 }
 
 // SQLName converts a declared identifier (PascalCase or camelCase, per

@@ -71,19 +71,19 @@ var cssOrder = []string{"prosemirror.css", "editor.css", "popover.css", "rastril
 // builtCSS is rte.css, joined once: the stylesheets are embedded, so the
 // bytes cannot change while the process runs.
 var builtCSS = sync.OnceValue(func() []byte {
-	var b bytes.Buffer
+	var builder bytes.Buffer
 	for _, name := range cssOrder {
 		src, err := fs.ReadFile(Styles(), name)
 		if err != nil {
 			// Every name above is embedded with the package.
 			panic(err)
 		}
-		b.Write(src)
+		builder.Write(src)
 		if !bytes.HasSuffix(src, []byte("\n")) {
-			b.WriteByte('\n')
+			builder.WriteByte('\n')
 		}
 	}
-	return b.Bytes()
+	return builder.Bytes()
 })
 
 // Assets is everything a page needs for the editor, as one file tree to
@@ -113,26 +113,26 @@ type assetsFS struct {
 	css   []byte
 }
 
-func (a assetsFS) Open(name string) (fs.File, error) {
+func (assets assetsFS) Open(name string) (fs.File, error) {
 	if !fs.ValidPath(name) {
 		return nil, &fs.PathError{Op: "open", Path: name, Err: fs.ErrInvalid}
 	}
 	switch name {
 	case cssName:
-		return &cssFile{Reader: bytes.NewReader(a.css), size: int64(len(a.css))}, nil
+		return &cssFile{Reader: bytes.NewReader(assets.css), size: int64(len(assets.css))}, nil
 	case ".":
-		f, err := a.files.Open(name)
+		file, err := assets.files.Open(name)
 		if err != nil {
 			return nil, err
 		}
-		dir, ok := f.(fs.ReadDirFile)
+		dir, ok := file.(fs.ReadDirFile)
 		if !ok {
-			f.Close()
+			file.Close()
 			return nil, &fs.PathError{Op: "open", Path: name, Err: fs.ErrInvalid}
 		}
-		return &rootDir{ReadDirFile: dir, css: cssInfo{size: int64(len(a.css))}}, nil
+		return &rootDir{ReadDirFile: dir, css: cssInfo{size: int64(len(assets.css))}}, nil
 	}
-	return a.files.Open(name)
+	return assets.files.Open(name)
 }
 
 // cssFile is rte.css opened. A bytes.Reader gives it Seek and ReadAt, which
@@ -142,21 +142,21 @@ type cssFile struct {
 	size int64
 }
 
-func (f *cssFile) Stat() (fs.FileInfo, error) { return cssInfo{size: f.size}, nil }
-func (f *cssFile) Close() error               { return nil }
+func (file *cssFile) Stat() (fs.FileInfo, error) { return cssInfo{size: file.size}, nil }
+func (file *cssFile) Close() error               { return nil }
 
 // cssInfo describes rte.css. Its time is the zero time, as an embedded file's
 // is: the bytes are fixed for the life of the process.
 type cssInfo struct{ size int64 }
 
-func (i cssInfo) Name() string               { return cssName }
-func (i cssInfo) Size() int64                { return i.size }
-func (i cssInfo) Mode() fs.FileMode          { return 0o444 }
-func (i cssInfo) ModTime() time.Time         { return time.Time{} }
-func (i cssInfo) IsDir() bool                { return false }
-func (i cssInfo) Sys() any                   { return nil }
-func (i cssInfo) Type() fs.FileMode          { return 0 }
-func (i cssInfo) Info() (fs.FileInfo, error) { return i, nil }
+func (info cssInfo) Name() string               { return cssName }
+func (info cssInfo) Size() int64                { return info.size }
+func (info cssInfo) Mode() fs.FileMode          { return 0o444 }
+func (info cssInfo) ModTime() time.Time         { return time.Time{} }
+func (info cssInfo) IsDir() bool                { return false }
+func (info cssInfo) Sys() any                   { return nil }
+func (info cssInfo) Type() fs.FileMode          { return 0 }
+func (info cssInfo) Info() (fs.FileInfo, error) { return info, nil }
 
 // rootDir is the root of Files() with rte.css among its entries, in name
 // order, so a listing (fs.WalkDir, a directory index) sees the file Open
@@ -169,33 +169,33 @@ type rootDir struct {
 	at      int
 }
 
-func (d *rootDir) ReadDir(n int) ([]fs.DirEntry, error) {
-	if !d.read {
-		all, err := d.ReadDirFile.ReadDir(-1)
+func (dir *rootDir) ReadDir(count int) ([]fs.DirEntry, error) {
+	if !dir.read {
+		all, err := dir.ReadDirFile.ReadDir(-1)
 		if err != nil {
 			return nil, err
 		}
-		i, _ := slices.BinarySearchFunc(all, cssName, func(e fs.DirEntry, name string) int {
+		index, _ := slices.BinarySearchFunc(all, cssName, func(entry fs.DirEntry, name string) int {
 			switch {
-			case e.Name() < name:
+			case entry.Name() < name:
 				return -1
-			case e.Name() > name:
+			case entry.Name() > name:
 				return 1
 			}
 			return 0
 		})
-		d.entries = slices.Insert(all, i, fs.DirEntry(d.css))
-		d.read = true
+		dir.entries = slices.Insert(all, index, fs.DirEntry(dir.css))
+		dir.read = true
 	}
-	rest := d.entries[d.at:]
-	if n <= 0 {
-		d.at = len(d.entries)
+	rest := dir.entries[dir.at:]
+	if count <= 0 {
+		dir.at = len(dir.entries)
 		return rest, nil
 	}
 	if len(rest) == 0 {
 		return nil, io.EOF
 	}
-	rest = rest[:min(n, len(rest))]
-	d.at += len(rest)
+	rest = rest[:min(count, len(rest))]
+	dir.at += len(rest)
 	return rest, nil
 }

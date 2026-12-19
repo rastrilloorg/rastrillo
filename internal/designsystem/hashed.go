@@ -206,15 +206,15 @@ func executeLinked(
 // no longer find. They are written as they are instead, under rteDir.
 var rteFiles = sync.OnceValue(func() map[string][]byte {
 	out := map[string][]byte{}
-	err := fs.WalkDir(rte.Assets(), ".", func(p string, d fs.DirEntry, err error) error {
-		if err != nil || d.IsDir() {
+	err := fs.WalkDir(rte.Assets(), ".", func(path string, entry fs.DirEntry, err error) error {
+		if err != nil || entry.IsDir() {
 			return err
 		}
-		body, err := fs.ReadFile(rte.Assets(), p)
+		body, err := fs.ReadFile(rte.Assets(), path)
 		if err != nil {
 			return err
 		}
-		out[p] = body
+		out[path] = body
 		return nil
 	})
 	if err != nil {
@@ -238,17 +238,17 @@ var rteDir = sync.OnceValue(func() string {
 		names = append(names, name)
 	}
 	sort.Strings(names)
-	h := sha256.New()
+	digest := sha256.New()
 	for _, name := range names {
 		// The path, a separator no path holds, then the content's own
 		// hash: one unambiguous record per file, so two different trees
 		// cannot write the same stream.
 		sum := sha256.Sum256(files[name])
-		h.Write([]byte(name))
-		h.Write([]byte{0})
-		h.Write(sum[:])
+		digest.Write([]byte(name))
+		digest.Write([]byte{0})
+		digest.Write(sum[:])
 	}
-	return "rte/" + hex.EncodeToString(h.Sum(nil))[:12]
+	return "rte/" + hex.EncodeToString(digest.Sum(nil))[:12]
 })
 
 // rteURL is the address a preview links one of rte's files by. Like

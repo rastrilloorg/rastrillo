@@ -18,14 +18,14 @@ const vendorDir = "static/prosemirror/"
 // package shipped without its licence.
 func TestVendoredProseMirrorMatchesItsManifest(t *testing.T) {
 	t.Parallel()
-	f, err := os.Open(vendorDir + "manifest.txt")
+	file, err := os.Open(vendorDir + "manifest.txt")
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer f.Close()
+	defer file.Close()
 	var pins []string
 	var esbuild string
-	sc := bufio.NewScanner(f)
+	sc := bufio.NewScanner(file)
 	for sc.Scan() {
 		fields := strings.Fields(sc.Text())
 		if len(fields) == 0 || strings.HasPrefix(fields[0], "#") {
@@ -90,7 +90,7 @@ func TestVendoredProseMirrorMatchesItsManifest(t *testing.T) {
 	// independent of the exported binding. A second copy of the module gets
 	// esbuild's usual collision suffix on BOTH names (`Fragment2` /
 	// `_Fragment2`), so the underscore and the digit are both optional here.
-	if n := len(regexp.MustCompile(`\bclass _?Fragment\d* \{`).FindAllString(string(body), -1)); n != 1 {
-		t.Errorf("bundle defines prosemirror-model's Fragment %d times: want exactly one copy of prosemirror-model", n)
+	if count := len(regexp.MustCompile(`\bclass _?Fragment\d* \{`).FindAllString(string(body), -1)); count != 1 {
+		t.Errorf("bundle defines prosemirror-model's Fragment %d times: want exactly one copy of prosemirror-model", count)
 	}
 }

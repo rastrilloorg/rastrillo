@@ -26,30 +26,30 @@ func TestTextJoinsLines(t *testing.T) {
 
 func TestAllowsNames(t *testing.T) {
 	names := []string{"heading", "subheading", "bullets", "numbers", "bold", "italic", "link"}
-	for _, n := range names {
-		if !(Field{}).Allows(n) {
-			t.Errorf("full editor refuses %q", n)
+	for _, name := range names {
+		if !(Field{}).Allows(name) {
+			t.Errorf("full editor refuses %q", name)
 		}
 	}
-	f := Field{Off: Heading | Link}
-	for _, n := range names {
-		want := n != "heading" && n != "link"
-		if got := f.Allows(n); got != want {
-			t.Errorf("Off heading|link: Allows(%q) = %v, want %v", n, got, want)
+	field := Field{Off: Heading | Link}
+	for _, name := range names {
+		want := name != "heading" && name != "link"
+		if got := field.Allows(name); got != want {
+			t.Errorf("Off heading|link: Allows(%q) = %v, want %v", name, got, want)
 		}
 	}
 	// A title has no lines to change the kind of, so offering a heading
 	// button there would offer something lower then throws away.
 	single := Field{Single: true}
-	for _, n := range names {
-		want := n == "bold" || n == "italic" || n == "link"
-		if got := single.Allows(n); got != want {
-			t.Errorf("single: Allows(%q) = %v, want %v", n, got, want)
+	for _, name := range names {
+		want := name == "bold" || name == "italic" || name == "link"
+		if got := single.Allows(name); got != want {
+			t.Errorf("single: Allows(%q) = %v, want %v", name, got, want)
 		}
 	}
-	for _, n := range []string{"", "underline", "Heading", "h2"} {
-		if (Field{}).Allows(n) {
-			t.Errorf("Allows(%q) = true for a name that is not a feature", n)
+	for _, name := range []string{"", "underline", "Heading", "h2"} {
+		if (Field{}).Allows(name) {
+			t.Errorf("Allows(%q) = true for a name that is not a feature", name)
 		}
 	}
 }
@@ -66,7 +66,7 @@ func TestFieldFormatName(t *testing.T) {
 // OffNames is what the page tells the script this field refuses, so it
 // has to agree with Allows for every feature, in toolbar order.
 func TestOffNames(t *testing.T) {
-	for _, c := range []struct {
+	for _, testCase := range []struct {
 		f    Field
 		want string
 	}{
@@ -80,14 +80,14 @@ func TestOffNames(t *testing.T) {
 		{Field{Single: true}, "heading subheading bullets numbers"},
 		{Field{Single: true, Off: Bold}, "heading subheading bullets numbers bold"},
 	} {
-		if got := c.f.OffNames(); got != c.want {
-			t.Errorf("%+v OffNames = %q, want %q", c.f, got, c.want)
+		if got := testCase.f.OffNames(); got != testCase.want {
+			t.Errorf("%+v OffNames = %q, want %q", testCase.f, got, testCase.want)
 		}
 		// The two must never disagree.
-		for _, n := range []string{"heading", "subheading", "bullets", "numbers", "bold", "italic", "link"} {
-			listed := strings.Contains(" "+c.f.OffNames()+" ", " "+n+" ")
-			if listed == c.f.Allows(n) {
-				t.Errorf("%+v: %q listed in OffNames = %v but Allows = %v", c.f, n, listed, c.f.Allows(n))
+		for _, name := range []string{"heading", "subheading", "bullets", "numbers", "bold", "italic", "link"} {
+			listed := strings.Contains(" "+testCase.f.OffNames()+" ", " "+name+" ")
+			if listed == testCase.f.Allows(name) {
+				t.Errorf("%+v: %q listed in OffNames = %v but Allows = %v", testCase.f, name, listed, testCase.f.Allows(name))
 			}
 		}
 	}

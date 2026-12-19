@@ -77,7 +77,7 @@ func UpgradePlainBodies(ctx context.Context, db *sql.DB) error {
 	if err != nil {
 		return err
 	}
-	if n, err := res.RowsAffected(); err != nil || n == 0 {
+	if changed, err := res.RowsAffected(); err != nil || changed == 0 {
 		// Already done, on an earlier start.
 		return err
 	}
@@ -91,20 +91,20 @@ func UpgradePlainBodies(ctx context.Context, db *sql.DB) error {
 	}
 	var posts []post
 	for rows.Next() {
-		var p post
-		if err := rows.Scan(&p.id, &p.body); err != nil {
+		var row post
+		if err := rows.Scan(&row.id, &row.body); err != nil {
 			rows.Close()
 			return err
 		}
-		posts = append(posts, p)
+		posts = append(posts, row)
 	}
 	rows.Close()
 	if err := rows.Err(); err != nil {
 		return err
 	}
 	var asHTML rte.Field
-	for _, p := range posts {
-		if _, err := tx.ExecContext(ctx, `UPDATE posts SET body = ? WHERE id = ?`, asHTML.Normalize(html.EscapeString(p.body)), p.id); err != nil {
+	for _, row := range posts {
+		if _, err := tx.ExecContext(ctx, `UPDATE posts SET body = ? WHERE id = ?`, asHTML.Normalize(html.EscapeString(row.body)), row.id); err != nil {
 			return err
 		}
 	}

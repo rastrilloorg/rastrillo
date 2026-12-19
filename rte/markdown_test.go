@@ -49,16 +49,16 @@ var fxKinds = map[string]lineKind{
 func (fx mdFixture) doc(t testing.TB) []line {
 	t.Helper()
 	doc := make([]line, 0, len(fx.Doc))
-	for _, l := range fx.Doc {
-		k, ok := fxKinds[l.Kind]
+	for _, block := range fx.Doc {
+		lineType, ok := fxKinds[block.Kind]
 		if !ok {
-			t.Fatalf("fixture %q names unknown line kind %q", fx.Name, l.Kind)
+			t.Fatalf("fixture %q names unknown line kind %q", fx.Name, block.Kind)
 		}
 		var runs []run
-		for _, r := range l.Runs {
-			runs = append(runs, run{text: r.Text, bold: r.Bold, italic: r.Italic, href: r.Href})
+		for _, part := range block.Runs {
+			runs = append(runs, run{text: part.Text, bold: part.Bold, italic: part.Italic, href: part.Href})
 		}
-		doc = append(doc, line{kind: k, runs: runs})
+		doc = append(doc, line{kind: lineType, runs: runs})
 	}
 	return doc
 }
@@ -80,23 +80,23 @@ func TestMarkdownFixtures(t *testing.T) {
 	fxs, _ := loadMarkdownFixtures(t)
 	for _, fx := range fxs {
 		t.Run(fx.Name, func(t *testing.T) {
-			f := Field{Format: Markdown, Off: parseOff(t, fx.Off), Single: fx.Single}
+			field := Field{Format: Markdown, Off: parseOff(t, fx.Off), Single: fx.Single}
 			if fx.Doc != nil {
-				if got := f.write(lower(fx.doc(t), f)); got != fx.Out {
+				if got := field.write(lower(fx.doc(t), field)); got != fx.Out {
 					t.Errorf("write(doc)\n got %q\nwant %q", got, fx.Out)
 				}
-			} else if got := f.codec(fx.In); got != fx.Out {
+			} else if got := field.codec(fx.In); got != fx.Out {
 				t.Errorf("codec(%q)\n got %q\nwant %q", fx.In, got, fx.Out)
 			}
 			if fx.Text != nil {
-				for label, v := range map[string]string{"in": fx.In, "out": fx.Out} {
-					if got := f.Text(v); got != *fx.Text {
+				for label, value := range map[string]string{"in": fx.In, "out": fx.Out} {
+					if got := field.Text(value); got != *fx.Text {
 						t.Errorf("Text(%s) = %q, want %q", label, got, *fx.Text)
 					}
 				}
 			}
 			// Saving the stored value again unchanged must not drift.
-			if got := f.codec(fx.Out); got != fx.Out {
+			if got := field.codec(fx.Out); got != fx.Out {
 				t.Errorf("codec(out) drifted\n got %q\nwant %q", got, fx.Out)
 			}
 		})
@@ -137,7 +137,7 @@ func TestMarkdownNormalizeIsLinear(t *testing.T) {
 	if testing.Short() {
 		t.Skip("timing test")
 	}
-	f := Field{Format: Markdown}
+	field := Field{Format: Markdown}
 	for name, in := range map[string]string{
 		"openers":           strings.Repeat("*a ", 100000),
 		"closers":           strings.Repeat("a* ", 100000),
@@ -160,7 +160,7 @@ func TestMarkdownNormalizeIsLinear(t *testing.T) {
 		"closed tails":      strings.Repeat(`![a](x "t)") `, 50000) + strings.Repeat("[*a*](b (c)) ", 50000),
 	} {
 		done := make(chan struct{})
-		go func() { f.Normalize(in); close(done) }()
+		go func() { field.Normalize(in); close(done) }()
 		select {
 		case <-done:
 		case <-time.After(5 * time.Second):
@@ -179,8 +179,8 @@ func FuzzNormalizeMarkdown(f *testing.F) {
 			f.Add(fx.In, uint16(parseOff(f, fx.Off)), fx.Single)
 		}
 	}
-	for _, v := range hostileValues {
-		f.Add(v, uint16(0), false)
+	for _, value := range hostileValues {
+		f.Add(value, uint16(0), false)
 	}
 	f.Add("*a****b*c**", uint16(0), false)
 	f.Add("_a_***b*c** [x **y**](<https://e.com/a b>)", uint16(0), false)
@@ -191,8 +191,8 @@ func FuzzNormalizeMarkdown(f *testing.F) {
 		if twice != once {
 			t.Fatalf("not idempotent for %q (off=%b single=%v)\n once %q\ntwice %q", in, off, single, once, twice)
 		}
-		if a, b := fd.Text(once), fd.Text(twice); a != b {
-			t.Fatalf("Text drifted for %q: %q then %q", in, a, b)
+		if before, after := fd.Text(once), fd.Text(twice); before != after {
+			t.Fatalf("Text drifted for %q: %q then %q", in, before, after)
 		}
 		// Normalize is the codec plus one rule: a document that shows
 		// nothing is stored as "". The checks on words below are the
@@ -205,8 +205,8 @@ func FuzzNormalizeMarkdown(f *testing.F) {
 		// The writer may move a mark off a space or drop an empty line,
 		// never change a word: what the value said before the save, it
 		// says after.
-		if a, b := wordLines(fd.Text(in)), wordLines(fd.Text(kept)); a != b {
-			t.Fatalf("a save changed the words of %q (off=%b single=%v)\nbefore %q\n after %q\nstored %q", in, off, single, a, b, kept)
+		if before, after := wordLines(fd.Text(in)), wordLines(fd.Text(kept)); before != after {
+			t.Fatalf("a save changed the words of %q (off=%b single=%v)\nbefore %q\n after %q\nstored %q", in, off, single, before, after, kept)
 		}
 		// That check reads both sides through the same reader, so a
 		// misreading on the first pass passes it. This one does not use
@@ -223,11 +223,11 @@ func FuzzNormalizeMarkdown(f *testing.F) {
 // markers and a single-line field's trimming remove and line joins add.
 const mdMayConsume = "*_\\#-+.)0123456789" + htmlSpace
 
-func keptChars(s string) []rune {
+func keptChars(text string) []rune {
 	var out []rune
-	for _, c := range s {
-		if !strings.ContainsRune(mdMayConsume, c) {
-			out = append(out, c)
+	for _, char := range text {
+		if !strings.ContainsRune(mdMayConsume, char) {
+			out = append(out, char)
 		}
 	}
 	return out
@@ -250,15 +250,15 @@ func checkKeepsCharacters(t *testing.T, in, stored string, texts ...string) {
 			}
 			continue
 		}
-		j := 0
-		for _, c := range got {
-			for j < len(want) && want[j] != c {
-				j++
+		pos := 0
+		for _, char := range got {
+			for pos < len(want) && want[pos] != char {
+				pos++
 			}
-			if j == len(want) {
+			if pos == len(want) {
 				t.Fatalf("text %q of %q holds characters not in the input, or out of order\nstored %q", text, in, stored)
 			}
-			j++
+			pos++
 		}
 	}
 }
@@ -267,9 +267,9 @@ func checkKeepsCharacters(t *testing.T, in, stored string, texts ...string) {
 // cannot spell and the writer drops.
 func wordLines(text string) string {
 	var keep []string
-	for _, l := range strings.Split(text, "\n") {
-		if strings.Trim(l, htmlSpace) != "" {
-			keep = append(keep, l)
+	for _, block := range strings.Split(text, "\n") {
+		if strings.Trim(block, htmlSpace) != "" {
+			keep = append(keep, block)
 		}
 	}
 	return strings.Join(keep, "\n")
@@ -298,12 +298,12 @@ func TestMarkdownWriterRoundTrip(t *testing.T) {
 	lines, degraded := 0, 0
 	for range 20000 {
 		data := make([]byte, rng.IntN(40))
-		for i := range data {
-			data[i] = byte(rng.UintN(256))
+		for index := range data {
+			data[index] = byte(rng.UintN(256))
 		}
-		l, d := checkWriterRoundTrip(t, docFromBytes(data))
-		lines += l
-		degraded += d
+		lost, dropped := checkWriterRoundTrip(t, docFromBytes(data))
+		lines += lost
+		degraded += dropped
 		if t.Failed() {
 			return
 		}
@@ -327,19 +327,19 @@ func checkWriterRoundTrip(t *testing.T, doc []line) (lines, degraded int) {
 	if len(back) != len(want) {
 		t.Fatalf("doc %s\nwrote %q\nread back %d lines, want %d: %s", showDoc(doc), stored, len(back), len(want), showDoc(back))
 	}
-	for i, w := range want {
-		shaped := mdShape(w.runs)
-		_, promised := spellInline(w.runs, true)
-		b := back[i]
+	for index, expected := range want {
+		shaped := mdShape(expected.runs)
+		_, promised := spellInline(expected.runs, true)
+		readBack := back[index]
 		switch {
-		case b.kind != w.kind:
-			t.Fatalf("line %d: kind %d, want %d\ndoc %s\nwrote %q", i, b.kind, w.kind, showDoc(doc), stored)
-		case runsText(b.runs) != runsText(w.runs):
-			t.Fatalf("line %d: words %q, want %q\ndoc %s\nwrote %q", i, runsText(b.runs), runsText(w.runs), showDoc(doc), stored)
-		case !runsEqual(b.runs, promised):
-			t.Fatalf("line %d: read back %s, writer promised %s\ndoc %s\nwrote %q", i, showRuns(b.runs), showRuns(promised), showDoc(doc), stored)
+		case readBack.kind != expected.kind:
+			t.Fatalf("line %d: kind %d, want %d\ndoc %s\nwrote %q", index, readBack.kind, expected.kind, showDoc(doc), stored)
+		case runsText(readBack.runs) != runsText(expected.runs):
+			t.Fatalf("line %d: words %q, want %q\ndoc %s\nwrote %q", index, runsText(readBack.runs), runsText(expected.runs), showDoc(doc), stored)
+		case !runsEqual(readBack.runs, promised):
+			t.Fatalf("line %d: read back %s, writer promised %s\ndoc %s\nwrote %q", index, showRuns(readBack.runs), showRuns(promised), showDoc(doc), stored)
 		case !marksWithin(promised, shaped):
-			t.Fatalf("line %d: writer promised %s, which adds marks to %s", i, showRuns(promised), showRuns(shaped))
+			t.Fatalf("line %d: writer promised %s, which adds marks to %s", index, showRuns(promised), showRuns(shaped))
 		}
 		lines++
 		if !runsEqual(promised, shaped) {
@@ -350,35 +350,35 @@ func checkWriterRoundTrip(t *testing.T, doc []line) (lines, degraded int) {
 }
 
 func runsText(runs []run) string {
-	var b strings.Builder
-	for _, r := range runs {
-		b.WriteString(r.text)
+	var builder strings.Builder
+	for _, part := range runs {
+		builder.WriteString(part.text)
 	}
-	return b.String()
+	return builder.String()
 }
 
 // marksWithin reports whether every character of a carries only marks the
 // same character of b carries. Both hold the same text.
-func marksWithin(a, b []run) bool {
+func marksWithin(left, right []run) bool {
 	type mk struct {
 		bold, italic bool
 		href         string
 	}
 	per := func(runs []run) []mk {
 		var out []mk
-		for _, r := range runs {
-			for range r.text {
-				out = append(out, mk{r.bold, r.italic, r.href})
+		for _, part := range runs {
+			for range part.text {
+				out = append(out, mk{part.bold, part.italic, part.href})
 			}
 		}
 		return out
 	}
-	pa, pb := per(a), per(b)
+	pa, pb := per(left), per(right)
 	if len(pa) != len(pb) {
 		return false
 	}
-	for i := range pa {
-		if pa[i].bold && !pb[i].bold || pa[i].italic && !pb[i].italic || pa[i].href != "" && pa[i].href != pb[i].href {
+	for index := range pa {
+		if pa[index].bold && !pb[index].bold || pa[index].italic && !pb[index].italic || pa[index].href != "" && pa[index].href != pb[index].href {
 			return false
 		}
 	}
@@ -386,29 +386,29 @@ func marksWithin(a, b []run) bool {
 }
 
 func showRuns(runs []run) string {
-	var b strings.Builder
-	for _, r := range runs {
+	var builder strings.Builder
+	for _, part := range runs {
 		flags := ""
-		if r.bold {
+		if part.bold {
 			flags += "b"
 		}
-		if r.italic {
+		if part.italic {
 			flags += "i"
 		}
-		if r.href != "" {
-			flags += "@" + r.href
+		if part.href != "" {
+			flags += "@" + part.href
 		}
-		fmt.Fprintf(&b, "[%q %s]", r.text, flags)
+		fmt.Fprintf(&builder, "[%q %s]", part.text, flags)
 	}
-	return b.String()
+	return builder.String()
 }
 
 func showDoc(doc []line) string {
-	var b strings.Builder
-	for _, l := range doc {
-		fmt.Fprintf(&b, "\n  %d: %s", l.kind, showRuns(l.runs))
+	var builder strings.Builder
+	for _, block := range doc {
+		fmt.Fprintf(&builder, "\n  %d: %s", block.kind, showRuns(block.runs))
 	}
-	return b.String()
+	return builder.String()
 }
 
 // mdAlphabet leans on the characters Markdown gives meaning to, so random
@@ -430,24 +430,24 @@ var mdHrefs = []string{
 func docFromBytes(data []byte) []line {
 	var doc []line
 	cur := run{}
-	for _, c := range data {
+	for _, operation := range data {
 		if len(doc) == 0 {
 			doc = append(doc, line{kind: kParagraph})
 		}
-		l := &doc[len(doc)-1]
-		switch c >> 6 {
+		block := &doc[len(doc)-1]
+		switch operation >> 6 {
 		case 0:
-			l.runs = append(l.runs, cur)
-			doc = append(doc, line{kind: lineKind(int(c) % 5)})
+			block.runs = append(block.runs, cur)
+			doc = append(doc, line{kind: lineKind(int(operation) % 5)})
 			cur = run{bold: cur.bold, italic: cur.italic, href: cur.href}
 		case 1:
-			l.runs = append(l.runs, cur)
-			cur = run{bold: c&1 != 0, italic: c&2 != 0}
-			if c&4 != 0 {
-				cur.href = mdHrefs[int(c>>3)%len(mdHrefs)]
+			block.runs = append(block.runs, cur)
+			cur = run{bold: operation&1 != 0, italic: operation&2 != 0}
+			if operation&4 != 0 {
+				cur.href = mdHrefs[int(operation>>3)%len(mdHrefs)]
 			}
 		default:
-			cur.text += mdAlphabet[int(c&0x3f)%len(mdAlphabet)]
+			cur.text += mdAlphabet[int(operation&0x3f)%len(mdAlphabet)]
 		}
 	}
 	if len(doc) > 0 {

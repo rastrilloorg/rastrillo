@@ -46,7 +46,7 @@ func TestTheRichTextFieldIsEnhancedInItsPreview(t *testing.T) {
 		{"bold", "italic", "link", "heading", "subheading", "insertUnorderedList", "insertOrderedList"},
 		{"bold", "italic", "link", "insertUnorderedList", "insertOrderedList"},
 	}
-	for i, src := range srcs {
+	for index, src := range srcs {
 		where := src
 		if err := chromedp.Do(ctx,
 			chromedp.EmulateViewport(800, 600),
@@ -73,8 +73,8 @@ func TestTheRichTextFieldIsEnhancedInItsPreview(t *testing.T) {
 		if got.TextareaShown {
 			t.Errorf("%s: the editor mounted and the textarea still shows beside it", where)
 		}
-		if !slices.Equal(got.Cmds, want[i]) {
-			t.Errorf("%s: toolbar offers %q, want %q", where, got.Cmds, want[i])
+		if !slices.Equal(got.Cmds, want[index]) {
+			t.Errorf("%s: toolbar offers %q, want %q", where, got.Cmds, want[index])
 		}
 	}
 }

@@ -18,56 +18,56 @@ import (
 // only job is to stop a comment's prose from being misread as a specifier.
 func stripJSComments(src []byte) []byte {
 	out := append([]byte(nil), src...)
-	n := len(src)
+	count := len(src)
 	var quote byte
-	i := 0
-	for i < n {
-		c := src[i]
+	index := 0
+	for index < count {
+		char := src[index]
 		if quote != 0 {
-			if c == '\\' && i+1 < n {
-				i += 2
+			if char == '\\' && index+1 < count {
+				index += 2
 				continue
 			}
-			if c == quote {
+			if char == quote {
 				quote = 0
 			}
-			i++
+			index++
 			continue
 		}
 		switch {
-		case c == '\'' || c == '"' || c == '`':
-			quote = c
-			i++
-		case c == '/' && i+1 < n && src[i+1] == '/':
-			for i < n && src[i] != '\n' {
-				out[i] = ' '
-				i++
+		case char == '\'' || char == '"' || char == '`':
+			quote = char
+			index++
+		case char == '/' && index+1 < count && src[index+1] == '/':
+			for index < count && src[index] != '\n' {
+				out[index] = ' '
+				index++
 			}
-		case c == '/' && i+1 < n && src[i+1] == '*':
-			out[i], out[i+1] = ' ', ' '
-			i += 2
-			for i+1 < n && !(src[i] == '*' && src[i+1] == '/') {
-				if src[i] != '\n' {
-					out[i] = ' '
+		case char == '/' && index+1 < count && src[index+1] == '*':
+			out[index], out[index+1] = ' ', ' '
+			index += 2
+			for index+1 < count && !(src[index] == '*' && src[index+1] == '/') {
+				if src[index] != '\n' {
+					out[index] = ' '
 				}
-				i++
+				index++
 			}
-			if i+1 < n {
-				out[i], out[i+1] = ' ', ' '
-				i += 2
+			if index+1 < count {
+				out[index], out[index+1] = ' ', ' '
+				index += 2
 			} else {
 				// Unterminated block comment: blank to the end of input
 				// rather than looping forever looking for a "*/" that isn't
 				// coming.
-				for i < n {
-					if src[i] != '\n' {
-						out[i] = ' '
+				for index < count {
+					if src[index] != '\n' {
+						out[index] = ' '
 					}
-					i++
+					index++
 				}
 			}
 		default:
-			i++
+			index++
 		}
 	}
 	return out
@@ -106,14 +106,14 @@ var importSpecifierRe = regexp.MustCompile(
 func importSpecifiers(src []byte) []string {
 	clean := stripJSComments(src)
 	var out []string
-	for _, m := range importSpecifierRe.FindAllSubmatch(clean, -1) {
+	for _, match := range importSpecifierRe.FindAllSubmatch(clean, -1) {
 		switch {
-		case len(m[1]) > 0:
-			out = append(out, string(m[1]))
-		case len(m[2]) > 0:
-			out = append(out, string(m[2]))
-		case len(m[3]) > 0:
-			out = append(out, string(m[3]))
+		case len(match[1]) > 0:
+			out = append(out, string(match[1]))
+		case len(match[2]) > 0:
+			out = append(out, string(match[2]))
+		case len(match[3]) > 0:
+			out = append(out, string(match[3]))
 		}
 	}
 	return out

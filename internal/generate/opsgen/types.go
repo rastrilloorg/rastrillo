@@ -141,13 +141,13 @@ func inputType(f field) string {
 // normalise through it, the form actions parse with it, the form
 // template hands it to rte-field, and a page that shows the value reads
 // it with Render or Text. Change the field here and all of them follow.
-func editors(r resource) string {
-	var b strings.Builder
-	for _, e := range r.Editors {
-		b.WriteString(comment(fmt.Sprintf("%s is what %s allows and how it is stored. Create and Update store what its Normalize returns, which reads an API value as the format's own markup; the form parses with its NormalizeFor first, which reads text typed without the editor as text, and hands it to rte-field; a page shows the stored value through its Render.", e.Var, e.Field)))
-		fmt.Fprintf(&b, "var %s = %s\n\n", e.Var, e.Value)
+func editors(resource resource) string {
+	var output strings.Builder
+	for _, editor := range resource.Editors {
+		output.WriteString(comment(fmt.Sprintf("%s is what %s allows and how it is stored. Create and Update store what its Normalize returns, which reads an API value as the format's own markup; the form parses with its NormalizeFor first, which reads text typed without the editor as text, and hands it to rte-field; a page shows the stored value through its Render.", editor.Var, editor.Field)))
+		fmt.Fprintf(&output, "var %s = %s\n\n", editor.Var, editor.Value)
 	}
-	return b.String()
+	return output.String()
 }
 
 // required is the emptiness test behind f's required check. A richtext
@@ -157,11 +157,11 @@ func editors(r resource) string {
 // one holding only an atom. Asking Text instead disagreed both ways: an
 // atom whose words are empty failed, and a format character, which
 // TrimSpace leaves, passed and was then stored as "".
-func required(f field) string {
-	if f.Editor != "" {
-		return fmt.Sprintf("%s.Normalize(in.%s.Value) == \"\"", f.Editor, f.Name)
+func required(field field) string {
+	if field.Editor != "" {
+		return fmt.Sprintf("%s.Normalize(in.%s.Value) == \"\"", field.Editor, field.Name)
 	}
-	return fmt.Sprintf("strings.TrimSpace(in.%s.Value) == \"\"", f.Name)
+	return fmt.Sprintf("strings.TrimSpace(in.%s.Value) == \"\"", field.Name)
 }
 
 // validators renders ValidateCreate and ValidateUpdate. The required

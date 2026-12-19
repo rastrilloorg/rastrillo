@@ -17,7 +17,7 @@ import (
 // still imports nothing of rte's.
 func TestRequiredRichTextNeedsWords(t *testing.T) {
 	atoms := []rte.Atom{{Name: "tag", Attrs: []string{"id"}}}
-	for _, c := range []struct {
+	for _, testCase := range []struct {
 		name   string
 		editor rte.Field
 		body   string
@@ -40,16 +40,16 @@ func TestRequiredRichTextNeedsWords(t *testing.T) {
 		{"html: an atom alone", rte.Field{Atoms: atoms}, `<p><span data-rst-atom="tag" data-id="7">seven</span></p>`, true, true},
 		{"markdown: an atom alone", rte.Field{Format: rte.Markdown, Atoms: atoms}, `<span data-rst-atom="tag" data-id="7">seven</span>`, false, true},
 	} {
-		t.Run(c.name, func(t *testing.T) {
-			v := url.Values{"Body": {c.body}}
-			if c.marked {
-				v.Set("Body"+rte.EditorMark, "1")
+		t.Run(testCase.name, func(t *testing.T) {
+			values := url.Values{"Body": {testCase.body}}
+			if testCase.marked {
+				values.Set("Body"+rte.EditorMark, "1")
 			}
-			r := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(v.Encode()))
-			r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-			p := form.Parse(r, form.Field{Name: "Body", Kind: form.Textarea, Required: true, Normalize: c.editor.NormalizeFor(r, "Body")})
-			if p.OK() != c.ok {
-				t.Errorf("OK = %v, want %v (stored %q, errors %v)", p.OK(), c.ok, p.String("Body"), p.Errors())
+			request := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(values.Encode()))
+			request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+			parsed := form.Parse(request, form.Field{Name: "Body", Kind: form.Textarea, Required: true, Normalize: testCase.editor.NormalizeFor(request, "Body")})
+			if parsed.OK() != testCase.ok {
+				t.Errorf("OK = %v, want %v (stored %q, errors %v)", parsed.OK(), testCase.ok, parsed.String("Body"), parsed.Errors())
 			}
 		})
 	}

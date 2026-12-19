@@ -36,66 +36,66 @@ import (
 func TestEditorAtomsUI(t *testing.T) {
 	ctx := newRTEBrowser(t)
 	ts := serveTestPage(t)
-	p := openTestPage(t, ctx, ts.URL, "")
+	browser := openTestPage(t, ctx, ts.URL, "")
 
 	// ---- the trigger menu -----------------------------------------------
-	p.click("#body-editor")
-	p.typeText("{ta")
-	if !p.expectMenu("typing {ta", "tag alpha,tag beta") {
+	browser.click("#body-editor")
+	browser.typeText("{ta")
+	if !browser.expectMenu("typing {ta", "tag alpha,tag beta") {
 		t.FailNow()
 	}
 	var menu struct {
 		Active     string
 		Descendant string
 	}
-	p.eval(`({Active: (document.querySelector("#menu [data-rte-active]") || {}).id || "",
+	browser.eval(`({Active: (document.querySelector("#menu [data-rte-active]") || {}).id || "",
 		Descendant: document.getElementById("body-editor").getAttribute("aria-activedescendant") || ""})`, &menu)
 	if menu.Active == "" || menu.Descendant != menu.Active {
 		t.Errorf("open menu: active item %q, editor aria-activedescendant %q, want the same non-empty id", menu.Active, menu.Descendant)
 	}
-	p.key(kb.ArrowDown)
-	p.key("\r")
-	if !p.expectValue("{ta, ArrowDown, Enter", "body", "{tag:beta} ") {
+	browser.key(kb.ArrowDown)
+	browser.key("\r")
+	if !browser.expectValue("{ta, ArrowDown, Enter", "body", "{tag:beta} ") {
 		t.FailNow()
 	}
-	p.expectMenuClosed("choosing an item")
+	browser.expectMenuClosed("choosing an item")
 
 	// Mid-line, the line-start-only card is not offered.
-	p.typeText("{")
-	if !p.expectMenu("{ mid-line, where the card is line-start only", "tag alpha,tag beta") {
+	browser.typeText("{")
+	if !browser.expectMenu("{ mid-line, where the card is line-start only", "tag alpha,tag beta") {
 		t.FailNow()
 	}
-	before := p.count("pageEscape")
-	p.key(kb.Escape)
-	p.expectMenuClosed("Escape in an open menu")
-	if n := p.count("pageEscape"); n != before {
-		t.Errorf("Escape in an open menu reached the page's keydown listener (%d → %d): a modal behind it would close too", before, n)
+	before := browser.count("pageEscape")
+	browser.key(kb.Escape)
+	browser.expectMenuClosed("Escape in an open menu")
+	if count := browser.count("pageEscape"); count != before {
+		t.Errorf("Escape in an open menu reached the page's keydown listener (%d → %d): a modal behind it would close too", before, count)
 	}
-	p.key(kb.Backspace) // the "{"
-	p.key(kb.Backspace) // the space
-	if !p.expectValue("Backspace to the atom", "body", "{tag:beta}") {
+	browser.key(kb.Backspace) // the "{"
+	browser.key(kb.Backspace) // the space
+	if !browser.expectValue("Backspace to the atom", "body", "{tag:beta}") {
 		t.FailNow()
 	}
-	p.key(kb.Backspace)
-	if !p.expectValue("Backspace after an inline atom", "body", "") {
+	browser.key(kb.Backspace)
+	if !browser.expectValue("Backspace after an inline atom", "body", "") {
 		t.FailNow()
 	}
 
 	// At line start the card is offered, and a card chosen there on a line
 	// with words after it takes a line of its own.
-	p.typeText("ab")
-	p.key("\r")
-	p.typeText("cd")
-	p.key(kb.Home)
-	p.typeText("{")
+	browser.typeText("ab")
+	browser.key("\r")
+	browser.typeText("cd")
+	browser.key(kb.Home)
+	browser.typeText("{")
 	// The FailNow matters: the click below waits for a visible node on a
 	// context with no deadline, so a menu that never opened would hang the
 	// package to the go test timeout rather than fail.
-	if !p.expectMenu("{ at line start, where the card is offered too", "tag alpha,tag beta,card 7") {
+	if !browser.expectMenu("{ at line start, where the card is offered too", "tag alpha,tag beta,card 7") {
 		t.FailNow()
 	}
-	p.click(`#menu [data-kind="card"]`)
-	if !p.expectValue("choosing the card at the start of a line with words", "body", "ab\n[[card:7]]\ncd") {
+	browser.click(`#menu [data-kind="card"]`)
+	if !browser.expectValue("choosing the card at the start of a line with words", "body", "ab\n[[card:7]]\ncd") {
 		t.FailNow()
 	}
 
@@ -104,17 +104,17 @@ func TestEditorAtomsUI(t *testing.T) {
 	// turn the atom into its name. A paste carrying ProseMirror's own
 	// clipboard HTML (data-pm-slice) must go to ProseMirror's parser instead,
 	// and the atom must come back as an atom.
-	p.modKey("a", false)
-	p.key(kb.Backspace)
-	p.typeText("{al")
-	p.key("\r")
-	p.typeText("x")
-	if !p.expectValue("an atom to copy", "body", "{tag:alpha} x") {
+	browser.modKey("a", false)
+	browser.key(kb.Backspace)
+	browser.typeText("{al")
+	browser.key("\r")
+	browser.typeText("x")
+	if !browser.expectValue("an atom to copy", "body", "{tag:alpha} x") {
 		t.FailNow()
 	}
-	p.modKey("a", false)
+	browser.modKey("a", false)
 	var clip struct{ HTML, Text string }
-	p.eval(`(() => {
+	browser.eval(`(() => {
 		const view = window.__rte.body.view;
 		const { dom, text } = view.serializeForClipboard(view.state.selection.content());
 		return { HTML: dom.innerHTML, Text: text };
@@ -122,8 +122,8 @@ func TestEditorAtomsUI(t *testing.T) {
 	if !strings.Contains(clip.HTML, "data-pm-slice") {
 		t.Fatalf("ProseMirror's clipboard HTML carries no data-pm-slice marker: %s", clip.HTML)
 	}
-	p.key(kb.End)
-	p.eval(`(() => {
+	browser.key(kb.End)
+	browser.eval(`(() => {
 		const dt = new DataTransfer();
 		dt.setData("text/html", `+jsString(clip.HTML)+`);
 		dt.setData("text/plain", `+jsString(clip.Text)+`);
@@ -131,7 +131,7 @@ func TestEditorAtomsUI(t *testing.T) {
 		return true;
 	})()`, new(bool))
 	// Select-all copies the whole line closed, so it pastes as a line of its own.
-	if !p.expectValue("pasting a copy from inside the editor", "body", "{tag:alpha} x\n{tag:alpha} x") {
+	if !browser.expectValue("pasting a copy from inside the editor", "body", "{tag:alpha} x\n{tag:alpha} x") {
 		t.FailNow()
 	}
 
@@ -139,155 +139,155 @@ func TestEditorAtomsUI(t *testing.T) {
 	// The page draws the tag with tabindex=0, as an app draws a chip a person
 	// can open from the keyboard. Tabbing onto it has not left the editor, so
 	// no change fires; leaving from the chip to outside does fire it.
-	p.click("#outside")
-	p.eval(`window.__events.bodyChange = 0, true`, new(bool))
-	p.click("#body-editor")
-	p.key(kb.End)
-	p.typeText("y")
-	p.key("\t")
+	browser.click("#outside")
+	browser.eval(`window.__events.bodyChange = 0, true`, new(bool))
+	browser.click("#body-editor")
+	browser.key(kb.End)
+	browser.typeText("y")
+	browser.key("\t")
 	var onChip bool
-	p.eval(`!!(document.activeElement && document.activeElement.matches("#body-editor [data-tag]"))`, &onChip)
+	browser.eval(`!!(document.activeElement && document.activeElement.matches("#body-editor [data-tag]"))`, &onChip)
 	if !onChip {
 		var active string
-		p.eval(`document.activeElement ? document.activeElement.outerHTML.slice(0, 120) : ""`, &active)
+		browser.eval(`document.activeElement ? document.activeElement.outerHTML.slice(0, 120) : ""`, &active)
 		t.Fatalf("Tab from the words did not land on the focusable atom; focus is on %s", active)
 	}
-	if n := p.count("bodyChange"); n != 0 {
-		t.Errorf("tabbing from the words onto a focusable atom inside the editor fired change %d times, want 0", n)
+	if count := browser.count("bodyChange"); count != 0 {
+		t.Errorf("tabbing from the words onto a focusable atom inside the editor fired change %d times, want 0", count)
 	}
-	p.click("#outside")
-	if n := p.count("bodyChange"); n != 1 {
-		t.Errorf("leaving the editor from a focused atom fired change %d times, want 1", n)
+	browser.click("#outside")
+	if count := browser.count("bodyChange"); count != 1 {
+		t.Errorf("leaving the editor from a focused atom fired change %d times, want 1", count)
 	}
 
 	// ---- links ------------------------------------------------------------
-	p.click("#outside")
-	p.eval(`window.__events.bodyChange = 0, window.__events.settled = 0, true`, new(bool))
-	p.click("#body-editor")
-	p.modKey("a", false)
-	p.key(kb.Backspace)
-	p.typeText("see word")
-	p.selectLineEnd("body", "word")
-	p.modKey("k", false)
+	browser.click("#outside")
+	browser.eval(`window.__events.bodyChange = 0, window.__events.settled = 0, true`, new(bool))
+	browser.click("#body-editor")
+	browser.modKey("a", false)
+	browser.key(kb.Backspace)
+	browser.typeText("see word")
+	browser.selectLineEnd("body", "word")
+	browser.modKey("k", false)
 	var pop struct {
 		Visible bool
 		Focus   string
 	}
-	p.eval(`({Visible: !document.getElementById("link-popover").hidden, Focus: document.activeElement && document.activeElement.id})`, &pop)
+	browser.eval(`({Visible: !document.getElementById("link-popover").hidden, Focus: document.activeElement && document.activeElement.id})`, &pop)
 	if !pop.Visible || pop.Focus != "body-editor-link-to" {
 		t.Fatalf("Mod-k over a selection: popover visible=%v, focus on %q, want visible with focus in its address box", pop.Visible, pop.Focus)
 	}
-	if n := p.count("bodyChange"); n != 0 {
-		t.Errorf("focus moving into the link popover fired change (%d): the editor has not been left", n)
+	if count := browser.count("bodyChange"); count != 0 {
+		t.Errorf("focus moving into the link popover fired change (%d): the editor has not been left", count)
 	}
-	p.typeText("https://example.com")
-	p.key("\r")
-	if !p.expectValue("Mod-k, address, Enter", "body", "see [word](https://example.com)") {
+	browser.typeText("https://example.com")
+	browser.key("\r")
+	if !browser.expectValue("Mod-k, address, Enter", "body", "see [word](https://example.com)") {
 		t.FailNow()
 	}
-	if n, s := p.count("bodyChange"), p.count("settled"); n != 1 || s != 1 {
-		t.Errorf("after the link popover closed: change fired %d times, rte:settled %d, want 1 and 1", n, s)
+	if count, settled := browser.count("bodyChange"), browser.count("settled"); count != 1 || settled != 1 {
+		t.Errorf("after the link popover closed: change fired %d times, rte:settled %d, want 1 and 1", count, settled)
 	}
 
 	// Caret inside the link: the popover opens on it, prefilled, and Remove
 	// takes it off.
-	p.key(kb.ArrowLeft)
-	p.key(kb.ArrowRight)
-	p.key(kb.ArrowRight)
-	p.modKey("k", false)
+	browser.key(kb.ArrowLeft)
+	browser.key(kb.ArrowRight)
+	browser.key(kb.ArrowRight)
+	browser.modKey("k", false)
 	var prefill string
-	p.eval(`document.getElementById("body-editor-link-to").value`, &prefill)
+	browser.eval(`document.getElementById("body-editor-link-to").value`, &prefill)
 	if prefill != "https://example.com" {
 		t.Errorf("Mod-k inside a link prefills %q, want its address", prefill)
 	}
-	p.click(`#link-popover [data-rte-link-remove]`)
-	if !p.expectValue("Remove", "body", "see word") {
+	browser.click(`#link-popover [data-rte-link-remove]`)
+	if !browser.expectValue("Remove", "body", "see word") {
 		t.FailNow()
 	}
 
 	// A refused address stores nothing and says why.
-	p.selectLineEnd("body", "word")
-	p.modKey("k", false)
-	p.typeText("javascript:x")
-	p.key("\r")
+	browser.selectLineEnd("body", "word")
+	browser.modKey("k", false)
+	browser.typeText("javascript:x")
+	browser.key("\r")
 	var refused struct {
 		Err   bool
 		Focus string
 	}
-	p.eval(`({Err: !document.querySelector("#link-popover .err").hidden, Focus: document.activeElement && document.activeElement.id})`, &refused)
+	browser.eval(`({Err: !document.querySelector("#link-popover .err").hidden, Focus: document.activeElement && document.activeElement.id})`, &refused)
 	if !refused.Err || refused.Focus != "body-editor-link-to" {
 		t.Errorf("a refused address: error shown=%v, focus on %q, want shown with focus kept in the box", refused.Err, refused.Focus)
 	}
-	if got := p.value("body"); got != "see word" {
+	if got := browser.value("body"); got != "see word" {
 		t.Errorf("a refused address changed the field to %q, want it untouched", got)
 	}
-	before = p.count("pageEscape")
-	p.key(kb.Escape)
-	if n := p.count("pageEscape"); n != before {
-		t.Errorf("Escape in the link popover reached the page (%d → %d)", before, n)
+	before = browser.count("pageEscape")
+	browser.key(kb.Escape)
+	if count := browser.count("pageEscape"); count != before {
+		t.Errorf("Escape in the link popover reached the page (%d → %d)", before, count)
 	}
 
 	// An address pasted over words links them.
-	p.click("#body-editor")
-	p.selectLineEnd("body", "word")
-	p.pasteText("https://example.com/x")
-	if !p.expectValue("an address pasted over a word", "body", "see [word](https://example.com/x)") {
+	browser.click("#body-editor")
+	browser.selectLineEnd("body", "word")
+	browser.pasteText("https://example.com/x")
+	if !browser.expectValue("an address pasted over a word", "body", "see [word](https://example.com/x)") {
 		t.FailNow()
 	}
 	// Any other paste is the app's reader and the codec, one line per line.
-	p.key(kb.End)
-	p.key("\r")
-	p.pasteText("one\ntwo")
-	if !p.expectValue("a plain paste of two lines", "body", "see [word](https://example.com/x)\none\ntwo") {
+	browser.key(kb.End)
+	browser.key("\r")
+	browser.pasteText("one\ntwo")
+	if !browser.expectValue("a plain paste of two lines", "body", "see [word](https://example.com/x)\none\ntwo") {
 		t.FailNow()
 	}
 
 	// A paste the app reads as holding nothing it can take is handled, and
 	// inserts nothing: the words it was pasted over are still there.
-	p.selectLineEnd("body", "two")
-	p.pasteText("[nothing]")
-	p.sleep(100 * time.Millisecond)
-	if got := p.value("body"); got != "see [word](https://example.com/x)\none\ntwo" {
+	browser.selectLineEnd("body", "two")
+	browser.pasteText("[nothing]")
+	browser.sleep(100 * time.Millisecond)
+	if got := browser.value("body"); got != "see [word](https://example.com/x)\none\ntwo" {
 		t.Errorf("a paste the app answered with nothing changed the field to %q, want it untouched", got)
 	}
 
 	// The app's own pages are rows of title and path, and picking one stores
 	// its value as the address.
-	p.selectLineEnd("body", "two")
-	p.modKey("k", false)
+	browser.selectLineEnd("body", "two")
+	browser.modKey("k", false)
 	var rows []struct{ Title, Path string }
-	p.eval(`[...document.querySelectorAll("#link-popover [data-rte-link-list] [data-rte-link-page]")].map((b) => ({
+	browser.eval(`[...document.querySelectorAll("#link-popover [data-rte-link-list] [data-rte-link-page]")].map((b) => ({
 		Title: (b.querySelector("[data-rte-link-title]") || {}).textContent || "",
 		Path: (b.querySelector("[data-rte-link-path]") || {}).textContent || "",
 	}))`, &rows)
 	if len(rows) != 1 || rows[0].Title != "What to bring" || rows[0].Path != "/what-to-bring" {
 		t.Errorf("the link popover's page rows read %+v, want one row titled What to bring at /what-to-bring", rows)
 	}
-	p.click(`#link-popover [data-rte-link-page]`)
-	if !p.expectValue("picking a page", "body", "see [word](https://example.com/x)\none\n[two](page:7)") {
+	browser.click(`#link-popover [data-rte-link-page]`)
+	if !browser.expectValue("picking a page", "body", "see [word](https://example.com/x)\none\n[two](page:7)") {
 		t.FailNow()
 	}
 
 	// Clicking a link in the editor opens the popover on it, prefilled.
-	p.clickWord("#body-editor a", "word")
+	browser.clickWord("#body-editor a", "word")
 	var clicked struct {
 		Visible bool
 		Value   string
 	}
-	p.eval(`({Visible: !document.getElementById("link-popover").hidden,
+	browser.eval(`({Visible: !document.getElementById("link-popover").hidden,
 		Value: (document.getElementById("body-editor-link-to") || {}).value || ""})`, &clicked)
 	if !clicked.Visible || clicked.Value != "https://example.com/x" {
 		t.Errorf("clicking a link: popover visible=%v prefilled %q, want visible with the link's address", clicked.Visible, clicked.Value)
 	}
-	p.key(kb.Escape)
+	browser.key(kb.Escape)
 
 	// ---- a menu the page opens in place -----------------------------------
 	// ?details=1 puts the menu in a <details> the app reveals itself, and lets
 	// a click on an item insert while no trigger is open.
-	p = openTestPage(t, ctx, ts.URL, "?details=1")
-	p.click("#body-editor")
-	p.typeText("{")
-	p.expectBoxOpen("typing { with a revealing app")
+	browser = openTestPage(t, ctx, ts.URL, "?details=1")
+	browser.click("#body-editor")
+	browser.typeText("{")
+	browser.expectBoxOpen("typing { with a revealing app")
 	// This menu is mounted with roles off: an item is still marked active, but
 	// nothing is a listbox option and the editor points at no descendant. The
 	// wait above is what makes this read safe: show() reveals the menu and
@@ -298,120 +298,120 @@ func TestEditorAtomsUI(t *testing.T) {
 		Descendant *string
 		Roles      int
 	}
-	p.eval(`({Active: (document.querySelector("#menu [data-rte-active]") || {}).id || "",
+	browser.eval(`({Active: (document.querySelector("#menu [data-rte-active]") || {}).id || "",
 		Descendant: document.getElementById("body-editor").getAttribute("aria-activedescendant"),
 		Roles: document.querySelectorAll("#menu[role], #menu [role], #menu [aria-selected]").length})`, &aria)
 	if aria.Active == "" || aria.Descendant != nil || aria.Roles != 0 {
 		t.Errorf("roles off: active item %q, editor aria-activedescendant %v, %d role/aria-selected attributes; want an active item and none of the others",
 			aria.Active, aria.Descendant, aria.Roles)
 	}
-	p.key(kb.Escape)
-	p.expectBoxShut("Escape with a revealing app")
-	p.key(kb.Backspace)
-	p.typeText("ab")
-	p.click("#menu-box > summary")
-	p.click(`#menu [data-name="alpha"]`)
-	if !p.expectValue("an item clicked with no trigger open", "body", "ab{tag:alpha} ") {
+	browser.key(kb.Escape)
+	browser.expectBoxShut("Escape with a revealing app")
+	browser.key(kb.Backspace)
+	browser.typeText("ab")
+	browser.click("#menu-box > summary")
+	browser.click(`#menu [data-name="alpha"]`)
+	if !browser.expectValue("an item clicked with no trigger open", "body", "ab{tag:alpha} ") {
 		t.FailNow()
 	}
 	var atoms int
-	p.eval(`document.querySelectorAll("#body-editor [data-tag]").length`, &atoms)
+	browser.eval(`document.querySelectorAll("#body-editor [data-tag]").length`, &atoms)
 	if atoms != 1 {
 		t.Errorf("clicking an item with no trigger open inserted %d atoms, want exactly 1", atoms)
 	}
 
 	// The page shutting the menu itself closes the trigger with it, so Enter
 	// is a new line again rather than a choice from a menu nobody can see.
-	p.eval(`document.getElementById("menu-box").open = false, true`, new(bool))
-	p.click("#body-editor")
-	p.key(kb.End)
-	p.typeText("{")
-	if !p.expectBoxOpen("typing { after the page shut the details") {
+	browser.eval(`document.getElementById("menu-box").open = false, true`, new(bool))
+	browser.click("#body-editor")
+	browser.key(kb.End)
+	browser.typeText("{")
+	if !browser.expectBoxOpen("typing { after the page shut the details") {
 		t.FailNow()
 	}
-	p.eval(`document.getElementById("menu-box").open = false, true`, new(bool))
-	p.sleep(100 * time.Millisecond)
-	p.key("\r")
-	p.expectValue("Enter after the page shut the menu", "body", "ab{tag:alpha} {\n")
+	browser.eval(`document.getElementById("menu-box").open = false, true`, new(bool))
+	browser.sleep(100 * time.Millisecond)
+	browser.key("\r")
+	browser.expectValue("Enter after the page shut the menu", "body", "ab{tag:alpha} {\n")
 
 	// ---- an atom that goes in now and is finished later ----------------------
 	// #upload-card inserts a pending card at the caret through awaitAtom, and
 	// the test finishes its work by hand (__settle, __reject).
-	p = openTestPage(t, ctx, ts.URL, "")
-	p.click("#body-editor")
-	p.typeText("abcd")
-	if !p.expectValue("typed before the caret moves", "body", "abcd") {
+	browser = openTestPage(t, ctx, ts.URL, "")
+	browser.click("#body-editor")
+	browser.typeText("abcd")
+	if !browser.expectValue("typed before the caret moves", "body", "abcd") {
 		t.FailNow()
 	}
-	p.caretBackTo("body", "ab")
+	browser.caretBackTo("body", "ab")
 	// Every pause below is past the page's history delay, so the typing, the
 	// insert and the typing after it are three undo steps.
-	p.sleep(600 * time.Millisecond)
-	p.click("#upload-card")
-	first := p.lastPending()
-	if !p.expectValue("a pending card mid-line", "body", "ab\ncd") {
+	browser.sleep(600 * time.Millisecond)
+	browser.click("#upload-card")
+	first := browser.lastPending()
+	if !browser.expectValue("a pending card mid-line", "body", "ab\ncd") {
 		t.FailNow()
 	}
-	if n := p.countOf(`#body-editor [data-card][data-pending]`); n != 1 {
-		t.Errorf("a pending card is drawn %d times with data-pending, want once", n)
+	if count := browser.countOf(`#body-editor [data-card][data-pending]`); count != 1 {
+		t.Errorf("a pending card is drawn %d times with data-pending, want once", count)
 	}
-	p.sleep(600 * time.Millisecond)
-	p.clickWord("#body-editor p", "ab")
-	p.key(kb.End)
-	p.typeText("xy")
-	if !p.expectValue("typing before the pending card", "body", "abxy\ncd") {
+	browser.sleep(600 * time.Millisecond)
+	browser.clickWord("#body-editor p", "ab")
+	browser.key(kb.End)
+	browser.typeText("xy")
+	if !browser.expectValue("typing before the pending card", "body", "abxy\ncd") {
 		t.FailNow()
 	}
-	p.eval(`window.__settle(`+jsString(first)+`, {id: "5"})`, new(bool))
-	if got := p.awaited(first); got != "settled" {
+	browser.eval(`window.__settle(`+jsString(first)+`, {id: "5"})`, new(bool))
+	if got := browser.awaited(first); got != "settled" {
 		t.Errorf("awaitAtom answered %q for a card its work finished, want settled", got)
 	}
-	if !p.expectValue("the work finishing", "body", "abxy\n[[card:5]]\ncd") {
+	if !browser.expectValue("the work finishing", "body", "abxy\n[[card:5]]\ncd") {
 		t.FailNow()
 	}
-	p.modKey("z", false)
-	p.expectValue("undo after the upload takes back the typing", "body", "ab\n[[card:5]]\ncd")
-	p.modKey("z", false)
-	p.expectValue("undo again takes the card out in one step", "body", "abcd")
-	p.modKey("z", true)
-	p.expectValue("redo brings back the finished card", "body", "ab\n[[card:5]]\ncd")
-	if n := p.countOf(`#body-editor [data-pending]`); n != 0 {
-		t.Errorf("redo brought back a card still marked pending (%d)", n)
+	browser.modKey("z", false)
+	browser.expectValue("undo after the upload takes back the typing", "body", "ab\n[[card:5]]\ncd")
+	browser.modKey("z", false)
+	browser.expectValue("undo again takes the card out in one step", "body", "abcd")
+	browser.modKey("z", true)
+	browser.expectValue("redo brings back the finished card", "body", "ab\n[[card:5]]\ncd")
+	if count := browser.countOf(`#body-editor [data-pending]`); count != 0 {
+		t.Errorf("redo brought back a card still marked pending (%d)", count)
 	}
 
 	// Taken out while its work runs: the work finishing puts nothing back.
-	p.modKey("a", false)
-	p.key(kb.Backspace)
-	p.typeText("ef")
-	p.click("#upload-card")
-	second := p.lastPending()
-	p.click(`#body-editor [data-card][data-pending]`)
-	p.key(kb.Backspace)
-	if n := p.countOf(`#body-editor [data-card]`); n != 0 {
-		t.Fatalf("Backspace on a selected pending card left %d cards", n)
+	browser.modKey("a", false)
+	browser.key(kb.Backspace)
+	browser.typeText("ef")
+	browser.click("#upload-card")
+	second := browser.lastPending()
+	browser.click(`#body-editor [data-card][data-pending]`)
+	browser.key(kb.Backspace)
+	if count := browser.countOf(`#body-editor [data-card]`); count != 0 {
+		t.Fatalf("Backspace on a selected pending card left %d cards", count)
 	}
-	p.eval(`window.__settle(`+jsString(second)+`, {id: "6"})`, new(bool))
-	if got := p.awaited(second); got != "gone" {
+	browser.eval(`window.__settle(`+jsString(second)+`, {id: "6"})`, new(bool))
+	if got := browser.awaited(second); got != "gone" {
 		t.Errorf("awaitAtom answered %q for a card deleted while its work ran, want gone", got)
 	}
-	p.sleep(100 * time.Millisecond)
-	if got := p.value("body"); got != "ef" || p.countOf(`#body-editor [data-card]`) != 0 {
+	browser.sleep(100 * time.Millisecond)
+	if got := browser.value("body"); got != "ef" || browser.countOf(`#body-editor [data-card]`) != 0 {
 		t.Errorf("a card deleted while its work ran came back when the work finished: %q", got)
 	}
 
 	// Work that fails takes its card out.
-	p.click("#body-editor")
-	p.modKey("a", false)
-	p.key(kb.Backspace)
-	p.typeText("gh")
-	p.click("#upload-card")
-	third := p.lastPending()
-	p.eval(`window.__reject(`+jsString(third)+`)`, new(bool))
-	if got := p.awaited(third); got != "failed" {
+	browser.click("#body-editor")
+	browser.modKey("a", false)
+	browser.key(kb.Backspace)
+	browser.typeText("gh")
+	browser.click("#upload-card")
+	third := browser.lastPending()
+	browser.eval(`window.__reject(`+jsString(third)+`)`, new(bool))
+	if got := browser.awaited(third); got != "failed" {
 		t.Errorf("awaitAtom answered %q for work that failed, want failed", got)
 	}
-	if n := p.countOf(`#body-editor [data-card]`); n != 0 || p.value("body") != "gh" {
-		t.Errorf("work that failed left %d cards and the field %q, want none and %q", n, p.value("body"), "gh")
+	if count := browser.countOf(`#body-editor [data-card]`); count != 0 || browser.value("body") != "gh" {
+		t.Errorf("work that failed left %d cards and the field %q, want none and %q", count, browser.value("body"), "gh")
 	}
 
 	// ---- postFile --------------------------------------------------------------
@@ -420,7 +420,7 @@ func TestEditorAtomsUI(t *testing.T) {
 		Fail map[string]any
 		Dead map[string]any
 	}
-	p.eval(`(() => {
+	browser.eval(`(() => {
 		window.__posts = null;
 		import("/static/rte-upload.js").then(async ({ postFile }) => {
 			const file = new File([new Uint8Array([1, 2, 3])], "a.png", { type: "image/png" });
@@ -437,13 +437,13 @@ func TestEditorAtomsUI(t *testing.T) {
 	})()`, new(bool))
 	for deadline := time.Now().Add(5 * time.Second); ; {
 		var ready bool
-		p.eval(`!!window.__posts`, &ready)
+		browser.eval(`!!window.__posts`, &ready)
 		if ready || time.Now().After(deadline) {
 			break
 		}
 		time.Sleep(50 * time.Millisecond)
 	}
-	p.eval(`window.__posts || {}`, &posts)
+	browser.eval(`window.__posts || {}`, &posts)
 	if data, _ := posts.OK["data"].(map[string]any); posts.OK["ok"] != true || posts.OK["status"] != float64(200) ||
 		data["name"] != "a.png" || data["field"] != "ok" || data["size"] != float64(3) {
 		t.Errorf("postFile to a working endpoint answered %v, want ok, 200 and {name: a.png, field: ok, size: 3}", posts.OK)
@@ -461,7 +461,7 @@ func TestEditorAtomsUI(t *testing.T) {
 	if err := os.WriteFile(png, tiny, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	p.do("intercept the file dialog",
+	browser.do("intercept the file dialog",
 		send(page.SetInterceptFileChooserDialog,
 			page.SetInterceptFileChooserDialogParams{Enabled: true}))
 	choose := func() page.EventFileChooserOpened {
@@ -475,20 +475,20 @@ func TestEditorAtomsUI(t *testing.T) {
 		}
 		return chooser
 	}
-	p.do("choose a file", send(dom.SetFileInputFiles,
+	browser.do("choose a file", send(dom.SetFileInputFiles,
 		dom.SetFileInputFilesParams{
 			Files: []string{png}, BackendNodeID: choose().BackendNodeID,
 		}))
-	if got := p.picked(); got != "tiny.png" {
+	if got := browser.picked(); got != "tiny.png" {
 		t.Errorf("pickFile resolved %q, want the chosen file tiny.png", got)
 	}
-	if n := p.countOf("[data-rte-file]"); n != 0 {
-		t.Errorf("pickFile left %d file inputs on the page", n)
+	if count := browser.countOf("[data-rte-file]"); count != 0 {
+		t.Errorf("pickFile left %d file inputs on the page", count)
 	}
 	choose()
 	// The dialog dismissed: the browser fires cancel on the input.
-	p.eval(`(() => { const i = document.querySelector("[data-rte-file]"); if (i) i.dispatchEvent(new Event("cancel")); return !!i; })()`, new(bool))
-	if got := p.picked(); got != "<null>" {
+	browser.eval(`(() => { const i = document.querySelector("[data-rte-file]"); if (i) i.dispatchEvent(new Event("cancel")); return !!i; })()`, new(bool))
+	if got := browser.picked(); got != "<null>" {
 		t.Errorf("a cancelled pickFile resolved %q, want null", got)
 	}
 
@@ -496,7 +496,7 @@ func TestEditorAtomsUI(t *testing.T) {
 	// Real drags (browser_test.go says what the spike found). The page's files
 	// hook refuses anything that is not an image and puts images in as pending
 	// cards at the gap, uploading them all at once.
-	p = openTestPage(t, ctx, ts.URL, "")
+	browser = openTestPage(t, ctx, ts.URL, "")
 	dir := t.TempDir()
 	file := func(name string) string {
 		t.Helper()
@@ -508,16 +508,16 @@ func TestEditorAtomsUI(t *testing.T) {
 	}
 	aPNG, bPNG, notes := file("a.png"), file("b.png"), file("notes.txt")
 	var alive, href string
-	p.eval(`window.__alive`, &alive)
-	p.eval(`location.href`, &href)
+	browser.eval(`window.__alive`, &alive)
+	browser.eval(`location.href`, &href)
 
-	p.click("#body-editor")
-	p.typeText("one")
-	p.key("\r")
-	p.typeText("two")
-	p.key("\r")
-	p.typeText("three")
-	if !p.expectValue("three lines to drop between", "body", "one\ntwo\nthree") {
+	browser.click("#body-editor")
+	browser.typeText("one")
+	browser.key("\r")
+	browser.typeText("two")
+	browser.key("\r")
+	browser.typeText("three")
+	if !browser.expectValue("three lines to drop between", "body", "one\ntwo\nthree") {
 		t.FailNow()
 	}
 
@@ -525,28 +525,28 @@ func TestEditorAtomsUI(t *testing.T) {
 	// the pointer is on. The pointer is at the START of two's words for the
 	// lower half and past their END for the upper half, where reading the
 	// side from the words instead of the line's box would pick the other gap.
-	two := p.lineRect("#body-editor p", "two")
-	three := p.lineRect("#body-editor p", "three")
-	one := p.lineRect("#body-editor p", "one")
+	two := browser.lineRect("#body-editor p", "two")
+	three := browser.lineRect("#body-editor p", "three")
+	one := browser.lineRect("#body-editor p", "one")
 	// These reads need no poll, unlike the trigger menu's: rte-drop.js draws
 	// the line from its own show(), called synchronously inside over(), and a
 	// drag dispatch is a CDP call that waits for the renderer to have handled
 	// it. (over() also stopImmediatePropagation()s the event, which is what
 	// keeps prosemirror-dropcursor from drawing a second line.)
-	p.hoverFiles(two.X+1, two.Y+two.H*0.75, aPNG)
-	if n := p.countOf(".rte-dropcursor"); n != 1 {
-		t.Errorf("a file drag drew %d drop lines, want 1", n)
-	} else if mid := p.midY(".rte-dropcursor"); mid < two.bottom()-2 || mid > three.Y+2 {
+	browser.hoverFiles(two.X+1, two.Y+two.H*0.75, aPNG)
+	if count := browser.countOf(".rte-dropcursor"); count != 1 {
+		t.Errorf("a file drag drew %d drop lines, want 1", count)
+	} else if mid := browser.midY(".rte-dropcursor"); mid < two.bottom()-2 || mid > three.Y+2 {
 		t.Errorf("the drop line is not in the gap under the line the pointer is on: its middle is at %v, the gap runs %v–%v", mid, two.bottom(), three.Y)
 	}
-	p.hoverFiles(two.X+two.W-4, two.Y+two.H*0.25, aPNG)
-	if n := p.countOf(".rte-dropcursor"); n != 1 {
-		t.Errorf("a file drag over the upper half drew %d drop lines, want 1", n)
-	} else if mid := p.midY(".rte-dropcursor"); mid < one.bottom()-2 || mid > two.Y+2 {
+	browser.hoverFiles(two.X+two.W-4, two.Y+two.H*0.25, aPNG)
+	if count := browser.countOf(".rte-dropcursor"); count != 1 {
+		t.Errorf("a file drag over the upper half drew %d drop lines, want 1", count)
+	} else if mid := browser.midY(".rte-dropcursor"); mid < one.bottom()-2 || mid > two.Y+2 {
 		t.Errorf("the drop line over the upper half of a line is not in the gap above it: its middle is at %v, the gap runs %v–%v", mid, one.bottom(), two.Y)
 	}
-	p.cancelDrag()
-	for deadline := time.Now().Add(time.Second); p.countOf(".rte-dropcursor") != 0; {
+	browser.cancelDrag()
+	for deadline := time.Now().Add(time.Second); browser.countOf(".rte-dropcursor") != 0; {
 		if time.Now().After(deadline) {
 			t.Error("the drop line outlived a cancelled drag by more than a second")
 			break
@@ -556,18 +556,18 @@ func TestEditorAtomsUI(t *testing.T) {
 
 	// Two files land in order in the gap under the line, and one undo takes
 	// both out. The pause keeps the drop out of the typing's undo step.
-	p.sleep(800 * time.Millisecond)
-	p.dropFiles(two.X+1, two.Y+two.H*0.75, aPNG, bPNG)
-	if !p.expectValue("dropped files did not land in order in the gap under the line", "body", "one\ntwo\n[[card:a.png]]\n[[card:b.png]]\nthree") {
+	browser.sleep(800 * time.Millisecond)
+	browser.dropFiles(two.X+1, two.Y+two.H*0.75, aPNG, bPNG)
+	if !browser.expectValue("dropped files did not land in order in the gap under the line", "body", "one\ntwo\n[[card:a.png]]\n[[card:b.png]]\nthree") {
 		t.FailNow()
 	}
-	p.sleep(800 * time.Millisecond)
-	p.modKey("z", false)
-	p.expectValue("one drop took more than one undo", "body", "one\ntwo\nthree")
+	browser.sleep(800 * time.Millisecond)
+	browser.modKey("z", false)
+	browser.expectValue("one drop took more than one undo", "body", "one\ntwo\nthree")
 
 	// Uploads start together: with the endpoint held, both cards wait at once
 	// and both requests are already out.
-	p.eval(`(() => {
+	browser.eval(`(() => {
 		const real = window.fetch;
 		window.__held = [];
 		window.fetch = (url, opts) => url === "/upload"
@@ -576,130 +576,130 @@ func TestEditorAtomsUI(t *testing.T) {
 		window.__release = () => { window.fetch = real; window.__held.forEach((go) => go()); return true; };
 		return true;
 	})()`, new(bool))
-	p.sleep(800 * time.Millisecond)
-	p.dropFiles(two.X+1, two.Y+two.H*0.75, aPNG, bPNG)
+	browser.sleep(800 * time.Millisecond)
+	browser.dropFiles(two.X+1, two.Y+two.H*0.75, aPNG, bPNG)
 	var held int
 	for deadline := time.Now().Add(time.Second); ; {
-		p.eval(`window.__held.length`, &held)
+		browser.eval(`window.__held.length`, &held)
 		if held == 2 || time.Now().After(deadline) {
 			break
 		}
 		time.Sleep(25 * time.Millisecond)
 	}
-	if pending := p.countOf(`#body-editor [data-card][data-pending]`); pending != 2 || held != 2 {
+	if pending := browser.countOf(`#body-editor [data-card][data-pending]`); pending != 2 || held != 2 {
 		t.Errorf("the second file waited for the first to finish: %d cards pending, %d uploads started, want 2 and 2", pending, held)
 	}
-	p.eval(`window.__release()`, new(bool))
-	if !p.expectValue("two held uploads released", "body", "one\ntwo\n[[card:a.png]]\n[[card:b.png]]\nthree") {
+	browser.eval(`window.__release()`, new(bool))
+	if !browser.expectValue("two held uploads released", "body", "one\ntwo\n[[card:a.png]]\n[[card:b.png]]\nthree") {
 		t.FailNow()
 	}
-	p.sleep(800 * time.Millisecond)
-	p.modKey("z", false)
-	if !p.expectValue("undoing the held drop", "body", "one\ntwo\nthree") {
+	browser.sleep(800 * time.Millisecond)
+	browser.modKey("z", false)
+	if !browser.expectValue("undoing the held drop", "body", "one\ntwo\nthree") {
 		t.FailNow()
 	}
 
 	// A file the app refuses: named, and nothing goes in.
-	p.dropFiles(two.X+1, two.Y+two.H*0.75, notes)
+	browser.dropFiles(two.X+1, two.Y+two.H*0.75, notes)
 	var named []string
-	p.eval(`window.__refused || []`, &named)
+	browser.eval(`window.__refused || []`, &named)
 	if strings.Join(named, ",") != "notes.txt" {
 		t.Errorf("the app's hook refused %q for a dropped notes.txt, want [notes.txt]", named)
 	}
-	p.sleep(100 * time.Millisecond)
-	if got := p.value("body"); got != "one\ntwo\nthree" {
+	browser.sleep(100 * time.Millisecond)
+	if got := browser.value("body"); got != "one\ntwo\nthree" {
 		t.Errorf("a refused file changed the field to %q", got)
 	}
 
 	// Words dropped from somewhere else go through the app's reader and land
 	// exactly where they are let go, even mid-word.
-	p.sleep(800 * time.Millisecond)
-	x, y := p.textPoint("#body-editor", "two", 2)
-	p.dropItems(x, y, map[string]string{"text/plain": "zz"})
-	p.expectValue("dropped words did not land where they were released", "body", "one\ntwzzo\nthree")
-	p.sleep(800 * time.Millisecond)
-	p.modKey("z", false)
-	if !p.expectValue("undoing the dropped words", "body", "one\ntwo\nthree") {
+	browser.sleep(800 * time.Millisecond)
+	clientX, clientY := browser.textPoint("#body-editor", "two", 2)
+	browser.dropItems(clientX, clientY, map[string]string{"text/plain": "zz"})
+	browser.expectValue("dropped words did not land where they were released", "body", "one\ntwzzo\nthree")
+	browser.sleep(800 * time.Millisecond)
+	browser.modKey("z", false)
+	if !browser.expectValue("undoing the dropped words", "body", "one\ntwo\nthree") {
 		t.FailNow()
 	}
 
 	// A drop that misses both editors is refused by the form's guard before it
 	// reaches the window, and the page is still this page.
-	p.eval(`window.__dropsPrevented = [], true`, new(bool))
-	label := p.lineRect("#form label", "Body")
-	p.dropFiles(label.X+label.W/2, label.Y+label.H/2, aPNG)
+	browser.eval(`window.__dropsPrevented = [], true`, new(bool))
+	label := browser.lineRect("#form label", "Body")
+	browser.dropFiles(label.X+label.W/2, label.Y+label.H/2, aPNG)
 	var seen []string
-	p.eval(`window.__dropsPrevented`, &seen)
+	browser.eval(`window.__dropsPrevented`, &seen)
 	if !containsString(seen, "dragover:LABEL:true") || containsString(seen, "dragover:LABEL:false") || containsString(seen, "drop:LABEL:false") {
 		t.Errorf("a file dropped on the form's label beside the editor was not refused on its way to the window: %q", seen)
 	}
-	p.stillHere("a file dropped on the form's label", alive, href)
+	browser.stillHere("a file dropped on the form's label", alive, href)
 
 	// An editor with no files hook swallows a dropped file: nothing goes in,
 	// and the drop is refused so the browser does nothing with it either.
-	p.eval(`window.__dropsPrevented = [], true`, new(bool))
-	subject := p.rectOf("#subject-editor")
-	p.dropFiles(subject.X+subject.W/2, subject.Y+subject.H/2, aPNG)
-	p.eval(`window.__dropsPrevented`, &seen)
-	p.sleep(100 * time.Millisecond)
-	if got := p.value("subject"); got != "" || !containsString(seen, "drop:subject-editor:true") {
+	browser.eval(`window.__dropsPrevented = [], true`, new(bool))
+	subject := browser.rectOf("#subject-editor")
+	browser.dropFiles(subject.X+subject.W/2, subject.Y+subject.H/2, aPNG)
+	browser.eval(`window.__dropsPrevented`, &seen)
+	browser.sleep(100 * time.Millisecond)
+	if got := browser.value("subject"); got != "" || !containsString(seen, "drop:subject-editor:true") {
 		t.Errorf("a file dropped on an editor without a files hook went somewhere: subject %q, window saw %q", got, seen)
 	}
-	p.stillHere("a file dropped on an editor without a files hook", alive, href)
+	browser.stillHere("a file dropped on an editor without a files hook", alive, href)
 
 	// Moving a card: dragged by the mouse to the gap under one, in one undo.
-	p.click("#body-editor")
-	p.modKey("a", false)
-	p.key(kb.Backspace)
-	p.typeText("one")
-	p.key("\r")
-	p.typeText("two")
-	p.key("\r")
-	p.typeText("{")
-	p.click(`#menu [data-kind="card"]`)
-	p.typeText("three")
-	if !p.expectValue("a card to move", "body", "one\ntwo\n[[card:7]]\nthree") {
+	browser.click("#body-editor")
+	browser.modKey("a", false)
+	browser.key(kb.Backspace)
+	browser.typeText("one")
+	browser.key("\r")
+	browser.typeText("two")
+	browser.key("\r")
+	browser.typeText("{")
+	browser.click(`#menu [data-kind="card"]`)
+	browser.typeText("three")
+	if !browser.expectValue("a card to move", "body", "one\ntwo\n[[card:7]]\nthree") {
 		t.FailNow()
 	}
-	p.sleep(800 * time.Millisecond)
-	one = p.lineRect("#body-editor p", "one")
-	p.dragElement("#body-editor .card", one.X+1, one.Y+one.H*0.75)
-	if !p.expectValue("the card did not move to the gap it was dropped on", "body", "one\n[[card:7]]\ntwo\nthree") {
+	browser.sleep(800 * time.Millisecond)
+	one = browser.lineRect("#body-editor p", "one")
+	browser.dragElement("#body-editor .card", one.X+1, one.Y+one.H*0.75)
+	if !browser.expectValue("the card did not move to the gap it was dropped on", "body", "one\n[[card:7]]\ntwo\nthree") {
 		t.FailNow()
 	}
 	var dragging bool
-	p.eval(`!!window.__rte.body.view.dragging`, &dragging)
+	browser.eval(`!!window.__rte.body.view.dragging`, &dragging)
 	if dragging {
 		t.Error("the editor still thinks something is being dragged after the drop")
 	}
-	p.sleep(800 * time.Millisecond)
-	p.modKey("z", false)
-	p.expectValue("moving a card took more than one undo", "body", "one\ntwo\n[[card:7]]\nthree")
+	browser.sleep(800 * time.Millisecond)
+	browser.modKey("z", false)
+	browser.expectValue("moving a card took more than one undo", "body", "one\ntwo\n[[card:7]]\nthree")
 }
 
 // midY is the vertical middle of the one element matching sel.
-func (p *rtePage) midY(sel string) float64 {
-	p.t.Helper()
-	r := p.rectOf(sel)
-	return r.Y + r.H/2
+func (browser *rtePage) midY(sel string) float64 {
+	browser.t.Helper()
+	box := browser.rectOf(sel)
+	return box.Y + box.H/2
 }
 
 // stillHere fails when the page has been navigated away from: its __alive
 // token or its address changed.
-func (p *rtePage) stillHere(what, alive, href string) {
-	p.t.Helper()
-	nowAlive, err := chromedp.Run(p.ctx,
+func (browser *rtePage) stillHere(what, alive, href string) {
+	browser.t.Helper()
+	nowAlive, err := chromedp.Run(browser.ctx,
 		chromedp.Evaluate[string](`String(window.__alive)`))
-	nowHref, hrefErr := chromedp.Run(p.ctx, chromedp.Location())
+	nowHref, hrefErr := chromedp.Run(browser.ctx, chromedp.Location())
 	if err != nil || hrefErr != nil ||
 		nowAlive != alive || nowHref != href {
-		p.t.Errorf("%s navigated away: __alive %q → %q, address %q → %q (%v, %v)", what, alive, nowAlive, href, nowHref, err, hrefErr)
+		browser.t.Errorf("%s navigated away: __alive %q → %q, address %q → %q (%v, %v)", what, alive, nowAlive, href, nowHref, err, hrefErr)
 	}
 }
 
-func containsString(list []string, s string) bool {
-	for _, x := range list {
-		if x == s {
+func containsString(list []string, text string) bool {
+	for _, item := range list {
+		if item == text {
 			return true
 		}
 	}
@@ -709,10 +709,10 @@ func containsString(list []string, s string) bool {
 // lastPending is the id #upload-card gave the card it just put in.
 // caretText is what lies before the editor's OWN caret (not the DOM's) in
 // its document.
-func (p *rtePage) caretText(id string) string {
-	p.t.Helper()
+func (browser *rtePage) caretText(id string) string {
+	browser.t.Helper()
 	var got string
-	p.eval(fmt.Sprintf(`(() => { const v = window.__rte[%s].view;
+	browser.eval(fmt.Sprintf(`(() => { const v = window.__rte[%s].view;
 		return v.state.doc.textBetween(0, v.state.selection.head, "\n"); })()`, jsString(id)), &got)
 	return got
 }
@@ -727,42 +727,42 @@ func (p *rtePage) caretText(id string) string {
 // left over from the typing, delivered late. The card then went in one letter
 // late ("abc\nd"), 1 run in 20 on a starved core and on main the same day.
 // What the steps after this test is the insert, not the arrow keys.
-func (p *rtePage) caretBackTo(id, before string) {
-	p.t.Helper()
+func (browser *rtePage) caretBackTo(id, before string) {
+	browser.t.Helper()
 	for press := 0; press < 8; press++ {
-		cur := p.caretText(id)
+		cur := browser.caretText(id)
 		if cur == before {
 			return
 		}
 		if len(cur) < len(before) {
 			break
 		}
-		p.key(kb.ArrowLeft)
+		browser.key(kb.ArrowLeft)
 		for deadline := time.Now().Add(500 * time.Millisecond); time.Now().Before(deadline); time.Sleep(20 * time.Millisecond) {
-			if p.caretText(id) != cur {
+			if browser.caretText(id) != cur {
 				break
 			}
 		}
 	}
-	p.t.Fatalf("the editor's caret in #%s has %q before it, and ArrowLeft could not bring it to %q", id, p.caretText(id), before)
+	browser.t.Fatalf("the editor's caret in #%s has %q before it, and ArrowLeft could not bring it to %q", id, browser.caretText(id), before)
 }
 
-func (p *rtePage) lastPending() string {
-	p.t.Helper()
+func (browser *rtePage) lastPending() string {
+	browser.t.Helper()
 	var id string
-	p.eval(`window.__lastPending || ""`, &id)
+	browser.eval(`window.__lastPending || ""`, &id)
 	if id == "" {
-		p.t.Fatal("#upload-card put in no pending card")
+		browser.t.Fatal("#upload-card put in no pending card")
 	}
 	return id
 }
 
 // awaited waits up to two seconds for awaitAtom's answer for id.
-func (p *rtePage) awaited(id string) string {
-	p.t.Helper()
+func (browser *rtePage) awaited(id string) string {
+	browser.t.Helper()
 	var got string
 	for deadline := time.Now().Add(2 * time.Second); ; {
-		p.eval(`window.__awaited[`+jsString(id)+`] || ""`, &got)
+		browser.eval(`window.__awaited[`+jsString(id)+`] || ""`, &got)
 		if got != "" || time.Now().After(deadline) {
 			return got
 		}
@@ -772,11 +772,11 @@ func (p *rtePage) awaited(id string) string {
 
 // picked waits up to five seconds for #pick's pickFile to resolve, and reads
 // null as "<null>".
-func (p *rtePage) picked() string {
-	p.t.Helper()
+func (browser *rtePage) picked() string {
+	browser.t.Helper()
 	var got string
 	for deadline := time.Now().Add(5 * time.Second); ; {
-		p.eval(`window.__picked === undefined ? "" : window.__picked === null ? "<null>" : window.__picked`, &got)
+		browser.eval(`window.__picked === undefined ? "" : window.__picked === null ? "<null>" : window.__picked`, &got)
 		if got != "" || time.Now().After(deadline) {
 			return got
 		}
@@ -784,19 +784,19 @@ func (p *rtePage) picked() string {
 	}
 }
 
-func (p *rtePage) countOf(sel string) int {
-	p.t.Helper()
-	var n int
-	p.eval(`document.querySelectorAll(`+jsString(sel)+`).length`, &n)
-	return n
+func (browser *rtePage) countOf(sel string) int {
+	browser.t.Helper()
+	var count int
+	browser.eval(`document.querySelectorAll(`+jsString(sel)+`).length`, &count)
+	return count
 }
 
 // clickWord clicks the middle of text inside the element matching sel, at
 // coordinates measured through a Range that is never made the selection.
-func (p *rtePage) clickWord(sel, text string) {
-	p.t.Helper()
+func (browser *rtePage) clickWord(sel, text string) {
+	browser.t.Helper()
 	var at struct{ X, Y float64 }
-	p.eval(`(() => {
+	browser.eval(`(() => {
 		const root = document.querySelector(`+jsString(sel)+`);
 		const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
 		for (let n = walk.nextNode(); n; n = walk.nextNode()) {
@@ -810,10 +810,10 @@ func (p *rtePage) clickWord(sel, text string) {
 		return {X: -1, Y: -1};
 	})()`, &at)
 	if at.X < 0 {
-		p.t.Fatalf("no %q inside %s to click", text, sel)
+		browser.t.Fatalf("no %q inside %s to click", text, sel)
 	}
-	p.do("click "+text, chromedp.MouseClickXY(at.X, at.Y))
-	p.sleep(40 * time.Millisecond)
+	browser.do("click "+text, chromedp.MouseClickXY(at.X, at.Y))
+	browser.sleep(40 * time.Millisecond)
 }
 
 // menuItems is the text of every item the trigger menu is showing.
@@ -828,10 +828,10 @@ func (p *rtePage) clickWord(sel, text string) {
 //
 // It is also an INSTANTANEOUS read, so nothing asserts on it directly:
 // waitMenu and the two expect helpers below are the way in.
-func (p *rtePage) menuItems() []string {
-	p.t.Helper()
+func (browser *rtePage) menuItems() []string {
+	browser.t.Helper()
 	var out []string
-	p.eval(`document.getElementById("menu").hidden ? [] :
+	browser.eval(`document.getElementById("menu").hidden ? [] :
 		[...document.querySelectorAll("#menu [data-rte-item]")].filter((b) => !b.hidden).map((b) => b.textContent)`, &out)
 	return out
 }
@@ -852,11 +852,11 @@ func (p *rtePage) menuItems() []string {
 // read taken the moment typeText returns can land on a menu that has not been
 // filled yet. It is the race waitValue exists for, and it wants the same
 // answer.
-func (p *rtePage) waitMenu(want string) string {
-	p.t.Helper()
+func (browser *rtePage) waitMenu(want string) string {
+	browser.t.Helper()
 	deadline := time.Now().Add(2 * time.Second)
 	for {
-		got := strings.Join(p.menuItems(), ",")
+		got := strings.Join(browser.menuItems(), ",")
 		if got == want || time.Now().After(deadline) {
 			return got
 		}
@@ -872,16 +872,16 @@ func (p *rtePage) waitMenu(want string) string {
 // empty, so the poll is satisfied by its own first read and waiting longer
 // cannot help, because the state it waits for is the state it starts in.
 // expectMenuClosed is how a closed menu is asserted, and it says why there.
-func (p *rtePage) expectMenu(step, want string) bool {
-	p.t.Helper()
+func (browser *rtePage) expectMenu(step, want string) bool {
+	browser.t.Helper()
 	if want == "" {
-		p.t.Fatalf("%s: expectMenu cannot assert an empty menu — that poll would pass on its first read; use expectMenuClosed", step)
+		browser.t.Fatalf("%s: expectMenu cannot assert an empty menu — that poll would pass on its first read; use expectMenuClosed", step)
 	}
-	if got := p.waitMenu(want); got != want {
-		p.t.Errorf("%s: the trigger menu shows %q, want %q", step, got, want)
+	if got := browser.waitMenu(want); got != want {
+		browser.t.Errorf("%s: the trigger menu shows %q, want %q", step, got, want)
 		return false
 	}
-	p.sawMenuOpen = true
+	browser.sawMenuOpen = true
 	return true
 }
 
@@ -903,16 +903,16 @@ func (p *rtePage) expectMenu(step, want string) bool {
 // It is a lint about CHECKS, not about closes. pick, dismiss and a blur all
 // close the menu without clearing the flag, so between two closed-checks the
 // flag stays true whatever the menu does.
-func (p *rtePage) expectMenuClosed(step string) bool {
-	p.t.Helper()
-	if !p.sawMenuOpen {
-		p.t.Errorf("%s: no expectMenu has passed since the last closed-check, so an empty menu here proves nothing", step)
+func (browser *rtePage) expectMenuClosed(step string) bool {
+	browser.t.Helper()
+	if !browser.sawMenuOpen {
+		browser.t.Errorf("%s: no expectMenu has passed since the last closed-check, so an empty menu here proves nothing", step)
 		return false
 	}
-	got := p.waitMenu("")
-	p.sawMenuOpen = false
+	got := browser.waitMenu("")
+	browser.sawMenuOpen = false
 	if got != "" {
-		p.t.Errorf("%s: the trigger menu is still showing %q, want it closed", step, got)
+		browser.t.Errorf("%s: the trigger menu is still showing %q, want it closed", step, got)
 		return false
 	}
 	return true
@@ -935,24 +935,24 @@ const (
 // installed when the app supplies its own. So it stands as an assertion that
 // the plugin never reaches past an app-supplied reveal to hide the menu
 // itself, and a red there would be the right red.
-func (p *rtePage) boxState() string {
-	p.t.Helper()
-	var b struct{ Open, Summary, Hidden bool }
-	p.eval(`(() => { const d = document.getElementById("menu-box");
+func (browser *rtePage) boxState() string {
+	browser.t.Helper()
+	var box struct{ Open, Summary, Hidden bool }
+	browser.eval(`(() => { const d = document.getElementById("menu-box");
 		return {Open: d.open, Summary: d.querySelector("summary").getBoundingClientRect().height > 0,
-			Hidden: document.getElementById("menu").hidden}; })()`, &b)
-	return fmt.Sprintf("open=%v summary=%v menuHidden=%v", b.Open, b.Summary, b.Hidden)
+			Hidden: document.getElementById("menu").hidden}; })()`, &box)
+	return fmt.Sprintf("open=%v summary=%v menuHidden=%v", box.Open, box.Summary, box.Hidden)
 }
 
 // waitBox polls the revealing app's <details> until it reads want, for up to
 // two seconds. The details are opened by the app's own reveal, which the
 // trigger plugin calls from its view update — so this is waitMenu's race one
 // element over, and it wants the same answer.
-func (p *rtePage) waitBox(want string) string {
-	p.t.Helper()
+func (browser *rtePage) waitBox(want string) string {
+	browser.t.Helper()
 	deadline := time.Now().Add(2 * time.Second)
 	for {
-		got := p.boxState()
+		got := browser.boxState()
 		if got == want || time.Now().After(deadline) {
 			return got
 		}
@@ -969,13 +969,13 @@ func (p *rtePage) waitBox(want string) string {
 // later call site ask for boxShut and get a green that means nothing. The
 // whole state is compared, so no call site can quietly stop asserting a part
 // of it either.
-func (p *rtePage) expectBoxOpen(step string) bool {
-	p.t.Helper()
-	if got := p.waitBox(boxOpen); got != boxOpen {
-		p.t.Errorf("%s: the app's <details> read %s, want %s", step, got, boxOpen)
+func (browser *rtePage) expectBoxOpen(step string) bool {
+	browser.t.Helper()
+	if got := browser.waitBox(boxOpen); got != boxOpen {
+		browser.t.Errorf("%s: the app's <details> read %s, want %s", step, got, boxOpen)
 		return false
 	}
-	p.sawBoxOpen = true
+	browser.sawBoxOpen = true
 	return true
 }
 
@@ -986,16 +986,16 @@ func (p *rtePage) expectBoxOpen(step string) bool {
 // shut-check — for the reason expectMenuClosed does, and it is the same kind
 // of thing: a call-site lint, not timing hardening. The full argument is
 // there.
-func (p *rtePage) expectBoxShut(step string) bool {
-	p.t.Helper()
-	if !p.sawBoxOpen {
-		p.t.Errorf("%s: no expectBoxOpen has passed since the last shut-check, so shut details here prove nothing", step)
+func (browser *rtePage) expectBoxShut(step string) bool {
+	browser.t.Helper()
+	if !browser.sawBoxOpen {
+		browser.t.Errorf("%s: no expectBoxOpen has passed since the last shut-check, so shut details here prove nothing", step)
 		return false
 	}
-	got := p.waitBox(boxShut)
-	p.sawBoxOpen = false
+	got := browser.waitBox(boxShut)
+	browser.sawBoxOpen = false
 	if got != boxShut {
-		p.t.Errorf("%s: the app's <details> read %s, want %s", step, got, boxShut)
+		browser.t.Errorf("%s: the app's <details> read %s, want %s", step, got, boxShut)
 		return false
 	}
 	return true
@@ -1014,31 +1014,31 @@ func (p *rtePage) expectBoxShut(step string) bool {
 // steps after this test is what is done to the words, not the arrow keys, so a
 // selection that is not the one asked for is made again from End, logged, and
 // after three tries fails as itself.
-func (p *rtePage) selectLineEnd(id, want string) {
-	p.t.Helper()
+func (browser *rtePage) selectLineEnd(id, want string) {
+	browser.t.Helper()
 	got := ""
 	for try := 1; try <= 3; try++ {
-		p.key(kb.End)
+		browser.key(kb.End)
 		for range []rune(want) {
-			p.key(kb.ArrowLeft, chromedp.ModifierShift)
+			browser.key(kb.ArrowLeft, chromedp.ModifierShift)
 		}
-		if got = p.settledSelection(id, want); got == want {
+		if got = browser.settledSelection(id, want); got == want {
 			return
 		}
-		p.t.Logf("selecting %q in #%s, try %d: the editor holds %q", want, id, try, got)
+		browser.t.Logf("selecting %q in #%s, try %d: the editor holds %q", want, id, try, got)
 	}
-	p.t.Fatalf("the editor's selection in #%s is %q, and three tries could not make it %q", id, got, want)
+	browser.t.Fatalf("the editor's selection in #%s is %q, and three tries could not make it %q", id, got, want)
 }
 
 // settledSelection waits up to a second for the editor's selection, and the
 // browser's with it, to be want, then reads it again after 50ms: a press
 // undone late (caretBackTo) came back 3ms after it landed. It returns what the
 // editor holds when it stops waiting.
-func (p *rtePage) settledSelection(id, want string) string {
-	p.t.Helper()
+func (browser *rtePage) settledSelection(id, want string) string {
+	browser.t.Helper()
 	read := func() string {
 		var got struct{ Editor, Browser string }
-		p.eval(fmt.Sprintf(`(() => { const v = window.__rte[%s].view, s = v.state.selection;
+		browser.eval(fmt.Sprintf(`(() => { const v = window.__rte[%s].view, s = v.state.selection;
 			return {Editor: v.state.doc.textBetween(s.from, s.to, "\n"), Browser: getSelection().toString()}; })()`, jsString(id)), &got)
 		if got.Editor != got.Browser {
 			return fmt.Sprintf("%s (the browser: %s)", got.Editor, got.Browser)
@@ -1059,9 +1059,9 @@ func (p *rtePage) settledSelection(id, want string) string {
 // pasteText fires a real paste event carrying text/plain at the editor, as
 // a system clipboard would deliver it. The editor handles every paste itself,
 // so this is the whole of the shipped path.
-func (p *rtePage) pasteText(text string) {
-	p.t.Helper()
-	p.eval(`(() => {
+func (browser *rtePage) pasteText(text string) {
+	browser.t.Helper()
+	browser.eval(`(() => {
 		const dt = new DataTransfer();
 		dt.setData("text/plain", `+jsString(text)+`);
 		document.getElementById("body-editor").dispatchEvent(new ClipboardEvent("paste", {clipboardData: dt, bubbles: true, cancelable: true}));
