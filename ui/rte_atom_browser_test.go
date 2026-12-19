@@ -9,7 +9,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/chromedp/cdproto/runtime"
 	"github.com/chromedp/chromedp"
 	"github.com/chromedp/chromedp/kb"
 
@@ -52,12 +51,12 @@ func TestRTEFieldAtom(t *testing.T) {
 	rteOpen(t, rig, fields)
 
 	var declared []string
-	rig.Run(chromedp.Evaluate(`[...document.querySelectorAll("textarea[data-rst-rte]")].map((f) => f.dataset.rstRteAtoms)`, &declared))
+	rig.Run(readRTE(`[...document.querySelectorAll("textarea[data-rst-rte]")].map((f) => f.dataset.rstRteAtoms)`, &declared))
 	if strings.Join(declared, "|") != "tag|tag" {
 		t.Errorf("the fields declare atoms %q, want tag on each", declared)
 	}
 	var schemaHasCard bool
-	rig.Run(chromedp.Evaluate(`!!document.getElementById("body-editor").rteEditor.view.state.schema.nodes.card`, &schemaHasCard))
+	rig.Run(readRTE(`!!document.getElementById("body-editor").rteEditor.view.state.schema.nodes.card`, &schemaHasCard))
 	if schemaHasCard {
 		t.Error("the editor built card, which the field does not declare")
 	}
@@ -67,8 +66,8 @@ func TestRTEFieldAtom(t *testing.T) {
 		"notes": `Hi <span data-rst-atom="tag" data-id="7">seven</span> there`,
 	}
 	for _, f := range fields {
-		rig.Run(chromedp.Click("#"+f.Name+"-editor", chromedp.ByQuery), typeText("Hi "),
-			chromedp.Click(`[data-test-insert-tag="`+f.Name+`"]`, chromedp.ByQuery), typeText(" there"))
+		rig.Run(chromedp.Click(chromedp.CSS("#"+f.Name+"-editor")), typeText("Hi "),
+			chromedp.Click(chromedp.CSS(`[data-test-insert-tag="`+f.Name+`"]`)), typeText(" there"))
 		waitValue(t, rig, f.Name, want[f.Name])
 
 		// The editor draws the app's chip, and moves it whole: the
@@ -77,7 +76,7 @@ func TestRTEFieldAtom(t *testing.T) {
 			Text, Editable string
 			N              int
 		}
-		rig.Run(chromedp.Evaluate(`(() => { const c = document.querySelectorAll("#`+f.Name+`-editor .test-atom-tag");
+		rig.Run(readRTE(`(() => { const c = document.querySelectorAll("#`+f.Name+`-editor .test-atom-tag");
 			return {N: c.length, Text: c[0] ? c[0].textContent : "", Editable: c[0] ? c[0].getAttribute("contenteditable") : ""}; })()`, &chip))
 		if chip.N != 1 || chip.Text != "seven" || chip.Editable != "false" {
 			t.Errorf("%s: the editor shows %d chips, the first %q with contenteditable=%q; want one, seven, false", f.Name, chip.N, chip.Text, chip.Editable)
@@ -104,7 +103,7 @@ func TestRTEFieldAtom(t *testing.T) {
 	}
 	rteOpen(t, rig, fields)
 	var chips int
-	rig.Run(chromedp.Evaluate(`document.querySelectorAll(".rte-editor .test-atom-tag").length`, &chips))
+	rig.Run(readRTE(`document.querySelectorAll(".rte-editor .test-atom-tag").length`, &chips))
 	if chips != 2 {
 		t.Errorf("reopened, the editors show %d chips, want 2", chips)
 	}
@@ -137,7 +136,7 @@ func TestRTEFieldAtomRegisteredLate(t *testing.T) {
 		Ready, Waiting, Failed string
 		Hidden, Editor         bool
 	}
-	rig.Run(chromedp.Evaluate(`(() => { const f = document.getElementById("body");
+	rig.Run(readRTE(`(() => { const f = document.getElementById("body");
 		return {Ready: document.readyState, Waiting: f.dataset.rteWaiting || "", Failed: f.dataset.rteFailed || "",
 			Hidden: f.hidden, Editor: !!document.getElementById("body-editor")}; })()`, &state))
 	if state.Ready != "complete" || state.Waiting != "tag" || state.Failed != "" || state.Hidden || state.Editor {
@@ -145,17 +144,17 @@ func TestRTEFieldAtomRegisteredLate(t *testing.T) {
 	}
 
 	var imported bool
-	rig.Run(chromedp.Evaluate(`import("/testdata/test-atom.js").then(() => true)`, &imported,
-		func(p *runtime.EvaluateParams) *runtime.EvaluateParams { return p.WithAwaitPromise(true) }))
-	rig.Run(chromedp.WaitReady("#body-editor", chromedp.ByQuery))
+	rig.Run(readRTE(`import("/testdata/test-atom.js").then(() => true)`, &imported,
+		chromedp.EvalAwaitPromise))
+	rig.Run(chromedp.WaitReady(chromedp.CSS("#body-editor")))
 	var chips int
-	rig.Run(chromedp.Evaluate(`document.querySelectorAll("#body-editor .test-atom-tag").length`, &chips))
+	rig.Run(readRTE(`document.querySelectorAll("#body-editor .test-atom-tag").length`, &chips))
 	if chips != 1 {
 		t.Errorf("once tag is registered the editor shows %d chips, want the stored one", chips)
 	}
 
-	rig.Run(chromedp.Click("#body-editor", chromedp.ByQuery), press([]rune(kb.End)[0], 0), typeText(" and "),
-		chromedp.Click(`[data-test-insert-tag="body"]`, chromedp.ByQuery))
+	rig.Run(chromedp.Click(chromedp.CSS("#body-editor")), press([]rune(kb.End)[0], 0), typeText(" and "),
+		chromedp.Click(chromedp.CSS(`[data-test-insert-tag="body"]`)))
 	want := `<p><span data-rst-atom="tag" data-id="1">one</span> and <span data-rst-atom="tag" data-id="7">seven</span></p>`
 	waitValue(t, rig, "body", want)
 	got := rteSubmit(t, rig, saves)
@@ -197,7 +196,7 @@ func TestRTEFieldNativeClipboardDropsUnreadContent(t *testing.T) {
 			rteOpen(t, rig, fields)
 			for _, f := range fields {
 				args, _ := json.Marshal([]string{f.Name + "-editor", how, clip})
-				rig.Run(chromedp.Click("#"+f.Name+"-editor", chromedp.ByQuery), chromedp.Evaluate(`((id, how, html) => {
+				rig.Run(chromedp.Click(chromedp.CSS("#"+f.Name+"-editor")), chromedp.Evaluate[chromedp.Void](`((id, how, html) => {
 					const ed = document.getElementById(id);
 					const dt = new DataTransfer();
 					dt.setData("text/plain", "ab");
@@ -209,10 +208,10 @@ func TestRTEFieldNativeClipboardDropsUnreadContent(t *testing.T) {
 						ed.dispatchEvent(new DragEvent("drop", {dataTransfer: dt, clientX: r.left + 2, clientY: r.top + r.height / 2, bubbles: true, cancelable: true}));
 					}
 					return true;
-				})(...`+string(args)+`)`, new(bool)))
+				})(...`+string(args)+`)`))
 				waitValue(t, rig, f.Name, want[f.Name])
 				var shown string
-				rig.Run(chromedp.Evaluate(`document.getElementById("`+f.Name+`-editor").textContent`, &shown))
+				rig.Run(readRTE(`document.getElementById("`+f.Name+`-editor").textContent`, &shown))
 				if shown != "asevenb" {
 					t.Errorf("%s: the editor shows %q, want only asevenb", f.Name, shown)
 				}

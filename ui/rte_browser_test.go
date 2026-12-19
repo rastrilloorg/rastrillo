@@ -28,6 +28,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/chromedp/cdproto/cdp"
 	"github.com/chromedp/cdproto/emulation"
 	"github.com/chromedp/cdproto/input"
 	"github.com/chromedp/chromedp"
@@ -61,7 +62,7 @@ type rteSave struct {
 // fields in a form. No inline script and no style attribute, which the
 // default CSP refuses.
 const rtePageTmpl = `{{define "page"}}<!doctype html><html lang="en"><head><meta charset="utf-8"><title>rte</title>
-<link rel="stylesheet" href="/tokens.css"><link rel="stylesheet" href="/theme.css"><link rel="stylesheet" href="{{.CSS}}">
+<link rel="stylesheet" href="/core.css"><link rel="stylesheet" href="/theme.css"><link rel="stylesheet" href="{{.CSS}}">
 <script type="module" src="{{.JS}}"></script>{{range .Modules}}<script type="module" src="{{.}}"></script>{{end}}</head>
 <body><main><form method="post" action="/save">
 {{range .Fields}}{{template "rte-field" .}}{{end}}{{.Extra}}
@@ -95,7 +96,7 @@ func rteRigWith(t *testing.T, fields []rteField, extras rteExtras) (*harness.Rig
 		mux := http.NewServeMux()
 		mux.Handle("GET /static/", http.StripPrefix("/static/", assets.Handler()))
 		mux.Handle("GET /testdata/", http.StripPrefix("/testdata/", http.FileServer(http.Dir("../rte/testdata"))))
-		for path, css := range map[string][]byte{"/tokens.css": ui.TokensCSS(), "/theme.css": theme} {
+		for path, css := range map[string][]byte{"/core.css": ui.CoreCSS(), "/theme.css": theme} {
 			css := css
 			mux.HandleFunc("GET "+path, func(w http.ResponseWriter, _ *http.Request) {
 				w.Header().Set("Content-Type", "text/css")
@@ -156,12 +157,12 @@ func rteOpen(t *testing.T, rig *harness.Rig, fields []rteField) {
 	}
 	ctx, cancel := context.WithTimeout(rig.Context(), 60*time.Second)
 	defer cancel()
-	if err := chromedp.Run(ctx, chromedp.Navigate(rig.Origin+"/"), chromedp.WaitReady(strings.Join(sel, ", "), chromedp.ByQuery)); err != nil {
+	if err := chromedp.Do(ctx, chromedp.Navigate(rig.Origin+"/"), chromedp.WaitReady(chromedp.CSS(strings.Join(sel, ", ")))); err != nil {
 		t.Fatalf("the page did not load: %v", err)
 	}
 	// WaitReady matches the first; every field must have its editor.
 	var n int
-	rig.Run(chromedp.Evaluate(fmt.Sprintf(`document.querySelectorAll(%q).length`, strings.Join(sel, ", ")), &n))
+	rig.Run(readRTE(fmt.Sprintf(`document.querySelectorAll(%q).length`, strings.Join(sel, ", ")), &n))
 	if n != len(fields) {
 		t.Fatalf("%d of %d editors mounted", n, len(fields))
 	}
@@ -170,7 +171,7 @@ func rteOpen(t *testing.T, rig *harness.Rig, fields []rteField) {
 // rteSubmit clicks Save and returns what the server received.
 func rteSubmit(t *testing.T, rig *harness.Rig, saves <-chan rteSave) rteSave {
 	t.Helper()
-	rig.Run(chromedp.Click("#save", chromedp.ByQuery))
+	rig.Run(chromedp.Click(chromedp.CSS("#save")))
 	rig.Screen("#saved", "after saving")
 	select {
 	case s := <-saves:
@@ -182,14 +183,27 @@ func rteSubmit(t *testing.T, rig *harness.Rig, saves <-chan rteSave) rteSave {
 }
 
 // modifier is the one ProseMirror reads as Mod on the page's platform.
-func modifier(t *testing.T, rig *harness.Rig) input.Modifier {
+func modifier(t *testing.T, rig *harness.Rig) chromedp.Modifier {
 	t.Helper()
 	var mac bool
-	rig.Run(chromedp.Evaluate(`/Mac|iP(hone|[oa]d)/.test(navigator.platform)`, &mac))
+	rig.Run(readRTE(`/Mac|iP(hone|[oa]d)/.test(navigator.platform)`, &mac))
 	if mac {
-		return input.ModifierMeta
+		return chromedp.ModifierMeta
 	}
-	return input.ModifierCtrl
+	return chromedp.ModifierCtrl
+}
+
+func send[P any](command cdp.Command[P, cdp.Empty], params P,
+) chromedp.Action[chromedp.Void] {
+	return chromedp.Func(func(ctx context.Context, target *chromedp.Target) error {
+		_, err := cdp.Call(ctx, target, command, params)
+		return err
+	})
+}
+
+func scriptsOff() chromedp.Action[chromedp.Void] {
+	return send(emulation.SetScriptExecutionDisabled,
+		emulation.SetScriptExecutionDisabledParams{Value: true})
 }
 
 // press sends one key with modifiers as one keydown and one keyup, the
@@ -197,37 +211,40 @@ func modifier(t *testing.T, rig *harness.Rig) input.Modifier {
 // encoding sends the text as a separate char event, which a browser takes
 // as a second key: Enter that way is two new lines. A command modifier
 // leaves the key no text at all.
-func press(r rune, mods input.Modifier) chromedp.Action {
-	return chromedp.ActionFunc(func(ctx context.Context) error {
-		var down, up *input.DispatchKeyEventParams
-		var text string
-		for _, ev := range kb.Encode(r) {
-			switch ev.Type {
-			case input.KeyDown, input.KeyRawDown:
-				down = ev
-			case input.KeyUp:
-				up = ev
-			case input.KeyChar:
-				text = ev.Text
-			}
+func press(r rune, mods chromedp.Modifier) chromedp.Action[chromedp.Void] {
+	var down, up *input.DispatchKeyEventParams
+	var text string
+	for _, ev := range kb.Encode(r) {
+		switch ev.Type {
+		case kb.KeyDown, kb.KeyRawDown:
+			down = ev
+		case kb.KeyUp:
+			up = ev
+		case kb.KeyChar:
+			text = ev.Text
 		}
-		down.Type = input.KeyDown
-		down.Modifiers |= mods
-		up.Modifiers |= mods
-		down.Text, down.UnmodifiedText = "", ""
-		if mods&(input.ModifierCtrl|input.ModifierMeta) == 0 && text != "" {
-			down.Text, down.UnmodifiedText = text, text
-		}
-		if err := down.Do(ctx); err != nil {
-			return err
-		}
-		return up.Do(ctx)
-	})
+	}
+	down.Type = kb.KeyDown
+	down.Modifiers |= int64(mods)
+	up.Modifiers |= int64(mods)
+	down.Text, down.UnmodifiedText = "", ""
+	if mods&(chromedp.ModifierCtrl|chromedp.ModifierMeta) == 0 && text != "" {
+		down.Text, down.UnmodifiedText = text, text
+	}
+	return chromedp.Steps(send(input.DispatchKeyEvent, *down),
+		send(input.DispatchKeyEvent, *up))
 }
 
-// typeText inserts text at the caret, as an IME or a keyboard's text does.
-func typeText(s string) chromedp.Action {
-	return chromedp.ActionFunc(func(ctx context.Context) error { return input.InsertText(s).Do(ctx) })
+func typeText(text string) chromedp.Action[chromedp.Void] {
+	return send(input.InsertText, input.InsertTextParams{Text: text})
+}
+
+// Infer the type from the destination so anonymous probe structs only
+// have to be written once.
+func readRTE[T any](script string, out *T,
+	options ...chromedp.EvaluateOption,
+) chromedp.Action[chromedp.Void] {
+	return harness.Into(out, chromedp.Evaluate[T](script, options...))
 }
 
 // waitValue polls a textarea until it holds want: ProseMirror reads typed
@@ -237,7 +254,7 @@ func waitValue(t *testing.T, rig *harness.Rig, id, want string) {
 	deadline := time.Now().Add(5 * time.Second)
 	var got string
 	for {
-		rig.Run(chromedp.Evaluate(fmt.Sprintf(`document.getElementById(%q).value`, id), &got))
+		rig.Run(readRTE(fmt.Sprintf(`document.getElementById(%q).value`, id), &got))
 		if got == want {
 			return
 		}
@@ -256,7 +273,7 @@ func waitCaret(t *testing.T, rig *harness.Rig, id string, pos int) {
 	deadline := time.Now().Add(5 * time.Second)
 	var got []int
 	for {
-		rig.Run(chromedp.Evaluate(fmt.Sprintf(`(() => { const s = document.getElementById(%q).rteEditor.view.state.selection; return [s.from, s.to]; })()`, id+"-editor"), &got))
+		rig.Run(readRTE(fmt.Sprintf(`(() => { const s = document.getElementById(%q).rteEditor.view.state.selection; return [s.from, s.to]; })()`, id+"-editor"), &got))
 		if len(got) == 2 && got[0] == pos && got[1] == pos {
 			return
 		}
@@ -282,14 +299,14 @@ func TestRTEFieldUnderDefaultCSP(t *testing.T) {
 		"notes": "Hello **world**\n\n- item",
 	}
 	for _, f := range fields {
-		rig.Run(chromedp.Click("#"+f.Name+"-editor", chromedp.ByQuery), typeText("Hello"), press('b', mod), typeText(" world"))
-		rig.Run(press('\r', 0), chromedp.Click(fmt.Sprintf(`[data-rst-rte-toolbar=%q] [data-cmd="insertUnorderedList"]`, f.Name), chromedp.ByQuery), typeText("item"))
+		rig.Run(chromedp.Click(chromedp.CSS("#"+f.Name+"-editor")), typeText("Hello"), press('b', mod), typeText(" world"))
+		rig.Run(press('\r', 0), chromedp.Click(chromedp.CSS(fmt.Sprintf(`[data-rst-rte-toolbar=%q] [data-cmd="insertUnorderedList"]`, f.Name))), typeText("item"))
 		waitValue(t, rig, f.Name, want[f.Name])
 	}
 
 	// The refused feature is refused on the page too: no heading button.
 	var headings int
-	rig.Run(chromedp.Evaluate(`document.querySelectorAll('[data-rst-rte-toolbar="notes"] [data-cmd="heading"]').length`, &headings))
+	rig.Run(readRTE(`document.querySelectorAll('[data-rst-rte-toolbar="notes"] [data-cmd="heading"]').length`, &headings))
 	if headings != 0 {
 		t.Errorf("the Markdown field with headings off shows %d heading buttons", headings)
 	}
@@ -385,7 +402,7 @@ func TestRTEFieldRoundTripIsStable(t *testing.T) {
 
 			rteOpen(t, rig, fields)
 			var synced int
-			rig.Run(chromedp.Evaluate(`(() => { const eds = document.querySelectorAll(".rte-editor"); for (const e of eds) e.rteEditor.sync(); return eds.length; })()`, &synced))
+			rig.Run(readRTE(`(() => { const eds = document.querySelectorAll(".rte-editor"); for (const e of eds) e.rteEditor.sync(); return eds.length; })()`, &synced))
 			if synced != len(fields) {
 				t.Fatalf("synced %d editors, want %d", synced, len(fields))
 			}
@@ -399,16 +416,16 @@ func TestRTEFieldRoundTripIsStable(t *testing.T) {
 func TestRTEFieldWithoutScript(t *testing.T) {
 	fields := []rteField{{Name: "body", Label: "Body", Editor: rte.Field{}}}
 	rig, saves := rteRig(t, fields)
-	rig.Run(emulation.SetScriptExecutionDisabled(true), chromedp.Navigate(rig.Origin+"/"), chromedp.WaitVisible("#body", chromedp.ByQuery))
+	rig.Run(scriptsOff(), chromedp.Navigate(rig.Origin+"/"), chromedp.WaitVisible(chromedp.CSS("#body")))
 	var toolbarHidden bool
-	rig.Run(chromedp.Evaluate(`document.querySelector('[data-rst-rte-toolbar="body"]').hidden && !document.querySelector(".rte-editor")`, &toolbarHidden))
+	rig.Run(readRTE(`document.querySelector('[data-rst-rte-toolbar="body"]').hidden && !document.querySelector(".rte-editor")`, &toolbarHidden))
 	if !toolbarHidden {
 		t.Error("with script off the toolbar is showing, or an editor is")
 	}
 	// What a person types into the bare textarea is text: the "<" in
 	// "x<y" and the "<b>" they wrote are characters, kept, and each line
 	// is a paragraph. Read as HTML they would lose words.
-	rig.Run(chromedp.Click("#body", chromedp.ByQuery), typeText("one x<y"), press('\r', 0), typeText("use <b> for bold"))
+	rig.Run(chromedp.Click(chromedp.CSS("#body")), typeText("one x<y"), press('\r', 0), typeText("use <b> for bold"))
 	got := rteSubmit(t, rig, saves)
 	if got.Marked["body"] {
 		t.Error("a scriptless submission carries the editor's mark")
@@ -425,9 +442,9 @@ func TestRTEFieldWithoutScriptEdits(t *testing.T) {
 	fields := []rteField{{Name: "body", Label: "Body", Editor: rte.Field{},
 		Value: "<h2>Intro</h2>\n<p>x&lt;y and <strong>bold</strong></p>"}}
 	rig, saves := rteRig(t, fields)
-	rig.Run(emulation.SetScriptExecutionDisabled(true), chromedp.Navigate(rig.Origin+"/"), chromedp.WaitVisible("#body", chromedp.ByQuery))
+	rig.Run(scriptsOff(), chromedp.Navigate(rig.Origin+"/"), chromedp.WaitVisible(chromedp.CSS("#body")))
 	var shown string
-	rig.Run(chromedp.Evaluate(`document.getElementById("body").value`, &shown))
+	rig.Run(readRTE(`document.getElementById("body").value`, &shown))
 	if want := "Intro\nx<y and bold"; shown != want {
 		t.Errorf("the textarea shows %q, want %q", shown, want)
 	}
@@ -454,14 +471,14 @@ func TestRTEFieldTeardownPostsText(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			rteOpen(t, rig, fields)
 			mod := modifier(t, rig)
-			rig.Run(chromedp.Click("#body-editor", chromedp.ByQuery), press([]rune(kb.End)[0], 0), typeText(" more "),
+			rig.Run(chromedp.Click(chromedp.CSS("#body-editor")), press([]rune(kb.End)[0], 0), typeText(" more "),
 				press('b', mod), typeText("bold"), press('b', mod))
 			var after struct {
 				Marks  int
 				Value  string
 				Hidden bool
 			}
-			rig.Run(chromedp.Evaluate(`(() => { document.getElementById("body-editor").rteEditor.destroy();
+			rig.Run(readRTE(`(() => { document.getElementById("body-editor").rteEditor.destroy();
 				const f = document.getElementById("body");
 				return {Marks: document.querySelectorAll('[name="body.rte"]').length, Value: f.value, Hidden: f.hidden}; })()`, &after))
 			if after.Marks != 0 {
@@ -471,7 +488,7 @@ func TestRTEFieldTeardownPostsText(t *testing.T) {
 				t.Errorf("after teardown the textarea is hidden=%v holding %q, want the words", after.Hidden, after.Value)
 			}
 			if c.edit != "" {
-				rig.Run(chromedp.Evaluate(`document.getElementById("body").select()`, nil), chromedp.Focus("#body", chromedp.ByQuery), typeText(c.edit))
+				rig.Run(chromedp.Evaluate[chromedp.Void](`document.getElementById("body").select()`), chromedp.Focus(chromedp.CSS("#body")), typeText(c.edit))
 			}
 			got := rteSubmit(t, rig, saves)
 			if got.Marked["body"] {
@@ -491,13 +508,13 @@ func TestRTEFieldTeardownRunsOnce(t *testing.T) {
 	fields := []rteField{{Name: "body", Label: "Body", Editor: rte.Field{}, Value: "<p>old <strong>words</strong></p>"}}
 	rig, saves := rteRig(t, fields)
 	rteOpen(t, rig, fields)
-	rig.Run(chromedp.Evaluate(`window.__handle = document.getElementById("body-editor").rteEditor; window.__handle.destroy(); true`, nil))
-	rig.Run(chromedp.Evaluate(`document.getElementById("body").select()`, nil), chromedp.Focus("#body", chromedp.ByQuery), typeText("x<y"))
+	rig.Run(chromedp.Evaluate[chromedp.Void](`window.__handle = document.getElementById("body-editor").rteEditor; window.__handle.destroy(); true`))
+	rig.Run(chromedp.Evaluate[chromedp.Void](`document.getElementById("body").select()`), chromedp.Focus(chromedp.CSS("#body")), typeText("x<y"))
 	var after struct {
 		Value string
 		Marks int
 	}
-	rig.Run(chromedp.Evaluate(`(() => { window.__handle.destroy();
+	rig.Run(readRTE(`(() => { window.__handle.destroy();
 		return {Value: document.getElementById("body").value, Marks: document.querySelectorAll('[name="body.rte"]').length}; })()`, &after))
 	if after.Value != "x<y" || after.Marks != 0 {
 		t.Errorf("after a second destroy the textarea holds %q with %d marks, want %q and none", after.Value, after.Marks, "x<y")
@@ -516,7 +533,7 @@ func TestRTEFieldMarksItsSubmissions(t *testing.T) {
 	rig, saves := rteRig(t, fields)
 	rteOpen(t, rig, fields)
 	mod := modifier(t, rig)
-	rig.Run(chromedp.Click("#body-editor", chromedp.ByQuery), press([]rune(kb.End)[0], 0), typeText(" "),
+	rig.Run(chromedp.Click(chromedp.CSS("#body-editor")), press([]rune(kb.End)[0], 0), typeText(" "),
 		press('b', mod), typeText("bold"), press('b', mod), typeText(" a<b"))
 	got := rteSubmit(t, rig, saves)
 	if !got.Marked["body"] {
@@ -595,34 +612,34 @@ func TestRTEFieldPasteIntoTheMiddle(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			rteOpen(t, rig, fields)
-			rig.Run(chromedp.Click("#body-editor", chromedp.ByQuery), typeText(c.typed))
+			rig.Run(chromedp.Click(chromedp.CSS("#body-editor")), typeText(c.typed))
 			if c.bullet {
-				rig.Run(chromedp.Click(`[data-rst-rte-toolbar="body"] [data-cmd="insertUnorderedList"]`, chromedp.ByQuery))
+				rig.Run(chromedp.Click(chromedp.CSS(`[data-rst-rte-toolbar="body"] [data-cmd="insertUnorderedList"]`)))
 			}
 			var end int
-			rig.Run(chromedp.Evaluate(`document.getElementById("body-editor").rteEditor.view.state.selection.from`, &end))
+			rig.Run(readRTE(`document.getElementById("body-editor").rteEditor.view.state.selection.from`, &end))
 			// The caret is placed through the editor's own state, not with
 			// arrow keys. This test is about what a paste does where it
 			// lands; on a loaded machine ProseMirror read the typed text
 			// back after an arrow press had moved the caret, put the caret
 			// back at the end, and the paste went there ([11 11] for a
 			// caret wanted at 6).
-			rig.Run(chromedp.Evaluate(fmt.Sprintf(`(() => { const v = document.getElementById("body-editor").rteEditor.view;
-				v.dispatch(v.state.tr.setSelection(v.state.selection.constructor.create(v.state.doc, %d))); return true; })()`, end-c.back), new(bool)))
+			rig.Run(chromedp.Evaluate[chromedp.Void](fmt.Sprintf(`(() => { const v = document.getElementById("body-editor").rteEditor.view;
+				v.dispatch(v.state.tr.setSelection(v.state.selection.constructor.create(v.state.doc, %d))); return true; })()`, end-c.back)))
 			waitCaret(t, rig, "body", end-c.back)
 
 			args, _ := json.Marshal([]string{c.clip.text, c.clip.html})
-			rig.Run(chromedp.Evaluate(`((text, html) => {
+			rig.Run(chromedp.Evaluate[chromedp.Void](`((text, html) => {
 				const dt = new DataTransfer();
 				dt.setData("text/plain", text);
 				if (html) dt.setData("text/html", html);
 				document.getElementById("body-editor").dispatchEvent(new ClipboardEvent("paste", {clipboardData: dt, bubbles: true, cancelable: true}));
 				return true;
-			})(...`+string(args)+`)`, new(bool)))
+			})(...` + string(args) + `)`))
 			waitValue(t, rig, "body", c.want)
 
 			var lines []string
-			rig.Run(chromedp.Evaluate(`[...document.getElementById("body-editor").children].map((b) => b.tagName + ":" + b.textContent)`, &lines))
+			rig.Run(readRTE(`[...document.getElementById("body-editor").children].map((b) => b.tagName + ":" + b.textContent)`, &lines))
 			if strings.Join(lines, "|") != strings.Join(c.lines, "|") {
 				t.Errorf("the editor shows %q, want %q", lines, c.lines)
 			}
@@ -645,26 +662,26 @@ func TestRTEFieldOneLine(t *testing.T) {
 	mod := modifier(t, rig)
 
 	var labelled string
-	rig.Run(chromedp.Evaluate(`(() => { const ids = document.getElementById("title-editor").getAttribute("aria-labelledby") || ""; return ids.split(" ").map((id) => document.getElementById(id)?.textContent ?? "?").join("|"); })()`, &labelled))
+	rig.Run(readRTE(`(() => { const ids = document.getElementById("title-editor").getAttribute("aria-labelledby") || ""; return ids.split(" ").map((id) => document.getElementById(id)?.textContent ?? "?").join("|"); })()`, &labelled))
 	if labelled != "Title" {
 		t.Errorf("the editor is labelled by %q, want the field's label, Title", labelled)
 	}
 
-	rig.Run(chromedp.Click("#title-editor", chromedp.ByQuery), typeText("Big"), press('b', mod), typeText(" news"), press('\r', 0))
+	rig.Run(chromedp.Click(chromedp.CSS("#title-editor")), typeText("Big"), press('b', mod), typeText(" news"), press('\r', 0))
 	waitValue(t, rig, "title", "Big<strong> news</strong>")
 
 	// The whole line, linked through the popover. A refused address is
 	// refused in the page's words.
-	rig.Run(press('a', mod), chromedp.Click(`[data-rst-rte-toolbar="title"] [data-cmd="link"]`, chromedp.ByQuery),
-		chromedp.WaitVisible(`[data-rst-rte-popover="title"] input`, chromedp.ByQuery))
+	rig.Run(press('a', mod), chromedp.Click(chromedp.CSS(`[data-rst-rte-toolbar="title"] [data-cmd="link"]`)),
+		chromedp.WaitVisible(chromedp.CSS(`[data-rst-rte-popover="title"] input`)))
 	var label string
-	rig.Run(chromedp.Text(`[data-rst-rte-popover="title"] label`, &label, chromedp.ByQuery))
+	rig.Run(harness.Into(&label, chromedp.Text(chromedp.CSS(`[data-rst-rte-popover="title"] label`))))
 	if label != "Link address" {
 		t.Errorf("the popover's label is %q, want the page's words", label)
 	}
-	rig.Run(typeText("javascript:alert(1)"), press('\r', 0), chromedp.WaitVisible(`[data-rst-rte-popover="title"] [role="alert"]`, chromedp.ByQuery))
+	rig.Run(typeText("javascript:alert(1)"), press('\r', 0), chromedp.WaitVisible(chromedp.CSS(`[data-rst-rte-popover="title"] [role="alert"]`)))
 	var refusal string
-	rig.Run(chromedp.Text(`[data-rst-rte-popover="title"] [role="alert"]`, &refusal, chromedp.ByQuery))
+	rig.Run(harness.Into(&refusal, chromedp.Text(chromedp.CSS(`[data-rst-rte-popover="title"] [role="alert"]`))))
 	if !strings.HasPrefix(refusal, "Start the address with https://") {
 		t.Errorf("a refused address says %q, want the page's words", refusal)
 	}
@@ -703,22 +720,22 @@ func TestRTEFieldNativePasteKeepsTheFieldsRules(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			rteOpen(t, rig, fields)
-			rig.Run(chromedp.Click("#body-editor", chromedp.ByQuery))
+			rig.Run(chromedp.Click(chromedp.CSS("#body-editor")))
 			args, _ := json.Marshal(c.html)
-			rig.Run(chromedp.Evaluate(`((html) => {
+			rig.Run(chromedp.Evaluate[chromedp.Void](`((html) => {
 				const dt = new DataTransfer();
 				dt.setData("text/plain", "Tickets");
 				dt.setData("text/html", html);
 				document.getElementById("body-editor").dispatchEvent(new ClipboardEvent("paste", {clipboardData: dt, bubbles: true, cancelable: true}));
 				return true;
-			})(`+string(args)+`)`, new(bool)))
+			})(` + string(args) + `)`))
 			waitValue(t, rig, "body", c.want)
 
 			var shown struct {
 				Links []string
 				Only  int
 			}
-			rig.Run(chromedp.Evaluate(`(() => { const ed = document.getElementById("body-editor");
+			rig.Run(readRTE(`(() => { const ed = document.getElementById("body-editor");
 				return {Links: [...ed.querySelectorAll("a")].map((a) => a.getAttribute("data-rte-href")), Only: ed.querySelectorAll("[data-only]").length}; })()`, &shown))
 			if strings.Join(shown.Links, " ") != strings.Join(c.links, " ") || shown.Only != c.only {
 				t.Errorf("the editor shows links %q and %d conditioned lines, want %q and %d", shown.Links, shown.Only, c.links, c.only)
@@ -746,12 +763,12 @@ func TestRTEFieldFormReset(t *testing.T) {
 	rig, saves := rteRigWith(t, fields, rteExtras{html: `<button type="reset" id="reset">Reset</button>`})
 	shows := func(name string) string {
 		var s string
-		rig.Run(chromedp.Evaluate(`document.getElementById("`+name+`-editor").textContent`, &s))
+		rig.Run(readRTE(`document.getElementById("`+name+`-editor").textContent`, &s))
 		return s
 	}
 	edit := func() {
 		for _, f := range fields {
-			rig.Run(chromedp.Click("#"+f.Name+"-editor", chromedp.ByQuery), press([]rune(kb.End)[0], 0), typeText(" friend"))
+			rig.Run(chromedp.Click(chromedp.CSS("#"+f.Name+"-editor")), press([]rune(kb.End)[0], 0), typeText(" friend"))
 		}
 		waitValue(t, rig, "body", "<p>Hello <strong>there friend</strong></p>")
 		waitValue(t, rig, "notes", "Hello **there friend**")
@@ -759,7 +776,7 @@ func TestRTEFieldFormReset(t *testing.T) {
 
 	rteOpen(t, rig, fields)
 	edit()
-	rig.Run(chromedp.Click("#reset", chromedp.ByQuery))
+	rig.Run(chromedp.Click(chromedp.CSS("#reset")))
 	for _, f := range fields {
 		waitValue(t, rig, f.Name, f.Value)
 		if s := shows(f.Name); s != "Hello there" {
@@ -777,8 +794,8 @@ func TestRTEFieldFormReset(t *testing.T) {
 	// value alike.
 	rteOpen(t, rig, fields)
 	edit()
-	rig.Run(chromedp.Evaluate(`document.querySelector("form").addEventListener("reset", (e) => e.preventDefault(), {once: true})`, nil),
-		chromedp.Click("#reset", chromedp.ByQuery), chromedp.Sleep(100*time.Millisecond))
+	rig.Run(chromedp.Evaluate[chromedp.Void](`document.querySelector("form").addEventListener("reset", (e) => e.preventDefault(), {once: true})`),
+		chromedp.Click(chromedp.CSS("#reset")), chromedp.Sleep(100*time.Millisecond))
 	for _, f := range fields {
 		if s := shows(f.Name); s != "Hello there friend" {
 			t.Errorf("%s: after a cancelled reset the editor shows %q, want the edits", f.Name, s)
@@ -798,8 +815,8 @@ func TestRTEFieldFormReset(t *testing.T) {
 		edit()
 		// Through the prototype: the reset button's id="reset" shadows
 		// form.reset on the form itself.
-		rig.Run(chromedp.Evaluate(`(() => { const f = document.querySelector("form"), F = HTMLFormElement.prototype; F.reset.call(f); `+
-			`if ("`+how+`" === "submit") F.submit.call(f); else F.requestSubmit.call(f, document.getElementById("save")); return true; })()`, new(bool)))
+		rig.Run(chromedp.Evaluate[chromedp.Void](`(() => { const f = document.querySelector("form"), F = HTMLFormElement.prototype; F.reset.call(f); ` +
+			`if ("` + how + `" === "submit") F.submit.call(f); else F.requestSubmit.call(f, document.getElementById("save")); return true; })()`))
 		var got rteSave
 		select {
 		case got = <-saves:
@@ -811,16 +828,16 @@ func TestRTEFieldFormReset(t *testing.T) {
 				t.Errorf("reset then %s in one task: %s posted %q (marked %v), stored %q; want %q, marked", how, f.Name, raw, got.Marked[f.Name], got.Stored[f.Name], f.Value)
 			}
 		}
-		rig.Run(chromedp.WaitVisible("#saved", chromedp.ByQuery))
+		rig.Run(chromedp.WaitVisible(chromedp.CSS("#saved")))
 	}
 
 	// Taken down, the editor no longer answers a reset: the textarea is the
 	// plain box again and resets as one.
 	rteOpen(t, rig, fields)
 	var after string
-	rig.Run(chromedp.Evaluate(`document.getElementById("body-editor").rteEditor.destroy(); document.getElementById("body").value = "typed"; true`, nil),
-		chromedp.Click("#reset", chromedp.ByQuery), chromedp.Sleep(100*time.Millisecond),
-		chromedp.Evaluate(`document.getElementById("body").value`, &after))
+	rig.Run(chromedp.Evaluate[chromedp.Void](`document.getElementById("body-editor").rteEditor.destroy(); document.getElementById("body").value = "typed"; true`),
+		chromedp.Click(chromedp.CSS("#reset")), chromedp.Sleep(100*time.Millisecond),
+		readRTE(`document.getElementById("body").value`, &after))
 	if after != "Hello there" {
 		t.Errorf("after teardown a reset left the textarea holding %q, want its default, Hello there", after)
 	}
@@ -843,15 +860,15 @@ func TestRTEFieldResetSubmitKeepsSameNameEntries(t *testing.T) {
 	for _, how := range []string{"submit", "requestSubmit"} {
 		rteOpen(t, rig, fields)
 		// Both editors and two hidden inputs, one each side, post as body.
-		rig.Run(chromedp.Evaluate(`(() => { const f = document.querySelector("form"), h = document.createElement("input");
+		rig.Run(chromedp.Evaluate[chromedp.Void](`(() => { const f = document.querySelector("form"), h = document.createElement("input");
 			h.type = "hidden"; h.name = "body"; h.value = "before"; f.prepend(h);
-			document.getElementById("second").name = "body"; return true; })()`, new(bool)))
+			document.getElementById("second").name = "body"; return true; })()`))
 		for _, f := range fields {
-			rig.Run(chromedp.Click("#"+f.Name+"-editor", chromedp.ByQuery), press([]rune(kb.End)[0], 0), typeText(" friend"))
+			rig.Run(chromedp.Click(chromedp.CSS("#"+f.Name+"-editor")), press([]rune(kb.End)[0], 0), typeText(" friend"))
 		}
 		waitValue(t, rig, "second", "<p>Second <em>one friend</em></p>")
-		rig.Run(chromedp.Evaluate(`(() => { const f = document.querySelector("form"), F = HTMLFormElement.prototype; F.reset.call(f); `+
-			`if ("`+how+`" === "submit") F.submit.call(f); else F.requestSubmit.call(f, document.getElementById("save")); return true; })()`, new(bool)))
+		rig.Run(chromedp.Evaluate[chromedp.Void](`(() => { const f = document.querySelector("form"), F = HTMLFormElement.prototype; F.reset.call(f); ` +
+			`if ("` + how + `" === "submit") F.submit.call(f); else F.requestSubmit.call(f, document.getElementById("save")); return true; })()`))
 		var got rteSave
 		select {
 		case got = <-saves:
@@ -865,6 +882,6 @@ func TestRTEFieldResetSubmitKeepsSameNameEntries(t *testing.T) {
 		if strings.Join(all, "|") != strings.Join(want, "|") {
 			t.Errorf("reset then %s: posted body as %q, want %q", how, all, want)
 		}
-		rig.Run(chromedp.WaitVisible("#saved", chromedp.ByQuery))
+		rig.Run(chromedp.WaitVisible(chromedp.CSS("#saved")))
 	}
 }

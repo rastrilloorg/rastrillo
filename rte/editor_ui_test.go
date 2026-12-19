@@ -3,7 +3,6 @@
 package rte
 
 import (
-	"context"
 	"strings"
 	"testing"
 	"time"
@@ -180,7 +179,7 @@ func TestEditorUI(t *testing.T) {
 	// ---- 8. a list over two lines, and the ways out of it ---------------
 	p.key("\r")
 	p.typeText("q")
-	p.key(kb.ArrowUp, input.ModifierShift) // the selection now covers "p" and "q"
+	p.key(kb.ArrowUp, chromedp.ModifierShift) // the selection now covers "p" and "q"
 	p.click(`[data-cmd="insertUnorderedList"]`)
 	if !p.expectValue("bullet button over two lines", "body", "**x** y\n# Title\n- p\n- q") {
 		t.FailNow()
@@ -212,12 +211,11 @@ func TestEditorUI(t *testing.T) {
 		t.FailNow()
 	}
 	p.sleep(time.Second)
-	p.do("compose", chromedp.ActionFunc(func(ctx context.Context) error {
-		if err := input.ImeSetComposition("に", 1, 1).Do(ctx); err != nil {
-			return err
-		}
-		return input.InsertText("日本").Do(ctx)
-	}))
+	p.do("compose",
+		send(input.ImeSetComposition, input.ImeSetCompositionParams{
+			Text: "に", SelectionStart: 1, SelectionEnd: 1,
+		}),
+		send(input.InsertText, input.InsertTextParams{Text: "日本"}))
 	got := p.waitValue("body", composed+"日本")
 	if got != composed+"日本" || strings.Count(got, "日本") != 1 || strings.Contains(got, "に") {
 		t.Errorf("composing に then committing 日本: #body holds %q, want %q", got, composed+"日本")
@@ -232,14 +230,14 @@ func TestEditorUI(t *testing.T) {
 	// one newline per line, not ProseMirror's blank line between blocks.
 	p.modKey("a", false)
 	p.eval(`window.__copied = null, true`, new(bool))
-	p.do("copy", chromedp.ActionFunc(func(ctx context.Context) error {
-		down := input.DispatchKeyEvent(input.KeyRawDown).WithKey("c").WithCode("KeyC").
-			WithModifiers(p.mod).WithCommands([]string{"copy"})
-		if err := down.Do(ctx); err != nil {
-			return err
-		}
-		return input.DispatchKeyEvent(input.KeyUp).WithKey("c").WithCode("KeyC").WithModifiers(p.mod).Do(ctx)
-	}))
+	p.do("copy",
+		send(input.DispatchKeyEvent, input.DispatchKeyEventParams{
+			Type: kb.KeyRawDown, Key: "c", Code: "KeyC",
+			Modifiers: int64(p.mod), Commands: []string{"copy"},
+		}),
+		send(input.DispatchKeyEvent, input.DispatchKeyEventParams{
+			Type: kb.KeyUp, Key: "c", Code: "KeyC", Modifiers: int64(p.mod),
+		}))
 	var copied struct {
 		Copied *string
 		Want   string

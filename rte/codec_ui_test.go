@@ -26,14 +26,15 @@ func TestHTMLCodecParityUI(t *testing.T) {
 	ctx := newRTEBrowser(t)
 	ts := serveTestPage(t)
 
+	page := &rtePage{t: t, ctx: ctx}
 	var loadErr string
-	if err := chromedp.Run(ctx,
+	if err := chromedp.Do(ctx,
 		chromedp.Navigate(ts.URL+"/testdata/codec_page.html"),
-		chromedp.WaitVisible(`body[data-ready]`, chromedp.ByQuery),
-		chromedp.Evaluate(`window.__codecError || ""`, &loadErr),
+		chromedp.WaitVisible(chromedp.CSS(`body[data-ready]`)),
 	); err != nil {
 		t.Fatalf("codec page did not load: %v", err)
 	}
+	page.eval(`window.__codecError || ""`, &loadErr)
 	if loadErr != "" {
 		t.Fatalf("codec page failed: %s", loadErr)
 	}
@@ -43,9 +44,7 @@ func TestHTMLCodecParityUI(t *testing.T) {
 		var results []struct {
 			Name, Got, Again, Error string
 		}
-		if err := chromedp.Run(ctx, chromedp.Evaluate(`window.__codecResults`, &results)); err != nil {
-			t.Fatal(err)
-		}
+		(&rtePage{t: t, ctx: ctx}).eval(`window.__codecResults`, &results)
 		if len(results) != len(fixtures) {
 			t.Fatalf("the page ran %d fixtures, html.json has %d", len(results), len(fixtures))
 		}
@@ -79,9 +78,7 @@ func TestHTMLCodecParityUI(t *testing.T) {
 		var results []struct {
 			Name, Got, Again, Error string
 		}
-		if err := chromedp.Run(ctx, chromedp.Evaluate(`window.__atomResults`, &results)); err != nil {
-			t.Fatal(err)
-		}
+		(&rtePage{t: t, ctx: ctx}).eval(`window.__atomResults`, &results)
 		if len(results) != len(fixtures) || len(fixtures) == 0 {
 			t.Fatalf("the page ran %d atom fixtures, atoms.json has %d HTML ones", len(results), len(fixtures))
 		}
@@ -130,9 +127,7 @@ func TestHTMLCodecParityUI(t *testing.T) {
 			t.Fatal(err)
 		}
 		var got []bool
-		if err := chromedp.Run(ctx, chromedp.Evaluate(string(arg)+`.map((h) => window.__linkOK(h))`, &got)); err != nil {
-			t.Fatal(err)
-		}
+		(&rtePage{t: t, ctx: ctx}).eval(string(arg)+`.map((h) => window.__linkOK(h))`, &got)
 		for i, h := range hrefs {
 			if want := linkOK(h); got[i] != want {
 				t.Errorf("JS linkOK(%q) = %v, Go says %v", h, got[i], want)
@@ -171,9 +166,7 @@ func TestHTMLCodecParityUI(t *testing.T) {
 					t.Fatal(err)
 				}
 				var got string
-				if err := chromedp.Run(ctx, chromedp.Evaluate(`window.__parts(...`+string(args)+`)`, &got)); err != nil {
-					t.Fatal(err)
-				}
+				(&rtePage{t: t, ctx: ctx}).eval(`window.__parts(...`+string(args)+`)`, &got)
 				if got != c.want {
 					t.Errorf("paste stored\n got %q\nwant %q", got, c.want)
 				}

@@ -4,7 +4,6 @@ package designsystem
 
 import (
 	"context"
-	"encoding/json"
 	"net/http"
 	"slices"
 	"strings"
@@ -49,27 +48,24 @@ func TestTheRichTextFieldIsEnhancedInItsPreview(t *testing.T) {
 	}
 	for i, src := range srcs {
 		where := src
-		if err := chromedp.Run(ctx,
+		if err := chromedp.Do(ctx,
 			chromedp.EmulateViewport(800, 600),
 			chromedp.Navigate(rig.Origin+src),
 		); err != nil {
 			t.Fatalf("%s: loading: %v", where, err)
 		}
 		until(t, ctx, where+": the editor mounts", `!!document.querySelector(".rte-editor")`)
-		var raw string
-		if err := chromedp.Run(ctx, chromedp.Evaluate(`JSON.stringify({
-		  toolbarHidden: document.querySelector("[data-rst-rte-toolbar]").hidden,
-		  textareaShown: document.querySelector("textarea[data-rst-rte]").checkVisibility(),
-		  cmds: [...document.querySelectorAll("[data-rst-rte-toolbar] button")].map(b => b.dataset.cmd),
-		})`, &raw)); err != nil {
-			t.Fatalf("%s: reading the field: %v", where, err)
-		}
-		var got struct {
+		type preview struct {
 			ToolbarHidden, TextareaShown bool
 			Cmds                         []string
 		}
-		if err := json.Unmarshal([]byte(raw), &got); err != nil {
-			t.Fatalf("%s: decoding %q: %v", where, raw, err)
+		got, err := chromedp.Run(ctx, chromedp.Evaluate[preview](`({
+            ToolbarHidden: document.querySelector("[data-rst-rte-toolbar]").hidden,
+            TextareaShown: document.querySelector("textarea[data-rst-rte]").checkVisibility(),
+            Cmds: [...document.querySelectorAll("[data-rst-rte-toolbar] button")].map(b => b.dataset.cmd),
+        })`))
+		if err != nil {
+			t.Fatalf("%s: reading the field: %v", where, err)
 		}
 		if got.ToolbarHidden {
 			t.Errorf("%s: the editor mounted and left its toolbar hidden", where)

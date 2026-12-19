@@ -11,9 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/chromedp/cdproto/cdp"
+	"context"
 	"github.com/chromedp/cdproto/dom"
-	"github.com/chromedp/cdproto/input"
 	"github.com/chromedp/cdproto/page"
 	"github.com/chromedp/chromedp"
 	"github.com/chromedp/chromedp/kb"
@@ -124,13 +123,13 @@ func TestEditorAtomsUI(t *testing.T) {
 		t.Fatalf("ProseMirror's clipboard HTML carries no data-pm-slice marker: %s", clip.HTML)
 	}
 	p.key(kb.End)
-	p.do("paste the editor's own copy", chromedp.Evaluate(`(() => {
+	p.eval(`(() => {
 		const dt = new DataTransfer();
 		dt.setData("text/html", `+jsString(clip.HTML)+`);
 		dt.setData("text/plain", `+jsString(clip.Text)+`);
 		document.getElementById("body-editor").dispatchEvent(new ClipboardEvent("paste", {clipboardData: dt, bubbles: true, cancelable: true}));
 		return true;
-	})()`, new(bool)))
+	})()`, new(bool))
 	// Select-all copies the whole line closed, so it pastes as a line of its own.
 	if !p.expectValue("pasting a copy from inside the editor", "body", "{tag:alpha} x\n{tag:alpha} x") {
 		t.FailNow()
@@ -462,35 +461,31 @@ func TestEditorAtomsUI(t *testing.T) {
 	if err := os.WriteFile(png, tiny, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	opened := make(chan cdp.BackendNodeID, 4)
-	// The listener only hands the id over: calling back into the browser from
-	// inside a listener deadlocks chromedp.
-	chromedp.ListenTarget(ctx, func(ev any) {
-		if e, ok := ev.(*page.EventFileChooserOpened); ok {
-			opened <- e.BackendNodeID
+	p.do("intercept the file dialog",
+		send(page.SetInterceptFileChooserDialog,
+			page.SetInterceptFileChooserDialogParams{Enabled: true}))
+	choose := func() page.EventFileChooserOpened {
+		t.Helper()
+		wait, cancel := context.WithTimeout(ctx, 5*time.Second)
+		defer cancel()
+		chooser, err := chromedp.Run(wait, chromedp.WaitEvent(
+			page.FileChooserOpened, nil, chromedp.Click(chromedp.CSS("#pick"))))
+		if err != nil {
+			t.Fatalf("opening the file chooser: %v", err)
 		}
-	})
-	p.do("intercept the file dialog", page.SetInterceptFileChooserDialog(true))
-	p.click("#pick")
-	var chooser cdp.BackendNodeID
-	select {
-	case chooser = <-opened:
-	case <-time.After(5 * time.Second):
-		t.Fatal("pickFile opened no file chooser")
+		return chooser
 	}
-	p.do("choose a file", dom.SetFileInputFiles([]string{png}).WithBackendNodeID(chooser))
+	p.do("choose a file", send(dom.SetFileInputFiles,
+		dom.SetFileInputFilesParams{
+			Files: []string{png}, BackendNodeID: choose().BackendNodeID,
+		}))
 	if got := p.picked(); got != "tiny.png" {
 		t.Errorf("pickFile resolved %q, want the chosen file tiny.png", got)
 	}
 	if n := p.countOf("[data-rte-file]"); n != 0 {
 		t.Errorf("pickFile left %d file inputs on the page", n)
 	}
-	p.click("#pick")
-	select {
-	case <-opened:
-	case <-time.After(5 * time.Second):
-		t.Fatal("pickFile opened no file chooser the second time")
-	}
+	choose()
 	// The dialog dismissed: the browser fires cancel on the input.
 	p.eval(`(() => { const i = document.querySelector("[data-rte-file]"); if (i) i.dispatchEvent(new Event("cancel")); return !!i; })()`, new(bool))
 	if got := p.picked(); got != "<null>" {
@@ -693,10 +688,12 @@ func (p *rtePage) midY(sel string) float64 {
 // token or its address changed.
 func (p *rtePage) stillHere(what, alive, href string) {
 	p.t.Helper()
-	var nowAlive, nowHref string
-	if err := chromedp.Run(p.ctx, chromedp.Evaluate(`String(window.__alive)`, &nowAlive), chromedp.Evaluate(`location.href`, &nowHref)); err != nil ||
+	nowAlive, err := chromedp.Run(p.ctx,
+		chromedp.Evaluate[string](`String(window.__alive)`))
+	nowHref, hrefErr := chromedp.Run(p.ctx, chromedp.Location())
+	if err != nil || hrefErr != nil ||
 		nowAlive != alive || nowHref != href {
-		p.t.Errorf("%s navigated away: __alive %q → %q, address %q → %q (%v)", what, alive, nowAlive, href, nowHref, err)
+		p.t.Errorf("%s navigated away: __alive %q → %q, address %q → %q (%v, %v)", what, alive, nowAlive, href, nowHref, err, hrefErr)
 	}
 }
 
@@ -1023,7 +1020,7 @@ func (p *rtePage) selectLineEnd(id, want string) {
 	for try := 1; try <= 3; try++ {
 		p.key(kb.End)
 		for range []rune(want) {
-			p.key(kb.ArrowLeft, input.ModifierShift)
+			p.key(kb.ArrowLeft, chromedp.ModifierShift)
 		}
 		if got = p.settledSelection(id, want); got == want {
 			return

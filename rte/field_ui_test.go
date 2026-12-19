@@ -7,7 +7,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/chromedp/cdproto/input"
 	"github.com/chromedp/chromedp"
 )
 
@@ -21,14 +20,14 @@ import (
 func TestRTEFieldModuleUI(t *testing.T) {
 	ctx := newRTEBrowser(t)
 	ts := serveTestPage(t)
-	p := &rtePage{t: t, ctx: ctx, mod: input.ModifierCtrl}
+	p := &rtePage{t: t, ctx: ctx, mod: chromedp.ModifierCtrl}
 	var mod string
 	p.do("open field.html", chromedp.Navigate(ts.URL+"/testdata/field.html"),
-		chromedp.WaitVisible(`body[data-ready]`, chromedp.ByQuery),
-		chromedp.Evaluate(`window.__mod`, &mod),
-		chromedp.Evaluate(watchSelection, nil))
+		chromedp.WaitVisible(chromedp.CSS(`body[data-ready]`)),
+		chromedp.Evaluate[chromedp.Void](watchSelection))
+	p.eval(`window.__mod`, &mod)
 	if mod == "meta" {
-		p.mod = input.ModifierMeta
+		p.mod = chromedp.ModifierMeta
 	}
 
 	t.Run("a field that mounts", func(t *testing.T) {

@@ -13,8 +13,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/chromedp/cdproto/cdp"
 	"github.com/chromedp/cdproto/input"
-	cdpruntime "github.com/chromedp/cdproto/runtime"
 	"github.com/chromedp/chromedp"
 	"github.com/chromedp/chromedp/kb"
 
@@ -86,15 +86,12 @@ func newRTEBrowser(t *testing.T) context.Context {
 	if runtime.GOOS == "darwin" {
 		opts = append(opts, chromedp.Flag("blink-settings", "editingBehaviorType=2"))
 	}
-	// A minute to print the DevTools URL: on a 2-core runner Chrome starts
-	// slowly, and a slow boot is not a broken one.
-	opts = append(opts, chromedp.WSURLReadTimeout(60*time.Second))
 	// Three attempts, each torn down before the next: a Chrome that never
 	// started asserted nothing, so one slow boot should not fail the run.
 	for attempt := 1; ; attempt++ {
 		allocCtx, cancelAlloc := chromedp.NewExecAllocator(context.Background(), opts...)
 		ctx, cancelCtx := chromedp.NewContext(allocCtx)
-		err := chromedp.Run(ctx)
+		err := chromedp.Do(ctx)
 		if err == nil {
 			t.Cleanup(func() { cancelCtx(); cancelAlloc() })
 			return ctx
@@ -115,10 +112,7 @@ type rtePage struct {
 	ctx context.Context
 	// mod is the modifier ProseMirror reads as "Mod": Meta on a Mac, Ctrl
 	// everywhere else, decided by the page from navigator.platform.
-	mod input.Modifier
-	// intercepted receives Input.dragIntercepted's data once dragElement has
-	// listened for it.
-	intercepted chan *input.DragData
+	mod chromedp.Modifier
 	// sawMenuOpen records that an expectMenu has PASSED since the last
 	// closed-check. It is not a live read of whether the menu is open —
 	// nothing but expectMenuClosed clears it, so a pick, a dismiss or a blur
@@ -136,66 +130,90 @@ func openTestPage(t *testing.T, ctx context.Context, base, query string) *rtePag
 	t.Helper()
 	p := &rtePage{t: t, ctx: ctx}
 	var mod string
-	err := chromedp.Run(ctx,
+	err := chromedp.Do(ctx,
 		chromedp.Navigate(base+"/testdata/page.html"+query),
-		chromedp.WaitVisible(`body[data-ready]`, chromedp.ByQuery),
-		chromedp.Evaluate(`window.__mod`, &mod),
+		chromedp.WaitVisible(chromedp.CSS(`body[data-ready]`)),
+		harness.Into(&mod, chromedp.Evaluate[string](`window.__mod`)),
 		// From the first frame, so a click or typed text before the first
 		// key is waited for too.
-		chromedp.Evaluate(watchSelection, nil),
+		chromedp.Evaluate[chromedp.Void](watchSelection),
 	)
 	if err != nil {
-		var loadErr string
-		_ = chromedp.Run(ctx, chromedp.Evaluate(`window.__loadError || ""`, &loadErr))
+		loadErr, _ := chromedp.Run(ctx,
+			chromedp.Evaluate[string](`window.__loadError || ""`))
 		t.Fatalf("test page did not load: %v (page error: %q)", err, loadErr)
 	}
-	p.mod = input.ModifierCtrl
+	p.mod = chromedp.ModifierCtrl
 	if mod == "meta" {
-		p.mod = input.ModifierMeta
+		p.mod = chromedp.ModifierMeta
 	}
 	return p
 }
 
 // do runs actions and fails the test outright when the browser refuses one:
 // every later step depends on the input having arrived.
-func (p *rtePage) do(what string, actions ...chromedp.Action) {
+func (p *rtePage) do(what string, actions ...chromedp.Action[chromedp.Void]) {
 	p.t.Helper()
-	if err := chromedp.Run(p.ctx, actions...); err != nil {
+	if err := chromedp.Do(p.ctx, actions...); err != nil {
 		p.t.Fatalf("%s: %v", what, err)
 	}
 }
 
+// eval decodes the script's result into out with encoding/json, as chromedp
+// v0.14's Evaluate did: a JavaScript null leaves out at its zero value, where
+// v0.21's Evaluate[T] refuses one for a type that cannot be nil.
 func (p *rtePage) eval(js string, out any) {
 	p.t.Helper()
-	p.do("evaluate "+js, chromedp.Evaluate(js, out))
+	var raw []byte
+	p.do("evaluate "+js, harness.Into(&raw, chromedp.Evaluate[[]byte](js)))
+	if raw == nil {
+		p.t.Fatalf("evaluate %s: the script returned undefined", js)
+	}
+	if err := json.Unmarshal(raw, out); err != nil {
+		p.t.Fatalf("evaluate %s: decoding %s: %v", js, raw, err)
+	}
+}
+
+// send is a step that sends one protocol command with no result, for the
+// commands chromedp has no action of its own for.
+func send[P any](
+	command cdp.Command[P, cdp.Empty], params P,
+) chromedp.Action[chromedp.Void] {
+	return chromedp.Func(
+		func(ctx context.Context, target *chromedp.Target) error {
+			_, err := cdp.Call(ctx, target, command, params)
+			return err
+		})
 }
 
 func (p *rtePage) typeText(s string) {
 	p.t.Helper()
 	// Typing moves the caret, and the key after it must not act before
 	// ProseMirror has read where.
-	p.do("type "+s, chromedp.Evaluate(watchSelection, nil), chromedp.ActionFunc(func(ctx context.Context) error {
-		return input.InsertText(s).Do(ctx)
-	}))
+	p.do("type "+s, chromedp.Evaluate[chromedp.Void](watchSelection),
+		send(input.InsertText, input.InsertTextParams{Text: s}))
 	p.awaitSelection("typing " + s)
 }
 
-func (p *rtePage) key(k string, mods ...input.Modifier) {
+func (p *rtePage) key(k string, mods ...chromedp.Modifier) {
 	p.t.Helper()
-	var m input.Modifier
+	var m chromedp.Modifier
 	for _, x := range mods {
 		m |= x
 	}
-	p.do(fmt.Sprintf("key %q", k), chromedp.Evaluate(watchSelection, nil), chromedp.ActionFunc(func(ctx context.Context) error {
+	press := func(ctx context.Context, target *chromedp.Target) error {
 		for _, r := range k {
 			for _, ev := range pressOf(r, m) {
-				if err := ev.Do(ctx); err != nil {
+				_, err := cdp.Call(ctx, target, input.DispatchKeyEvent, *ev)
+				if err != nil {
 					return err
 				}
 			}
 		}
 		return nil
-	}))
+	}
+	p.do(fmt.Sprintf("key %q", k),
+		chromedp.Evaluate[chromedp.Void](watchSelection), chromedp.Func(press))
 	// A key ProseMirror does not handle (an arrow, Home, End, Shift with any
 	// of them) moves the BROWSER's selection, and ProseMirror reads that from
 	// the selectionchange event, which the browser queues as a task. Its
@@ -215,8 +233,9 @@ func (p *rtePage) key(k string, mods ...input.Modifier) {
 func (p *rtePage) awaitSelection(after string) {
 	p.t.Helper()
 	var delivered bool
-	p.do("wait for the selection after "+after, chromedp.Evaluate(selectionDelivered, &delivered,
-		func(ep *cdpruntime.EvaluateParams) *cdpruntime.EvaluateParams { return ep.WithAwaitPromise(true) }))
+	p.do("wait for the selection after "+after,
+		harness.Into(&delivered, chromedp.Evaluate[bool](selectionDelivered,
+			chromedp.EvalAwaitPromise)))
 	if !delivered {
 		p.t.Fatalf("%s: the browser moved the selection and never delivered its selectionchange", after)
 	}
@@ -285,27 +304,27 @@ const selectionDelivered = `new Promise((resolve) => {
 // was handled — so Enter, which ProseMirror handles on keydown, broke the line
 // twice. A keyDown with text is suppressed with its keydown, as a real one is.
 // With Ctrl or Meta held a key types nothing, so it carries no text at all.
-func pressOf(r rune, m input.Modifier) []*input.DispatchKeyEventParams {
+func pressOf(r rune, m chromedp.Modifier) []*input.DispatchKeyEventParams {
 	var down, up *input.DispatchKeyEventParams
 	var text string
 	for _, ev := range kb.Encode(r) {
 		switch ev.Type {
-		case input.KeyDown:
+		case kb.KeyDown:
 			down = ev
-		case input.KeyUp:
+		case kb.KeyUp:
 			up = ev
-		case input.KeyChar:
+		case kb.KeyChar:
 			text = ev.Text
 		}
 	}
-	down.Modifiers |= m
-	up.Modifiers |= m
-	if m&(input.ModifierCtrl|input.ModifierMeta) == 0 && text != "" {
+	down.Modifiers |= int64(m)
+	up.Modifiers |= int64(m)
+	if m&(chromedp.ModifierCtrl|chromedp.ModifierMeta) == 0 && text != "" {
 		down.Text = text
 		down.UnmodifiedText = text
 	}
-	if m&input.ModifierMeta != 0 {
-		down.Commands = macEditCommands(r, m&input.ModifierShift != 0)
+	if m&chromedp.ModifierMeta != 0 {
+		down.Commands = macEditCommands(r, m&chromedp.ModifierShift != 0)
 	}
 	return []*input.DispatchKeyEventParams{down, up}
 }
@@ -342,20 +361,20 @@ func macEditCommands(r rune, shift bool) []string {
 // execCommand fires no beforeinput at all.
 func (p *rtePage) nativeUndo() {
 	p.t.Helper()
-	p.do("native undo", chromedp.ActionFunc(func(ctx context.Context) error {
-		down := input.DispatchKeyEvent(input.KeyRawDown).WithKey("Unidentified").WithCommands([]string{"undo"})
-		if err := down.Do(ctx); err != nil {
-			return err
-		}
-		return input.DispatchKeyEvent(input.KeyUp).WithKey("Unidentified").Do(ctx)
-	}))
+	p.do("native undo",
+		send(input.DispatchKeyEvent, input.DispatchKeyEventParams{
+			Type: kb.KeyRawDown, Key: "Unidentified", Commands: []string{"undo"},
+		}),
+		send(input.DispatchKeyEvent, input.DispatchKeyEventParams{
+			Type: kb.KeyUp, Key: "Unidentified",
+		}))
 }
 
 // modKey presses Mod plus k, with Shift when asked.
 func (p *rtePage) modKey(k string, shift bool) {
 	p.t.Helper()
 	if shift {
-		p.key(k, p.mod, input.ModifierShift)
+		p.key(k, p.mod, chromedp.ModifierShift)
 		return
 	}
 	p.key(k, p.mod)
@@ -363,7 +382,7 @@ func (p *rtePage) modKey(k string, shift bool) {
 
 func (p *rtePage) click(sel string) {
 	p.t.Helper()
-	p.do("click "+sel, chromedp.Click(sel, chromedp.ByQuery))
+	p.do("click "+sel, chromedp.Click(chromedp.CSS(sel)))
 }
 
 func (p *rtePage) value(id string) string {
@@ -474,28 +493,39 @@ func (p *rtePage) sleep(d time.Duration) {
 // data.
 func (p *rtePage) dragOnce(what string, x, y float64, data *input.DragData, types ...input.DispatchDragEventType) {
 	p.t.Helper()
-	p.do(what, chromedp.ActionFunc(func(ctx context.Context) error {
+	drag := func(ctx context.Context, target *chromedp.Target) error {
 		for _, ty := range types {
-			if err := input.DispatchDragEvent(ty, x, y, data).Do(ctx); err != nil {
+			_, err := cdp.Call(ctx, target, input.DispatchDragEvent,
+				input.DispatchDragEventParams{Type: ty, X: x, Y: y, Data: data})
+			if err != nil {
 				return fmt.Errorf("%s: %w", ty, err)
 			}
 		}
 		return nil
-	}))
+	}
+	p.do(what, chromedp.Func(drag))
+}
+
+// Chrome needs two moves before the drop target sees dragover.
+var dragPath = []input.DispatchDragEventType{
+	input.DispatchDragEventTypeDragEnter,
+	input.DispatchDragEventTypeDragOver,
+	input.DispatchDragEventTypeDragOver,
+	input.DispatchDragEventTypeDrop,
 }
 
 // dropFiles drags files from outside the page to (x, y) and lets go.
 func (p *rtePage) dropFiles(x, y float64, paths ...string) {
 	p.t.Helper()
 	p.dragOnce(fmt.Sprintf("drop %v", paths), x, y, &input.DragData{Files: paths, DragOperationsMask: 1},
-		input.DragEnter, input.DragOver, input.DragOver, input.Drop)
+		dragPath...)
 }
 
 // dropItems drags data (mime type → content) from outside the page to (x, y)
 // and lets go.
 func (p *rtePage) dropItems(x, y float64, items map[string]string) {
 	p.t.Helper()
-	p.dragOnce("drop items", x, y, dragItems(items), input.DragEnter, input.DragOver, input.DragOver, input.Drop)
+	p.dragOnce("drop items", x, y, dragItems(items), dragPath...)
 }
 
 func dragItems(items map[string]string) *input.DragData {
@@ -515,7 +545,7 @@ func dragItems(items map[string]string) *input.DragData {
 // draws mid-drag can be read. cancelDrag ends it.
 func (p *rtePage) hoverFiles(x, y float64, paths ...string) {
 	p.t.Helper()
-	p.dragOnce("hover files", x, y, &input.DragData{Files: paths, DragOperationsMask: 1}, input.DragEnter, input.DragOver, input.DragOver)
+	p.dragOnce("hover files", x, y, &input.DragData{Files: paths, DragOperationsMask: 1}, dragPath[:3]...)
 }
 
 // Input's dragCancel on its own dispatches no DOM event at all in headless
@@ -526,8 +556,8 @@ func (p *rtePage) hoverFiles(x, y float64, paths ...string) {
 // cancelled.
 func (p *rtePage) cancelDrag() {
 	p.t.Helper()
-	p.dragOnce("move the drag off", 1, 1, &input.DragData{DragOperationsMask: 1}, input.DragOver)
-	p.dragOnce("cancel the drag", 1, 1, &input.DragData{}, input.DragCancel)
+	p.dragOnce("move the drag off", 1, 1, &input.DragData{DragOperationsMask: 1}, input.DispatchDragEventTypeDragOver)
+	p.dragOnce("cancel the drag", 1, 1, &input.DragData{}, input.DispatchDragEventTypeDragCancel)
 }
 
 // dragElement presses on sel's centre and moves the mouse until the browser
@@ -537,40 +567,42 @@ func (p *rtePage) cancelDrag() {
 func (p *rtePage) dragElement(sel string, x, y float64) {
 	p.t.Helper()
 	from := p.rectOf(sel)
-	if p.intercepted == nil {
-		ch := make(chan *input.DragData, 4)
-		p.intercepted = ch
-		// The listener only hands the data over: calling back into the browser
-		// from inside a listener deadlocks chromedp.
-		chromedp.ListenTarget(p.ctx, func(ev any) {
-			if e, ok := ev.(*input.EventDragIntercepted); ok {
-				select {
-				case ch <- e.Data:
-				default:
-				}
-			}
-		})
-	}
-	for len(p.intercepted) > 0 {
-		<-p.intercepted
-	}
 	cx, cy := from.X+from.W/2, from.Y+from.H/2
-	p.do("start dragging "+sel,
-		input.SetInterceptDrags(true),
-		input.DispatchMouseEvent(input.MousePressed, cx, cy).WithButton(input.Left).WithButtons(1).WithClickCount(1),
-	)
+	steps := []chromedp.Action[chromedp.Void]{
+		interceptDrags(true),
+		send(input.DispatchMouseEvent, input.DispatchMouseEventParams{
+			Type: chromedp.MousePressed, X: cx, Y: cy,
+			Button: input.MouseButtonLeft, Buttons: 1, ClickCount: 1,
+		}),
+	}
 	for i := 1; i <= 5; i++ {
-		p.do("move while dragging "+sel, input.DispatchMouseEvent(input.MouseMoved, cx, cy+float64(i)*8).WithButton(input.Left).WithButtons(1))
+		steps = append(steps,
+			send(input.DispatchMouseEvent, input.DispatchMouseEventParams{
+				Type: chromedp.MouseMoved, X: cx, Y: cy + float64(i)*8,
+				Button: input.MouseButtonLeft, Buttons: 1,
+			}))
 	}
-	var data *input.DragData
-	select {
-	case data = <-p.intercepted:
-	case <-time.After(2 * time.Second):
-		p.do("release", input.DispatchMouseEvent(input.MouseReleased, cx, cy).WithButton(input.Left), input.SetInterceptDrags(false))
-		p.t.Fatalf("the drag of %s never started", sel)
+	ctx, cancel := context.WithTimeout(p.ctx, 5*time.Second)
+	defer cancel()
+	drag, err := chromedp.Run(ctx, chromedp.WaitEvent(
+		input.DragIntercepted, nil, chromedp.Steps(steps...)))
+	if err != nil {
+		p.do("release", releaseMouse(cx, cy), interceptDrags(false))
+		p.t.Fatalf("starting the drag of %s: %v", sel, err)
 	}
-	p.dragOnce("let go of "+sel, x, y, data, input.DragEnter, input.DragOver, input.DragOver, input.Drop)
-	p.do("release the mouse", input.DispatchMouseEvent(input.MouseReleased, x, y).WithButton(input.Left), input.SetInterceptDrags(false))
+	p.dragOnce("let go of "+sel, x, y, drag.Data, dragPath...)
+	p.do("release the mouse", releaseMouse(x, y), interceptDrags(false))
+}
+
+func interceptDrags(enabled bool) chromedp.Action[chromedp.Void] {
+	return send(input.SetInterceptDrags,
+		input.SetInterceptDragsParams{Enabled: enabled})
+}
+
+func releaseMouse(x, y float64) chromedp.Action[chromedp.Void] {
+	return send(input.DispatchMouseEvent, input.DispatchMouseEventParams{
+		Type: chromedp.MouseReleased, X: x, Y: y, Button: input.MouseButtonLeft,
+	})
 }
 
 // rect is an element's box in viewport coordinates.
