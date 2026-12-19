@@ -153,8 +153,9 @@ answers a third with 429.
 func Logged(logger *slog.Logger) Sender
 ```
 
-Writes the message to the log instead of sending it, with a warning on
-every send.
+`Logged` writes a warning and logs the message instead of sending it.
+For list mail with `HTML`, it returns an error without logging the
+message.
 
 This is what [`auth`](/docs/reference/auth) falls back to when you
 configure no mailer. A magic link is a live credential: anyone who can
@@ -271,7 +272,7 @@ leave out. It cannot check the logo's shape: keep the image no wider
 than 6.25 times its height, or classic Outlook draws it past the
 column.
 
-Mail to a list can carry HTML too; see [HTML on list mail](#html-on-list-mail).
+For newsletters, see [HTML on list mail](#html-on-list-mail).
 
 `Transactional` links Fiesta's embedded files into your program. An
 app that imports `ui` already has them: a program that imports `mail`
@@ -319,38 +320,46 @@ here.
 One thing this can't check: your relay has to DKIM-sign the two
 unsubscribe headers, or providers won't honour the one-click.
 
-`SendList` takes a `Sender` and refuses if it isn't a `ListSender` —
-both senders in this package are. It won't quietly fall back to `Send`,
-because that would deliver the message stripped of the unsubscribe
-header you called it for. If you wrap a `Sender`, implement
-`SendList` to pass it through.
+`SMTP`, `Submit` and `Logged` implement `ListSender`. If you wrap a
+`Sender`, implement `SendList` and forward the whole `ListMessage`.
+If the wrapper only implements `Send`, `mail.SendList` returns an
+error because `Send` would drop the unsubscribe headers.
 
 ### HTML on list mail
 
-Set `HTML` to send a formatted newsletter. `SendList` then sends one
-`multipart/alternative` message, `Body` first and `HTML` second, each
-UTF-8 and quoted-printable, under the same list headers. Headers use
-the same encoding and folding as `SendMessage`. Non-ASCII `Subject`
-values use RFC 2047 encoding. Without `HTML`, `SendList` sends exactly
-what it sent before.
+Set `HTML` to send a formatted newsletter. `SendList` sends one
+`multipart/alternative` message with the list headers. It sends
+`Body` as `text/plain` first and `HTML` as `text/html` second.
+Both parts use quoted-printable encoding. Without `HTML`, `SendList`
+sends exactly what it sent before.
 
-`Body` is required. Text-only clients display it. Put the plain-text
-version of the message in `Body`. Include the unsubscribe link in both.
-`Body` and `HTML` must be UTF-8.
+Put the plain-text version in `Body` for text-only clients. Prepare
+the HTML in your app. `SendList` does not sanitise it. Use UTF-8 for
+both versions and include the unsubscribe link in each.
 
-With `HTML`, `To` must be a bare ASCII address, such as
-`who@example.com`, with no display name. The sender's `From` address
-must also be ASCII. Without `HTML`, SMTP passes `To` unchanged to the
-relay, so a UTF-8 address such as `josé@example.com` may work. With
-`HTML`, use an ASCII address instead.
+With `HTML`, SMTP and Submit check the same headers.
 
-`SendList` refuses `HTML` without `Body`. It also refuses `HTML` through
-`Logged`: logging the text and returning `nil` would record a
-newsletter as sent.
+- Use a bare ASCII address for `To`, such as `who@example.com`, with
+  no display name.
+- Use ASCII mailboxes for the sender's `From` address and for
+  `ReplyTo`. Their display names can contain Unicode.
+- Use ASCII for `ListID`, `MessageID` and the HTTPS URL in `Unsubscribe`.
+
+Without `HTML`, SMTP passes `To` unchanged to the relay, so a UTF-8
+address such as `josé@example.com` may work. With `HTML`, use an
+ASCII address instead.
+
+Non-ASCII subjects and display names use RFC 2047 encoding. Each line
+of an encoded header is limited to 76 characters. If a mailbox cannot
+fit on its own line after an encoded display name, omit the name or
+use a shorter address.
+
+With `HTML`, `SendList` returns an error if `Body` is empty or
+`IsConfigured(sender)` is false. This includes `Logged`.
 
 A wrapper may drop `HTML` if it builds a new `ListMessage` using only
-the fields it knows. `SendList` sends `HTML` only if the sender reports
-that it supports HTML list mail:
+the fields it knows. To send HTML list mail, the wrapper must also
+implement `ListHTMLSender`.
 
 ```go
 type ListHTMLSender interface {
@@ -361,11 +370,10 @@ type ListHTMLSender interface {
 func SendsListHTML(s Sender) bool
 ```
 
-Both senders in this package support HTML. If your sender's
-`SendsListHTML()` method does not return `true`, `SendList` returns an
-error and does not send the message. To pass `HTML` through your wrapper, pass
-the whole `ListMessage` to the wrapped sender. Have your wrapper's
-`SendsListHTML` method return `mail.SendsListHTML` for that sender:
+`SMTP` and `Submit` support HTML list mail. If the sender has no
+`SendsListHTML` method or the method returns `false`, `SendList`
+refuses the HTML message. Have your wrapper's `SendsListHTML`
+method return `mail.SendsListHTML` for the wrapped sender.
 
 ```go
 func (ledger ledgerSender) SendsListHTML() bool {
@@ -382,13 +390,9 @@ before the mailing run.
 func IsConfigured(s Sender) bool
 ```
 
-`Logged` returns `nil` from `Send`, which is the right answer for a
-magic link on a dev box and the wrong one for a mailing. Run a list
-against it and you record several hundred deliveries that never
-happened, and write several hundred subscriber addresses into the log
-in plaintext on the way.
-
-So check before you start:
+Check `IsConfigured` before you start a mailing. For plain list mail,
+`Logged` can return `nil` and write the subscriber's address to the log
+even though the message never went out.
 
 ```go
 if !mail.IsConfigured(sender) {
