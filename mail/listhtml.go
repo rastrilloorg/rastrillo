@@ -4,30 +4,27 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"unicode/utf8"
 )
 
-// ListHTMLSender is a ListSender that says whether it delivers a
-// ListMessage's HTML. Both senders this package returns say yes. A
-// wrapper written before HTML existed may build a new ListMessage from
-// the old fields and drop HTML without an error, so SendList hands HTML
-// only to a sender that says it passes it on.
+// ListHTMLSender is a ListSender that delivers ListMessage.HTML. A
+// wrapper written before HTML existed may rebuild the message from the
+// old fields and drop HTML without an error, so SendList hands HTML only
+// to a sender that says it passes it on.
 type ListHTMLSender interface {
 	ListSender
 	SendsListHTML() bool
 }
 
-// SendsListHTML reports whether sender delivers ListMessage.HTML. A
-// sender that does not implement ListHTMLSender is assumed not to,
-// unlike IsConfigured's guess: guessing wrong here sends a newsletter
-// without its layout and reports it sent. A wrapper forwards it as
-// SendsListHTML(inner), after passing HTML through in SendList.
+// SendsListHTML reports whether sender delivers ListMessage.HTML. An
+// unknown sender is assumed not to, unlike IsConfigured's guess, because
+// guessing wrong here sends a newsletter without its layout and reports
+// it sent.
 func SendsListHTML(sender Sender) bool {
 	html, ok := sender.(ListHTMLSender)
 	return ok && html.SendsListHTML()
 }
 
-// listHTMLRefusal is SendList's answer to list HTML that sender may not
-// deliver as it was built, or nil.
 func listHTMLRefusal(sender Sender, list ListMessage) error {
 	switch {
 	case list.Body == "":
@@ -58,11 +55,20 @@ var errNoBody = errors.New("rastrillo/mail: list message has HTML but " +
 var errListHTMLLogged = errors.New("rastrillo/mail: Logged cannot send " +
 	"list mail with HTML; configure a relay before sending")
 
-// listAlternative is list's Body and HTML as one multipart/alternative
-// part, built as a transactional message's is.
+// listAlternative checks Body again, though SendList has, because a
+// caller can reach a sender's SendList without it. Each part is labelled
+// UTF-8, so text that is not would reach a reader as mojibake.
 func listAlternative(list ListMessage) (*part, error) {
 	if list.Body == "" {
 		return nil, errNoBody
+	}
+	for _, field := range [][2]string{
+		{"Body", list.Body}, {"HTML", list.HTML},
+	} {
+		if !utf8.ValidString(field[1]) {
+			return nil, fmt.Errorf("rastrillo/mail: list message %s is "+
+				"not UTF-8; convert it to UTF-8 before sending", field[0])
+		}
 	}
 	return alternative(Message{Text: list.Body, HTML: list.HTML})
 }

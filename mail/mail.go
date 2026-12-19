@@ -12,9 +12,9 @@
 // Plain text, one recipient per call. A transactional message may add
 // the same words as HTML: Message and SendMessage send both as
 // multipart/alternative, and Transactional lays the HTML out with
-// Fiesta's email layout. Recording attempts in an
-// emails table (vitogo's pattern) is app policy, not framework — wrap a
-// Sender if you want a ledger.
+// Fiesta's email layout. A list message may add HTML the same way.
+// Recording attempts in an emails table (vitogo's pattern) is app
+// policy, not framework — wrap a Sender if you want a ledger.
 //
 // Mail to a list needs headers a magic link does not — an unsubscribe
 // a mailbox provider will honour, an identity a reader can filter on.
