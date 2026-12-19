@@ -7,6 +7,7 @@ import (
 	netmail "net/mail"
 	"net/textproto"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -23,32 +24,17 @@ func (via listTransport) send(
 	return via.sendFrom(t, "app@example.com", list)
 }
 
-// listTransports check the envelope as well as returning the message,
-// because a right To header over a wrong RCPT TO still delivers to the
-// wrong person. fakeRelay takes one connection, so a second delivery
-// would fail the send.
+// The right To header over the wrong envelope still delivers to the
+// wrong person, so check both at the receiving end.
 var listTransports = []listTransport{
 	{"smtp", func(
 		t *testing.T, from string, list ListMessage,
 	) ([]byte, error) {
-		got, address := fakeRelay(t)
-		host, port, err := net.SplitHostPort(address)
-		if err != nil {
-			t.Fatal(err)
-		}
-		sender := SMTP(host, port, from, "", "")
-		if err := SendList(context.Background(), sender,
-			list); err != nil {
+		sender, received := listRelay(t, from)
+		if err := SendList(context.Background(), sender, list); err != nil {
 			return nil, err
 		}
-		select {
-		case wire := <-got:
-			assertOneEnvelope(t, wire)
-			return undotted(dataOf(t, wire)), nil
-		case <-time.After(5 * time.Second):
-			t.Fatal("the relay never saw the message")
-			return nil, nil
-		}
+		return received(), nil
 	}},
 	{"submit", func(
 		t *testing.T, from string, list ListMessage,
@@ -70,14 +56,38 @@ var listTransports = []listTransport{
 	}},
 }
 
-// undotted undoes SMTP's dot-stuffing (RFC 5321 4.5.2), so a line the
-// message began with a dot reads as it was written.
-func undotted(data []byte) []byte {
-	lines := strings.Split(string(data), "\r\n")
-	for index, line := range lines {
-		lines[index] = strings.TrimPrefix(line, ".")
+// fakeRelay accepts just one connection. A second dial could sit in
+// the listen queue unnoticed until the sender's timeout.
+func listRelay(t *testing.T, from string) (*smtpSender, func() []byte) {
+	t.Helper()
+	got, address := fakeRelay(t)
+	host, port, err := net.SplitHostPort(address)
+	if err != nil {
+		t.Fatal(err)
 	}
-	return []byte(strings.Join(lines, "\r\n"))
+	sender := SMTP(host, port, from, "", "").(*smtpSender)
+	var dials atomic.Int32
+	sender.dial = func(
+		ctx context.Context, network, address string,
+	) (net.Conn, error) {
+		if dials.Add(1) > 1 {
+			return nil, errDialled
+		}
+		return (&net.Dialer{}).DialContext(ctx, network, address)
+	}
+	return sender, func() []byte {
+		t.Helper()
+		if count := dials.Load(); count != 1 {
+			t.Fatalf("the sender dialled %d times, want one", count)
+		}
+		select {
+		case wire := <-got:
+			return listData(t, wire)
+		case <-time.After(5 * time.Second):
+			t.Fatal("the relay never saw the message")
+			return nil
+		}
+	}
 }
 
 const leave = "https://example.com/u/abc?x=1"
@@ -119,6 +129,27 @@ func TestListHTMLGoesOutAsOneMessageWithItsListHeaders(t *testing.T) {
 		if id := onlyHeader(t, again, "Message-Id"); id !=
 			"<issue-4@example.com>" {
 			t.Errorf("%s: a second send has Message-Id %q", via.name, id)
+		}
+	}
+}
+
+// A literal DATA line belongs to the newsletter. A lone dot must
+// survive SMTP's end-of-message convention too.
+func TestListHTMLKeepsSMTPCommandsInTheBody(t *testing.T) {
+	list := htmlList
+	list.Body = "report\nDATA\n.\n..more\n"
+	list.HTML = "<pre>\n" + list.Body + "</pre>"
+	for _, via := range listTransports {
+		raw, err := via.send(t, list)
+		if err != nil {
+			t.Fatalf("%s: %v", via.name, err)
+		}
+		parts := readAlternatives(t, raw)
+		for index, want := range []string{list.Body, list.HTML} {
+			if parts[index][1] != string(crlf([]byte(want))) {
+				t.Errorf("%s part %d read as %q", via.name, index,
+					parts[index][1])
+			}
 		}
 	}
 }
@@ -175,15 +206,15 @@ func onlyHeader(t *testing.T, raw []byte, header string) string {
 	return values[0]
 }
 
-// assertOneEnvelope wants a relay conversation to name the sender and
-// who@example.com once each before its one DATA. MAIL FROM may carry
-// parameters (BODY=8BITMIME), so a command is matched by its start.
-func assertOneEnvelope(t *testing.T, wire string) {
+// A newsletter may contain SMTP commands as text. Only commands
+// outside the dot-stuffed body can start a second delivery.
+func listData(t *testing.T, wire string) []byte {
 	t.Helper()
-	if count := strings.Count(wire, "\r\nDATA\r\n"); count != 1 {
-		t.Fatalf("the client sent DATA %d times:\n%s", count, wire)
+	commands, data, started := strings.Cut(wire, "\r\nDATA\r\n")
+	body, rest, ended := strings.Cut(data, "\r\n.\r\n")
+	if !started || !ended || rest != "QUIT\r\n" {
+		t.Fatalf("want one DATA followed by QUIT:\n%s", wire)
 	}
-	commands, _, _ := strings.Cut(wire, "\r\nDATA\r\n")
 	want := map[string]string{
 		"MAIL FROM:": "MAIL FROM:<app@example.com>",
 		"RCPT TO:":   "RCPT TO:<who@example.com>",
@@ -195,10 +226,17 @@ func assertOneEnvelope(t *testing.T, wire string) {
 				seen = append(seen, command)
 			}
 		}
-		if len(seen) != 1 || !strings.HasPrefix(seen[0], line) {
+		// MAIL FROM can carry the relay's 8BITMIME parameter.
+		if len(seen) != 1 ||
+			(seen[0] != line && !strings.HasPrefix(seen[0], line+" ")) {
 			t.Fatalf("%s commands %q, want one %s", verb, seen, line)
 		}
 	}
+	lines := strings.Split(body, "\r\n")
+	for index, line := range lines {
+		lines[index] = strings.TrimPrefix(line, ".")
+	}
+	return []byte(strings.Join(lines, "\r\n") + "\r\n")
 }
 
 // A decoder also accepts raw UTF-8 and overlong encoded lines. Check

@@ -4,10 +4,8 @@ import (
 	"context"
 	"errors"
 	"log/slog"
-	"net"
 	"strings"
 	"testing"
-	"time"
 )
 
 // oldWrapper is a wrapper written before list HTML: it passes list mail
@@ -82,26 +80,17 @@ func TestSendListRefusesListHTMLToAWrapperThatHasNotSaid(t *testing.T) {
 	}
 }
 
-// A wrapper that says it passes HTML on gets it, and it reaches the
-// relay as one message with its list headers.
 func TestAWrapperThatSaysSoSendsListHTML(t *testing.T) {
-	got, address := fakeRelay(t)
-	host, port, err := net.SplitHostPort(address)
-	if err != nil {
-		t.Fatal(err)
-	}
+	inner, received := listRelay(t, "app@example.com")
 	called := false
-	inner := SMTP(host, port, "app@example.com", "", "").(ListSender)
 	wrapper := newWrapper{oldWrapper{inner, &called}}
 	if err := SendList(context.Background(), wrapper, htmlList); err != nil {
 		t.Fatalf("SendList: %v", err)
 	}
-	select {
-	case wire := <-got:
-		assertListAlternative(t, "wrapped smtp", undotted(dataOf(t, wire)))
-	case <-time.After(5 * time.Second):
-		t.Fatal("the relay never saw the message")
+	if !called {
+		t.Fatal("SendList skipped the wrapper")
 	}
+	assertListAlternative(t, "wrapped smtp", received())
 }
 
 // A wrapper around Logged that forwards both answers is refused list
