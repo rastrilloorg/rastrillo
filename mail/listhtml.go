@@ -7,19 +7,17 @@ import (
 	"unicode/utf8"
 )
 
-// ListHTMLSender is a ListSender that delivers ListMessage.HTML. A
-// wrapper written before HTML existed may rebuild the message from the
-// old fields and drop HTML without an error, so SendList hands HTML only
-// to a sender that says it passes it on.
+// ListHTMLSender reports whether a ListSender preserves ListMessage.HTML.
+// An older wrapper may rebuild the message from the fields it knows and
+// discard HTML without an error.
 type ListHTMLSender interface {
 	ListSender
 	SendsListHTML() bool
 }
 
-// SendsListHTML reports whether sender delivers ListMessage.HTML. An
-// unknown sender is assumed not to, unlike IsConfigured's guess, because
-// guessing wrong here sends a newsletter without its layout and reports
-// it sent.
+// SendsListHTML requires explicit support so a wrapper can safely
+// forward its inner sender's answer. Check IsConfigured separately
+// before starting a mailing.
 func SendsListHTML(sender Sender) bool {
 	html, ok := sender.(ListHTMLSender)
 	return ok && html.SendsListHTML()
@@ -44,15 +42,11 @@ func (sender *smtpSender) SendsListHTML() bool { return true }
 
 func (sender *submitSender) SendsListHTML() bool { return true }
 
-// errNoBody is the refusal of list HTML without Body, for errNoText's
-// reason: HTML alone reaches a reader whose client shows text as
-// nothing at all.
+// Without Body a text-only client would show a blank newsletter.
 var errNoBody = errors.New("rastrillo/mail: list message has HTML but " +
 	"no Body; set Body to the plain-text version of the message")
 
-// errListHTMLLogged is Logged's answer to list HTML. Logging the text and
-// returning nil would report a newsletter as sent that went nowhere, and
-// one that was not even what the caller built.
+// Returning nil from Logged would mark a newsletter as delivered.
 var errListHTMLLogged = errors.New("rastrillo/mail: Logged cannot send " +
 	"list mail with HTML; configure a relay before sending")
 
@@ -80,9 +74,8 @@ func listAlternative(list ListMessage) (*part, error) {
 	return alternative(Message{Text: list.Body, HTML: list.HTML})
 }
 
-// sendListHTML sends list as text and HTML with its list headers. The
-// headers are encoded and folded as SendMessage's are, so a plain list
-// message keeps its historical raw headers and only HTML changes them.
+// Keep MIME header encoding off SMTP's plain path so existing list
+// mail retains its original headers and envelope.
 func (sender *smtpSender) sendListHTML(
 	ctx context.Context, list ListMessage,
 ) error {

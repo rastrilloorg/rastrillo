@@ -18,7 +18,6 @@ import (
 	"time"
 )
 
-// refusingSMTP is an SMTP sender that fails the test if it dials.
 func refusingSMTP(t *testing.T) *smtpSender {
 	sender := SMTP("relay.example.com", "587", "app@example.com", "",
 		"").(*smtpSender)
@@ -29,9 +28,7 @@ func refusingSMTP(t *testing.T) *smtpSender {
 	return sender
 }
 
-// List HTML with no Body, text that is not UTF-8, an address the MIME
-// headers cannot carry, or an unsubscribe a provider cannot act on, is
-// refused on both transports before anything is sent.
+// A network error would hide whether local validation ran.
 func TestListHTMLIsRefusedBeforeSending(t *testing.T) {
 	for name, test := range map[string]struct {
 		change func(*ListMessage)
@@ -97,9 +94,8 @@ func unsubscribe(address string) func(*ListMessage) {
 	return func(list *ListMessage) { list.Unsubscribe = address }
 }
 
-// A relay that refuses list HTML is a refusal the caller can retry, a
-// relay that hangs up after the message is a send in doubt, and the
-// relay's own reply survives the wrapping, as for plain mail.
+// Retrying a lost DATA reply could send two newsletters. A failure at
+// QUIT is later, when the relay has already accepted the message.
 func TestListHTMLKeepsTheRelaysAnswer(t *testing.T) {
 	for name, test := range map[string]struct {
 		script          scriptedRelay
@@ -133,8 +129,6 @@ func TestListHTMLKeepsTheRelaysAnswer(t *testing.T) {
 	}
 }
 
-// The platform's refusal of list HTML is the typed SubmitError plain
-// mail gets, for the one message it was sent.
 func TestListHTMLKeepsThePlatformsAnswer(t *testing.T) {
 	fake := newFakeControl(t, fakeAnswer{403, CodeFromNotAllowed, ""})
 	err := SendList(context.Background(), fake.sender("app@example.com"),
@@ -306,8 +300,7 @@ func pendingListSubmission(
 	return conn, done
 }
 
-// Logged refuses list HTML rather than log it and report a newsletter
-// sent, and logs nothing: plain list mail is logged as before.
+// Refusing HTML must also keep the subscriber's address out of the log.
 func TestLoggedRefusesListHTML(t *testing.T) {
 	listenOnLoopback(t)
 	var buffer bytes.Buffer

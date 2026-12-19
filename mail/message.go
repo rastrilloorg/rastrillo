@@ -72,11 +72,8 @@ func (sender *smtpSender) SendMessage(
 		ListMessage{To: message.To, Subject: message.Subject}, *body)
 }
 
-// sendMIME sends list's headers around body, as the submit path writes
-// them, encoded and folded: a translated Subject is the ordinary case
-// here, where Send's historical raw headers would put UTF-8 in a
-// header. The envelope takes bare addresses, as the submit path's does:
-// a display name the header can now carry has no place in MAIL FROM.
+// Share Submit's header checks so translated subjects reach the relay
+// as ASCII. A display name belongs in From and cannot go in MAIL FROM.
 func (sender *smtpSender) sendMIME(
 	ctx context.Context, list ListMessage, body part,
 ) error {

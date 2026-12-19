@@ -9,12 +9,12 @@
 // interface, so any Sender drops straight into the auth package's
 // magic-link flow without an adapter.
 //
-// Plain text, one recipient per call. A transactional message may add
-// the same words as HTML: Message and SendMessage send both as
-// multipart/alternative, and Transactional lays the HTML out with
-// Fiesta's email layout. A list message may add HTML the same way.
-// Recording attempts in an emails table (vitogo's pattern) is app
-// policy, not framework — wrap a Sender if you want a ledger.
+// SendMessage and SendList can pair HTML with plain text so readers
+// whose clients cannot display HTML still receive the message.
+// Transactional lays out the HTML for one-person mail with Fiesta.
+//
+// Each call has one recipient, so an app can record individual
+// delivery attempts in its ledger by wrapping a Sender.
 //
 // Mail to a list needs headers a magic link does not — an unsubscribe
 // a mailbox provider will honour, an identity a reader can filter on.
@@ -43,10 +43,8 @@ type Sender interface {
 	Send(ctx context.Context, to, subject, body string) error
 }
 
-// ListSender additionally delivers a ListMessage. Both senders this
-// package returns implement it; a wrapper around a Sender does not
-// unless it says so, which is why SendList exists to ask. A ListMessage
-// with HTML needs ListHTMLSender as well.
+// ListSender lets a wrapper forward the list headers that Send would
+// lose. A wrapper that also preserves HTML should implement ListHTMLSender.
 type ListSender interface {
 	Sender
 	SendList(ctx context.Context, m ListMessage) error
@@ -112,18 +110,14 @@ type ListMessage struct {
 	// no-reply address.
 	ReplyTo string
 
-	// HTML is Body laid out, sent beside it as multipart/alternative
-	// with the same headers. Body stays required: it is what a client
-	// that shows text displays. Empty sends Body alone, exactly as
-	// before HTML existed.
+	// HTML is an optional alternative to Body in the same message.
+	// Supply both in UTF-8 so text-only clients can show the same words.
 	HTML string
 }
 
-// SendList sends m through s, which must be a ListSender. It refuses
-// rather than quietly falling back to Send: dropping to Send would
-// deliver the message without its List-Unsubscribe, which is the one
-// header the caller reached for this method to get. HTML goes only to a
-// sender that says it delivers it (SendsListHTML), for the same reason.
+// SendList requires a ListSender because falling back to Send would
+// strip the unsubscribe headers. With HTML it also requires a configured
+// sender that reports support through SendsListHTML.
 func SendList(ctx context.Context, s Sender, m ListMessage) error {
 	ls, ok := s.(ListSender)
 	if !ok {

@@ -48,10 +48,8 @@ func TestATextOnlyMessageIsUnchanged(t *testing.T) {
 	}
 }
 
-// goldenList is a list message with every list header set, a long
-// subject that is not ASCII and a body line over 76 characters, so a
-// change to any header, to folding or to the body's encoding shows up
-// in the goldens below.
+// The translated subject and long body line expose any change to
+// Submit's historical folding and quoted-printable encoding.
 var goldenList = ListMessage{
 	To: "who@example.com",
 	Subject: "Número 4: the long-awaited issue, with news from every " +
@@ -64,9 +62,6 @@ var goldenList = ListMessage{
 	ReplyTo:     "editor@example.com",
 }
 
-// A list message with no HTML is the bytes it was before list mail
-// could carry HTML, on both transports: every newsletter an app already
-// sends is one of these.
 func TestAPlainListMessageIsUnchanged(t *testing.T) {
 	smtpRaw, err := message("app@example.com", goldenList, goldenDate)
 	if err != nil {
@@ -108,9 +103,8 @@ func TestAPlainListMessageIsUnchanged(t *testing.T) {
 	}
 }
 
-// The goldens pin what message and submitMessage build; this pins that
-// SendList with no HTML still puts exactly that on the wire, on both
-// transports, rather than taking another path to the relay.
+// Testing the builders alone would miss SendList choosing the wrong
+// path for a plain newsletter.
 func TestAPlainListMessageGoesOutAsItsGolden(t *testing.T) {
 	for _, via := range listTransports {
 		raw, err := via.send(t, goldenList)
@@ -122,8 +116,7 @@ func TestAPlainListMessageGoesOutAsItsGolden(t *testing.T) {
 			t.Fatalf("%s: %v", via.name, err)
 		}
 		want, err := message("app@example.com", goldenList, date)
-		// net/smtp's DATA writer ends each line CRLF; the submit path
-		// sends its own bytes untouched.
+		// Only net/smtp's DATA writer changes line endings in transit.
 		want = crlf(want)
 		if via.name == "submit" {
 			want, err = submitMessage("app@example.com", goldenList, date)
@@ -137,7 +130,6 @@ func TestAPlainListMessageGoesOutAsItsGolden(t *testing.T) {
 	}
 }
 
-// wireDate is raw's Date header, the one value that differs per send.
 func wireDate(t *testing.T, raw []byte) string {
 	t.Helper()
 	_, rest, ok := strings.Cut(string(raw), "\r\nDate: ")

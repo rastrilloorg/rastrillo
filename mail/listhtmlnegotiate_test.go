@@ -8,9 +8,7 @@ import (
 	"testing"
 )
 
-// oldWrapper is a wrapper written before list HTML: it passes list mail
-// on by rebuilding the message from the fields it knew, and so drops
-// HTML without an error.
+// Copying only the fields known to an old wrapper silently loses HTML.
 type oldWrapper struct {
 	inner  ListSender
 	called *bool
@@ -32,7 +30,6 @@ func (wrapper oldWrapper) SendList(
 		ReplyTo: list.ReplyTo})
 }
 
-// newWrapper passes HTML through and says so.
 type newWrapper struct{ oldWrapper }
 
 func (wrapper newWrapper) SendList(
@@ -46,16 +43,13 @@ func (wrapper newWrapper) SendsListHTML() bool {
 	return SendsListHTML(wrapper.inner)
 }
 
-// loggedWrapper is newWrapper around Logged, forwarding Delivers too.
 type loggedWrapper struct{ newWrapper }
 
 func (wrapper loggedWrapper) Delivers() bool {
 	return IsConfigured(wrapper.inner)
 }
 
-// A wrapper that has not said it passes HTML on is refused list HTML
-// before it is called, rather than handed a newsletter it would send
-// without its layout and report sent. Plain list mail reaches it.
+// Existing wrappers must still work for plain newsletters.
 func TestSendListRefusesListHTMLToAWrapperThatHasNotSaid(t *testing.T) {
 	fake := newFakeControl(t)
 	called := false
@@ -106,8 +100,6 @@ func TestSendListHonoursAWrapperThatDeclinesHTML(t *testing.T) {
 	}
 }
 
-// A wrapper around Logged that forwards both answers is refused list
-// HTML as Logged is, before it is called.
 func TestAWrapperAroundLoggedIsRefusedListHTML(t *testing.T) {
 	called := false
 	inner := Logged(slog.New(slog.DiscardHandler)).(ListSender)
@@ -145,8 +137,6 @@ func TestSendsListHTML(t *testing.T) {
 	}
 }
 
-// List HTML with no Body is refused by SendList itself, so a wrapper
-// that says it sends HTML is not called with it.
 func TestSendListRefusesListHTMLWithoutBodyBeforeAWrapper(t *testing.T) {
 	called := false
 	wrapper := newWrapper{oldWrapper{refusingSMTP(t), &called}}

@@ -92,9 +92,8 @@ func listRelay(t *testing.T, from string) (*smtpSender, func() []byte) {
 
 const leave = "https://example.com/u/abc?x=1"
 
-// htmlList is a newsletter whose two parts and Subject each need
-// encoding: Unicode in each, a text line and an HTML line far over 76
-// characters, and the leave link in both parts, where a reader sees it.
+// Long lines and Unicode force both parts through the encoder. The
+// reader needs the leave link even if the client hides the list headers.
 var htmlList = ListMessage{
 	To:      "who@example.com",
 	Subject: "Número 4: café, ñandú, 日本語 and news from every corner",
@@ -111,10 +110,7 @@ var htmlList = ListMessage{
 	ReplyTo:     "Editor <editor@example.com>",
 }
 
-// List mail with HTML goes out on both transports as one message:
-// multipart/alternative, text then HTML, each decoding to the words
-// that went in, under exactly one of each list header, the same
-// Message-Id on every send.
+// A retry needs the same Message-Id even with a fresh MIME boundary.
 func TestListHTMLGoesOutAsOneMessageWithItsListHeaders(t *testing.T) {
 	for _, via := range listTransports {
 		first, err := via.send(t, htmlList)
@@ -154,8 +150,6 @@ func TestListHTMLKeepsSMTPCommandsInTheBody(t *testing.T) {
 	}
 }
 
-// assertListAlternative reads raw back as a client would, so it holds
-// whatever the framing and header order become.
 func assertListAlternative(t *testing.T, name string, raw []byte) {
 	t.Helper()
 	parts := readAlternatives(t, raw)
