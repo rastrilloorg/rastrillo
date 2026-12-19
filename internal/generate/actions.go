@@ -282,20 +282,19 @@ func mainSubColumns(r rastrillo.Resource) (main column, sub column, hasSub bool)
 // column reads the <field>Text local displayStmts formatted; a form
 // shows money through formView.Money instead, so a form leaves it out.
 //
-// A richtext column is never handed over as stored. Show gets its
-// words (the editor's Text), since detail-list prints a string. The
-// form gets what the field would store now (the editor's Normalize):
-// the editor mounts over it, and an old row's markup, a style
-// attribute say, would otherwise reach the page and trip the CSP.
+// A detail-list needs plain words. On edit, normalise old rows before
+// mounting the editor so stray style attributes cannot trip the CSP.
 func fieldsMapLiteral(r rastrillo.Resource, v string, show bool) string {
 	var b strings.Builder
 	b.WriteString("map[string]string{\n")
 	for _, c := range columns(r) {
 		switch {
 		case c.Kind == rastrillo.RichText && show:
-			fmt.Fprintf(&b, "%q: %s.Text(%s.%s),\n", c.Name, editorExpr(r, c.Name), v, c.Name)
+			fmt.Fprintf(&b, "%q: %s.Text(%s.%s),\n", c.Name,
+				editorExpr(r, c.Name), v, c.Name)
 		case c.Kind == rastrillo.RichText:
-			fmt.Fprintf(&b, "%q: %s.Normalize(%s.%s),\n", c.Name, editorExpr(r, c.Name), v, c.Name)
+			fmt.Fprintf(&b, "%q: %s.Normalize(%s.%s),\n", c.Name,
+				editorExpr(r, c.Name), v, c.Name)
 		case c.Kind != rastrillo.Money:
 			fmt.Fprintf(&b, "%q: %s.%s,\n", c.Name, v, c.Name)
 		case show:
@@ -353,24 +352,6 @@ func refuseStmts(r rastrillo.Resource, what string) string {
 // package ops_<name> at <module>/gen/ops/<name> (opsgen's Emit).
 func opsImport(r rastrillo.Resource, module string) (alias, path string) {
 	return "ops_" + r.Name, module + "/gen/ops/" + r.Name
-}
-
-// editorExpr is richtext field name's rte.Field as an action names
-// it: the var the operations package declares (shape.Editors), read
-// through the action's import of that package.
-func editorExpr(resource rastrillo.Resource, name string) string {
-	alias, _ := opsImport(resource, "")
-	return alias + "." + shape.EditorVar(resource, name)
-}
-
-// rteImport is the import line an action that declares formView adds
-// when r has richtext fields: formView's Editor method returns an
-// rte.Field.
-func rteImport(resource rastrillo.Resource) string {
-	if len(shape.Editors(resource)) == 0 {
-		return ""
-	}
-	return "\t\"amadan.net/rastrillo/rastrillo/rte\"\n"
 }
 
 // actionImportLines renders the module import lines every generated
@@ -521,28 +502,6 @@ type formView struct {
 	AdvancedAction string
 }
 ` + editorMethod(r)
-}
-
-// editorMethod is formView's Editor method, or "" for a resource with
-// no richtext field.
-func editorMethod(resource rastrillo.Resource) string {
-	eds := shape.Editors(resource)
-	if len(eds) == 0 {
-		return ""
-	}
-	var output strings.Builder
-	output.WriteString(`
-// Editor is the rte.Field form.html hands rte-field for the richtext
-// field name: the one the operations normalise through. An unknown name
-// stops the render rather than draw an editor in a format nobody chose.
-func (formView) Editor(name string) (rte.Field, error) {
-	switch name {
-`)
-	for _, editor := range eds {
-		fmt.Fprintf(&output, "case %q:\nreturn %s, nil\n", editor.Field, editorExpr(resource, editor.Field))
-	}
-	fmt.Fprintf(&output, "}\nreturn rte.Field{}, fmt.Errorf(\"%s: %%q is not a richtext field\", name)\n}\n", resource.Name)
-	return output.String()
 }
 
 // currencyImport is the import line an action that formats amounts
@@ -854,12 +813,7 @@ func actionIndexPOST(r rastrillo.Resource, module string) string {
 	money := moneyFields(order)
 
 	var b strings.Builder
-	b.WriteString("import (\n")
-	if canFail {
-		b.WriteString("\t\"errors\"\n")
-	}
-	b.WriteString("\t\"fmt\"\n")
-	b.WriteString("\t\"net/http\"\n\n")
+	b.WriteString(postImports(canFail))
 	b.WriteString(actionImportLines(r, len(order) > 0, len(order) > 0, true))
 	b.WriteString(rteImport(r))
 	fmt.Fprintf(&b, "\t%s %q\n", ops, path)
@@ -1093,12 +1047,7 @@ func updatePOST(r rastrillo.Resource, module string, group, other []rastrillo.Fi
 	}
 
 	var b strings.Builder
-	b.WriteString("import (\n")
-	if groupHasValidation {
-		b.WriteString("\t\"errors\"\n")
-	}
-	b.WriteString("\t\"fmt\"\n")
-	b.WriteString("\t\"net/http\"\n\n")
+	b.WriteString(postImports(groupHasValidation))
 	// The operation refuses an amount whose currency is not the one the
 	// field now holds, for either store kind (opsgen's settle). This
 	// action sends only the currency it read, so that refusal means the
@@ -1229,41 +1178,6 @@ func actionEditBasicsPOST(r rastrillo.Resource, module string) string {
 
 func actionEditAdvancedPOST(r rastrillo.Resource, module string) string {
 	return updatePOST(r, module, r.Form.Advanced, r.Form.Basics, "Advanced")
-}
-
-// ── field parsing shared by Create and both Update actions ─────────
-
-// parseCall emits the one form.Parse call a POST action opens with —
-// the same documented helper a hand-written app uses (form.Field's
-// kinds carry the parse/trim/echo rules that used to be stamped here
-// as per-field statements). A text field carries no Required: that
-// check is the operation's, so both doors refuse the same blank. A
-// money field's is moneyField's: edit says whether it reads the
-// record's currency and amount or the resource default.
-func parseCall(r rastrillo.Resource, fields []rastrillo.Field, edit bool) string {
-	var b strings.Builder
-	b.WriteString("p := form.Parse(r,\n")
-	for _, f := range fields {
-		if f.Kind == rastrillo.Money {
-			b.WriteString(moneyField(f, edit, r) + ",\n")
-			continue
-		}
-		parts := []string{fmt.Sprintf("Name: %q", f.Name)}
-		switch f.Kind {
-		case rastrillo.Textarea:
-			parts = append(parts, "Kind: form.Textarea")
-		case rastrillo.RichText:
-			// A textarea, untrimmed, whose value is what the editor
-			// would store: the echo on a refused save and the Required
-			// check both see the normalised value. NormalizeFor reads
-			// the request for the editor's mark, so text typed without
-			// the editor is read as text and keeps every character.
-			parts = append(parts, "Kind: form.Textarea", fmt.Sprintf("Normalize: %s.NormalizeFor(r, %q)", editorExpr(r, f.Name), f.Name))
-		}
-		b.WriteString("form.Field{" + strings.Join(parts, ", ") + "},\n")
-	}
-	b.WriteString(")\n")
-	return b.String()
 }
 
 // fieldsCanFail reports whether any field can be refused — a Money

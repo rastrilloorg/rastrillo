@@ -144,20 +144,21 @@ func clearable(p *form.Parsed, name, code string) op.Nullable[op.Money] {
 }
 `
 
-// displayStmts formats c's amount off record v into <field>Text, and
-// returns the expression that reads it; a richtext column is read as
-// its editor's Text (its words, not its markup), and any other column
-// as it is. idExpr names the row in a failure.
-func displayStmts(b *strings.Builder, resource rastrillo.Resource, v string, c column, idExpr string) string {
-	if c.Kind == rastrillo.RichText {
-		return editorExpr(resource, c.Name) + ".Text(" + v + "." + c.Name + ")"
+// A list row needs an editor's words and a localised amount. Only money
+// can fail during display, in which case idExpr identifies the row.
+func displayStmts(out *strings.Builder, resource rastrillo.Resource,
+	record string, column column, idExpr string,
+) string {
+	value := record + "." + column.Name
+	if column.Kind == rastrillo.RichText {
+		return editorExpr(resource, column.Name) + ".Text(" + value + ")"
 	}
-	if c.Kind != rastrillo.Money {
-		return v + "." + c.Name
+	if column.Kind != rastrillo.Money {
+		return value
 	}
-	text := lowerFirst(c.Name) + "Text"
-	fmt.Fprintf(b, "%s, ok := money(ctx, w, r, %s, %q, %s.%s)\nif !ok {\n\treturn\n}\n",
-		text, idExpr, c.Name, v, c.Name)
+	text := lowerFirst(column.Name) + "Text"
+	fmt.Fprintf(out, "%s, ok := money(ctx, w, r, %s, %q, %s)\n"+
+		"if !ok {\n\treturn\n}\n", text, idExpr, column.Name, value)
 	return text
 }
 

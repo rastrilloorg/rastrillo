@@ -112,15 +112,9 @@ type column = shape.Column
 
 func columns(r rastrillo.Resource) []column { return shape.Columns(r) }
 
-// kindSQLType is the single Kind→SQL map the boundary rule (money
-// stores as an integer, never a float) lives behind: text, textarea
-// and richtext collapse to the same TEXT column (so switching a
-// textarea to richtext needs no migration), money's amount column is INTEGER
-// (columnDefs adds its currency beside it). Every Kind
-// Validate accepts has an entry here; an unrecognized Kind means
-// Validate's own set of accepted kinds and this map have drifted, which
-// Validate guarantees cannot happen for a resource that reached this
-// emitter — so sqlColumnType panics rather than emitting bad SQL.
+// Switching a textarea to richtext needs no schema change. Money uses
+// integer amounts, with the currency added by columnDefs. Panic on an
+// unknown kind so a new declaration cannot silently get the wrong type.
 var kindSQLType = map[rastrillo.Kind]string{
 	rastrillo.Text:     "TEXT NOT NULL DEFAULT ''",
 	rastrillo.Textarea: "TEXT NOT NULL DEFAULT ''",

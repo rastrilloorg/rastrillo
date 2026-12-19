@@ -185,7 +185,8 @@ if in.%[2]s.Set && !in.%[2]s.Null {
 		case f.Money:
 			fmt.Fprintf(&b, "%[1]sMinor: %[2]sMinor,\n%[1]sCurrency: %[2]sCurrency,\n", f.Name, local)
 		default:
-			fmt.Fprintf(&b, "%s: %s,\n", f.Name, stored(f, "in."+f.Name+".Value"))
+			fmt.Fprintf(&b, "%s: %s,\n", f.Name,
+				stored(f, "in."+f.Name+".Value"))
 		}
 	}
 	fmt.Fprintf(&b, `Now: %[2]s,
@@ -318,7 +319,8 @@ func update(ctx context.Context, rc *rastrillo.Ctx, id int64, in UpdateInput) er
 		case f.Money:
 			fmt.Fprintf(&b, "if in.%[1]s.Set {\nif arg.%[1]sMinor, arg.%[1]sCurrency, err = settle(%[1]q, in.%[1]s.Value, row.%[1]sCurrency); err != nil {\nreturn err\n}\n}\n", f.Name)
 		default:
-			fmt.Fprintf(&b, "if in.%[1]s.Set {\narg.%[1]s = %[2]s\n}\n", f.Name, stored(f, "in."+f.Name+".Value"))
+			fmt.Fprintf(&b, "if in.%[1]s.Set {\narg.%[1]s = %[2]s\n}\n",
+				f.Name, stored(f, "in."+f.Name+".Value"))
 		}
 	}
 	fmt.Fprintf(&b, `n, err := store.Update%s(ctx, arg)
@@ -371,7 +373,9 @@ if err != nil {
 }
 `, f.Name, r.Singular)
 		default:
-			fmt.Fprintf(&b, "if in.%[1]s.Set {\nv := %[2]s\narg.%[1]s = &v\n}\n", f.Name, stored(f, "in."+f.Name+".Value"))
+			fmt.Fprintf(&b, "if in.%[1]s.Set {\nv := %[2]s\n"+
+				"arg.%[1]s = &v\n}\n",
+				f.Name, stored(f, "in."+f.Name+".Value"))
 		}
 	}
 	fmt.Fprintf(&b, "n, err := %s.New(rc.DB).Update%s(ctx, rc.Actor.String(), arg)\n", r.Alias, r.Singular)

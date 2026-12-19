@@ -20,20 +20,7 @@ func typesGo(r resource) string {
 	b.WriteString(comment(fmt.Sprintf("Package %s holds the %s resource's operations: one function per action, called by the page door and the API door alike, so the rules are written once. A hand-written list.go, get.go, create.go, update.go or delete.go under ops/%s/ replaces the generated file of that name; this file is the contract and stays.", r.Pkg, r.Name, r.Name)))
 	fmt.Fprintf(&b, "package %s\n\n", r.Pkg)
 
-	std := []string{"context", "database/sql", "encoding/json", "errors"}
-	mod := []string{}
-	if money {
-		std = append(std, "fmt")
-		mod = append(mod, "currency")
-	}
-	if r.requiredText() {
-		std = append(std, "strings")
-	}
-	mod = append(mod, "op")
-	if len(r.Editors) > 0 {
-		mod = append(mod, "rte")
-	}
-	b.WriteString(imports(std, mod, &r))
+	b.WriteString(typeImports(r))
 
 	// The result type.
 	b.WriteString(comment(fmt.Sprintf("%s is one %s as both doors answer it. It is the API's result type and never a template's view model, so a field the manifest declares cannot go missing from one door only.", r.Singular, r.HumanOne)))
@@ -134,36 +121,6 @@ func inputType(f field) string {
 	return "op.Opt[string]"
 }
 
-// editors declares each richtext field's rte.Field, the one value that
-// says what the field allows and how it is stored. It is here, in the
-// file that stays when a hand-written create.go or update.go replaces
-// the generated one, because everything reads it: both operations
-// normalise through it, the form actions parse with it, the form
-// template hands it to rte-field, and a page that shows the value reads
-// it with Render or Text. Change the field here and all of them follow.
-func editors(resource resource) string {
-	var output strings.Builder
-	for _, editor := range resource.Editors {
-		output.WriteString(comment(fmt.Sprintf("%s is what %s allows and how it is stored. Create and Update store what its Normalize returns, which reads an API value as the format's own markup; the form parses with its NormalizeFor first, which reads text typed without the editor as text, and hands it to rte-field; a page shows the stored value through its Render.", editor.Var, editor.Field)))
-		fmt.Fprintf(&output, "var %s = %s\n\n", editor.Var, editor.Value)
-	}
-	return output.String()
-}
-
-// required is the emptiness test behind f's required check. A richtext
-// value is markup, so it asks the editor what it would store: Create and
-// Update store Normalize's answer, and Normalize stores "" for exactly the
-// values with nothing to show ("<p></p>", a lone direction mark) and keeps
-// one holding only an atom. Asking Text instead disagreed both ways: an
-// atom whose words are empty failed, and a format character, which
-// TrimSpace leaves, passed and was then stored as "".
-func required(field field) string {
-	if field.Editor != "" {
-		return fmt.Sprintf("%s.Normalize(in.%s.Value) == \"\"", field.Editor, field.Name)
-	}
-	return fmt.Sprintf("strings.TrimSpace(in.%s.Value) == \"\"", field.Name)
-}
-
 // validators renders ValidateCreate and ValidateUpdate. The required
 // message is the English form.Parse gives a text field today, computed
 // here and emitted as a literal, so both doors say the same words.
@@ -176,14 +133,17 @@ func ValidateCreate(in CreateInput) map[string]string {
 	errs := map[string]string{}
 `)
 	for _, f := range r.Fields {
-		msg := fmt.Sprintf("%s is required", f.Human)
+		msg := f.Human + " is required"
 		switch {
 		case f.Optional:
 			fmt.Fprintf(&b, "if in.%[1]s.Set && !in.%[1]s.Null {\nif msg := checkMoney(in.%[1]s.Value); msg != \"\" {\nerrs[%[1]q] = msg\n}\n}\n", f.Name)
 		case f.Money:
-			fmt.Fprintf(&b, "if !in.%[1]s.Set {\nerrs[%[1]q] = %[2]q\n} else if msg := checkMoney(in.%[1]s.Value); msg != \"\" {\nerrs[%[1]q] = msg\n}\n", f.Name, msg)
+			fmt.Fprintf(&b, "if !in.%[1]s.Set {\nerrs[%[1]q] = %[2]q\n"+
+				"} else if msg := checkMoney(in.%[1]s.Value); "+
+				"msg != \"\" {\nerrs[%[1]q] = msg\n}\n", f.Name, msg)
 		case f.Required:
-			fmt.Fprintf(&b, "if %s {\nerrs[%q] = %q\n}\n", required(f), f.Name, msg)
+			fmt.Fprintf(&b, "if %s {\nerrs[%q] = %q\n}\n",
+				required(f), f.Name, msg)
 		}
 	}
 	b.WriteString("return errs\n}\n\n")
@@ -199,7 +159,8 @@ func ValidateUpdate(in UpdateInput) map[string]string {
 		case f.Money:
 			fmt.Fprintf(&b, "if in.%[1]s.Set {\nif msg := checkMoney(in.%[1]s.Value); msg != \"\" {\nerrs[%[1]q] = msg\n}\n}\n", f.Name)
 		case f.Required:
-			fmt.Fprintf(&b, "if in.%s.Set && %s {\nerrs[%q] = %q\n}\n", f.Name, required(f), f.Name, fmt.Sprintf("%s is required", f.Human))
+			fmt.Fprintf(&b, "if in.%s.Set && %s {\nerrs[%q] = %q\n}\n",
+				f.Name, required(f), f.Name, f.Human+" is required")
 		}
 	}
 	b.WriteString("return errs\n}\n\n")

@@ -44,7 +44,9 @@ func Columns(r rastrillo.Resource) []Column {
 			return
 		}
 		seen[sql] = true
-		cols = append(cols, Column{Name: name, SQL: sql, Kind: kind, Format: format})
+		cols = append(cols, Column{
+			Name: name, SQL: sql, Kind: kind, Format: format,
+		})
 	}
 	for _, c := range r.List.Columns {
 		add(c.Field, c.Kind, c.Format)
@@ -83,7 +85,10 @@ func Editors(resource rastrillo.Resource) []Editor {
 		if column.Format == rastrillo.FormatMarkdown {
 			value = "rte.Field{Format: rte.Markdown}"
 		}
-		out = append(out, Editor{Field: column.Name, Var: EditorVar(resource, column.Name), Value: value})
+		out = append(out, Editor{
+			Field: column.Name, Var: EditorVar(resource, column.Name),
+			Value: value,
+		})
 	}
 	return out
 }
