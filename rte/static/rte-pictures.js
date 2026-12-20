@@ -189,9 +189,10 @@ export function pictureTools(field, panel, clipboardHasWords) {
 
   const lifecycle = new Plugin({
     props: {
-      // A copy from another editor can carry picture blocks without any
-      // files. ProseMirror would paste them over the selected picture.
+      // A copied picture should go beside a selected picture. Let
+      // ProseMirror replace a range, even if it includes pictures.
       handlePaste(view, _event, slice) {
+        if (!view.state.selection.node) return false;
         const gap = insertionGap(view.state);
         if (gap === null) return false;
         const blocks = slice.content.content;

@@ -151,3 +151,66 @@ func TestRTEPicturePastingCopiedBlocksKeepsTheFirstPicture(t *testing.T) {
 		})
 	}
 }
+
+func TestRTEPicturePastingCopiedBlocksReplacesARange(t *testing.T) {
+	saved := pictureTag("saved", "Red sails")
+	other := pictureTag("other", "Sunset")
+	draft := "<p>a</p>\n" + saved + "\n<p>b</p>"
+	newDraft := "<p>New</p>\n" + other + "\n<p>End</p>"
+	long := "<p>abc</p>\n" + saved + "\n<p>def</p>"
+	middle := "<p>a</p>\n" + other + "\n<p>f</p>"
+	for _, test := range []struct {
+		name, body, source, want string
+		partial                  bool
+	}{
+		{"select all", draft, "\n" + newDraft, newDraft, false},
+		{"own copy", draft, "", draft, false},
+		{"across picture", long, "\n" + other, middle, true},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			browser := openPictures(t, draftApp{body: test.body + test.source})
+			browser.visit()
+			// Start with both references in the preview catalogue. Cut
+			// the source after the three draft blocks, or copy all three.
+			clip := harness.Evaluate[[]string](browser.Rig, `(() => {
+				const field = document.getElementById("body-editor");
+				const view = field.rteEditor.view;
+				const {doc, tr} = view.state;
+				const from = doc.childCount > 3
+					? doc.resolve(0).posAtIndex(3) : 0;
+				const end = doc.content.size;
+				const slice = doc.slice(from, end);
+				const {dom, text} = view.serializeForClipboard(slice);
+				if (from) view.dispatch(tr.delete(from, end)
+					.setMeta("addToHistory", false));
+				view.focus();
+				return [text, dom.innerHTML];
+			})()`)
+			checkDraft(t, browser.Rig, test.body, true)
+			mod := modifier(t, browser.Rig)
+			if test.partial {
+				browser.Run(chromedp.Evaluate[chromedp.Void](`(() => {
+					const field = document.getElementById("body-editor");
+					const view = field.rteEditor.view;
+					const {selection, doc, tr} = view.state;
+					const range = selection.constructor.create(
+						doc, 2, doc.content.size - 2);
+					view.dispatch(tr.setSelection(range));
+				})()`))
+			} else {
+				browser.Run(press('a', mod))
+				browser.wait(`document.getElementById("body-editor")
+					.rteEditor.view.state.selection.toJSON().type === "all"`)
+			}
+			browser.clipboard(clip[0], clip[1])
+			checkDraft(t, browser.Rig, test.want, true)
+			if test.want != test.body {
+				browser.Run(press('z', mod))
+				checkDraft(t, browser.Rig, test.body, true)
+				browser.Run(press('z', mod|chromedp.ModifierShift))
+			}
+			browser.key("#save")
+			browser.confirm("/save", test.want)
+		})
+	}
+}
