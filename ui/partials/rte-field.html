@@ -64,7 +64,7 @@
          Supply one so a newline the writer typed survives. */}}
   {{- if eq $ed.FormatName "html"}}
   <div data-rst-rte-source="{{.Name}}">
-    {{template "field-check" dict "Name" (printf "%s.rte" .Name) "Value" "1" "Label" (T $L "rastrillo.ui.rte_source") "Checked" $source}}
+    {{template "field-check" dict "L" $L "Name" (printf "%s.rte" .Name) "Value" "1" "Label" (T $L "rastrillo.ui.rte_source") "Checked" $source}}
   </div>
   {{- end}}
   {{- with $ed.Pictures}}
