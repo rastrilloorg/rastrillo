@@ -399,6 +399,9 @@ func fakeRelay(t *testing.T) (<-chan string, string) {
 // refuse RCPT with 550.
 type scriptedRelay struct {
 	dropAfterData, refuseData, dropOnQuit, refuseRcpt bool
+
+	received  chan<- []byte
+	holdReply <-chan struct{}
 }
 
 func (script scriptedRelay) start(t *testing.T) (host, port string) {
@@ -416,6 +419,7 @@ func (script scriptedRelay) start(t *testing.T) (host, port string) {
 		defer conn.Close()
 		lines := bufio.NewReader(conn)
 		fmt.Fprint(conn, "220 fake ESMTP\r\n")
+		var data strings.Builder
 		inData := false
 		for {
 			line, err := lines.ReadString('\n')
@@ -424,9 +428,19 @@ func (script scriptedRelay) start(t *testing.T) (host, port string) {
 			}
 			if inData {
 				if strings.TrimRight(line, "\r\n") != "." {
+					data.WriteString(strings.TrimPrefix(line, "."))
 					continue
 				}
 				inData = false
+				// Capture before replying so a lost reply can still be
+				// distinguished from a failure to send the message.
+				if script.received != nil {
+					script.received <- []byte(data.String())
+				}
+				data.Reset()
+				if script.holdReply != nil {
+					<-script.holdReply
+				}
 				if script.dropAfterData {
 					return
 				}
