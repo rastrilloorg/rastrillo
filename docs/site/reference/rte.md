@@ -155,7 +155,7 @@ Pass `"Base" .Base` to the partial. Give `Upload` and `Preview` paths starting w
 
 Use an opaque `ref` of 1 to 256 ASCII letters, digits, underscores or hyphens. Return positive pixel dimensions. Supply `alt` as a single line of text, or send an empty string. Writers can change this suggestion. Set `RequireAlt` to require a description for each use.
 
-The editor inserts placeholders at the caret or between blocks and uploads files one at a time in document order. Writers can keep typing. A missed drop leaves the draft open. Pasting an image URL never downloads the image.
+The editor inserts placeholders at the caret or between blocks and uploads files one at a time in document order. Writers can keep typing. A missed drop leaves the draft open. If the clipboard contains words and a picture, the editor pastes the words and ignores the picture. Pasting an image URL never downloads the image.
 
 Use **Move up**, **Move down** or **Remove picture** with the keyboard or a pointer. Removing a pending picture cancels the upload.
 
@@ -200,7 +200,7 @@ Pass `"HTMLSource" .HTMLSource` to the partial on that form. Use `errors.Is` to 
 | Error | What to check |
 | --- | --- |
 | `ErrUpload` | A direct submission included `body.rte.incomplete=1`. Ask the writer to finish or remove unfinished pictures. |
-| `ErrPicture` | Check the draft, reference, permissions and preview metadata. |
+| `ErrPicture` | Check the draft, reference, permissions and preview metadata. Give each picture its own block outside lists and other blocks, including nested blocks. |
 | `ErrDescription` | Check that the description is on one line and contains text when required. |
 
 For a preview, call `editor.RenderChecked(value.Stored)`. It checks every picture before calling `Render`. Your renderer returns trusted `template.HTML`. Use `html/template` to escape `.Alt` and to insert the authorised image address, including the app prefix where needed. Choose a delivery address appropriate to the reader. A private editor preview usually needs a session.
