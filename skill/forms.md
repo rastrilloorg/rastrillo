@@ -45,28 +45,54 @@ halves need distinct `Name`s. docs/site/forms.md
 keys too). Link a stored one only through `{{with safeHref .Site}}`,
 show it with `displayURL`; never `<input type="url">`.
 
-**Formatted text (`rte`):** `rte-field`, a textarea the editor mounts
-over. `ed := rte.Field{}` is the full editor storing HTML;
-`rte.Field{Format: rte.Markdown, Off: rte.Heading|rte.Subheading}`
-narrows it (toolbar hides them, server lowers them). Mount once, as
-pow: `a := rastrillo.NewAssets(rte.Assets())`, `mux.Handle("GET
-/rte/", http.StripPrefix("/rte/", a.Handler()))`; layout links
-`"/rte"+a.Path("rte.css")` and `<script type="module">` of
-`"/rte"+a.Path("rte-field.js")` (Path omits the mount). Parse with `form.Field{Name: "Body", Kind:
-form.Textarea, Normalize: ed.NormalizeFor(r, "Body")}`, never
-`ed.Normalize` on a form post: an HTML field reads a post without the
-editor's hidden `Body.rte` mark as plain text (scriptless people type
-text, not HTML; words kept, formatting not). Non-form writes (API,
-import): `ed.Normalize`. Draw `rte-field` with `"Editor" ed` (required)
-and the stored `Value`; show with `ed.Render(stored)` (template.HTML,
-rebuilt, never the stored bytes), `ed.Text` for previews and search.
-Own FuncMap without `ui.Funcs`: add `rteEditor`. Plain-text rows
-already stored become HTML once: `ed.Normalize(html.EscapeString(v))`.
-Atoms: `rte.Atom` in `Field.Atoms` plus `registerAtom` from
-rte-field.js under the same Name; `Render` is trusted, its attrs are
-not (build with html/template). No pictures yet. In Markdown empty lines
-collapse and one newline is a new line. Manifest `kind = "richtext"`
-(`format = "markdown"`) generates all but the mount and layout tags.
+**Rich text and pictures**
+
+Use `rte-field` with `"L" $L "Base" .Base "Editor" ed`, `Name`, `Label`
+and the stored `Value`. `ed := rte.Field{}` stores HTML. For Markdown
+without headings use `rte.Field{Format: rte.Markdown, Off:
+rte.Heading|rte.Subheading}`. The editor hides those buttons and the
+server converts headings to paragraphs. Markdown collapses blank
+lines and starts a new line at each newline.
+
+Mount `a := rastrillo.NewAssets(rte.Assets())` with
+`mux.Handle("GET /rte/", http.StripPrefix("/rte/", a.Handler()))`.
+Use `path` on `"/rte"+a.Path("rte.css")` and
+`"/rte"+a.Path("rte-field.js")` in the layout. Load the script with
+`type="module"`. Keep `rteEditor` from `ui.Funcs()` in a custom
+function map. Manifest `kind = "richtext"` (optional
+`format = "markdown"`) generates the text editor and form handling.
+You still mount and link the assets.
+
+For text alone use `form.Field{Name: "Body", Kind: form.Textarea,
+Normalize: ed.NormalizeFor(visit.Request(), "Body")}`. HTML requires
+`Body.rte=1` from the editor or the source switch. Without script the
+textarea holds the source. Nonempty HTML opens checked. Pass
+`"HTMLSource" false` for a plain draft. Unmarked text stays literal.
+For imports use `ed.Normalize`. Convert old plain-text rows once with
+`ed.Normalize(html.EscapeString(v))` before switching to HTML.
+Show `ed.Render(stored)`, which rebuilds the HTML. Use `ed.Text` for
+previews and search.
+
+For pictures, create a multiline field per request and set
+`ed.Pictures = &rte.Pictures{Upload: "/pictures", Draft: ref,
+RequireAlt: true, Resolve: lookup, Render: draw}`. Reserve a private reference for a
+new draft before the first save. Verify the writer and draft on
+each request. The picker, paste and drop POST multipart `draft` then
+`file` to a same-origin app path. Check the bytes and limits. Return
+`rte.Picture` as JSON (`ref`, private `preview` path, `width`, `height`,
+suggested `alt`). Paths omit the app prefix.
+
+After `visit.ReadBody()` check `Body.draft` and call
+`value, err := ed.Read(visit.Request(), "Body")`. On error preserve
+the submitted source and choice. Save `value.Stored` and attach
+`value.Pictures` together. Use `ed.Parse` for imports and
+`ed.RenderChecked` for previews. `Resolve` must check each reference
+against the authorised draft. Keep only the reference and description
+in the body. See docs/site/reference/rte.md.
+
+For custom atoms declare `rte.Atom` in `Field.Atoms` and call
+`registerAtom` from `rte-field.js` under the same name. Picture and
+atom renderers are trusted. Escape user data with `html/template`.
 
 **Uploads:** `visit.ReadForm` caps the whole post at 1 MiB. For a
 larger file, cap the body before anything reads it:

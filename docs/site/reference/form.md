@@ -40,7 +40,7 @@ type Field struct {
 }
 ```
 
-`Normalize` rewrites a `Text` or `Textarea` value before it is stored, echoed or checked against `Required`. A `Text` value is trimmed first. A rich-text field passes its `rte.Field`'s `NormalizeFor(r, name)`; see [Reading a form](/docs/reference/rte#reading-a-form). Other kinds ignore it.
+`Normalize` rewrites a `Text` or `Textarea` value before it is stored, echoed or checked against `Required`. A `Text` value is trimmed first. For rich text, use [`NormalizeFor`](/docs/reference/rte#reading-a-form). When you enable [pictures](/docs/reference/rte#pictures), call `rte.Field.Read` so you can report a failed picture check. Other field kinds ignore `Normalize`.
 
 `Kind` is how the submitted text is read. The zero value is `Text`, so a
 plain `form.Field{Name: "Title"}` does the common thing.

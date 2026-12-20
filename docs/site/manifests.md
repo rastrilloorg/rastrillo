@@ -133,7 +133,9 @@ basics = [{ name = "Title", required = true }, { name = "Body", kind = "richtext
 
 Generation gives each rich-text field an `rte.Field` in the resource's operations package, named for the resource and the field, such as `PostBodyEditor`. Every save goes through it, the form draws the editor, and the list and show screens show the field's words without markup.
 
-Two things are left to you. Mount `rte.Assets()` and link its stylesheet and script from your layout, as [rte](/docs/reference/rte#mounting-the-assets) shows. And to show the formatted text on a page of your own, call the field's `Render`.
+[Mount the editor’s assets](/docs/reference/rte#mounting-the-assets) and link its stylesheet and script from your layout. To show formatted text on a page of your own, call the field’s `Render`.
+
+For [pictures](/docs/reference/rte#pictures), use a field built for the current request. Keep the writer and draft out of the generated package variable, which all requests share.
 
 Changing a `textarea` field to `richtext` needs no migration, because both are a text column. The values already stored are plain text, though, so convert them once before the app serves them; see [Switching a plain-text column](/docs/reference/rte#switching-a-plain-text-column).
 

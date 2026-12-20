@@ -10,25 +10,19 @@ backwards from commits is a guess wearing a date.
 
 ## Unreleased
 
-**Added: `rte-field`, a rich-text editor field that stores HTML or Markdown; mount `rte.Assets()` to use it**
+**Added a rich-text field with optional pictures.** Use [`rte-field`](/docs/reference/rte) to edit HTML or Markdown. Writers can format text and links. With JavaScript off, the textarea keeps the source and a saved HTML draft opens with **Use HTML source** on. A new draft starts in plain text. Pass `"HTMLSource" false` for a prefilled plain-text draft.
 
-Use it for long text that people format, such as a post. People get a toolbar for headings, lists, bold, italic and links. The editor mounts over a real `<textarea>`, so the form still works without scripts, and the server rewrites every value it receives to the field's rules before it is stored. See [rte](/docs/reference/rte).
+To [enable pictures](/docs/reference/rte#pictures), set `rte.Field.Pictures` for the current writer and draft. Connect your own upload handler, reference check and renderer. Writers can choose, drop or paste files before the first save. The stored block contains only a reference and the writer’s description. Use `Field.Read` for save and preview so an unfinished upload or a missing required description stops submission.
 
-To switch an existing `textarea` field to it:
+To upgrade an existing form, follow these steps.
 
-1. In the manifest, change the field's `kind` to `richtext`, run `rastrillo generate` and commit `gen/`. The column type doesn't change.
-2. Convert the values already stored, once, before the app serves them. They are plain text, and read as HTML a `<` in them can lose words. [Switching a plain-text column](/docs/reference/rte#switching-a-plain-text-column) shows how.
-3. Mount `rte.Assets()`, and link `rte.css` and `rte-field.js` from your layout. See [Mounting the assets](/docs/reference/rte#mounting-the-assets).
-4. If you copied the generated form template into `templates/`, replace its `field-textarea` call for the field with the `rte-field` call `rastrillo generate` now writes.
+1. [Mount `rte.Assets()`](/docs/reference/rte#mounting-the-assets) and link `rte.css` and `rte-field.js` from your layout. Pass `Base` to the partial if the app runs under a path prefix.
+2. For a generated editor, change the manifest field’s `kind` to `richtext` and optionally set `format = "markdown"`. Run `rastrillo generate` and commit the generated files. If you copied the form into `templates/`, replace its `field-textarea` call with the new `rte-field` call.
+3. The database column stays the same. Before serving plain text as HTML, [convert the stored values once](/docs/reference/rte#switching-a-plain-text-column) so a literal `<` cannot hide words. Leave existing editor HTML as it is.
 
-What changed:
+For forms you write yourself, `form.Field.Normalize` rewrites `Text` or `Textarea` input before validation and display. Use `rte.Field.NormalizeFor` for a text editor and `Render` to show its content. Use `Text` for search and `rte.Atom` for custom blocks or inline content.
 
-- New package `rte`. `rte.Field` says what one field allows and whether it stores HTML or Markdown. Its `NormalizeFor` and `Normalize` rewrite a value before it is stored, `Render` draws it as HTML, and `Text` gives its words. `rte.Atom` adds an app's own content, such as a mention. `rte.Assets` is the editor's files.
-- New partial `rte-field`, and template function `rteEditor`, which `ui.Funcs` and `ui.Pages` include. If you build your own `FuncMap` without `ui.Funcs`, add `rteEditor`.
-- `form.Field` gains `Normalize`, which rewrites a `Text` or `Textarea` value before it is stored, echoed and checked.
-- New manifest field kind `richtext`, with an optional `format = "markdown"`. In Go: `rastrillo.RichText`, `rastrillo.FormatMarkdown`, and a `Format` field on `Column` and `Field`.
-- Seven new icon slugs for the toolbar: `bold`, `italic`, `link`, `heading-2`, `heading-3`, `list` and `list-ordered`.
-- The editor is ProseMirror, vendored at pinned versions that the gate checks. It is the first third-party JavaScript Rastrillo ships. Reading HTML adds one Go dependency, `golang.org/x/net`.
+The Go manifest API adds `rastrillo.RichText`, `rastrillo.FormatMarkdown` and `Format` on `Column` and `Field`. `ui.Pages` and `ui.Funcs` include `rteEditor`. The toolbar uses eight new icon names, `bold`, `italic`, `link`, `heading-2`, `heading-3`, `list`, `list-ordered` and `image`. The module ships a pinned copy of ProseMirror. The HTML reader uses `golang.org/x/net/html`.
 
 **Added: stop background work by a deadline.** `Group.Shutdown(ctx)` stops a `background.Group` as `Stop` does, but waits only until `ctx` ends, and returns `ctx.Err()` if work is still running. Only the wait has a deadline; the work carries on until it returns or the process exits. `Group.Running()` names the work running now, so you can log what held a shutdown up. Use them when a deploy is waiting for your process to exit: `Stop` waits as long as the work takes, which kept one app's socket closed for 71 seconds. `Stop` still waits that long, and `Serve` still calls it, so an app on `Options.Background` waits as long as before; giving `Serve` a deadline is #699. One change to `Stop`: a `Loop` no longer starts another pass once its group is stopping. See [background](/docs/reference/background#stopping).
 

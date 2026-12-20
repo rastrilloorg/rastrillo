@@ -2,55 +2,57 @@
 
 `amadan.net/rastrillo/rastrillo/rte`
 
-`rte` is a rich-text editor for form fields. People get a toolbar for headings, lists, bold, italic and links, and your app stores what they write as HTML or Markdown.
+Use `rte-field` for text people format, such as a post or a newsletter. Writers can add headings, lists, bold, italic and links. Your app stores HTML or Markdown. To let writers [add pictures](#pictures), connect the field to your app’s upload handler.
 
-The field is a real `<textarea>`. The editor mounts over it when the page's script runs, and the form still works when the script doesn't. The server rewrites every value it receives, whether the editor wrote it or not, so what you store and show is markup this package wrote itself.
-
-Use it through the `rte-field` partial, as this page shows, or declare a manifest field with `kind = "richtext"`, which generates the form handling and the screens for you. See [Manifests](/docs/manifests#rich-text).
+For a generated text editor, set `kind = "richtext"` in the [manifest](/docs/manifests#rich-text) and mount the assets below. For pictures, build a field for each request so you can check who owns each draft.
 
 ## Mounting the assets
 
-Serve the editor's files from `rte.Assets()`, the same way you serve `pow`'s. Don't copy them into your app. The script in the page and the Go code that reads what it posts must be the same version.
+Serve the files from the same module as the Go code that reads the form. Mount the whole directory so the browser can load the modules that the entry script imports.
 
 ```go
-rteAssets := rastrillo.NewAssets(rte.Assets())
-mux.Handle("GET /rte/", http.StripPrefix("/rte/", rteAssets.Handler()))
+editorAssets := rastrillo.NewAssets(rte.Assets())
+mux.Handle("GET /rte/", http.StripPrefix("/rte/", editorAssets.Handler()))
+editorAsset := func(name string) string {
+	return "/rte" + editorAssets.Path(name)
+}
 ```
 
-Then link the stylesheet and the script from your layout. Here `rteAsset` is a template function you add that calls `rteAssets.Path`:
+Add `"editorAsset": editorAsset` to `ui.PagesConfig.Funcs`. On pages with the field, add these lines to the layout. Use `path` so the files also load when you serve the app under a prefix such as `/team`.
 
 ```html
-<link rel="stylesheet" href="/rte{{rteAsset "rte.css"}}">
-<script type="module" src="/rte{{rteAsset "rte-field.js"}}"></script>
+<link rel="stylesheet" href="{{path $ (editorAsset "rte.css")}}">
+<script type="module" src="{{path $ (editorAsset "rte-field.js")}}"></script>
 ```
 
-Load `rte-field.js` as a module, with `type="module"`. It imports the editor's other files by name, and the handler serves those too. Everything comes from your own origin, so the default Content-Security-Policy allows it. Pages without a rich-text field don't need either line.
+The editor works with a Content Security Policy that allows scripts, styles, connections and images from `'self'`. It needs no inline scripts or styles. The browser loads the upload modules only for fields with pictures enabled.
 
 ## The field
 
-Draw the field with the `rte-field` partial. It takes the same keys as `field-textarea`, plus `Editor`, which is required:
+Pass the stored value and an `rte.Field` as `Editor`. Start with `rte.Field{}` for HTML. Use the same configuration to read the form and render the result.
 
 ```html
 {{define "content"}}{{$L := localizer $}}
-<form rst-form method="post" action="/posts">
-{{template "rte-field" dict "L" $L "Name" "Body" "Label" "Body" "Value" .Post.Body "Editor" .BodyEditor "Error" (index .Errors "Body")}}
-{{template "form-foot" dict "L" $L "Submit" "Save"}}
+<form rst-form method="post" action="{{path $ "/posts"}}">
+  {{template "rte-field" dict "L" $L "Base" .Base
+    "Name" "body" "Label" "Body" "Value" .Body
+    "Editor" .BodyEditor "Error" (index .Errors "body")}}
+  {{template "form-foot" dict "L" $L "Submit" "Save"}}
 </form>
 {{end}}
 ```
 
-`Editor` is the field's `rte.Field`, described below. `Value` is the value as you stored it. If `Editor` is missing or isn't an `rte.Field`, the render stops with an error, because a guessed format could misread what is stored.
-
-If you build your own `template.FuncMap` instead of starting from `ui.Funcs`, add `rteEditor` to it. The partial calls it to check `Editor`.
+`ui.Pages` and `ui.Funcs` supply `rteEditor`, which checks the field before rendering it. A missing or invalid `Editor` stops the render. If you assemble your own function map, include the helpers from `ui.Funcs()`.
 
 ### Field
 
 ```go
 type Field struct {
-	Format Format
-	Off    Feature // features this field refuses
-	Single bool    // one line of inline content (titles)
-	Atoms  []Atom
+	Format   Format
+	Off      Feature
+	Single   bool
+	Atoms    []Atom
+	Pictures *Pictures
 }
 
 type Format uint8
@@ -73,21 +75,31 @@ const (
 )
 ```
 
-A `Field` says what one field allows and how it is stored. The zero `Field` is the full editor, storing HTML.
-
-`Format` is `HTML`, the default, or `Markdown`. Both hold the same document, and `Render` always writes HTML. [Markdown](#markdown) says what Markdown can't keep.
-
-`Off` is the features the field doesn't offer: any of `Heading`, `Subheading`, `Bullets`, `Numbers`, `Bold`, `Italic` and `Link`, joined with `|`. The toolbar leaves out their buttons. When the server reads a value, a heading the field doesn't allow becomes a paragraph, and a mark it doesn't allow keeps its words and loses the mark.
+Choose `HTML` or [`Markdown`](#markdown) for storage. Both render as HTML. To leave features out of the toolbar and the stored value, combine their names with `|` in `Off`. For example, this biography field turns headings into paragraphs.
 
 ```go
 var BioEditor = rte.Field{Format: rte.Markdown, Off: rte.Heading | rte.Subheading}
 ```
 
-`Off` lists what to leave out rather than what to allow, so a feature added in a later release appears in the fields you already have.
-
-`Single` makes a one-line field, such as a title. It allows bold, italic and links, but no headings or lists, and Enter does nothing in it.
+Set `Single` for a title. Writers can use bold, italic and links. Enter does nothing. Headings, lists and picture blocks need a multiline field.
 
 ## Reading a form
+
+For a field without pictures, pass `NormalizeFor` to `visit.ReadForm` or `form.Parse`. Here `editor` is the `rte.Field` you passed to the partial. The server rewrites the input before it checks `Required`. A body with no visible text or atoms counts as empty.
+
+```go
+request := visit.Request()
+parsed, err := visit.ReadForm(form.Field{
+	Name: "body", Kind: form.Textarea, Required: true,
+	Normalize: editor.NormalizeFor(request, "body"),
+})
+if err != nil {
+	return err
+}
+body := parsed.String("body")
+```
+
+For a field with pictures, [use `Field.Read`](#pictures) so you can tell an unavailable picture from an empty message.
 
 ```go
 const EditorMark = ".rte"
@@ -96,25 +108,100 @@ func (f Field) NormalizeFor(r *http.Request, name string) func(string) string
 func (f Field) Normalize(stored string) string
 ```
 
-Rewrite every value before you store it. In a form handler, pass the field's `NormalizeFor` to `form.Parse`:
+For an import or API value already in the field’s format, call `Normalize`. When you [switch a plain-text column](#switching-a-plain-text-column) to HTML, escape its values first.
+
+### Without JavaScript
+
+The textarea contains the original source. Opening the form and saving without the editor preserves formatting and picture references. For HTML fields, **Use HTML source** starts on for an existing value and off for an empty one. Pass `"HTMLSource" false` to display a plain-text draft, or pass the writer’s last choice when showing a form again.
+
+The checked switch sends `body.rte=1`. The server treats an unmarked value as plain text, so `x<y` stays literal. The mark only selects the input format. The server still checks the content. Markdown needs no switch or mark.
+
+The editor reads the current controls when the scripts arrive and hides the switch. It leaves the controls unchanged until it writes an edit. If you replace part of the page, call `mount()` from `rte-field.js` after inserting the new fields. Calling it again leaves mounted fields alone.
+
+## Pictures
+
+Set `Field.Pictures` on a multiline field. This adds the built-in `picture` block, so you can skip `registerAtom`. Leave `Pictures` nil to keep an existing field or an app-defined atom named `picture` unchanged.
+
+For a new message, reserve a private draft reference before drawing the form. The writer can upload a picture before the first save. For an existing draft, check the writer’s access and the draft revision. Bind `resolve` to that writer and draft. Keep this configuration out of shared package variables.
 
 ```go
-p := form.Parse(r,
-	form.Field{Name: "Title", Required: true},
-	form.Field{Name: "Body", Kind: form.Textarea, Normalize: BodyEditor.NormalizeFor(r, "Body")},
-)
-body := p.String("Body")
+func messageEditor(draft string,
+	resolve func(string) (rte.Picture, error),
+	render func(rte.Picture) template.HTML,
+) rte.Field {
+	return rte.Field{Pictures: &rte.Pictures{
+		Upload:     "/drafts/pictures",
+		Draft:      draft,
+		RequireAlt: true,
+		Resolve:    resolve,
+		Render:     render,
+	}}
+}
 ```
 
-`body` is then ready to store. `form.Parse` checks `Required` against this rewritten value, not the raw post.
+Pass `"Base" .Base` to the partial. Give `Upload` and `Preview` paths starting with `/` inside your app, before the base prefix. For instance, under `/team` the editor posts to `/team/drafts/pictures`. Use ordinary path segments with letters, digits, `-`, `_`, `.` or `~`. Leave out query strings, fragments, escapes and traversal segments.
 
-`NormalizeFor` reads a value the way it was written. When the editor mounts over a field, it adds a hidden input beside it: `Body.rte` for a field named `Body`. `EditorMark` is that suffix. In an HTML field, a value posted with the mark came from the editor, and is read as HTML. A value posted without it was typed into the plain textarea, with scripts off or before the editor loaded, and is read as plain text. Every character is kept, and each line becomes a paragraph. A Markdown field ignores the mark, because its value is Markdown either way.
+### Accept a file
 
-So without scripts, people type plain text. In an HTML field the textarea shows the stored words without their markup. Their words are saved, but the formatting is not. In a Markdown field the textarea shows the Markdown itself, which people can read and edit, formatting included. If many of your users browse without scripts, choose Markdown.
+**Add picture**, dropping files and pasting image files all use the same endpoint. Expect a same-origin multipart POST per file, with the writer’s session. The first part is `draft` and the second is `file`.
 
-For a value that doesn't come from a form, such as an API request or an import, call `Normalize` instead. It reads an HTML field's value as HTML.
+1. Authenticate the writer and check the draft reference. Apply your usual request and upload limits before reading the file. For a large upload, cap the body with `http.MaxBytesReader` and stream the parts with `request.MultipartReader()`.
+2. Check the file contents and dimensions. Keep the picture private to the draft and serve its preview through an authenticated route.
+3. Return a successful response with `rte.Picture` as JSON. The editor refuses redirects. Use a failure status when the writer needs to retry.
 
-The mark only chooses how a value is read. Both readings end in `Normalize`, which drops any markup the field doesn't allow, so a forged mark gets nothing a hand-made HTML post couldn't.
+```json
+{"ref":"p_42","preview":"/private/pictures/p_42","width":800,"height":600,"alt":"Boats at the pier"}
+```
+
+Use an opaque `ref` of 1 to 256 ASCII letters, digits, underscores or hyphens. Return positive pixel dimensions. Supply `alt` as a single line of text, or send an empty string. Writers can change this suggestion. Set `RequireAlt` to require a description for each use.
+
+The editor inserts placeholders at the caret or between blocks and uploads files one at a time in document order. Writers can keep typing. A missed drop leaves the draft open. Pasting an image URL never downloads the image.
+
+Use **Move up**, **Move down** or **Remove picture** with the keyboard or a pointer. Removing a pending picture cancels the upload. **Try again** resends a failed file and keeps the description. Pending and failed uploads block save and preview.
+
+For uploads without JavaScript, provide your own file input and handle it in your app.
+
+### Save and preview
+
+Read the form body with `visit.ReadBody()` or `visit.ReadForm` first. Check `body.draft` against the current writer and draft. Build the editor with the verified reference. Then use `editor.Read(visit.Request(), "body")` for both actions.
+
+```go
+type Value struct {
+	Stored   string
+	Pictures []Picture
+}
+
+func (f Field) Read(r *http.Request, name string) (Value, error)
+func (f Field) Parse(stored string) (Value, error)
+func (f Field) RenderChecked(stored string) (template.HTML, error)
+```
+
+`Resolve` receives each distinct reference. Look it up within the authorised draft. Return the matching `Picture` with its private preview path and dimensions, or an error. A reference alone proves no right to use a picture.
+
+Save `Value.Stored` and attach `Value.Pictures` in the same transaction. The slice follows reading order and includes each use with its own description. Reclaim abandoned uploads when their reservations expire. Both HTML and Markdown store the same block.
+
+```html
+<div data-rst-atom="picture" data-ref="p_42">Boats at the pier</div>
+```
+
+Use `Field.Parse` for stored values and imports. If a form check fails, let the writer correct the original input. For example, when your page data is a map, keep the source and choice together.
+
+```go
+data["Body"] = request.PostFormValue("body")
+data["HTMLSource"] = request.PostFormValue("body"+rte.EditorMark) == "1"
+```
+
+Pass `"HTMLSource" .HTMLSource` to the partial on that form. Use `errors.Is` to distinguish these errors.
+
+| Error | What to check |
+| --- | --- |
+| `ErrUpload` | A direct submission included `body.rte.incomplete=1`. Ask the writer to finish or remove unfinished pictures. |
+| `ErrPicture` | Check the draft, reference, permissions and preview metadata. |
+| `ErrDescription` | Check that the description is on one line and contains text when required. |
+
+For a preview, call `editor.RenderChecked(value.Stored)`. It checks every picture before calling `Render`. Your renderer returns trusted `template.HTML`. Use `html/template` to escape `.Alt` and to insert the authorised image address, including the app prefix where needed. Choose a delivery address appropriate to the reader. A private editor preview usually needs a session.
+
+`Normalize`, `Render`, `Text` and the function returned by `NormalizeFor` give an empty string on a picture error. Use the methods that return errors whenever a failure should stop a save or send. If you send email, include link destinations in your app’s plain-text version. `Text` includes only the link labels.
 
 ## Showing a value
 
@@ -123,25 +210,23 @@ func (f Field) Render(stored string) template.HTML
 func (f Field) Text(stored string) string
 ```
 
-`Render` turns a stored value into HTML for a page. It rebuilds the markup every time and never returns the stored bytes, so a value that reached your database some other way, such as an old row or a direct write, can't put its own markup on the page.
+`Render` rebuilds the HTML from the document each time. Use it even for values you already normalised before saving.
 
-`Text` is the words without markup, one line per line. Use it for previews, list cells and search.
+`Text` gives you the words without markup, one line per line. It includes picture descriptions. Use it for previews, list cells and search.
 
 ## Switching a plain-text column
 
-If a column already holds plain text and you make it an HTML field, convert the old values once, before the app reads them. Read as HTML, plain text with a `<` in it can lose the words after it. Escape each value, then normalize it:
+If the column already holds HTML in the editor’s format, keep it as it is. To switch plain text to HTML, convert the old values once, before the app reads them. Escape the text first so a `<` can’t turn words into a tag.
 
 ```go
 stored := BodyEditor.Normalize(html.EscapeString(old))
 ```
 
-Run it once per database, not on every start. The blog example's `UpgradePlainBodies` records that it has run, in the same transaction as the rewrite, so no value is escaped twice.
+The blog example’s `UpgradePlainBodies` records the conversion in the same transaction as the rewrite, so no value is escaped twice.
 
 ## Markdown
 
-The Markdown is a small part of CommonMark: `## ` and `### ` headings, `- ` and `1. ` lists, `**bold**`, `*italic*` and `[words](address)`. Anything else, such as HTML, images, code or tables, is kept as the characters typed.
-
-Three things work differently from HTML:
+The editor understands `## ` and `### ` headings, `- ` and `1. ` lists, `**bold**`, `*italic*` and `[words](address)`. It also recognises declared atoms, including the picture block when enabled. Other HTML, Markdown image syntax, code and tables stay literal.
 
 - A single newline starts a new line. CommonMark would join the two lines into one paragraph.
 - Markdown can't store an empty line, so several empty lines in a row become one paragraph break.
@@ -153,7 +238,7 @@ A link can start with `https:`, `http:` or `mailto:`, and is stored exactly as w
 
 ## Atoms
 
-An atom is a piece of your app's own content that the editor moves around whole, such as a mention or a variable. Declare it twice under the same name: once in Go, and once in the browser.
+An atom is a piece of your app's own content that the editor moves around whole, such as a mention or a variable. Use the same name in Go and in the browser.
 
 ```go
 type Atom struct {
@@ -170,17 +255,17 @@ type Atom struct {
 func (f Field) Check() error
 ```
 
-Add each `Atom` to the field's `Atoms`. `Block` gives it a line of its own; otherwise it sits among the words. `Attrs` lists the data attributes it keeps. A save keeps only the atoms the field declares, with their declared attributes. What happens to any other atom depends on the format. An HTML field keeps its words. A Markdown field keeps its tag as the characters typed, so your pages and `Text` show the tag itself.
+Add each `Atom` to the field's `Atoms`. Set `Block` to give it a line of its own. Otherwise it sits among the words. `Attrs` lists the data attributes it keeps. A save keeps only the atoms the field declares, with their declared attributes. What happens to any other atom depends on the format. An HTML field keeps its words. A Markdown field keeps its tag as the characters typed, so your pages and `Text` show the tag itself.
 
 Removing a declaration leaves stored values alone until each one is saved again. That save stores the words in an HTML field, or the tag as plain characters in a Markdown field. Declaring the atom again won't turn either back into an atom, though values nobody saved in between come back as atoms. So before you remove a declaration, rewrite the stored values to hold what you want instead.
 
-`Render` draws the atom on a page, and `Text` gives its words to `Field.Text`. Leave either nil for the default: the stored tag, or the atom's words.
+`Render` draws the atom on a page, and `Text` gives its words to `Field.Text`. With nil callbacks, you get the stored tag and the atom’s words.
 
 `Render` is your code, and is trusted like your templates. Its input is not. The attributes and the text come from stored content, which anyone who can post the form controls, and they arrive unescaped. Build the output with `html/template`, or escape every value yourself.
 
 `Check` reports the first atom declaration the stored form can't carry, such as a badly formed name or a repeated attribute. The partial calls it, and stops the render if it fails.
 
-In the browser, register the atom from a module of your own, linked from the same pages as `rte-field.js`:
+Register the atom in a module on the same pages as `rte-field.js`. Here the app runs at the root. Under a prefix, use the module’s prefixed URL or a relative import.
 
 ```js
 import { registerAtom } from "/rte/rte-field.js";
@@ -206,12 +291,9 @@ func (f Field) Allows(name string) bool
 func (f Field) OffNames() string
 func (f Field) AtomNames() string
 func (f Field) FormatName() string
+func (f Field) PicturePreviews(stored string) string
 ```
 
-`Allows`, `OffNames`, `AtomNames` and `FormatName` are what the partial writes into the page for the script. You won't usually call them.
+The partial uses `Allows`, `OffNames`, `AtomNames` and `FormatName` to configure the browser. `Field.PicturePreviews` supplies JSON for the saved references the writer can still see. An unavailable picture stays in the source so the writer can remove it.
 
 `Files` is the editor's scripts alone, and `Styles` is its stylesheets one by one, for an app that bundles them itself. Most apps want `Assets`.
-
-## Not supported yet
-
-Pictures and uploads. Rastrillo has no upload field yet, and the default Content-Security-Policy blocks images from other hosts, such as a storage bucket.

@@ -127,6 +127,13 @@ pages, but the up link's fragment still brings you back to your row.
 
 ## Manifests
 
+The post body uses `kind = "richtext"`. On the new and edit forms,
+`rte-field` posts HTML when the editor writes the body or the writer
+checks **Use HTML source**. With JavaScript off, a saved post opens
+as editable HTML with that switch on. Saving it preserves formatting.
+A new post starts in plain text. This blog leaves picture uploads off.
+See [rte](../../docs/site/reference/rte.md) for the upload adapter.
+
 `posts` is declared once, in `manifest/posts.toml`, and generation used
 it to produce a store, three of the four action groups it can generate,
 and one full screen — everything else here is this app's own addition
