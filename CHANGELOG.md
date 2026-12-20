@@ -8,7 +8,19 @@ This file starts at v0.23.0. Earlier releases are in the git history and their
 tags; nothing has been reconstructed for them, because a changelog written
 backwards from commits is a guess wearing a date.
 
-## Unreleased
+## v0.62.0
+
+**Upgrade: run `rastrillo doctor -fix` and `rastrillo generate` after `go get`.** In order:
+
+1. `go get amadan.net/rastrillo/rastrillo@v0.62.0`, then `go mod tidy`.
+2. Commit your work, then run `GOTOOLCHAIN=go1.27.5 go install amadan.net/rastrillo/rastrillo/cmd/rastrillo@v0.62.0` and `rastrillo doctor -fix`. Doctor copies Fiesta 2.3.0's files into `static/`, over any change of yours to those files that `vendoredIsMine` does not list, so read the diff. Until you run it, `TestVendoredAssetsMatchTheLibrary` fails in an app that has it.
+3. If your app has compiled templates, run `go tool rastrillo generate`. Until you do, `rastrillo generate --check` fails.
+
+An app made with `--scaffold bare` skips step 3. It still runs step 2 because it has Fiesta's files. If it was also made with `--design-system=false`, skip steps 2 and 3.
+
+**Upgrade: `form.Field` can no longer be compared or used as a map key.** It has a new function field, `Normalize`, so `==`, `!=` and `map[form.Field]` on it no longer compile, and `json.Marshal` refuses it. Compare or key by `Name` instead. `form.Field`, `rastrillo.Column`, `rastrillo.Field` and `mail.ListMessage` have new fields, so name the fields in any literal of theirs that lists values by position.
+
+**Changed: Rastrillo uses Fiesta 2.3.0.** An enhanced select in a modal or panel is removed from memory when the page removes it. Fiesta also adds the eight icons used by the rich-text toolbar.
 
 **Added a rich-text field with optional pictures.** Use [`rte-field`](/docs/reference/rte) to edit HTML or Markdown. Writers can format text and links. With JavaScript off, the textarea keeps the source and a saved HTML draft opens with **Use HTML source** on. A new draft starts in plain text. Pass `"HTMLSource" false` for a prefilled plain-text draft.
 
@@ -17,8 +29,8 @@ To [enable pictures](/docs/reference/rte#pictures), set `rte.Field.Pictures` for
 To upgrade an existing form, follow these steps.
 
 1. [Mount `rte.Assets()`](/docs/reference/rte#mounting-the-assets) and link `rte.css` and `rte-field.js` from your layout. Pass `Base` to the partial if the app runs under a path prefix.
-2. For a generated editor, change the manifest field’s `kind` to `richtext` and optionally set `format = "markdown"`. Run `rastrillo generate` and commit the generated files. If you copied the form into `templates/`, replace its `field-textarea` call with the new `rte-field` call.
-3. The database column stays the same. Before serving plain text as HTML, [convert the stored values once](/docs/reference/rte#switching-a-plain-text-column) so a literal `<` cannot hide words. Leave existing editor HTML as it is.
+2. For a generated editor, change the manifest field’s `kind` to `richtext` and optionally set `format = "markdown"`. If the field is also a list column, give it the same `kind` and `format`; `rastrillo generate` refuses fields whose form and list declarations disagree. Run `rastrillo generate` and commit the generated files. If you copied the form into `templates/`, replace its `field-textarea` call with the new `rte-field` call.
+3. The database column stays the same. Before serving plain text as HTML, [convert the stored values once](/docs/reference/rte#switching-a-plain-text-column) so a literal `<` cannot hide words. Leave existing editor HTML as it is. The blog example rewrites its plain-text posts as HTML once per database at startup.
 
 For forms you write yourself, `form.Field.Normalize` rewrites `Text` or `Textarea` input before validation and display. Use `rte.Field.NormalizeFor` for a text editor and `Render` to show its content. Use `Text` for search and `rte.Atom` for custom blocks or inline content.
 

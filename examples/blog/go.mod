@@ -5,7 +5,7 @@ go 1.27.0
 require amadan.net/rastrillo/rastrillo v0.61.0
 
 require (
-	amadan.net/rastrillo/fiesta/v2 v2.2.2-0.20261220030742-0be974a7b14b // indirect
+	amadan.net/rastrillo/fiesta/v2 v2.3.0 // indirect
 	amadan.net/rastrillo/rastrillo/money v0.2.0 // indirect
 	cel.dev/expr v0.25.1 // indirect
 	filippo.io/edwards25519 v1.1.1 // indirect
