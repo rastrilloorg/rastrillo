@@ -31,41 +31,46 @@ func refusingSMTP(t *testing.T) *smtpSender {
 // A network error would hide whether local validation ran.
 func TestListHTMLIsRefusedBeforeSending(t *testing.T) {
 	for name, test := range map[string]struct {
-		change func(*ListMessage)
-		want   string
+		change        func(*ListMessage)
+		start, reason string
 	}{
 		"no Body": {func(list *ListMessage) { list.Body = "" },
-			"no Body"},
+			"list message", "has HTML but no Body"},
 		"Body not UTF-8": {func(list *ListMessage) { list.Body = "caf\xe9" },
-			"Body is not UTF-8"},
+			"list message Body", "is not UTF-8"},
 		"HTML not UTF-8": {func(list *ListMessage) { list.HTML = "caf\xe9" },
-			"HTML is not UTF-8"},
+			"list message HTML", "is not UTF-8"},
 		"To not ASCII": {func(list *ListMessage) {
 			list.To = "josé@example.com"
-		}, "ASCII"},
+		}, "recipient", "is not an ASCII address"},
 		"To with a name": {func(list *ListMessage) {
 			list.To = "Who <who@example.com>"
-		}, "display name"},
+		}, "recipient", "has a display name"},
 		"Reply-To mailbox": {func(list *ListMessage) {
 			list.ReplyTo = "Editor <josé@example.com>"
-		}, "ASCII"},
+		}, "Reply-To", "is not an ASCII address"},
 		"List-Id": {func(list *ListMessage) {
 			list.ListID = "nouvelles.équipe.example"
-		}, "ASCII"},
+		}, "List-Id", "is not ASCII"},
 		"Message-Id": {func(list *ListMessage) {
 			list.MessageID = "numéro-4@example.com"
-		}, "ASCII"},
+		}, "Message-Id", "is not ASCII"},
 		"unfoldable Reply-To": {func(list *ListMessage) {
 			list.ReplyTo = "É <" + strings.Repeat("a", 984) + "@example.com>"
-		}, "shorten the Reply-To address"},
+		}, "shorten the Reply-To address.",
+			"999 characters and the limit is 998"},
 		"unfoldable URL": {unsubscribe(leave + strings.Repeat("x", 999)),
-			"shorten the List-Unsubscribe URL"},
-		"http unsubscribe":    {unsubscribe("http://example.com/u"), "https"},
-		"mailto unsubscribe":  {unsubscribe("mailto:u@example.com"), "https"},
-		"unsubscribe space":   {unsubscribe("https://x.com/u v"), "https"},
-		"unsubscribe Unicode": {unsubscribe("https://exämple.com/u"), "ASCII"},
+			"shorten the List-Unsubscribe URL.", "the limit is 998"},
+		"http unsubscribe": {unsubscribe("http://example.com/u"),
+			"unsubscribe", "is not an https URL"},
+		"mailto unsubscribe": {unsubscribe("mailto:u@example.com"),
+			"unsubscribe", "is not an https URL"},
+		"unsubscribe space": {unsubscribe("https://x.com/u v"),
+			"unsubscribe", "is not an https URL"},
+		"unsubscribe Unicode": {unsubscribe("https://exämple.com/u"),
+			"List-Unsubscribe", "is not ASCII"},
 		"unsubscribe break": {unsubscribe("https://x.com/u\r\nBcc: v@x.com"),
-			"control"},
+			"List-Unsubscribe", "holds control character"},
 	} {
 		list := htmlList
 		test.change(&list)
@@ -76,9 +81,11 @@ func TestListHTMLIsRefusedBeforeSending(t *testing.T) {
 		ctx := context.Background()
 		check := func(via string, err error) {
 			t.Helper()
-			if err == nil || !strings.Contains(err.Error(), test.want) {
-				t.Errorf("%s, %s: err = %v, want one naming %q", name, via,
-					err, test.want)
+			prefix := "rastrillo/mail: " + test.start + " "
+			if err == nil || !strings.HasPrefix(err.Error(), prefix) ||
+				!strings.Contains(err.Error(), test.reason) {
+				t.Errorf("%s, %s: err = %v, want %q and %q", name, via,
+					err, test.start, test.reason)
 			}
 		}
 		for via, sender := range senders {
