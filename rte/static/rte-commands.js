@@ -143,11 +143,11 @@ export function insertedAtomPos(tr) {
   return typeof at === "number" ? at : null;
 }
 
-// ProseMirror may select a picture at either end of a draft on mount.
+// ProseMirror may select a block atom at either end of a draft on mount.
 // Start where inserting it would leave the caret so typing keeps it.
 export function initialCaret(selection) {
   const { node, $from } = selection;
-  return node?.type.spec.keepOnInsert ? caretAfter($from.doc, $from.pos) : selection;
+  return node?.isBlock && node.isAtom ? caretAfter($from.doc, $from.pos) : selection;
 }
 
 // caretAfter is where the caret goes once an atom is on its own line: into the
@@ -228,6 +228,25 @@ function leaveList(when) {
     dispatch(rebuild(state, r).scrollIntoView());
     return true;
   };
+}
+
+// At a line boundary ProseMirror can delete a picture in one keystroke.
+// Leave an empty line to ProseMirror so it removes the line first.
+export function selectPictureBackward(state, dispatch) {
+  if (!state.selection.empty) return false;
+  let $pos = state.selection.$from;
+  if ($pos.parent.isTextblock && $pos.parent.content.size === 0) return false;
+  while ($pos.depth) {
+    if ($pos.parentOffset !== 0) return false;
+    $pos = state.doc.resolve($pos.before());
+  }
+  const picture = $pos.nodeBefore;
+  if (!picture?.type.spec.keepOnInsert) return false;
+  if (dispatch) {
+    const selection = NodeSelection.create(state.doc, $pos.pos - picture.nodeSize);
+    dispatch(state.tr.setSelection(selection).scrollIntoView());
+  }
+  return true;
 }
 
 // backspaceOutOfList: Backspace with the caret at the very start of an item.

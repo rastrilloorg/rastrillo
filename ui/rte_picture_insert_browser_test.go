@@ -217,3 +217,57 @@ func TestRTEPicturePastingCopiedBlocksReplacesARange(t *testing.T) {
 		})
 	}
 }
+
+func TestRTEPictureTypingAfterAPastedPicture(t *testing.T) {
+	first := pictureTag("first", "Red sails")
+	copied := pictureTag("copied", "Sunset")
+	last := pictureTag("last", "Low tide")
+	for _, test := range []struct{ name, before, after string }{
+		{"picture only", first + "\n", ""},
+		{"empty draft", "", ""},
+		{"after text", "<p>End</p>\n", ""},
+		{"between pictures", first + "\n", "\n" + last},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			// Cut the last picture so the paste has a real clipboard
+			// slice and its reference is already in the preview catalogue.
+			body := test.before + copied
+			if test.after != "" {
+				body = test.before + last + "\n" + copied
+			}
+			browser := openPictures(t, draftApp{body: body})
+			browser.visit()
+			clip := harness.Evaluate[[]string](browser.Rig, `(() => {
+				const field = document.getElementById("body-editor");
+				const view = field.rteEditor.view;
+				const {doc, tr} = view.state;
+				const end = doc.content.size;
+				const start = end - doc.lastChild.nodeSize;
+				const slice = doc.slice(start, end);
+				const {dom, text} = view.serializeForClipboard(slice);
+				view.dispatch(tr.delete(start, end)
+					.setMeta("addToHistory", false));
+				view.focus();
+				return [text, dom.innerHTML];
+			})()`)
+			if test.name == "after text" {
+				browser.Run(press([]rune(kb.End)[0], 0))
+				waitCaret(t, browser.Rig, "body", 1+len("End"))
+			}
+			browser.clipboard(clip[0], clip[1])
+			pasted := test.before + copied
+			checkDraft(t, browser.Rig, pasted+test.after, true)
+			browser.Run(press('x', 0))
+			browser.wait(`document.getElementById("body").value
+				.includes("<p>x</p>")`)
+			want := pasted + "\n<p>x</p>" + test.after
+			checkDraft(t, browser.Rig, want, true)
+			mod := modifier(t, browser.Rig)
+			browser.Run(press('z', mod))
+			checkDraft(t, browser.Rig, pasted+test.after, true)
+			browser.Run(press('z', mod|chromedp.ModifierShift))
+			browser.key("#save")
+			browser.confirm("/save", want)
+		})
+	}
+}

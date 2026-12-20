@@ -20,7 +20,7 @@ import {
 import { clipboardSerializer, unfoldClipboard } from "./rte-clipboard.js";
 import {
   setLineKind, toggleMarkCmd, isLineKindActive, isMarkActive,
-  backspaceOutOfList, exitEmptyListItem, exitHeadingAtEnd, initialCaret,
+  selectPictureBackward, backspaceOutOfList, exitEmptyListItem, exitHeadingAtEnd, initialCaret,
 } from "./rte-commands.js";
 import { linkPlugin, openLinkPopover, linkOverSelection } from "./rte-links.js";
 import { dropPlugin } from "./rte-drop.js";
@@ -143,7 +143,8 @@ export function mountEditor(field, {
   } else {
     // Our lines have no soft break, so Shift-Enter is Enter.
     const enter = chainCommands(exitEmptyListItem, exitHeadingAtEnd, baseKeymap.Enter);
-    keys.push(keymap({ Enter: enter, "Shift-Enter": enter, Backspace: backspaceOutOfList }));
+    const backspace = chainCommands(backspaceOutOfList, selectPictureBackward);
+    keys.push(keymap({ Enter: enter, "Shift-Enter": enter, Backspace: backspace }));
     const marks = { "Mod-b": toggleMarkCmd("bold"), "Mod-i": toggleMarkCmd("italic") };
     if (links) marks["Mod-k"] = openLinkPopover;
     keys.push(keymap(marks));
@@ -269,9 +270,10 @@ export function mountEditor(field, {
   let deferred = false;
   const inside = (el) => !!el && root.contains(el);
   const onFocus = (e) => {
-    // When Tab lands on a draft starting with a picture, Chromium can
+    // When Tab lands on a draft starting with a block atom, Chromium can
     // leave the browser without a caret even though the view has one.
-    if (e.target === root && view.state.doc.firstChild?.type.spec.keepOnInsert &&
+    const first = view.state.doc.firstChild;
+    if (e.target === root && first?.isBlock && first.isAtom &&
         !inside(doc.getSelection()?.anchorNode)) view.focus();
     if (inside(e.relatedTarget)) return;
     if (!deferred) atFocus = field.value;

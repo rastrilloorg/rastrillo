@@ -7,12 +7,14 @@
 //
 // This file lives at the package root, outside the embedded static/, so it
 // never ships in the binary.
-import { EditorState, TextSelection, NodeSelection, AllSelection } from "./static/prosemirror/prosemirror.js";
+import {
+  EditorState, TextSelection, NodeSelection, AllSelection, baseKeymap,
+} from "./static/prosemirror/prosemirror.js";
 import { makeSchema } from "./static/rte-schema.js";
 import { fieldSetup, registerAtom } from "./static/rte-field.js";
 import {
   setLineKind, toggleMarkCmd, insertAtom, isLineKindActive, isMarkActive,
-  backspaceOutOfList, exitEmptyListItem, exitHeadingAtEnd,
+  selectPictureBackward, backspaceOutOfList, exitEmptyListItem, exitHeadingAtEnd,
 } from "./static/rte-commands.js";
 import { plainTextOf } from "./static/rte-editor.js";
 
@@ -117,6 +119,7 @@ section("d", () => {
     "toggleMarkCmd(italic)": toggleMarkCmd("italic"),
     "insertAtom(tag)": insertAtom("tag", { name: "n" }),
     "insertAtom(card)": insertAtom("card", { id: "1" }, { ownLine: true }),
+    selectPictureBackward,
     backspaceOutOfList,
     exitEmptyListItem,
     exitHeadingAtEnd,
@@ -194,6 +197,28 @@ section("insert beside a picture", () => {
   const app = EditorState.create({ doc: doc.create(null, [card, line]) });
   const replaced = run(app, command).state.doc;
   out.replacedCard = shape(replaced) + " " + replaced.firstChild.attrs.text;
+});
+
+// The list handles the first Backspace. Its former item may now be
+// an empty paragraph, which the picture command must leave alone.
+section("Backspace after leaving a list below a picture", () => {
+  const { schema } = fieldSetup({ format: "html", pictures: true });
+  const { doc, picture, ordered_list, list_item } = schema.nodes;
+  const saved = picture.create({ ref: "saved", text: "Pier" });
+  const one = list_item.create(null, schema.text("one"));
+  const two = list_item.create(null, schema.text("two"));
+  function leave(first, offset) {
+    const body = doc.create(null, [saved, ordered_list.create(null, [first, two])]);
+    const pos = saved.nodeSize + 2 + offset;
+    const state = EditorState.create({ doc: body, selection: TextSelection.create(body, pos) });
+    const lifted = run(state, backspaceOutOfList).state;
+    const dry = selectPictureBackward(lifted);
+    const next = run(lifted, selectPictureBackward);
+    if (dry !== next.ok) out.dryAgrees.push("selectPictureBackward at " + pos);
+    const after = next.ok ? next.state : run(lifted, baseKeymap.Backspace).state;
+    return [shape(after.doc), after.selection.node?.attrs.ref || ""];
+  }
+  out.afterList = [leave(one, 0), leave(list_item.create(), 0), leave(one, one.nodeSize)];
 });
 
 // (f) a list item cannot hold a list.

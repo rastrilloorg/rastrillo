@@ -12,6 +12,7 @@ import (
 	"github.com/chromedp/chromedp"
 	"github.com/chromedp/chromedp/kb"
 
+	"amadan.net/rastrillo/rastrillo/harness"
 	"amadan.net/rastrillo/rastrillo/rte"
 )
 
@@ -283,6 +284,61 @@ func TestRTEFieldNativeClipboardDropsUnreadContent(t *testing.T) {
 					t.Errorf("%s: posted %q, stored %q, want %q", field.Name,
 						raw, got.Stored[field.Name], want[field.Name])
 				}
+			}
+		})
+	}
+}
+
+func TestRTEFieldOpensAfterACustomBlock(t *testing.T) {
+	const card = `<div data-rst-atom="card" data-id="7">Harbour</div>`
+	const tail = "\n<p>t</p>"
+	editor := rte.Field{Atoms: []rte.Atom{{
+		Name: "card", Block: true, Attrs: []string{"id", "size"},
+	}}}
+	for _, test := range []struct {
+		name, body, want string
+		typeKey, click   bool
+	}{
+		{"paste", card + tail, card + "\n<p>hellot</p>", false, false},
+		{"paste at end", card, card + "\n<p>hello</p>", false, false},
+		{"type", card + tail, card + "\n<p>xt</p>", true, false},
+		{"type at end", card, card + "\n<p>x</p>", true, false},
+		{"replace selected", card + tail, "<p>hello</p>" + tail, false, true},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			fields := []rteField{{
+				Name: "body", Label: "Body", Editor: editor, Value: test.body,
+			}}
+			rig, saves := rteRigWith(t, fields, rteExtras{
+				modules: []string{"/testdata/test-atom.js"},
+			})
+			rteOpen(t, rig, fields)
+			if test.click {
+				rig.Run(chromedp.Click(chromedp.CSS(`[data-rst-atom="card"]`)))
+			} else {
+				last := chromedp.CSS(`[data-cmd="insertOrderedList"]`)
+				rig.Run(chromedp.Focus(last), press('\t', 0))
+			}
+			if !harness.Evaluate[bool](rig,
+				`document.activeElement.id === "body-editor"`) {
+				t.Fatal("the editor did not have focus")
+			}
+			if test.typeKey {
+				rig.Run(press('x', 0))
+				waitValue(t, rig, "body", test.want)
+			} else {
+				rig.Run(chromedp.Evaluate[chromedp.Void](`(() => {
+					const data = new DataTransfer();
+					data.setData("text/plain", "hello");
+					document.activeElement.dispatchEvent(new ClipboardEvent(
+						"paste", {clipboardData: data, bubbles: true,
+							cancelable: true}));
+				})()`))
+			}
+			checkDraft(t, rig, test.want, true)
+			got := rteSubmit(t, rig, saves)
+			if got.Stored["body"] != test.want {
+				t.Errorf("stored %q, want %q", got.Stored["body"], test.want)
 			}
 		})
 	}

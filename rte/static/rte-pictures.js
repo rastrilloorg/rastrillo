@@ -188,17 +188,21 @@ export function pictureTools(field, panel, clipboardHasWords) {
 
   const lifecycle = new Plugin({
     props: {
-      // A copied picture should go beside a selected picture. Let
-      // ProseMirror replace a range, even if it includes pictures.
+      // A copied picture goes beside a selected picture. A range still
+      // asks for replacement, even when it includes pictures.
       handlePaste(view, _event, slice) {
-        if (!view.state.selection.node) return false;
-        const gap = insertionGap(view.state);
-        if (gap === null) return false;
         const blocks = slice.content.content;
         if (!blocks.some((node) => node.type === view.state.schema.nodes.picture)) return false;
-        const tr = view.state.tr.replaceRange(gap, gap, slice);
+        const { selection, tr } = view.state;
+        const gap = selection.node ? insertionGap(view.state) : null;
+        if (gap === null) tr.replaceSelection(slice);
+        else tr.replaceRange(gap, gap, slice);
         tr.setMeta("paste", true).setMeta("uiEvent", "paste");
-        finishInsert(view, tr, tr.mapping.map(gap));
+        // ProseMirror may select the pasted picture or its neighbour.
+        // Use the end of the replacement even when it splits a line.
+        let end;
+        tr.mapping.maps.at(-1)?.forEach((_from, _to, _start, stop) => { end ??= stop; });
+        if (end != null) finishInsert(view, tr, end);
         return true;
       },
       handleDOMEvents: {

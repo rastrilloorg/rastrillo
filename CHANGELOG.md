@@ -8,6 +8,15 @@ This file starts at v0.23.0. Earlier releases are in the git history and their
 tags; nothing has been reconstructed for them, because a changelog written
 backwards from commits is a guess wearing a date.
 
+## Unreleased
+
+**Rich-text editor fixes**
+
+- Typing immediately after pasting a picture no longer replaces it or the neighbouring picture.
+- At the start of a line after a picture, Backspace selects the picture first. On an empty line, it removes the line and leaves the picture selected. At the start of the first list item, it takes the item out of the list. Backspace then selects the picture, and another press deletes it.
+- The caret between blocks now uses the text colour, so it stays visible in dark and light mode.
+- If a draft starts with a block your app defines, the editor places the caret after it. Typing or pasting keeps the block.
+
 ## v0.62.0
 
 **Upgrade: run `rastrillo doctor -fix` and `rastrillo generate` after `go get`.** In order:

@@ -41,6 +41,8 @@ func TestSchemaNode(t *testing.T) {
 			Saved         bool   `json:"saved"`
 			RefusedInline bool   `json:"refusedInline"`
 		} `json:"pictureSelections"`
+		AfterList [][2]string `json:"afterList"`
+
 		ReplacedWords  string   `json:"replacedWords"`
 		ReplacedCard   string   `json:"replacedCard"`
 		CardMidLine    string   `json:"cardMidLine"`
@@ -154,6 +156,16 @@ func TestSchemaNode(t *testing.T) {
 	if got.NestedList != "refused" {
 		t.Error("a list_item accepted a list inside it: nesting must be " +
 			"unrepresentable")
+	}
+
+	wantItems := [][2]string{
+		{"<picture> / paragraph:one / ordered_list[two]", "saved"},
+		{"<picture> / ordered_list[two]", "saved"},
+		{"<picture> / ordered_list[onetwo]", ""},
+	}
+	if !reflect.DeepEqual(got.AfterList, wantItems) {
+		t.Errorf("after leaving the list, document and picture selected "+
+			"on the next press = %q, want %q", got.AfterList, wantItems)
 	}
 
 	// A8: the two ways out of a list.

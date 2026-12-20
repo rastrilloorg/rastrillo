@@ -78,7 +78,8 @@ img.ProseMirror-separator {
 
 .ProseMirror-gapcursor:after {
   animation: ProseMirror-cursor-blink 1.1s steps(2, start) infinite;
-  border-top: 1px solid black;
+  /* The upstream black line disappears on a dark background. */
+  border-top: 1px solid currentColor;
   content: "";
   display: block;
   position: absolute;

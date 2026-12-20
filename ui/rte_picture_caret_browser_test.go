@@ -142,3 +142,144 @@ func TestRTEPictureOpeningCaretSurvivesAFocusedRemount(t *testing.T) {
 	browser.key("#save")
 	browser.confirm("/save", want)
 }
+
+func TestRTEPictureBackspaceSelectsBeforeRemoving(t *testing.T) {
+	saved := pictureTag("saved", "Red sails")
+	const start = "<p>Start</p>\n"
+	const list = "<ul>\n<li>one</li>\n<li>two</li>\n</ul>"
+	const lifted = "<p>one</p>\n<ul>\n<li>two</li>\n</ul>"
+	const next = "<p>Next</p>"
+	const blank = "<p></p>\n" + next
+	for _, test := range []struct{ name, prefix, line, edited string }{
+		{"paragraph", "", "<p>t</p>", ""},
+		{"heading", "", "<h2>Title</h2>", ""},
+		{"list", "", list, lifted},
+		{"empty line", "", blank, next},
+		{"middle", start, next, ""},
+		{"middle list", start, list, lifted},
+		{"middle empty line", start, blank, next},
+		{"gap", "", pictureTag("next", "Waves"), ""},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			prefix := test.prefix + saved + "\n"
+			stored := prefix + test.line
+			browser := openPictures(t, draftApp{body: stored})
+			browser.visit()
+			browser.tabToEditor()
+			lineStart := 2
+			if test.prefix != "" {
+				browser.Run(press([]rune(kb.End)[0], 0))
+				waitCaret(t, browser.Rig, "body", 1+len("Start"))
+				browser.Run(press([]rune(kb.ArrowRight)[0], 0))
+				browser.selectedPicture("saved")
+				browser.Run(press([]rune(kb.ArrowRight)[0], 0))
+				lineStart += len("Start") + 2
+			}
+			if test.line == list {
+				waitCaret(t, browser.Rig, "body", lineStart+1)
+			} else if test.prefix != "" {
+				waitCaret(t, browser.Rig, "body", lineStart)
+			}
+
+			line := test.line
+			if test.edited != "" {
+				line = test.edited
+			}
+			backspace := press([]rune(kb.Backspace)[0], 0)
+			undo := press('z', modifier(t, browser.Rig))
+			browser.Run(backspace)
+			checkDraft(t, browser.Rig, prefix+line, true)
+			if test.line == list {
+				waitCaret(t, browser.Rig, "body", lineStart)
+				browser.Run(backspace)
+				checkDraft(t, browser.Rig, prefix+line, true)
+			}
+			browser.selectedPicture("saved")
+			browser.Run(backspace)
+			checkDraft(t, browser.Rig, test.prefix+line, true)
+
+			// ProseMirror can group adjacent edits made in quick succession.
+			// Also undo the first press alone to check the original line.
+			browser.Run(undo)
+			if body, _ := readDraft(browser.Rig); body != stored {
+				checkDraft(t, browser.Rig, prefix+line, true)
+				browser.Run(undo)
+			}
+			checkDraft(t, browser.Rig, stored, true)
+			if test.edited != "" {
+				browser.Run(backspace)
+				checkDraft(t, browser.Rig, prefix+line, true)
+				browser.Run(undo)
+				checkDraft(t, browser.Rig, stored, true)
+			}
+			browser.key("#save")
+			browser.confirm("/save", stored)
+		})
+	}
+}
+
+func TestRTEPictureBackspaceStillDeletesWordsAndRanges(t *testing.T) {
+	saved := pictureTag("saved", "Red sails")
+	browser := openPictures(t, draftApp{body: saved + "\n<p>Hi</p>"})
+	browser.visit()
+	browser.tabToEditor()
+	browser.Run(press([]rune(kb.End)[0], 0))
+	waitCaret(t, browser.Rig, "body", 2+len("Hi"))
+	backspace := []rune(kb.Backspace)[0]
+	browser.Run(press(backspace, 0))
+	waitValue(t, browser.Rig, "body", saved+"\n<p>H</p>")
+	browser.Run(press('a', modifier(t, browser.Rig)), press(backspace, 0))
+	checkDraft(t, browser.Rig, "", true)
+}
+
+func TestRTEPictureBackspaceSelectsBeforeCancellingAnUpload(t *testing.T) {
+	const stored = "<p>Next</p>"
+	browser := openPictures(t, draftApp{body: stored})
+	browser.visit()
+	browser.paste("hold.png")
+	call := browser.next("hold.png")
+	waitCaret(t, browser.Rig, "body", 2)
+	backspace := []rune(kb.Backspace)[0]
+	browser.Run(press(backspace, 0))
+	if !harness.Evaluate[bool](browser.Rig,
+		`!!document.querySelector('[data-rte-picture="uploading"]')`) {
+		t.Fatal("one Backspace removed the upload before selecting it")
+	}
+	browser.selectedPicture("")
+	browser.Run(press(backspace, 0))
+	browser.cancelled(call)
+	checkDraft(t, browser.Rig, stored, true)
+}
+
+func TestRTEPictureGapCursorFollowsTheTextColour(t *testing.T) {
+	saved := pictureTag("saved", "Red sails")
+	browser := openPictures(t, draftApp{body: saved})
+	browser.visit()
+	browser.tabToEditor()
+	browser.wait(`document.querySelector(".ProseMirror-gapcursor")
+		?.getClientRects().length`)
+	type caret struct {
+		Theme, Text, Stroke string
+		Width               float64
+	}
+	colours := harness.Evaluate[[]caret](browser.Rig, `(() => {
+		const editor = document.getElementById("body-editor");
+		const gap = editor.querySelector(".ProseMirror-gapcursor");
+		return ["light", "dark"].map(theme => {
+			document.documentElement.dataset.theme = theme;
+			const line = getComputedStyle(gap, "::after");
+			return {Theme: theme, Text: getComputedStyle(editor).color,
+				Stroke: line.borderTopColor,
+				Width: parseFloat(line.borderTopWidth)};
+		});
+	})()`)
+	if len(colours) != 2 || colours[0].Text == colours[1].Text {
+		t.Fatalf("the text never changed colour: %+v", colours)
+	}
+	for _, got := range colours {
+		if got.Width <= 0 || got.Stroke != got.Text {
+			t.Errorf("%s caret is %gpx %s, want a line in the text colour %s",
+				got.Theme, got.Width, got.Stroke, got.Text)
+		}
+	}
+}
