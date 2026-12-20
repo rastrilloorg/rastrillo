@@ -99,7 +99,7 @@ if err != nil {
 body := parsed.String("body")
 ```
 
-For a field with pictures, [use `Field.Read`](#pictures) so you can tell an unavailable picture from an empty message.
+`Normalize` and `NormalizeFor` panic whenever `Pictures` is set, even for empty input. Their string result cannot report a failed picture check. Use [`Field.Read`](#pictures) for requests and `Field.Parse` for stored values.
 
 ```go
 const EditorMark = ".rte"
@@ -108,7 +108,7 @@ func (f Field) NormalizeFor(r *http.Request, name string) func(string) string
 func (f Field) Normalize(stored string) string
 ```
 
-For an import or API value already in the field’s format, call `Normalize`. When you [switch a plain-text column](#switching-a-plain-text-column) to HTML, escape its values first.
+For an import without pictures, call `Normalize` on a value already in the field’s format. When you [switch a plain-text column](#switching-a-plain-text-column) to HTML, escape its values first.
 
 ### Without JavaScript
 
@@ -201,7 +201,7 @@ Pass `"HTMLSource" .HTMLSource` to the partial on that form. Use `errors.Is` to 
 
 For a preview, call `editor.RenderChecked(value.Stored)`. It checks every picture before calling `Render`. Your renderer returns trusted `template.HTML`. Use `html/template` to escape `.Alt` and to insert the authorised image address, including the app prefix where needed. Choose a delivery address appropriate to the reader. A private editor preview usually needs a session.
 
-`Normalize`, `Render`, `Text` and the function returned by `NormalizeFor` give an empty string on a picture error. Use the methods that return errors whenever a failure should stop a save or send. If you send email, include link destinations in your app’s plain-text version. `Text` includes only the link labels.
+`Render` and `Text` return an empty string on a picture error. Use `RenderChecked` when a picture error should stop a preview or send. If you send email, include link destinations in your app’s plain-text version. `Text` includes only the link labels.
 
 ## Showing a value
 

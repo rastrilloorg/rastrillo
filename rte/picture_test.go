@@ -78,14 +78,15 @@ func TestPicturesKeepOnlyReferencesAndDescriptions(t *testing.T) {
 		`src="extra" style="color:red"><b>Two</b> &amp; one` +
 		`<script>ignored</script><img src="/extra"></div>`
 	want := pictureBlock("first", "Two &amp; one")
-	if got := field.Normalize(source); got != want {
-		t.Fatalf("stored %q, want just the checked block %q", got, want)
+	if got, err := field.Parse(source); err != nil || got.Stored != want {
+		t.Fatalf("stored %q, %v, want the checked block %q",
+			got.Stored, err, want)
 	}
 	if got := field.Text(want); got != "Two & one" {
 		t.Errorf("the picture's words are %q", got)
 	}
-	if got := field.Normalize(want); got != want {
-		t.Errorf("a save without edits changed the picture to %q", got)
+	if got, err := field.Parse(want); err != nil || got.Stored != want {
+		t.Errorf("a save without edits returned %q, %v", got.Stored, err)
 	}
 	raw, err := json.Marshal(Picture{
 		Ref: "first", Preview: "/private/first",
@@ -162,7 +163,7 @@ func TestPicturesAreValidatedBeforeRenderingOrSaving(t *testing.T) {
 		if _, err := field.RenderChecked(stored); !errors.Is(err, ErrPicture) {
 			t.Errorf("rendering %q did not fail", ref)
 		}
-		if field.Render(stored) != "" || field.Normalize(stored) != "" {
+		if field.Render(stored) != "" || field.Text(stored) != "" {
 			t.Error("a convenience method returned a partial document")
 		}
 	}
@@ -294,14 +295,36 @@ func TestPictureRefsAreCheckedBeforeLookup(t *testing.T) {
 	}
 }
 
-func TestPictureFormNormalizersRejectIncompleteValues(t *testing.T) {
+func TestPictureNormalizersRequireCheckedMethods(t *testing.T) {
 	field := pictureField()
-	request := posted(url.Values{
-		"body.draft": {"new-7"}, "body.rte": {"1"},
-		"body.rte.incomplete": {"1"},
-	})
-	if got := field.NormalizeFor(request, "body")("<p>A draft</p>"); got != "" {
-		t.Fatalf("incomplete draft accepted as %q", got)
+	body := "<p>Message</p>\n" + pictureBlock("unavailable", "Sea")
+	request := posted(url.Values{"body": {body}, "body.rte": {"1"},
+		"body.draft": {field.Pictures.Draft}})
+	for _, test := range []struct {
+		name, method string
+		call         func()
+	}{
+		{"refused", "Normalize", func() { field.Normalize(body) }},
+		{"empty", "Normalize", func() { field.Normalize("") }},
+		{"form", "NormalizeFor", func() {
+			field.NormalizeFor(request, "body")
+		}},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			defer func() {
+				got := fmt.Sprint(recover())
+				if !strings.Contains(got, "Field."+test.method) ||
+					!strings.Contains(got, "Field.Read") ||
+					!strings.Contains(got, "Field.Parse") {
+					t.Errorf("expected a panic naming both methods, got %q",
+						got)
+				}
+			}()
+			test.call()
+		})
+	}
+	if _, err := field.Read(request, "body"); !errors.Is(err, ErrPicture) {
+		t.Fatalf("Read hid the failed lookup: %v", err)
 	}
 }
 

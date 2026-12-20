@@ -87,8 +87,9 @@ After `visit.ReadBody()` check `Body.draft` and call
 the submitted source and choice. Save `value.Stored` and attach
 `value.Pictures` together. Use `ed.Parse` for imports and
 `ed.RenderChecked` for previews. `Resolve` must check each reference
-against the authorised draft. Keep only the reference and description
-in the body. See docs/site/reference/rte.md.
+against the authorised draft. `Normalize` and `NormalizeFor` panic on
+fields with pictures. Keep only the reference and description in the
+body. See docs/site/reference/rte.md.
 
 For custom atoms declare `rte.Atom` in `Field.Atoms` and call
 `registerAtom` from `rte-field.js` under the same name. Picture and

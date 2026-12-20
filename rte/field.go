@@ -62,9 +62,9 @@ type Field struct {
 	Pictures *Pictures // nil keeps the field text-only unless it has app atoms
 }
 
-// Normalize rewrites a submitted value into the field's stored form. Run it
-// on every write: the editor keeps the screen honest, but a scriptless or
-// hostile POST never went through it, and only this makes the two alike.
+// Normalize rewrites a value in the field's format before storage.
+// It panics if Pictures is set. Use Parse for fields with pictures so
+// a failed lookup cannot overwrite a draft with an empty value.
 //
 // A document with no words and no atoms (empty lines, an empty heading or
 // list item, a mark around nothing, lines of Unicode spaces or format
@@ -73,6 +73,7 @@ type Field struct {
 // document with any words or any atom is written exactly as before, empty
 // lines and all.
 func (field Field) Normalize(stored string) string {
+	field.checkNormalizer("Normalize")
 	value, _ := field.Parse(stored)
 	return value.Stored
 }
@@ -139,15 +140,24 @@ const EditorMark = ".rte"
 // this choice, read the input literally so words like "x<y" survive.
 // Both paths normalise the value. Markdown needs no switch.
 //
-// Use Read for fields with pictures so you can report any error and
-// keep the submitted value. NormalizeFor returns "" on a refused value.
+// NormalizeFor panics if Pictures is set. Use Read for fields with
+// pictures so you can report any error and keep the submitted value.
 func (field Field) NormalizeFor(
 	request *http.Request,
 	name string,
 ) func(string) string {
+	field.checkNormalizer("NormalizeFor")
 	return func(raw string) string {
 		value, _ := field.submission(request, name, raw)
 		return value.Stored
+	}
+}
+
+func (field Field) checkNormalizer(method string) {
+	if field.Pictures != nil {
+		panic("rte: Field." + method +
+			" cannot report picture errors. " +
+			"Use Field.Read for requests or Field.Parse for stored values.")
 	}
 }
 
