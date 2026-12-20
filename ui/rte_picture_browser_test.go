@@ -264,3 +264,27 @@ func TestRTEPictureDescriptionEnterDoesNotSubmit(t *testing.T) {
 	browser.key("#preview")
 	browser.confirm("/preview", want)
 }
+
+func TestRTEPictureAllowsDiscardWithoutValidation(t *testing.T) {
+	browser := openPictures(t, draftApp{})
+	browser.visit()
+	browser.paste("coast.png")
+	browser.next("coast.png")
+	allowed := harness.Evaluate[bool](browser.Rig, `(() => {
+		const form = document.querySelector("form");
+		const discard = document.createElement("button");
+		discard.formNoValidate = true;
+		form.append(discard);
+		let allowed = false;
+		form.addEventListener("submit", event => {
+			allowed = !event.defaultPrevented;
+			event.preventDefault();
+		}, {once:true});
+		form.requestSubmit(discard);
+		return allowed && !form.querySelector('[role="alert"]').textContent;
+	})()`)
+	if !allowed {
+		t.Error("an unfinished upload blocked or warned on formnovalidate")
+	}
+	browser.blocked(true)
+}

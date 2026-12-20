@@ -321,6 +321,7 @@ export function mountEditor(field, {
   }
   function submit(event) {
     restore();
+    if (event.submitter?.formNoValidate) return;
     if (validate && !validate(view)) event.preventDefault();
   }
   form?.addEventListener("reset", schedule);
