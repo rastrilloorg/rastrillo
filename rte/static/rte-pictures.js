@@ -2,7 +2,7 @@
 // reference and the writer's words are part of the stored document.
 
 import { Plugin, TextSelection, closeHistory } from "./prosemirror/prosemirror.js";
-import { caretAfter, insertAtom, insertedAtomPos } from "./rte-commands.js";
+import { caretAfter, insertAtom, insertedAtomPos, insertionGap } from "./rte-commands.js";
 import { insertAtGap, strayDropGuard } from "./rte-drop.js";
 import { newPendingId, pendingPlugin, registerPending } from "./rte-pending.js";
 import { clipboardFiles, pickFile, postFile } from "./rte-upload.js";
@@ -32,6 +32,7 @@ function insertBatch(view, nodes, { caret = null, gap = null }) {
     view.dispatch(closeHistory(view.state.tr));
     view.focus();
   };
+  if (caret === null && gap === null) gap = insertionGap(state);
   if (caret === null && gap !== null) {
     const tr = state.tr;
     const at = insertAtGap(tr, gap, nodes);

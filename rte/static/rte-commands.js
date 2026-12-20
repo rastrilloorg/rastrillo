@@ -43,7 +43,21 @@ export function toggleMarkCmd(markName) {
   };
 }
 
-// insertAtom puts an atom at the selection, replacing what is selected.
+// ProseMirror can select the first picture just by opening a draft.
+// Adding a block must keep it, even in a range spanning several pictures.
+export function insertionGap(state) {
+  const { empty, node, from, to } = state.selection;
+  if (empty) return null;
+  if (node) return node.type.spec.keepOnInsert ? to : null;
+  let gap = null;
+  state.doc.nodesBetween(from, to, (block, pos) => {
+    if (block.type.spec.keepOnInsert) gap = pos + block.nodeSize;
+    return false; // Only top-level blocks can own a line.
+  });
+  return gap;
+}
+
+// insertAtom replaces a selection unless a block must survive the edit.
 //
 // An inline atom goes in among the words and wears the marks around it. A
 // block atom owns its line: the line it lands in is split around it, and a
@@ -56,7 +70,10 @@ export function insertAtom(name, attrs, { ownLine } = {}) {
     const type = state.schema.nodes[name];
     if (!type) return false;
     const { $from, $to } = state.selection;
+    const gap = insertionGap(state);
     if (type.isInline && !ownLine) {
+      // An inline atom cannot stand in a gap between blocks.
+      if (gap !== null) return false;
       if (!$from.parent.inlineContent || !$from.parent.canReplaceWith($from.index(), $to.index(), type)) return false;
       if (!dispatch) return true;
       const node = type.create(attrs);
@@ -70,8 +87,8 @@ export function insertAtom(name, attrs, { ownLine } = {}) {
     if (!dispatch) return true;
     const node = type.create(attrs);
     const tr = state.tr;
-    if (!state.selection.empty) tr.deleteSelection();
-    const $pos = tr.selection.$from;
+    if (gap === null && !state.selection.empty) tr.deleteSelection();
+    const $pos = gap === null ? tr.selection.$from : tr.doc.resolve(gap);
     let start, end, pieces;
     if ($pos.depth === 0) {
       // Between lines already (a gap, or where a selected atom was).

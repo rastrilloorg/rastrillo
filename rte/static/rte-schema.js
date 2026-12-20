@@ -37,6 +37,8 @@ export const KIND_NODE = {
 // parseDOM: [rules], text(node) → string, draggable?: bool }. `text` is what
 // the atom reads as in plain text, which is what a copy out of the editor
 // carries. Inline atoms flow with the words; block atoms own a line.
+// A block can set keepOnInsert when replacing the selection could
+// silently discard an attachment.
 //
 // linkHref turns a stored link address into the href the editor draws. The
 // address itself rides on data-rte-href, so a copy and paste inside the editor
@@ -78,7 +80,10 @@ export function makeSchema({
   }
   if (!single) {
     for (const [name, spec] of Object.entries(blockAtoms)) {
-      nodes[name] = atom(spec, { group: "line", draggable: spec.draggable !== false });
+      nodes[name] = atom(spec, {
+        group: "line", draggable: spec.draggable !== false,
+        keepOnInsert: !!spec.keepOnInsert,
+      });
     }
   }
 

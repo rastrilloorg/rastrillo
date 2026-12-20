@@ -455,7 +455,7 @@ export function fieldSetup({ format, single = false, off = [], atoms: names = []
     if (single || names.includes("picture")) throw new Error("rte: incompatible picture field");
     declared.push({
       name: "picture", block: true, pending: true, keys: ["ref"],
-      spec: { attrs: { ref: {} } }, plugins: [],
+      spec: { attrs: { ref: {} }, keepOnInsert: true }, plugins: [],
     });
   }
   const defs = {};

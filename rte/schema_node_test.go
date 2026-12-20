@@ -34,7 +34,15 @@ func TestSchemaNode(t *testing.T) {
 			Error     string `json:"error"`
 			Unchanged bool   `json:"unchanged"`
 		} `json:"dryRun"`
-		DryAgrees      []string `json:"dryAgrees"`
+		DryAgrees         []string `json:"dryAgrees"`
+		PictureSelections []struct {
+			Selection     string `json:"selection"`
+			Shape         string `json:"shape"`
+			Saved         bool   `json:"saved"`
+			RefusedInline bool   `json:"refusedInline"`
+		} `json:"pictureSelections"`
+		ReplacedWords  string   `json:"replacedWords"`
+		ReplacedCard   string   `json:"replacedCard"`
 		CardMidLine    string   `json:"cardMidLine"`
 		CardCaret      string   `json:"cardCaret"`
 		CardAtEnd      string   `json:"cardAtEnd"`
@@ -124,6 +132,22 @@ func TestSchemaNode(t *testing.T) {
 	}
 	if want := "paragraph:ab<tag>cd"; got.TagMidLine != want {
 		t.Errorf("inline atom mid-line = %q, want %q", got.TagMidLine, want)
+	}
+
+	const kept = "paragraph:abc / <picture> / <card> / paragraph:abc"
+	if len(got.PictureSelections) != 3 {
+		t.Fatal("missing node, range or whole-document selection")
+	}
+	for _, result := range got.PictureSelections {
+		if result.Shape != kept || !result.Saved || !result.RefusedInline {
+			t.Errorf("an insertion could overwrite the picture: %+v", result)
+		}
+	}
+	const words = "<card> / paragraph:c / <picture> / paragraph:abc"
+	if got.ReplacedWords != words ||
+		got.ReplacedCard != "<card> / paragraph:abc new" {
+		t.Errorf("changed ordinary replacements: %q, %q",
+			got.ReplacedWords, got.ReplacedCard)
 	}
 
 	// (f) Flat lists by construction.

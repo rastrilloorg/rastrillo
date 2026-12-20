@@ -7,8 +7,9 @@
 //
 // This file lives at the package root, outside the embedded static/, so it
 // never ships in the binary.
-import { EditorState, TextSelection, NodeSelection } from "./static/prosemirror/prosemirror.js";
+import { EditorState, TextSelection, NodeSelection, AllSelection } from "./static/prosemirror/prosemirror.js";
 import { makeSchema } from "./static/rte-schema.js";
+import { fieldSetup, registerAtom } from "./static/rte-field.js";
 import {
   setLineKind, toggleMarkCmd, insertAtom, isLineKindActive, isMarkActive,
   backspaceOutOfList, exitEmptyListItem, exitHeadingAtEnd,
@@ -158,6 +159,41 @@ section("e", () => {
   out.cardAtEnd = shape(run(atEnd, insertAtom("card", { id: "7" }, { ownLine: true })).state.doc);
   const tag = run(EditorState.create({ doc: d, selection: TextSelection.create(d, 3) }), insertAtom("tag", { name: "n" }));
   out.tagMidLine = shape(tag.state.doc);
+});
+
+// App commands can run on a selection without going through the file picker.
+section("insert beside a picture", () => {
+  registerAtom("card", { block: true });
+  registerAtom("tag", {});
+  const { schema } = fieldSetup({ format: "html", pictures: true, atoms: ["card", "tag"] });
+  const { doc, paragraph, picture } = schema.nodes;
+  const line = paragraph.create(null, schema.text("abc"));
+  const saved = picture.create({ ref: "saved", text: "Pier" });
+  const body = doc.create(null, [line, saved, line]);
+  const start = line.nodeSize;
+  const command = insertAtom("card", { text: "new" }, { ownLine: true });
+  out.pictureSelections = [];
+  for (const selection of [
+    NodeSelection.create(body, start),
+    TextSelection.create(body, 2, body.content.size - 2),
+    new AllSelection(body),
+  ]) {
+    const state = EditorState.create({ doc: body, selection });
+    const added = run(state, command).state.doc;
+    const tag = insertAtom("tag", { text: "new" });
+    out.pictureSelections.push({
+      selection: selection.toJSON().type,
+      shape: shape(added),
+      saved: added.maybeChild(1)?.eq(saved) ?? false,
+      refusedInline: !tag(state) && !run(state, tag).ok,
+    });
+  }
+  const words = EditorState.create({ doc: body, selection: TextSelection.create(body, 1, 3) });
+  out.replacedWords = shape(run(words, command).state.doc);
+  const card = schema.nodes.card.create({ text: "old" });
+  const app = EditorState.create({ doc: doc.create(null, [card, line]) });
+  const replaced = run(app, command).state.doc;
+  out.replacedCard = shape(replaced) + " " + replaced.firstChild.attrs.text;
 });
 
 // (f) a list item cannot hold a list.
