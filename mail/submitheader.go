@@ -119,7 +119,7 @@ func headerTooLong(field string, length, limit int) error {
 	case "List-Unsubscribe":
 		target = field + " URL"
 	}
-	return fmt.Errorf("rastrillo/mail: shorten the %s. The header line "+
+	return fmt.Errorf("rastrillo/mail: shorten the %s; its header line "+
 		"has %d characters and the limit is %d", target, length, limit)
 }
 

@@ -49,7 +49,8 @@ var errNoBody = errors.New("rastrillo/mail: list message has HTML but " +
 // A custom sender can also report that delivery is disabled. Returning
 // nil would mark its newsletter as delivered.
 var errListHTMLUnconfigured = errors.New("rastrillo/mail: this sender " +
-	"is not configured. Configure a relay before sending HTML list mail")
+	"is not configured to deliver mail, so it cannot send HTML list mail; " +
+	"configure SMTP, or on CARLOS run `carlos email enable`")
 
 // A wrapper can replace invalid bytes when it queues a message as JSON.
 // Check before dispatch and again inside each transport for direct calls.

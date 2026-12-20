@@ -64,7 +64,8 @@ func TestListHTMLDoesNotMistakeAPausedSenderForLogged(t *testing.T) {
 	err := SendList(t.Context(), sender, htmlList)
 	if called || err == nil || strings.Contains(err.Error(), "Logged") ||
 		!strings.Contains(err.Error(), "not configured") ||
-		!strings.Contains(err.Error(), "Configure a relay") {
+		!strings.Contains(err.Error(), "configure SMTP") ||
+		!strings.Contains(err.Error(), "on CARLOS run `carlos email enable`") {
 		t.Fatalf("called %v, err = %v, want a configuration error",
 			called, err)
 	}

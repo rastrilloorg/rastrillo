@@ -57,10 +57,10 @@ func TestListHTMLIsRefusedBeforeSending(t *testing.T) {
 		}, "Message-Id", "is not ASCII"},
 		"unfoldable Reply-To": {func(list *ListMessage) {
 			list.ReplyTo = "É <" + strings.Repeat("a", 984) + "@example.com>"
-		}, "shorten the Reply-To address.",
-			"999 characters and the limit is 998"},
+		}, "shorten the Reply-To address;",
+			"its header line has 999 characters and the limit is 998"},
 		"unfoldable URL": {unsubscribe(leave + strings.Repeat("x", 999)),
-			"shorten the List-Unsubscribe URL.", "the limit is 998"},
+			"shorten the List-Unsubscribe URL;", "the limit is 998"},
 		"http unsubscribe": {unsubscribe("http://example.com/u"),
 			"unsubscribe", "is not an https URL"},
 		"mailto unsubscribe": {unsubscribe("mailto:u@example.com"),
