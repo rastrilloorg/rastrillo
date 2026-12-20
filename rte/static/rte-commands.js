@@ -43,8 +43,8 @@ export function toggleMarkCmd(markName) {
   };
 }
 
-// ProseMirror can select the first picture just by opening a draft.
-// Adding a block must keep it, even in a range spanning several pictures.
+// Adding a block must keep the writer's pictures, even when the
+// selection spans several. Insert after the last one in the selection.
 export function insertionGap(state) {
   const { empty, node, from, to } = state.selection;
   if (empty) return null;
@@ -140,6 +140,13 @@ const insertedKey = "rteInsertedAtom";
 export function insertedAtomPos(tr) {
   const at = tr.getMeta(insertedKey);
   return typeof at === "number" ? at : null;
+}
+
+// ProseMirror may select a picture at either end of a draft on mount.
+// Start where inserting it would leave the caret so typing keeps it.
+export function initialCaret(selection) {
+  const { node, $from } = selection;
+  return node?.type.spec.keepOnInsert ? caretAfter($from.doc, $from.pos) : selection;
 }
 
 // caretAfter is where the caret goes once an atom is on its own line: into the

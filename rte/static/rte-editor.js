@@ -14,13 +14,13 @@
 
 import {
   EditorState, EditorView, Plugin, keymap, baseKeymap, chainCommands,
-  history, undo, redo, gapCursor, dropCursor, NodeSelection, GapCursor, TextSelection,
+  history, undo, redo, gapCursor, dropCursor, NodeSelection, GapCursor, Selection, TextSelection,
   DOMParser as SchemaParser,
 } from "./prosemirror/prosemirror.js";
 import { clipboardSerializer, unfoldClipboard } from "./rte-clipboard.js";
 import {
   setLineKind, toggleMarkCmd, isLineKindActive, isMarkActive,
-  backspaceOutOfList, exitEmptyListItem, exitHeadingAtEnd,
+  backspaceOutOfList, exitEmptyListItem, exitHeadingAtEnd, initialCaret,
 } from "./rte-commands.js";
 import { linkPlugin, openLinkPopover, linkOverSelection } from "./rte-links.js";
 import { dropPlugin } from "./rte-drop.js";
@@ -176,7 +176,9 @@ export function mountEditor(field, {
   ];
   function readState() {
     const value = source ? source.read() : field.value;
-    let state = EditorState.create({ schema, doc: codec.toDoc(schema, value), plugins: installed });
+    const body = codec.toDoc(schema, value);
+    const selection = initialCaret(Selection.atStart(body));
+    let state = EditorState.create({ schema, doc: body, selection, plugins: installed });
     // A hand-edited value can contain marks the format cannot write back.
     // Take them off outside history, including after a native form reset.
     if (codec.unkept) {
@@ -267,6 +269,10 @@ export function mountEditor(field, {
   let deferred = false;
   const inside = (el) => !!el && root.contains(el);
   const onFocus = (e) => {
+    // When Tab lands on a draft starting with a picture, Chromium can
+    // leave the browser without a caret even though the view has one.
+    if (e.target === root && view.state.doc.firstChild?.type.spec.keepOnInsert &&
+        !inside(doc.getSelection()?.anchorNode)) view.focus();
     if (inside(e.relatedTarget)) return;
     if (!deferred) atFocus = field.value;
   };

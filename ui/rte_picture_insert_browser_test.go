@@ -17,8 +17,8 @@ func (browser *pictureRig) selectedPicture(ref string) {
 		.state.selection.node?.attrs.ref === "` + ref + `"`)
 }
 
-// The first picture already has a node selection before a writer puts
-// the caret anywhere. Exercise both entry points without touching the body.
+// Exercise both entry points before the writer places the caret.
+// Clicking in the draft first would hide a destructive initial selection.
 func TestRTEPictureAdditionKeepsTheFirstBlock(t *testing.T) {
 	saved := pictureTag("saved", "Red sails & sunshine")
 	const next = "\n<p>Next</p>"
@@ -34,7 +34,6 @@ func TestRTEPictureAdditionKeepsTheFirstBlock(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			browser := openPictures(t, draftApp{body: saved + test.tail})
 			browser.visit()
-			browser.selectedPicture("saved")
 			if test.picker {
 				browser.pick(pictureFile(t, "new.png"),
 					chromedp.Click(chromedp.CSS(pictureButton)))
@@ -65,16 +64,14 @@ func TestRTEPictureBatchKeepsAnExplicitlySelectedPicture(t *testing.T) {
 			browser := openPictures(t, draftApp{body: stored})
 			browser.visit()
 			if method == "click" {
-				browser.wait(`document.querySelector("img").naturalWidth > 0`)
-				image := chromedp.CSS("[data-rte-picture] img")
-				browser.Run(chromedp.Click(image))
+				browser.clickFirstPicture("saved")
 			} else {
 				browser.Run(chromedp.Focus(chromedp.CSS("#body-editor")),
 					press([]rune(kb.End)[0], 0))
 				waitCaret(t, browser.Rig, "body", 1+len("Start"))
 				browser.Run(press([]rune(kb.ArrowRight)[0], 0))
+				browser.selectedPicture("saved")
 			}
-			browser.selectedPicture("saved")
 			browser.paste("one.png", "two.png")
 			browser.next("one.png").reply <- knownPicture("one")
 			browser.next("two.png").reply <- knownPicture("two")
@@ -119,17 +116,23 @@ func TestRTEPictureAdditionKeepsASelectedUpload(t *testing.T) {
 func TestRTEPicturePastingCopiedBlocksKeepsTheFirstPicture(t *testing.T) {
 	saved := pictureTag("saved", "Red sails")
 	other := pictureTag("other", "Sunset")
-	for _, test := range []struct{ name, copied string }{
-		{"picture", other},
-		{"picture then text", other + "\n<p>Words</p>"},
-		{"text then picture", "<p>Words</p>\n" + other},
+	for _, test := range []struct {
+		name, copied string
+		selected     bool
+	}{
+		{"opening caret", other, false},
+		{"picture", other, true},
+		{"picture then text", other + "\n<p>Words</p>", true},
+		{"text then picture", "<p>Words</p>\n" + other, true},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			tail := "\n<p>Next</p>\n" + test.copied
 			stored := saved + tail
 			browser := openPictures(t, draftApp{body: stored})
 			browser.visit()
-			browser.selectedPicture("saved")
+			if test.selected {
+				browser.clickFirstPicture("saved")
+			}
 			clip := harness.Evaluate[[]string](browser.Rig, `(() => {
 				const field = document.getElementById("body-editor");
 				const view = field.rteEditor.view;

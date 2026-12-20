@@ -14,10 +14,10 @@
 // (registerAtom) has done so before any editor is built, whichever order the
 // page lists the two in.
 
-import { Plugin, Schema, TextSelection, keymap } from "./prosemirror/prosemirror.js";
+import { Plugin, Schema, Selection, TextSelection, keymap } from "./prosemirror/prosemirror.js";
 import { mountAll } from "./rte-editor.js";
 import { makeSchema } from "./rte-schema.js";
-import { toggleMarkCmd } from "./rte-commands.js";
+import { initialCaret, toggleMarkCmd } from "./rte-commands.js";
 import { linkPlugin, openLinkPopover } from "./rte-links.js";
 import { ATOM_WORD, RESERVED_ATOM_ATTRS, RESERVED_ATOM_NAMES, htmlCodec, linkOK } from "./rte-html.js";
 import { markdownCodec } from "./rte-markdown.js";
@@ -244,7 +244,7 @@ function sourceControls(field) {
         const breaks = value.slice(0, offset).split("\n").length;
         return Math.min(offset + breaks, doc.content.size - 1);
       };
-      const selection = !mark || checked ? TextSelection.atEnd(doc) :
+      const selection = !mark || checked ? initialCaret(Selection.atEnd(doc)) :
         TextSelection.create(doc, pos(backwards ? end : start), pos(backwards ? start : end));
       view.dispatch(view.state.tr.setSelection(selection));
       view.focus();
