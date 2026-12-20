@@ -48,7 +48,7 @@ var listTransports = []listTransport{
 			t.Fatalf("requests = %d, want 1", fake.requests())
 		}
 		if envelope := fake.received[0]; envelope.From !=
-			"app@example.com" || len(envelope.To) != 1 ||
+			testFromOf(t, from) || len(envelope.To) != 1 ||
 			envelope.To[0] != "who@example.com" {
 			t.Fatalf("envelope = %+v", envelope)
 		}
@@ -82,7 +82,7 @@ func listRelay(t *testing.T, from string) (*smtpSender, func() []byte) {
 		}
 		select {
 		case wire := <-got:
-			return listData(t, wire)
+			return listData(t, wire, testFromOf(t, from))
 		case <-time.After(5 * time.Second):
 			t.Fatal("the relay never saw the message")
 			return nil
@@ -202,7 +202,7 @@ func onlyHeader(t *testing.T, raw []byte, header string) string {
 
 // A newsletter may contain SMTP commands as text. Only commands
 // outside the dot-stuffed body can start a second delivery.
-func listData(t *testing.T, wire string) []byte {
+func listData(t *testing.T, wire, from string) []byte {
 	t.Helper()
 	commands, data, started := strings.Cut(wire, "\r\nDATA\r\n")
 	body, rest, ended := strings.Cut(data, "\r\n.\r\n")
@@ -210,7 +210,7 @@ func listData(t *testing.T, wire string) []byte {
 		t.Fatalf("want one DATA followed by QUIT:\n%s", wire)
 	}
 	want := map[string]string{
-		"MAIL FROM:": "MAIL FROM:<app@example.com>",
+		"MAIL FROM:": "MAIL FROM:<" + from + ">",
 		"RCPT TO:":   "RCPT TO:<who@example.com>",
 	}
 	for verb, line := range want {
@@ -254,7 +254,7 @@ func assertEncodedField(t *testing.T, raw []byte, field string) {
 		if index > 0 && !strings.HasPrefix(line, " ") {
 			break
 		}
-		if len(line) > 76 {
+		if len(line) > 76 && !strings.HasPrefix(line, " <") {
 			t.Errorf("%s line has %d characters, want at most 76: %q",
 				field, len(line), line)
 		}
@@ -263,16 +263,16 @@ func assertEncodedField(t *testing.T, raw []byte, field string) {
 
 func TestListHTMLFoldsEncodedNamesAndSubject(t *testing.T) {
 	name := strings.Repeat("É", 10)
-	from := name + " <app@example.com>"
+	from := strings.Repeat("a", 62) + "@example.com"
 	list := htmlList
-	// A continuation needs a space and both brackets. One more
-	// character would force a fold inside the mailbox.
-	reply := strings.Repeat("a", 61) + "@example.com"
+	// Both mailboxes need more than 76 columns. The literal =? in
+	// the local part must not turn a mailbox into an encoded word.
+	reply := "reply=?news@" + strings.Repeat("long.", 12) + "example.com"
 	list.ReplyTo = name + " <" + reply + ">"
 	list.Subject = strings.Repeat("News 👋🏽 ", 20)
 	for _, via := range listTransports {
 		t.Run(via.name, func(t *testing.T) {
-			raw, err := via.sendFrom(t, from, list)
+			raw, err := via.sendFrom(t, name+" <"+from+">", list)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -282,9 +282,12 @@ func TestListHTMLFoldsEncodedNamesAndSubject(t *testing.T) {
 				t.Errorf("Subject decodes to %q", got)
 			}
 			for field, mailbox := range map[string]string{
-				"From": "app@example.com", "Reply-To": reply,
+				"From": from, "Reply-To": reply,
 			} {
 				assertEncodedField(t, raw, field)
+				if !strings.Contains(string(raw), "\r\n <"+mailbox+">\r\n") {
+					t.Errorf("%s mailbox did not get its own line", field)
+				}
 				value := onlyHeader(t, raw, field)
 				address, err := netmail.ParseAddress(value)
 				if err != nil || address.Name != name ||
@@ -293,6 +296,23 @@ func TestListHTMLFoldsEncodedNamesAndSubject(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestListHTMLAllowsAMailboxLineOf998Characters(t *testing.T) {
+	list := htmlList
+	// The leading space and brackets also count toward the line limit.
+	mailbox := strings.Repeat("a", 983) + "@example.com"
+	list.ReplyTo = "É <" + mailbox + ">"
+	for _, via := range listTransports {
+		raw, err := via.send(t, list)
+		if err != nil {
+			t.Errorf("%s: %v", via.name, err)
+			continue
+		}
+		if !strings.Contains(string(raw), "\r\n <"+mailbox+">\r\n") {
+			t.Errorf("%s split the 998-character mailbox line", via.name)
+		}
 	}
 }
 

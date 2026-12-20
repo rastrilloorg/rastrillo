@@ -82,30 +82,49 @@ func qChar(char rune) string {
 	return out.String()
 }
 
-// Only encoded words introduce fold points. A mailbox following one
-// must fit on its own line since splitting it could change the address.
+// Only encoded words introduce fold points. A mailbox that moves to
+// its own line must stay whole, even if it is longer than 76 characters.
 func (encoder headerEncoder) foldHeader(header []byte) ([]byte, error) {
 	lines := strings.Split(string(header), "\r\n")
+	wrapAt := min(foldWidth, encoder.maxEncodedLine)
 	for index, line := range lines {
-		limit := maxHeaderLine
-		if strings.Contains(line, foldPoint) {
-			limit = encoder.maxEncodedLine
-		}
-		lines[index] = foldLine(line, min(foldWidth, limit))
+		field, _, _ := strings.Cut(line, ":")
+		lines[index] = foldLine(line, wrapAt)
 		for _, physical := range strings.Split(lines[index], "\r\n") {
+			limit := encoder.lineLimit(field, physical)
 			if len(physical) > limit {
-				return nil, fmt.Errorf("rastrillo/mail: header %.40q... "+
-					"is %d characters with nowhere to fold it, over the "+
-					"%d a mail line may have; shorten it", physical,
-					len(physical), limit)
+				return nil, headerTooLong(field, len(physical), limit)
 			}
 		}
 	}
 	return []byte(strings.Join(lines, "\r\n")), nil
 }
 
-// Keep the first word beside the field name so a reader that only
-// previews the first line still has text to show.
+// Our encoder puts encoded words first. Looking for =? anywhere on
+// the line would also match literal text inside a mailbox or URL.
+func (encoder headerEncoder) lineLimit(field, line string) int {
+	value := strings.TrimPrefix(line, field+":")
+	first, _, _ := strings.Cut(strings.TrimPrefix(value, " "), " ")
+	if strings.HasPrefix(first, "=?") && strings.HasSuffix(first, "?=") {
+		return encoder.maxEncodedLine
+	}
+	return maxHeaderLine
+}
+
+func headerTooLong(field string, length, limit int) error {
+	target := field + " value"
+	switch field {
+	case "From", "To", "Reply-To":
+		target = field + " address"
+	case "List-Unsubscribe":
+		target = field + " URL"
+	}
+	return fmt.Errorf("rastrillo/mail: shorten the %s. The header line "+
+		"has %d characters and the limit is %d", target, length, limit)
+}
+
+// pieces[0] holds the field name and the first word. Folding straight
+// after the colon would leave the first line without a value.
 func foldLine(line string, wrapAt int) string {
 	pieces := strings.Split(line, foldPoint)
 	var out strings.Builder

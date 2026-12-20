@@ -350,9 +350,9 @@ address such as `josé@example.com` may work. With `HTML`, use an
 ASCII address instead.
 
 Non-ASCII subjects and display names use RFC 2047 encoding. Each line
-of an encoded header is limited to 76 characters. If a mailbox cannot
-fit on its own line after an encoded display name, omit the name or
-use a shorter address.
+with an encoded word is limited to 76 characters. A line containing
+only the mailbox can be up to 998 characters long, including the
+leading space and angle brackets.
 
 With `HTML`, `SendList` returns an error if `Body` is empty or
 `IsConfigured(sender)` is false. This includes `Logged`.
