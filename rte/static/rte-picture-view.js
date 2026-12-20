@@ -91,6 +91,12 @@ export function pictureView(node, view, getPos, tools) {
     error.hidden = true;
   }
 
+  // Enter can confirm an IME candidate. Otherwise the browser would
+  // activate the form's default button while the writer is editing.
+  input.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && !event.isComposing) event.preventDefault();
+  });
+
   input.addEventListener("input", (event) => {
     event.stopPropagation();
     if (current?.job) current.job.edited = true;

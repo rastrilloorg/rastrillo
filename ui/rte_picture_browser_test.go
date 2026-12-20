@@ -239,3 +239,28 @@ func TestRTEPictureMarkdownAndOptionalDescriptions(t *testing.T) {
 	browser.key("#save")
 	browser.confirm("/save", want)
 }
+
+func TestRTEPictureDescriptionEnterDoesNotSubmit(t *testing.T) {
+	stored := pictureTag("saved", "Sea")
+	browser := openPictures(t, draftApp{body: stored})
+	browser.visit()
+	browser.count("ready", 1)
+	browser.Run(chromedp.Focus(chromedp.CSS(altControl)))
+	if !harness.Evaluate[bool](browser.Rig, `document.activeElement
+		.dispatchEvent(new KeyboardEvent("keydown", {
+			key: "Enter", isComposing: true, cancelable: true, bubbles: true
+		}))`) {
+		t.Error("Enter could not confirm an input method's composition")
+	}
+	browser.Run(press('\r', 0))
+	select {
+	case post := <-browser.posts:
+		t.Fatalf("Enter in the description posted to /team%s", post.Action)
+	case <-time.After(250 * time.Millisecond):
+	}
+	browser.Run(press([]rune(kb.End)[0], 0), typeText(" gull"))
+	want := pictureTag("saved", "Sea gull")
+	waitValue(t, browser.Rig, "body", want)
+	browser.key("#preview")
+	browser.confirm("/preview", want)
+}
