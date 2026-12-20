@@ -337,7 +337,7 @@ Put the plain-text version in `Body` for text-only clients. Prepare
 the HTML in your app. `SendList` does not sanitise it. Use UTF-8 for
 both versions and include the unsubscribe link in each.
 
-With `HTML`, SMTP and Submit check the same headers.
+With `HTML`, SMTP and Submit require these header values:
 
 - Use a bare ASCII address for `To`, such as `who@example.com`, with
   no display name.
@@ -345,21 +345,16 @@ With `HTML`, SMTP and Submit check the same headers.
   `ReplyTo`. Their display names can contain Unicode.
 - Use ASCII for `ListID`, `MessageID` and the HTTPS URL in `Unsubscribe`.
 
-Without `HTML`, SMTP passes `To` unchanged to the relay, so a UTF-8
-address such as `josé@example.com` may work. With `HTML`, use an
-ASCII address instead.
+Without `HTML`, SMTP passes `To` unchanged to the relay, so a UTF-8 address such as `josé@example.com` may work. With `HTML`, `To` must be a bare ASCII address with no display name.
 
 Non-ASCII subjects and display names use RFC 2047 encoding. Each line
 with an encoded word is limited to 76 characters. A line containing
 only the mailbox can be up to 998 characters long, including the
 leading space and angle brackets.
 
-With `HTML`, `SendList` returns an error if `Body` is empty or
-`IsConfigured(sender)` is false. This includes `Logged`.
+With `HTML`, `SendList` returns an error if `Body` is empty or the sender is not configured. This includes `Logged`.
 
-A wrapper may drop `HTML` if it builds a new `ListMessage` using only
-the fields it knows. To send HTML list mail, the wrapper must also
-implement `ListHTMLSender`.
+A wrapper may drop `HTML` if it rebuilds `ListMessage` using only the fields it knows. To preserve HTML, implement `ListHTMLSender`.
 
 ```go
 type ListHTMLSender interface {
@@ -370,10 +365,7 @@ type ListHTMLSender interface {
 func SendsListHTML(s Sender) bool
 ```
 
-`SMTP` and `Submit` support HTML list mail. If the sender has no
-`SendsListHTML` method or the method returns `false`, `SendList`
-refuses the HTML message. Have your wrapper's `SendsListHTML`
-method return `mail.SendsListHTML` for the wrapped sender.
+`SMTP` and `Submit` support HTML list mail. `SendList` returns an error if the sender does not implement `SendsListHTML` or its method returns `false`. In your wrapper, have `SendsListHTML` return `mail.SendsListHTML` for the wrapped sender.
 
 ```go
 func (ledger ledgerSender) SendsListHTML() bool {
