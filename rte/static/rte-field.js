@@ -279,11 +279,26 @@ function readClipboard(data, type) {
 // the field's codec then lowers them to what it allows. The parts are never
 // asked to be one line, even for a single-line field: rte-paste's one line
 // drops the marks such a field keeps, and the codec joins the lines itself.
-function clipboardParts(data) {
+function clipboardParts(data, pictures) {
   const html = readClipboard(data, "text/html");
-  if (html) return pasteParts(readQuietly(html), { link: validateLink }).parts;
+  if (html) {
+    const parts = pasteParts(readQuietly(html), { link: validateLink }).parts;
+    // Some applications supply only a thumbnail in the HTML flavour.
+    if (parts.length || !pictures || !data.files?.length) return parts;
+  }
   const text = readClipboard(data, "text/plain");
   return text ? plainParts(text).parts : null;
+}
+
+// An Office selection can carry a PNG alongside its words. Inspect
+// the inert markup so neither style sheets nor image URLs go live.
+function clipboardHasWords(data) {
+  if (readClipboard(data, "text/plain").trim()) return true;
+  const html = readClipboard(data, "text/html");
+  if (!html) return false;
+  const holder = document.createElement("template");
+  holder.innerHTML = withoutDropped(quietStyles(html));
+  return !!wordsOf(holder.content).trim();
 }
 
 // ---- reading pasted HTML under a strict CSP ---------------------------------
@@ -505,7 +520,7 @@ export function optionsFor(field) {
     plugins.push(keymap(keys));
   }
 
-  const pictures = panel ? shared.pictureTools(field, panel) : null;
+  const pictures = panel ? shared.pictureTools(field, panel, clipboardHasWords) : null;
   if (pictures) {
     plugins.push(...pictures.plugins);
     nodeViews.picture = pictures.nodeView;
@@ -522,7 +537,7 @@ export function optionsFor(field) {
     links,
     plugins,
     nodeViews,
-    paste: { parts: clipboardParts },
+    paste: { parts: (data) => clipboardParts(data, pictures) },
   };
 }
 

@@ -244,7 +244,17 @@ func (browser *pictureRig) pick(path string,
 
 func (browser *pictureRig) paste(names ...string) {
 	browser.test.Helper()
+	browser.clipboard("", `<img src="/team/unexpected">`, names...)
+	if !harness.Evaluate[bool](browser.Rig,
+		`!!document.querySelector('[data-rte-picture="uploading"]')`) {
+		browser.test.Fatal("pasted a file but no placeholder appeared")
+	}
+}
+
+func (browser *pictureRig) clipboard(plain, markup string, names ...string) {
+	browser.test.Helper()
 	list, _ := json.Marshal(names)
+	content, _ := json.Marshal([]string{plain, markup})
 	ok := harness.Evaluate[bool](browser.Rig, `(() => {
 		const data = new DataTransfer();
 		const bytes = Uint8Array.from(atob("`+tinyPicture+`"),
@@ -252,7 +262,9 @@ func (browser *pictureRig) paste(names ...string) {
 		for (const name of `+string(list)+`) {
 			data.items.add(new File([bytes], name, {type:"image/png"}));
 		}
-		data.setData("text/html", '<img src="/team/unexpected">');
+		const [text, html] = `+string(content)+`;
+		if (text) data.setData("text/plain", text);
+		if (html) data.setData("text/html", html);
 		const target = document.querySelector("#body-editor");
 		target.rteEditor.view.focus();
 		return !target.dispatchEvent(new ClipboardEvent("paste",
@@ -260,10 +272,6 @@ func (browser *pictureRig) paste(names ...string) {
 	})()`)
 	if !ok {
 		browser.test.Fatal("the paste was left to the browser")
-	}
-	if !harness.Evaluate[bool](browser.Rig,
-		`!!document.querySelector('[data-rte-picture="uploading"]')`) {
-		browser.test.Fatal("pasted a file but no placeholder appeared")
 	}
 }
 

@@ -218,3 +218,42 @@ func TestRTEPictureDescriptionOnATouchScreen(t *testing.T) {
 	browser.key("#save")
 	browser.confirm("/save", pictureTag("touch", "Ferry at dawn"))
 }
+
+func TestRTEPicturePastePrefersWordsToAnOfficePNG(t *testing.T) {
+	const remote = `<img src="/team/unexpected">`
+	for _, paste := range []struct{ name, plain, html, want string }{
+		{"markup", "", "<p>Q3 totals</p>", "Q3 totals"},
+		{"formatted", " \t", "<b>Total</b>" + remote, "<strong>Total</strong>"},
+		{"text", "Q3 totals", "", "Q3 totals"},
+		{"text with image", "Q3 totals", remote, "Q3 totals"},
+	} {
+		t.Run(paste.name, func(t *testing.T) {
+			browser := openPictures(t, draftApp{})
+			browser.visit()
+			browser.clipboard(paste.plain, paste.html, "office.png")
+			value, _ := readDraft(browser.Rig)
+			want := "<p>" + paste.want + "</p>"
+			if value != want {
+				t.Fatalf("pasted %q, want %q", value, want)
+			}
+			browser.count("uploading", 0)
+			browser.key("#save")
+			browser.confirm("/save", want)
+			if len(browser.uploads) != 0 {
+				t.Error("pasting words uploaded the clipboard thumbnail")
+			}
+		})
+	}
+}
+
+func TestRTEPicturePasteTakesAnImageWithoutWords(t *testing.T) {
+	browser := openPictures(t, draftApp{})
+	browser.visit()
+	const markup = `<style>p { color: red }</style>` +
+		`<p style="color:red">&nbsp;<img src="/team/unexpected"></p>`
+	browser.clipboard(" \n", markup, "coast.png")
+	browser.next("coast.png").reply <- knownPicture("coast")
+	browser.count("ready", 1)
+	browser.key("#preview")
+	browser.confirm("/preview", pictureTag("coast", "Sea and sky"))
+}

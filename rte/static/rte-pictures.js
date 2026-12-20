@@ -47,7 +47,7 @@ function insertBatch(view, nodes, { caret = null, gap = null }) {
   });
 }
 
-export function pictureTools(field, panel) {
+export function pictureTools(field, panel, clipboardHasWords) {
   const words = panel.dataset;
   const { upload, base } = words;
   const doc = field.ownerDocument;
@@ -184,7 +184,7 @@ export function pictureTools(field, panel) {
       handleDOMEvents: {
         paste(view, event) {
           const files = clipboardFiles(event.clipboardData);
-          if (!files.length) return false;
+          if (!files.length || clipboardHasWords(event.clipboardData)) return false;
           event.preventDefault();
           insert(view, files);
           return true;
