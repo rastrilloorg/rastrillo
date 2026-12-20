@@ -26,7 +26,6 @@ function validPicture(picture) {
 // list. A caret inside the words splits the item as well.
 function insertBatch(view, nodes, { caret = null, gap = null }) {
   const state = view.state;
-  if (caret === null && gap === null) gap = insertionGap(state);
   if (caret === null && gap !== null) {
     const tr = state.tr;
     const at = insertAtGap(tr, gap, nodes);

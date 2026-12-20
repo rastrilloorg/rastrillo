@@ -58,6 +58,7 @@ export function insertionGap(state) {
 }
 
 // insertAtom replaces a selection unless a block must survive the edit.
+// An inline insertion returns false if it would replace a picture.
 //
 // An inline atom goes in among the words and wears the marks around it. A
 // block atom owns its line: the line it lands in is split around it, and a
