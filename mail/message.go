@@ -68,28 +68,29 @@ func (sender *smtpSender) SendMessage(
 	case body == nil:
 		return sender.Send(ctx, message.To, message.Subject, message.Text)
 	}
-	// The headers go out as the submit path writes them, encoded and
-	// folded: a translated Subject is the ordinary case here, where
-	// Send's historical raw headers would put UTF-8 in a header.
-	// The envelope takes bare addresses, as the submit path's does: a
-	// display name the header can now carry has no place in MAIL FROM.
+	return sender.sendMIME(ctx,
+		ListMessage{To: message.To, Subject: message.Subject}, *body)
+}
+
+// Share Submit's header checks so translated subjects reach the relay
+// as ASCII. A display name belongs in From and cannot go in MAIL FROM.
+func (sender *smtpSender) sendMIME(
+	ctx context.Context, list ListMessage, body part,
+) error {
 	from, err := envelopeFrom(sender.from)
 	if err != nil {
 		return err
 	}
-	recipient, err := envelopeRecipient(message.To)
+	recipient, err := envelopeRecipient(list.To)
 	if err != nil {
 		return err
 	}
-	raw, err := mimeMessage(sender.from,
-		ListMessage{To: message.To, Subject: message.Subject},
-		time.Now(), *body)
+	raw, err := mimeMessage(sender.from, list, time.Now(), body)
 	if err != nil {
 		return err
 	}
 	if err := sender.deliver(ctx, from, recipient, raw); err != nil {
-		return fmt.Errorf("rastrillo/mail: send to %s: %w", message.To,
-			err)
+		return fmt.Errorf("rastrillo/mail: send to %s: %w", list.To, err)
 	}
 	return nil
 }
