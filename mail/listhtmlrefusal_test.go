@@ -96,6 +96,26 @@ func unsubscribe(address string) func(*ListMessage) {
 	return func(list *ListMessage) { list.Unsubscribe = address }
 }
 
+func scriptedListRelay(
+	t *testing.T, script scriptedRelay,
+) (Sender, <-chan []byte) {
+	t.Helper()
+	received := make(chan []byte, 1)
+	script.received = received
+	host, port := script.start(t)
+	return SMTP(host, port, "app@example.com", "", ""), received
+}
+
+func assertRelayGotListHTML(t *testing.T, received <-chan []byte) {
+	t.Helper()
+	select {
+	case raw := <-received:
+		assertListAlternative(t, "smtp", raw)
+	case <-time.After(5 * time.Second):
+		t.Fatal("the relay never received the end of DATA")
+	}
+}
+
 // Retrying a lost DATA reply could send two newsletters. A failure at
 // QUIT is later, when the relay has already accepted the message.
 func TestListHTMLKeepsTheRelaysAnswer(t *testing.T) {
@@ -109,9 +129,13 @@ func TestListHTMLKeepsTheRelaysAnswer(t *testing.T) {
 		"hang-up at DATA": {scriptedRelay{dropAfterData: true}, false, true, 0},
 		"hang-up at QUIT": {scriptedRelay{dropOnQuit: true}, true, false, 0},
 	} {
-		host, port := test.script.start(t)
-		err := SendList(context.Background(),
-			SMTP(host, port, "app@example.com", "", ""), htmlList)
+		sender, received := scriptedListRelay(t, test.script)
+		err := SendList(t.Context(), sender, htmlList)
+		if !test.script.refuseRcpt {
+			assertRelayGotListHTML(t, received)
+		} else if len(received) != 0 {
+			t.Error("the relay received DATA after refusing RCPT")
+		}
 		if test.sent {
 			if err != nil {
 				t.Errorf("%s: err = %v, want nil after the 250", name, err)
@@ -166,9 +190,14 @@ func TestListHTMLRetriesTheSameMessageAfterA503(t *testing.T) {
 	assertListAlternative(t, "retried submit", fake.raws[1])
 }
 
+func TestListHTMLHonoursContextCancellation(t *testing.T) {
+	t.Run("during EHLO", cancelListDuringGreeting)
+	t.Run("awaiting DATA reply", cancelListAfterData)
+}
+
 // Wait for EHLO so cancellation has to interrupt an established
 // connection, well before the default socket deadline.
-func TestListHTMLHonoursContextCancellation(t *testing.T) {
+func cancelListDuringGreeting(t *testing.T) {
 	client, relay := net.Pipe()
 	defer client.Close()
 	defer relay.Close()
@@ -196,6 +225,22 @@ func TestListHTMLHonoursContextCancellation(t *testing.T) {
 	}
 }
 
+// Keep the socket open so only cancellation can interrupt the wait
+// for a reply after the relay has received both parts.
+func cancelListAfterData(t *testing.T) {
+	hold := make(chan struct{})
+	defer close(hold)
+	sender, received := scriptedListRelay(t, scriptedRelay{holdReply: hold})
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	done := sendListInFlight(ctx, sender)
+	assertRelayGotListHTML(t, received)
+	cancel()
+	if err := listSendResult(t, done); !errors.Is(err, ErrMaybeSent) {
+		t.Fatalf("err = %v, want ErrMaybeSent after DATA", err)
+	}
+}
+
 func TestSubmittedListHTMLCancelledAfterWriteMaybeSent(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
@@ -217,27 +262,35 @@ func TestSubmittedListHTMLDroppedAfterWriteMaybeSent(t *testing.T) {
 
 func TestListHTMLPastItsDeadlineIsNotInDoubt(t *testing.T) {
 	fake := newFakeControl(t)
-	_, address := fakeRelay(t)
-	host, port, err := net.SplitHostPort(address)
-	if err != nil {
-		t.Fatal(err)
+	smtp, received := scriptedListRelay(t, scriptedRelay{})
+	senders := map[string]Sender{
+		"smtp": smtp, "submit": fake.sender("app@example.com"),
 	}
 	past := time.Now().Add(-time.Second)
 	ctx, cancel := context.WithDeadline(t.Context(), past)
 	defer cancel()
-	for via, sender := range map[string]Sender{
-		"smtp":   SMTP(host, port, "app@example.com", "", ""),
-		"submit": fake.sender("app@example.com"),
-	} {
+	for via, sender := range senders {
 		err := SendList(ctx, sender, htmlList)
 		if !errors.Is(err, context.DeadlineExceeded) ||
 			errors.Is(err, ErrMaybeSent) {
 			t.Errorf("%s: err = %v, want the expired deadline alone", via, err)
 		}
 	}
-	if fake.requests() != 0 {
-		t.Fatalf("the platform received %d messages", fake.requests())
+	if len(received) != 0 || fake.requests() != 0 {
+		t.Fatal("a message arrived despite the expired deadline")
 	}
+	// The expired attempt cannot send DATA. Retry the same message
+	// with a fresh context to catch a sender dropping the HTML.
+	for via, sender := range senders {
+		if err := SendList(t.Context(), sender, htmlList); err != nil {
+			t.Fatalf("%s retry: %v", via, err)
+		}
+	}
+	assertRelayGotListHTML(t, received)
+	if fake.requests() != 1 {
+		t.Fatalf("the platform received %d messages, want one", fake.requests())
+	}
+	assertListAlternative(t, "submit retry", fake.raws[0])
 }
 
 func sendListInFlight(ctx context.Context, sender Sender) <-chan error {
