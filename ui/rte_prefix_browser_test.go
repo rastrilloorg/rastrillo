@@ -57,11 +57,12 @@ type draftPost struct {
 }
 
 type draftApp struct {
-	editor rte.Field
-	body   string
-	source any
-	delay  <-chan struct{}
-	routes func(*http.ServeMux)
+	editor  rte.Field
+	body    string
+	source  any
+	delay   <-chan struct{}
+	routes  func(*http.ServeMux)
+	receive func(*http.Request)
 }
 
 func (app draftApp) open(t *testing.T, opts ...harness.Option) (
@@ -70,10 +71,11 @@ func (app draftApp) open(t *testing.T, opts ...harness.Option) (
 	t.Helper()
 	theme, _ := ui.ThemeCSS("day")
 	files := fstest.MapFS{
-		"layout.html":      {Data: []byte(draftLayout)},
-		"write.html":       {Data: []byte(draftContent)},
-		"static/core.css":  {Data: ui.CoreCSS()},
-		"static/theme.css": {Data: theme},
+		"layout.html":       {Data: []byte(draftLayout)},
+		"write.html":        {Data: []byte(draftContent)},
+		"static/core.css":   {Data: ui.CoreCSS()},
+		"static/extras.css": {Data: ui.ExtrasCSS()},
+		"static/theme.css":  {Data: theme},
 	}
 	assets := rastrillo.NewAssets(files)
 	editor := rastrillo.NewAssets(rte.Assets())
@@ -113,6 +115,12 @@ func (app draftApp) open(t *testing.T, opts ...harness.Option) (
 		})
 		mux.Handle("GET /{$}", pages.Middleware(http.HandlerFunc(
 			func(response http.ResponseWriter, request *http.Request) {
+				if app.editor.Pictures != nil {
+					http.SetCookie(response, &http.Cookie{
+						Name: "writer", Value: "one", Path: "/team/",
+						HttpOnly: true,
+					})
+				}
 				data := draftPage{ui.ForRequest(request), app.editor,
 					app.body, app.source}
 				if err := pages.Execute(response, "write", data); err != nil {
@@ -122,6 +130,9 @@ func (app draftApp) open(t *testing.T, opts ...harness.Option) (
 		for _, action := range []string{"/save", "/preview"} {
 			mux.HandleFunc("POST "+action, func(response http.ResponseWriter,
 				request *http.Request) {
+				if app.receive != nil {
+					app.receive(request)
+				}
 				posts <- draftPost{request.URL.Path,
 					request.PostFormValue("body"),
 					request.PostFormValue("body.rte")}

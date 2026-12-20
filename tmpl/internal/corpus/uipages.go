@@ -79,6 +79,7 @@ func pagesConfig(def string, compat bool) (ui.PagesConfig, error) {
 			// Only the corpus renders charts.html: the data partials'
 			// compiled code, held to html/template's bytes.
 			"charts": {Path: "charts.html"},
+			"rte":    {Path: "rte.html"},
 		},
 		Locale:   cfg,
 		LocaleFS: app,

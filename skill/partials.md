@@ -50,7 +50,7 @@ Call one as `{{template "name" dict "L" $L "Key" value ...}}`; `L` is the locali
 - **person**: Initials avatar + name + email, the identity cell for record types that are people; Large is the Show-header size. Keys: `Email`, `Href`, `Initial`, `Large`, `Name`.
 - **region:notice**: Notice — the flash, always on the page for live.js to fill. Keys: `Notice`.
 - **row-menu**: A row's secondary actions behind a kebab, in a native <details> in the shared menu group, so opening one closes any other menu, with no script. Keys: `Name`.
-- **rte-field**: A formatted-text field: the <textarea> is the real, submitted control, and rte/'s script mounts an editor over it. Keys: `Editor`, `Error`, `Hint`, `Label`, `Name`, `Required`, `Rows`, `Value`.
+- **rte-field**: Formatted text with optional picture uploads. Keys: `Editor`, `Error`, `HTMLSource`, `Hint`, `Label`, `Name`, `Required`, `Rows`, `Value`.
 - **scheme-menu**: The colour-scheme control: three icon buttons, Light (sun), Dark (moon) and System (monitor), each a one-field POST form to /_theme that stores the choice in a cookie and returns to the same page. Keys: `Action`, `Card`, `Return`, `Scheme`.
 - **seg-tabs**: A segmented control of server-rendered links: edit-form Basics/Advanced (each tab its own form, so one tab's save can never clobber the other's fields) and list scope-switching. Keys: `Items[]` (Current, Href, Label), `Label`.
 - **share-path**: The path the preview links, the page's own by default.

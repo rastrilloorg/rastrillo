@@ -107,11 +107,14 @@ function declaredAtoms(names) {
 // atomSpec is the schema spec for a declared atom: the app's spec with the
 // stored shape filled in where it gave none, its attrs defaulting to "", and
 // its parse rules held to the declared attrs.
-function atomSpec({ name, keys, block, spec }) {
+function atomSpec({ name, keys, block, spec, pending }) {
   const tag = block ? "div" : "span";
   const attrs = { text: { default: "" } };
+  // Pending IDs must never be readable from the clipboard or storage.
+  if (pending) attrs.rtePending = { default: "" };
   for (const k of keys) attrs[k] = { default: spec.attrs[k] && spec.attrs[k].default !== undefined ? spec.attrs[k].default : "" };
   const stored = (node) => {
+    if (node.attrs.rtePending) return [tag, {}, String(node.attrs.text ?? "")];
     const dom = { "data-rst-atom": name };
     for (const k of keys) if (node.attrs[k] !== "" && node.attrs[k] != null) dom[`data-${k}`] = String(node.attrs[k]);
     return [tag, dom, String(node.attrs.text ?? "")];
@@ -257,7 +260,9 @@ function sourceControls(field) {
 // own. A page that draws them elsewhere is searched as a whole.
 function beside(field, attr) {
   const sel = `[${attr}="${CSS.escape(field.name)}"]`;
-  return (field.parentElement && field.parentElement.querySelector(sel)) || field.ownerDocument.querySelector(sel);
+  const local = field.parentElement?.querySelector(sel);
+  if (local || field.parentElement?.hasAttribute("rst-field")) return local;
+  return (field.form || field.ownerDocument).querySelector(sel);
 }
 
 // readClipboard reads one type off a clipboard or a drag, "" when it holds
@@ -380,7 +385,7 @@ export function quietStyles(html) {
 // nodeType, nodeName, nodeValue, childNodes and getAttribute, so a plain copy
 // of the tree is all it needs.
 function readQuietly(html) {
-  const holder = document.implementation.createHTMLDocument("").createElement("div");
+  const holder = document.createElement("template");
   holder.innerHTML = quietStyles(html);
   const copy = (node) => ({
     nodeType: node.nodeType,
@@ -389,7 +394,7 @@ function readQuietly(html) {
     getAttribute: node.nodeType === 1 ? (name) => node.getAttribute(name === "style" ? QUIET : name) : undefined,
     childNodes: [...node.childNodes].map(copy),
   });
-  return copy(holder);
+  return copy(holder.content);
 }
 
 // joinLists keeps one list per run of items of one kind, which is the model
@@ -427,10 +432,17 @@ const quietPaste = () => new Plugin({ props: { transformPastedHTML: (html) => wi
 // the atoms it declares, by the names rte.Field gives them. optionsFor reads
 // those off the textarea; the codec parity tests call this directly, so they
 // hold the same schema and codec the editor gets.
-export function fieldSetup({ format, single = false, off = [], atoms: names = [] }) {
+export function fieldSetup({ format, single = false, off = [], atoms: names = [], pictures = false }) {
   const base = CODECS[format];
   if (!base) throw new Error(`rte: unknown format ${JSON.stringify(format ?? "")}`);
   const declared = declaredAtoms(names);
+  if (pictures) {
+    if (single || names.includes("picture")) throw new Error("rte: incompatible picture field");
+    declared.push({
+      name: "picture", block: true, pending: true, keys: ["ref"],
+      spec: { attrs: { ref: {} } }, plugins: [],
+    });
+  }
   const defs = {};
   for (const a of declared) defs[a.name] = { block: a.block, attrs: a.keys };
   // withOff takes an array and refuses an unknown name, so a misspelt
@@ -448,9 +460,10 @@ export function optionsFor(field) {
   const d = field.dataset;
   const off = split(d.rstRteOff);
   const single = field.hasAttribute("data-rst-rte-single");
+  const panel = beside(field, "data-rst-rte-pictures");
   let setup;
   try {
-    setup = fieldSetup({ format: d.rstRteFormat, single, off, atoms: split(d.rstRteAtoms) });
+    setup = fieldSetup({ format: d.rstRteFormat, single, off, atoms: split(d.rstRteAtoms), pictures: !!panel });
   } catch (err) {
     throw new Error(`${err.message} on #${field.id}`);
   }
@@ -492,8 +505,16 @@ export function optionsFor(field) {
     plugins.push(keymap(keys));
   }
 
+  const pictures = panel ? shared.pictureTools(field, panel) : null;
+  if (pictures) {
+    plugins.push(...pictures.plugins);
+    nodeViews.picture = pictures.nodeView;
+  }
   return {
     source: sourceControls(field),
+    commands: pictures ? { picture: pictures.pick } : {},
+    validate: pictures?.validate,
+    drop: pictures?.drop,
     schema,
     codec,
     single,
@@ -534,12 +555,24 @@ export function mount() {
   shared.mounting = true;
   for (const field of document.querySelectorAll("textarea[data-rst-rte]")) {
     if (field.dataset.rteWired || field.dataset.rteFailed) continue;
+    // Keep the uploader out of text-only pages. Both copies of this
+    // entry module can see the same field during an asynchronous import.
+    if (!shared.pictureTools && beside(field, "data-rst-rte-pictures")) {
+      field.dataset.rteWaiting = "picture";
+      shared.loadingPictures ||= import("./rte-pictures.js").then((module) => {
+        shared.pictureTools = module.pictureTools;
+        mount();
+      }).catch((error) => {
+        console.error("rte: loading the picture editor failed", error);
+      });
+      continue;
+    }
     const missing = split(field.dataset.rstRteAtoms).filter((name) => !atoms.has(name)).join(" ");
     if (!missing) {
       delete field.dataset.rteWaiting;
       continue;
     }
-    if (field.dataset.rteWaiting === undefined) {
+    if (field.dataset.rteWaiting !== missing) {
       console.warn(`rte: #${field.id} waits for atom ${missing} (registerAtom); until then it is a plain textarea`);
     }
     field.dataset.rteWaiting = missing;

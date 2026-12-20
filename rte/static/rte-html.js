@@ -466,7 +466,9 @@ function groups(items, key, fn) {
 // insert a number, and the field stores text.
 function atomOfNode(node, atoms) {
   const a = atoms.get(node.type.name);
-  if (!a || node.isText) return null;
+  // An unfinished upload has no stored spelling. The form must also
+  // report incomplete work in case submission bypasses validation.
+  if (!a || node.isText || node.attrs.rtePending) return null;
   const attrs = {};
   for (const k of a.keys) attrs[k] = String(node.attrs[k] ?? "");
   return { name: a.name, attrs, text: String(node.attrs.text ?? "") };

@@ -204,6 +204,10 @@ func TestRTESourceCanChooseHTMLWithoutScript(t *testing.T) {
 		`!!document.querySelector('input[name="body.rte"]')`) {
 		t.Fatal("no HTML source switch")
 	}
+	if !harness.Evaluate[bool](rig, `document.querySelector(
+		"[rst-switch-track]").getBoundingClientRect().width > 0`) {
+		t.Error("the page's stylesheet left out the source switch")
+	}
 	rig.Run(chromedp.Click(chromedp.CSS("#body")),
 		typeText("<p>My <strong>news</strong></p>"),
 		chromedp.KeyEvent(kb.Tab), press(' ', 0),

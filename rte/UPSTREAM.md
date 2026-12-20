@@ -106,8 +106,15 @@ What keeps it liftable, unchanged from titogo:
     Rastrillo's Markdown codec cannot spell every arrangement of bold and
     italic inside one word, and without it the screen kept italic that the
     field never stored.
+12. **Pictures are optional on the form field.** `static/rte-pictures.js`
+    and `static/rte-picture-view.js` coordinate the queue, controls,
+    preview catalogue and validation. `rte-drop.js` can split a line at
+    the pointer for a new file and guard a missed file across the page.
+    `rte-upload.js` passes cancellation and fetch policy through to the
+    request. `rte-dom.js` removes resource addresses while pasted HTML
+    is inert. `rte-editor.js` accepts extra toolbar commands and a form
+    validator so an unfinished upload can stop a save or preview.
 
-Later changes to this package (the storage codecs, the form partial and its
-template registration, attribute spelling checked against Rastrillo's `rst-`
-convention, browser-test gating moved onto `harness`) are recorded here as they
-land.
+Rastrillo also supplies the storage codecs, form partial, template
+registration and browser tests through `harness`. The picture contract
+is in [the reference](../docs/site/reference/rte.md#pictures).

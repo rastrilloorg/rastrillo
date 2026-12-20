@@ -80,7 +80,8 @@
 }
 
 [data-rst-rte-toolbar] button,
-[data-rst-rte-popover] button {
+[data-rst-rte-popover] button,
+.rte-picture-actions button {
   align-items: center;
   background: var(--rst-control-face, var(--rst-surface));
   border: 1px solid var(--rst-control-border, var(--rst-line-strong));
@@ -99,7 +100,8 @@
 }
 
 [data-rst-rte-toolbar] button:hover,
-[data-rst-rte-popover] button:hover {
+[data-rst-rte-popover] button:hover,
+.rte-picture-actions button:not([aria-disabled=true]):hover {
   background: var(--rst-control-face-hover, var(--rst-surface-2));
 }
 
@@ -110,7 +112,8 @@
 
 [data-rst-rte-toolbar] button:focus-visible,
 [data-rst-rte-popover] button:focus-visible,
-[data-rst-rte-popover] input:focus-visible {
+[data-rst-rte-popover] input:focus-visible,
+[data-rte-picture] :is(button,input):focus-visible {
   outline: 2px solid var(--rst-accent);
   outline-offset: 2px;
 }
@@ -122,7 +125,8 @@
   margin: 0 0 0.2rem;
 }
 
-[data-rst-rte-popover] input {
+[data-rst-rte-popover] input,
+[data-rte-picture] input {
   background: var(--rst-surface);
   border: 1px solid var(--rst-line-strong);
   border-radius: var(--rst-radius-sm);
@@ -134,6 +138,102 @@
   width: 100%;
 }
 
-[data-rst-rte-popover] button[hidden] {
+[data-rst-rte-popover] button[hidden],
+[data-rte-picture] [hidden] {
   display: none;
+}
+
+[data-rte-picture] {
+  background: var(--rst-surface-2);
+  border: 1px solid var(--rst-line);
+  border-radius: var(--rst-radius);
+  box-sizing: border-box;
+  display: grid;
+  gap: 0.6rem;
+  grid-template-columns: minmax(0, 1fr);
+  margin-block: 0.6rem;
+  padding: 0.75rem;
+  white-space: normal;
+}
+
+[data-rte-picture] img {
+  background: var(--rst-surface);
+  border-radius: var(--rst-radius-sm);
+  display: block;
+  height: auto;
+  margin-inline: auto;
+  max-block-size: min(45vh, 24rem);
+  max-inline-size: 100%;
+  object-fit: contain;
+}
+
+[data-rte-picture] bdi {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+[data-rte-picture] label {
+  display: block;
+  font-size: var(--rst-fs-sm);
+  font-weight: 500;
+}
+
+[data-rte-picture] input {
+  display: block;
+  margin-block-start: 0.25rem;
+  font-size: max(1rem, 1em);
+  font-weight: 400;
+  min-inline-size: 0;
+}
+
+.rte-picture-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.rte-picture-actions [aria-disabled=true] {
+  color: var(--rst-text-muted);
+  cursor: default;
+}
+
+[data-rte-picture] small,
+[data-rte-picture="failed"] > span,
+[data-rte-picture="unavailable"] > span,
+[data-rst-rte-pictures] [role="alert"] {
+  color: var(--rst-tone-negative-fg);
+}
+
+[data-rst-rte-pictures] {
+  font-size: var(--rst-fs-sm);
+  overflow-wrap: anywhere;
+}
+
+[data-rst-rte-pictures] [role]:not([data-quiet]):not(:empty) {
+  margin-block-start: 0.6rem;
+}
+
+@media (min-width: 40rem) {
+  .rte-picture-actions [data-picture-action="remove"] {
+    margin-inline-start: auto;
+  }
+}
+
+/* Keep announcements in the accessibility tree when their text is
+   already visible on the picture. */
+[data-rst-rte-pictures] [data-quiet] {
+  block-size: 1px;
+  clip-path: inset(50%);
+  inline-size: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+}
+
+@media (pointer: coarse), (max-width: 40rem) {
+  .rte-picture-actions button,
+  [data-rst-rte-toolbar]:has([data-cmd="picture"]) button {
+    min-block-size: max(var(--rst-target, 2rem), 44px);
+    min-inline-size: max(var(--rst-target, 2rem), 44px);
+  }
 }

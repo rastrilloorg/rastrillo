@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"html/template"
 	"io/fs"
 	"regexp"
 	"strings"
@@ -386,5 +387,45 @@ func TestRTEStylesUseRealTokens(t *testing.T) {
 		if strings.HasPrefix(name, "--rte-") && !read[name] {
 			t.Errorf("rastrillo.css sets %s, which no editor rule reads", name)
 		}
+	}
+}
+
+func TestRTEPictureMarkupBelongsOnlyToConfiguredFields(t *testing.T) {
+	data := map[string]any{
+		"Name": "body", "Base": "/team", "Label": "Body",
+		"Editor": rte.Field{},
+		"Value":  `<div data-rst-atom="picture" data-ref="one">Sea</div>`,
+	}
+	if got := render(t, "rte-field", data); strings.Contains(got,
+		"data-rst-rte-pictures") || strings.Contains(got, "body.draft") ||
+		strings.Contains(got, `data-cmd="picture"`) {
+		t.Error("pictures were enabled without an adapter")
+	}
+	resolved := 0
+	config := &rte.Pictures{
+		Draft: `new & "unsaved"`, Upload: "/upload", RequireAlt: true,
+		Resolve: func(ref string) (rte.Picture, error) {
+			resolved++
+			return rte.Picture{Ref: ref, Preview: "/private/one",
+				Width: 42, Height: 20}, nil
+		},
+		Render: func(rte.Picture) template.HTML { return "" },
+	}
+	data["Editor"] = rte.Field{Pictures: config}
+	got := render(t, "rte-field", data)
+	for _, want := range []string{
+		`data-cmd="picture"`, `data-rst-rte-pictures="body"`,
+		`data-upload="/team/upload"`, `data-base="/team/"`,
+		`name="body.draft" value="new &amp; &#34;unsaved&#34;"`,
+		`/private/one`, `data-require-alt`, `role="alert"`, `role="status"`,
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("missing markup %q", want)
+		}
+	}
+	data["HTMLSource"] = false
+	if got := render(t, "rte-field", data); resolved != 1 ||
+		strings.Contains(got, "/private/one") {
+		t.Errorf("resolved %d times for one HTML and one plain draft", resolved)
 	}
 }
