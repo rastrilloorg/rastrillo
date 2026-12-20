@@ -27,7 +27,7 @@ var dropped = map[string]bool{
 // DOMParser does, because the JS codec must build the same tree from the same
 // bytes and the two parsers only agree when both follow the HTML5 tree
 // builder from the same starting point.
-func parseHTML(text string, field Field) []line {
+func parseHTML(text string, field Field) ([]line, error) {
 	text = cleanHTML(text)
 	root, err := html.ParseWithOptions(
 		strings.NewReader(text),
@@ -37,17 +37,17 @@ func parseHTML(text string, field Field) []line {
 		// x/net/html refuses a tree nested deeper than 512 elements, and a
 		// strings.Reader cannot fail, so this is that. No editor writes such
 		// a thing, but storing "" for it would silently lose a person's words.
-		return parseHTMLTokens(text)
+		return parseHTMLTokens(text, field)
 	}
 	body := findBody(root)
 	if body == nil {
 		// A frameset document has no body and so no words.
-		return nil
+		return nil, nil
 	}
 	reader := &htmlReader{atoms: field.atoms()}
 	reader.walk(body, scope{})
 	reader.flush(false, kParagraph)
-	return reader.doc
+	return reader.doc, reader.err
 }
 
 // cleanHTML is what both parsers here read instead of the value as sent.
@@ -103,6 +103,7 @@ type scope struct {
 // boundary with nothing before it adds no line.
 type htmlReader struct {
 	doc  []line
+	err  error
 	cur  []run
 	open bool
 	kind lineKind
@@ -260,13 +261,13 @@ func (reader *htmlReader) atomOf(node *html.Node) *Atom {
 // An inline atom is a span among the words, wearing the marks around it. A
 // block atom is a div alone on its line: outside every line and list, so
 // that what owns the line is the atom and not a heading or an item it sits
-// in. One in any other place, or spelt with the other tag, becomes its words
-// where it stands, which is what an atom the field did not declare becomes.
+// in. A misplaced app atom keeps its words. Doing that to a picture
+// would silently detach a file when the app saved the imported value.
 func (reader *htmlReader) atom(atom *Atom, elementNode *html.Node, sc scope) {
 	node := &atomNode{
 		name:  atom.Name,
 		attrs: make(map[string]string, len(atom.Attrs)),
-		text:  atomWords(elementNode),
+		text:  reader.atomWords(elementNode),
 	}
 	for _, key := range atom.Attrs {
 		node.attrs[key], _ = nodeAttr(elementNode, "data-"+key)
@@ -284,6 +285,8 @@ func (reader *htmlReader) atom(atom *Atom, elementNode *html.Node, sc scope) {
 		sc.list == kParagraph:
 		reader.flush(false, sc.kind)
 		reader.doc = append(reader.doc, line{kind: kAtom, atom: node})
+	case atom == &pictureAtom:
+		reader.err = ErrPicture
 	default:
 		reader.add(node.text, sc)
 	}
@@ -292,7 +295,7 @@ func (reader *htmlReader) atom(atom *Atom, elementNode *html.Node, sc scope) {
 // atomWords is an atom's words: the text inside its element, at any depth,
 // less the elements whose content is never words (dropped). Markup inside
 // is not kept, so the atom's words are text and nothing else.
-func atomWords(node *html.Node) string {
+func (reader *htmlReader) atomWords(node *html.Node) string {
 	var builder strings.Builder
 	var walk func(*html.Node)
 	walk = func(node *html.Node) {
@@ -301,6 +304,10 @@ func atomWords(node *html.Node) string {
 			case char.Type == html.TextNode:
 				builder.WriteString(char.Data)
 			case char.Type == html.ElementNode && !dropped[char.Data]:
+				if reader.atomOf(char) == &pictureAtom {
+					reader.err = ErrPicture
+					return
+				}
 				walk(char)
 			}
 		}

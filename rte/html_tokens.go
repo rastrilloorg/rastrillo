@@ -70,25 +70,30 @@ var stopAt = map[string]bool{
 // so an atom keeps its words and stops being an atom. Reading them would mean
 // collecting an element's words from the token stream, with every rule above
 // applied a second time inside it, for input no editor writes; failing to
-// words is the safe side, since it never puts markup on the page.
+// words is the safe side for app atoms. An enabled picture must instead
+// stop the import because a successful save would discard its reference.
 //
 // The browser has no depth limit, so this path has no shared fixture.
 // TestHTMLTokenPathMatchesTreePath holds it to the tree path on every shared
 // fixture instead; FuzzNormalizeHTML fuzzes it, and FuzzDeepPathHidesDropped
 // checks that no text the tree path hides comes out of it.
-func parseHTMLTokens(text string) []line {
+func parseHTMLTokens(text string, field Field) ([]line, error) {
 	stream := tokenReader{
-		opened: map[string]int{},
-		inHead: true,
-		input:  html.NewTokenizer(strings.NewReader(text)),
+		pictures: field.Pictures != nil,
+		opened:   map[string]int{},
+		inHead:   true,
+		input:    html.NewTokenizer(strings.NewReader(text)),
 	}
 	for stream.next() {
+		if stream.err != nil {
+			return nil, stream.err
+		}
 	}
 	for len(stream.stack) > 0 {
 		stream.pop()
 	}
 	stream.flush(false, kParagraph)
-	return stream.doc
+	return stream.doc, nil
 }
 
 type openElement struct {
@@ -102,8 +107,9 @@ type tokenReader struct {
 	stack []openElement
 	// Counting open tags keeps the work linear for many stray end tags
 	// inside deeply nested spans. A scan only passes tags it then closes.
-	opened map[string]int
-	inHead bool
+	opened   map[string]int
+	inHead   bool
+	pictures bool
 	// Only a matching end tag can close the element being skipped.
 	skip  string
 	depth int
@@ -212,18 +218,27 @@ func (stream *tokenReader) body(token htmlToken) {
 	}
 }
 
-func (stream *tokenReader) startTag(token htmlToken, sc scope) {
-	href := func() (string, bool) {
-		for more := token.hasAttr; more; {
-			var key, value []byte
-			key, value, more = stream.input.TagAttr()
-			if string(key) == "href" {
-				return string(value), true
-			}
+func (stream *tokenReader) attr(token htmlToken, name string) (string, bool) {
+	for more := token.hasAttr; more; {
+		var key, value []byte
+		key, value, more = stream.input.TagAttr()
+		if string(key) == name {
+			return string(value), true
 		}
-		return "", false
 	}
+	return "", false
+}
+
+func (stream *tokenReader) startTag(token htmlToken, sc scope) {
+	href := func() (string, bool) { return stream.attr(token, "href") }
 	name := token.name
+	if stream.pictures && (name == "div" || name == "span") {
+		atom, _ := stream.attr(token, "data-rst-atom")
+		if atom == pictureAtom.Name {
+			stream.err = ErrPicture
+			return
+		}
+	}
 	element := stream.enter(name, false, href, sc)
 	switch {
 	case element.role == roleDrop:

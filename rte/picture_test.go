@@ -304,3 +304,70 @@ func TestPictureFormNormalizersRejectIncompleteValues(t *testing.T) {
 		t.Fatalf("incomplete draft accepted as %q", got)
 	}
 }
+
+func TestPictureImportsRefuseNestedBlocks(t *testing.T) {
+	first := pictureBlock("first", "Harbour")
+	second := pictureBlock("second", "Market")
+	deep := strings.Repeat("<div>", 520) + second +
+		strings.Repeat("</div>", 520)
+	for _, test := range []struct {
+		name   string
+		format Format
+		source string
+	}{
+		{"list", HTML, "<ul><li>" + second + "</li></ul>"},
+		{"wrapper", HTML, "<div>" + second + "</div>"},
+		{"atom", HTML, pictureBlock("first", second)},
+		{"deep wrapper", HTML, deep},
+		{"Markdown list", Markdown, "- " + second},
+		{"Markdown wrapper", Markdown, "<div>" + second + "</div>"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			field := pictureField()
+			field.Format = test.format
+			input := first + "\n" + test.source
+			value, err := field.Parse(input)
+			if !errors.Is(err, ErrPicture) || value.Stored != "" ||
+				len(value.Pictures) != 0 {
+				t.Errorf("import returned %q, %v, want ErrPicture",
+					value.Stored, err)
+			}
+			request := posted(url.Values{"body": {input}, "body.rte": {"1"},
+				"body.draft": {field.Pictures.Draft}})
+			_, err = field.Read(request, "body")
+			if !errors.Is(err, ErrPicture) {
+				t.Errorf("form returned %v, want ErrPicture", err)
+			}
+			drawn, err := field.RenderChecked(input)
+			if !errors.Is(err, ErrPicture) || drawn != "" ||
+				field.Text(input) != "" {
+				t.Error("rendered a value that lost a picture")
+			}
+		})
+	}
+}
+
+func TestPictureImportsKeepLiteralAndAppDefinedTags(t *testing.T) {
+	block := pictureBlock("second", "Market")
+	app := Field{Atoms: []Atom{{Name: "picture", Block: true}}}
+	got, err := app.Parse("<div>" + block + "</div>")
+	if err != nil || got.Stored != "<p>Market</p>" {
+		t.Fatalf("changed an app-defined atom to %q, %v", got.Stored, err)
+	}
+	field := pictureField()
+	plain := template.HTMLEscapeString(block)
+	got, err = field.Parse("<p>" + plain + "</p><template>" +
+		block + "</template>")
+	if err != nil || field.Text(got.Stored) != block {
+		t.Fatalf("changed literal HTML to %q, %v", got.Stored, err)
+	}
+	field.Format = Markdown
+	for _, literal := range []string{
+		"`" + block + "`", "![" + block + "](cover.png)",
+	} {
+		got, err = field.Parse(literal)
+		if err != nil || field.Text(got.Stored) != literal {
+			t.Fatalf("changed literal Markdown to %q, %v", got.Stored, err)
+		}
+	}
+}

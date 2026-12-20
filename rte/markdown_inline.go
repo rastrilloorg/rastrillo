@@ -172,7 +172,10 @@ func (parser *mdParser) angle(index int) int {
 		parser.text.WriteString(string(parser.rs[index:end]))
 		return end
 	}
-	if tag == "span" && !parser.atoms[node.name].Block {
+	// Keep a misplaced picture identifiable until literal Markdown
+	// (such as an image label) has been put back by literalLink.
+	atom := parser.atoms[node.name]
+	if atom == &pictureAtom || tag == "span" && !atom.Block {
 		parser.flush()
 		parser.items = append(parser.items, mdItem{kind: mdAtom, atom: node})
 	} else {

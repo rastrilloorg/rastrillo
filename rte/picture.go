@@ -114,8 +114,7 @@ func (field Field) submission(request *http.Request, name, raw string) (
 // Parse normalises a stored value or an import. A refusal returns no
 // partial document, so keep the input to show again on a refused form.
 func (field Field) Parse(stored string) (Value, error) {
-	doc := field.read(stored)
-	pictures, err := field.resolve(doc)
+	doc, pictures, err := field.checkedDocument(stored)
 	if err != nil {
 		return Value{}, err
 	}
@@ -123,6 +122,15 @@ func (field Field) Parse(stored string) (Value, error) {
 		return Value{}, nil
 	}
 	return Value{Stored: field.write(doc), Pictures: pictures}, nil
+}
+
+func (field Field) checkedDocument(stored string) ([]line, []Picture, error) {
+	doc, err := field.read(stored)
+	if err != nil {
+		return nil, nil, err
+	}
+	pictures, err := field.resolve(doc)
+	return doc, pictures, err
 }
 
 // Check the whole document before calling even the first renderer.
@@ -190,7 +198,11 @@ func (field Field) PicturePreviews(stored string) string {
 	}
 	previews := map[string]Picture{}
 	seen := map[string]bool{}
-	for _, block := range field.read(stored) {
+	doc, err := field.read(stored)
+	if err != nil {
+		return "{}"
+	}
+	for _, block := range doc {
 		if !isPicture(block) {
 			continue
 		}

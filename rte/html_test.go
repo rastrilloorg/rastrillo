@@ -488,7 +488,11 @@ func TestHTMLTokenPathMatchesTreePath(t *testing.T) {
 			continue
 		}
 		field := Field{Off: parseOff(t, fx.Off), Single: fx.Single}
-		got := field.write(lower(parseHTMLTokens(cleanHTML(fx.In)), field))
+		doc, err := parseHTMLTokens(cleanHTML(fx.In), field)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := field.write(lower(doc, field))
 		if got != fx.Out {
 			t.Errorf("%s: token path read %q, tree path %q", fx.Name, got,
 				fx.Out)

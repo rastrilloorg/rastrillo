@@ -27,7 +27,7 @@ import (
 // A single-line field reads no line markers at all: it has no lines, and a
 // title that starts "1. " or "# " is those characters, not a list or a
 // heading to be lowered away.
-func parseMarkdown(source string, field Field) []line {
+func parseMarkdown(source string, field Field) ([]line, error) {
 	// The same cleaning the HTML codec does, for the same reasons: the
 	// browser sends invalid UTF-8 as U+FFFD, and a NUL is never a character
 	// a person meant.
@@ -43,14 +43,8 @@ func parseMarkdown(source string, field Field) []line {
 		if strings.Trim(raw, htmlSpace) == "" {
 			continue
 		}
-		// A block atom is a line holding its tag and nothing else. A
-		// single-line field has no lines for one to own; parseInline makes
-		// it its words there.
 		if !field.Single && len(atoms) > 0 {
-			rs := []rune(strings.Trim(raw, htmlSpace))
-			node, tag, end := mdAtomAt(rs, 0, atoms)
-			if node != nil && end == len(rs) &&
-				tag == "div" && atoms[node.name].Block {
+			if node := mdBlockAtom(raw, atoms); node != nil {
 				doc = append(doc, line{kind: kAtom, atom: node})
 				items = 0
 				continue
@@ -65,9 +59,33 @@ func parseMarkdown(source string, field Field) []line {
 		} else {
 			items = 0
 		}
-		doc = append(doc, line{kind: kind, runs: parseInline(content, atoms)})
+		runs := parseInline(content, atoms)
+		if field.Pictures != nil && inlinePicture(runs) {
+			return nil, ErrPicture
+		}
+		doc = append(doc, line{kind: kind, runs: runs})
 	}
-	return doc
+	return doc, nil
+}
+
+// Inline parsing would flatten a block atom. Only its whole tag on a
+// line of its own can represent a stored block.
+func mdBlockAtom(raw string, atoms map[string]*Atom) *atomNode {
+	rs := []rune(strings.Trim(raw, htmlSpace))
+	node, tag, end := mdAtomAt(rs, 0, atoms)
+	if node != nil && end == len(rs) && tag == "div" && atoms[node.name].Block {
+		return node
+	}
+	return nil
+}
+
+func inlinePicture(runs []run) bool {
+	for _, part := range runs {
+		if part.atom != nil && part.atom.name == pictureAtom.Name {
+			return true
+		}
+	}
+	return false
 }
 
 // mdLineKind reads a line's marker, only at the very start of the line:

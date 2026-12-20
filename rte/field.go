@@ -83,7 +83,8 @@ func (field Field) Normalize(stored string) string {
 // plus one storage rule the JS side has no need of, since the server is what
 // stores: a document that shows nothing is stored as "".
 func (field Field) codec(text string) string {
-	return field.write(field.read(text))
+	doc, _ := field.read(text)
+	return field.write(doc)
 }
 
 // wordless reports a document with nothing on any line to read: no atom,
@@ -170,8 +171,7 @@ func (field Field) Render(stored string) template.HTML {
 // RenderChecked revalidates the whole value before handing the app any
 // pictures. Use it when an unavailable picture must stop the operation.
 func (field Field) RenderChecked(stored string) (template.HTML, error) {
-	doc := field.read(stored)
-	pictures, err := field.resolve(doc)
+	doc, pictures, err := field.checkedDocument(stored)
 	if err != nil {
 		return "", err
 	}
@@ -204,8 +204,8 @@ func (field Field) RenderChecked(stored string) (template.HTML, error) {
 // Text is the value as plain text, for previews and search: one line per
 // line, no markup. An atom reads as its Text says, or as its words.
 func (field Field) Text(stored string) string {
-	doc := field.read(stored)
-	if _, err := field.resolve(doc); err != nil {
+	doc, _, err := field.checkedDocument(stored)
+	if err != nil {
 		return ""
 	}
 	atoms := field.atoms()
@@ -275,11 +275,16 @@ func (field Field) OffNames() string {
 
 // read parses a stored value into the field's document, already lowered to
 // what the field allows.
-func (field Field) read(stored string) []line {
+func (field Field) read(stored string) ([]line, error) {
+	parse := parseHTML
 	if field.Format == Markdown {
-		return lower(parseMarkdown(stored, field), field)
+		parse = parseMarkdown
 	}
-	return lower(parseHTML(stored, field), field)
+	doc, err := parse(stored, field)
+	if err != nil {
+		return nil, err
+	}
+	return lower(doc, field), nil
 }
 
 // write is the stored form of a lowered document.

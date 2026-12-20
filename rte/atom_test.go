@@ -366,7 +366,11 @@ func FuzzNormalizeAtoms(f *testing.F) {
 		// Normalize differs from it only by storing a document that shows
 		// nothing as "".
 		kept := fd.codec(in)
-		if once != kept && !(once == "" && wordless(fd.read(in))) {
+		doc, err := fd.read(in)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if once != kept && !(once == "" && wordless(doc)) {
 			t.Fatalf("Normalize(%q) = %q, but the codec wrote %q and the "+
 				"document shows something", in, once, kept)
 		}

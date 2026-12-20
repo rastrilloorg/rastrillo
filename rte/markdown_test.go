@@ -221,7 +221,11 @@ func FuzzNormalizeMarkdown(f *testing.F) {
 		// codec's promise, so they read the codec's output, which keeps
 		// even the invisible characters that rule drops.
 		kept := fd.codec(in)
-		if once != kept && !(once == "" && wordless(fd.read(in))) {
+		doc, err := fd.read(in)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if once != kept && !(once == "" && wordless(doc)) {
 			t.Fatalf("Normalize(%q) = %q, but the codec wrote %q and the "+
 				"document shows something", in, once, kept)
 		}
@@ -353,7 +357,10 @@ func checkWriterRoundTrip(t *testing.T, doc []line) (lines, degraded int) {
 	fd := Field{Format: Markdown}
 	doc = lower(doc, fd)
 	stored := fd.write(doc)
-	back := parseMarkdown(stored, fd)
+	back, err := parseMarkdown(stored, fd)
+	if err != nil {
+		t.Fatal(err)
+	}
 	want := mdLines(doc)
 	if len(back) != len(want) {
 		t.Fatalf("doc %s\nwrote %q\nread back %d lines, want %d: %s",
