@@ -185,7 +185,11 @@ const weightGrammar = 118
 // scheme control, chevron-left for the up link. Every set covers every
 // slug, so no shell drops one. plainapp went from 55,077 to 56,328
 // bytes and magicapp from 73,578 to 74,829.
-const iconGrowth = 1251
+//
+// The eight editor icons must also ship in every set or adding a rich
+// field to an app can leave toolbar buttons blank. The generated
+// icons/icons.go grows from 5,014 to 7,521 bytes in both variants.
+const iconGrowth = 1251 + 2507
 
 // The shape is read in fewer bytes than before, and AGENTS.md grows by
 // at most 1,000 to hold the guidance that left the comments.
