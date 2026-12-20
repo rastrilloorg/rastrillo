@@ -55,6 +55,8 @@ const ownedByDefault = (el) => !!(el && el.closest && el.closest("[data-rte-owne
 //                        and mark it after writing (rte-field.js)
 //   single               a one-line field: Enter does nothing, no marks
 //   toolbar              an element holding [data-cmd] buttons, or null
+//   commands             additional toolbar commands by data-cmd
+//   validate(view)       return false to stop a form submission
 //   words                the app's strings, for the parts of rte that speak
 //   plugins              the app's plugins; they run BEFORE rte's keys, so an
 //                        open menu can take Enter and Escape first
@@ -73,7 +75,8 @@ const ownedByDefault = (el) => !!(el && el.closest && el.closest("[data-rte-owne
 //                        inserted, so a clipboard holding only what the app
 //                        refuses never deletes the selection it lands on.
 //                        null leaves the paste to ProseMirror
-//   drop                 {files(list, {view, gap, event})}: the app takes
+//   drop                 {files(list, {view, gap, caret, event}), caret}:
+//                        opt in to a caret inside words. The app takes
 //                        every drag carrying files (rte-drop.js). gap is the
 //                        gap between lines at the pointer, null in a
 //                        single-line editor. Without it a dropped file is
@@ -87,6 +90,8 @@ export function mountEditor(field, {
   source = null,
   single = false,
   toolbar = null,
+  commands = {},
+  validate = null,
   words = {},
   plugins = [],
   nodeViews = {},
@@ -154,7 +159,8 @@ export function mountEditor(field, {
     ...plugins,
     ...(links && !single ? [linkPlugin(links)] : []),
     dropPlugin({
-      files: drop && drop.files ? drop.files : null,
+      files: drop?.files,
+      fileCaret: drop?.caret,
       text: paste && paste.parts ? (data, event) => paste.parts(data, event) : null,
       insertParts,
     }),
@@ -313,8 +319,12 @@ export function mountEditor(field, {
     clearTimeout(timer);
     timer = setTimeout(restore, 0);
   }
+  function submit(event) {
+    restore();
+    if (validate && !validate(view)) event.preventDefault();
+  }
   form?.addEventListener("reset", schedule);
-  form?.addEventListener("submit", restore, true);
+  form?.addEventListener("submit", submit, true);
   win.addEventListener("pageshow", schedule);
   win.addEventListener("popstate", schedule);
 
@@ -328,7 +338,8 @@ export function mountEditor(field, {
     const button = e.target.closest("[data-cmd]");
     if (!button || !toolbar.contains(button)) return;
     const name = button.dataset.cmd;
-    const cmd = name === "link" ? (links ? openLinkPopover : null) : TOOLBAR[name] && TOOLBAR[name].run;
+    const cmd = Object.hasOwn(commands, name) ? commands[name] :
+      name === "link" ? (links ? openLinkPopover : null) : TOOLBAR[name]?.run;
     if (!cmd) return;
     e.preventDefault();
     view.focus();
@@ -356,7 +367,7 @@ export function mountEditor(field, {
       root.removeEventListener("focusin", onFocus);
       root.removeEventListener("focusout", onBlur);
       form?.removeEventListener("reset", schedule);
-      form?.removeEventListener("submit", restore, true);
+      form?.removeEventListener("submit", submit, true);
       win.removeEventListener("pageshow", schedule);
       win.removeEventListener("popstate", schedule);
       clearTimeout(timer);

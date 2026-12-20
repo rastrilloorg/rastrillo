@@ -71,13 +71,16 @@ export async function postFields(url, fields = {}, { credentials = "same-origin"
 //
 // fetch is looked up when the call is made, never kept from when this module
 // loaded, so a page (or a test) that wraps window.fetch is the fetch used.
-export async function postFile(url, file, { fields = {}, fileField = "file", credentials = "same-origin" } = {}) {
+export async function postFile(url, file, {
+  fields = {}, fileField = "file", credentials = "same-origin",
+  signal, mode, redirect,
+} = {}) {
   const body = new FormData();
   for (const [name, value] of Object.entries(fields)) body.append(name, value);
   body.append(fileField, file, file && file.name ? file.name : "file");
   let resp;
   try {
-    resp = await globalThis.fetch(url, { method: "POST", body, credentials });
+    resp = await globalThis.fetch(url, { method: "POST", body, credentials, signal, mode, redirect });
   } catch {
     return { ok: false, status: 0, data: {} };
   }

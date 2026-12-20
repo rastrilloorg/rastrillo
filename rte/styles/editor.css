@@ -60,6 +60,9 @@
 /* The line a drag draws where the drop will land. It hangs outside the
    editor's box, so an app sets --rte-drop-color on this class itself. */
 .rte-dropcursor {
+  position: absolute;
+  z-index: 50;
+  pointer-events: none;
   background-color: var(--rte-drop-color, currentColor);
 }
 

@@ -153,9 +153,6 @@ export function wordsOf(el) {
   return out;
 }
 
-// HAS_DROPPED is a cheap first look for a DROPPED start tag in markup, so the
-// usual paste, which has none, is not parsed twice.
-const HAS_DROPPED = /<(?:script|style|template|iframe|noscript|head)[\s/>]/i;
 
 // withoutDropped is pasted HTML with every DROPPED subtree taken out, as
 // markup again. It is for ProseMirror's transformPastedHTML, which runs
@@ -169,9 +166,17 @@ const HAS_DROPPED = /<(?:script|style|template|iframe|noscript|head)[\s/>]/i;
 // quietStyles): reading those is a violation of its own.
 export function withoutDropped(html) {
   const s = String(html ?? "");
-  if (!HAS_DROPPED.test(s)) return s;
+  if (!s.includes("<")) return s;
   const holder = document.createElement("template");
   holder.innerHTML = s;
   removeDropped(holder.content);
+  // Strip resource addresses while the markup is still inert. A paste
+  // with data-pm-slice also passes through ProseMirror's HTML parser.
+  for (const el of holder.content.querySelectorAll("*")) {
+    for (const name of ["src", "srcset", "poster", "background", "data", "xlink:href"]) {
+      el.removeAttribute(name);
+    }
+    if (el.localName !== "a") el.removeAttribute("href");
+  }
   return holder.innerHTML;
 }

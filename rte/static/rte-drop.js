@@ -12,7 +12,8 @@
 //     them. An atom that owns a line moves to a gap between lines instead,
 //     in one transaction, so one undo puts it back.
 //
-// Anything that owns a line lands in a GAP BETWEEN LINES, never inside one.
+// Existing blocks move to gaps. A new picture can also split a line at
+// the caret under the pointer when the caller opts in with fileCaret.
 // A line is a top-level node (a line of words or an atom) or one list item,
 // so a gap can be inside a list, and the list is split around what lands
 // there. While such a drag is over the editor, a line is drawn in that gap.
@@ -133,16 +134,15 @@ export function insertPendingAtGap(view, gap, items) {
 
 // dropPlugin owns every drop into an editor.
 //
-//   files(list, {view, gap, event})   takes every drag that carries files. gap
-//                                     is where a line-owning thing would go
-//                                     (null in a single-line editor). With no
-//                                     hook the drop is swallowed: nothing is
-//                                     inserted and the browser does not open
-//                                     the file.
+//   files(list, {view, gap, caret, event}) takes files at the nearest gap,
+//                                     or at a caret over text if fileCaret
+//                                     is enabled. Single-line editors have
+//                                     no gaps. An editor with no hook
+//                                     swallows drops to prevent navigation.
 //   text(dataTransfer, event)         the app's paste reader: parts, or null
 //                                     for ProseMirror's own drop.
 //   insertParts(view, parts, pos)     puts parts in at pos.
-export function dropPlugin({ files = null, text = null, insertParts } = {}) {
+export function dropPlugin({ files = null, fileCaret = false, text = null, insertParts } = {}) {
   let line = null; // the gap line's element, while one is drawn
   let removal = -1;
 
@@ -152,15 +152,15 @@ export function dropPlugin({ files = null, text = null, insertParts } = {}) {
     line = null;
   };
 
-  const show = (view, gap) => {
-    const rect = gapRect(view, gap);
+  const show = (view, gap, caret) => {
+    const rect = caret === null ? gapRect(view, gap) : view.coordsAtPos(caret);
     const parent = view.dom.offsetParent;
     if (!rect || !parent) return hide();
     if (!line) {
       line = parent.appendChild(view.dom.ownerDocument.createElement("div"));
-      line.className = "rte-dropcursor prosemirror-dropcursor-block";
-      line.style.cssText = "position: absolute; z-index: 50; pointer-events: none;";
     }
+    const kind = caret === null ? "block" : "inline";
+    line.className = "rte-dropcursor prosemirror-dropcursor-" + kind;
     // The same arithmetic prosemirror-dropcursor uses, so both lines sit in
     // one coordinate system whatever the page's scrolling and scaling.
     const doc = view.dom.ownerDocument;
@@ -175,7 +175,7 @@ export function dropPlugin({ files = null, text = null, insertParts } = {}) {
     }
     line.style.left = rect.left - left + "px";
     line.style.top = rect.top - top + "px";
-    line.style.width = rect.right - rect.left + "px";
+    line.style.width = (caret === null ? rect.right - rect.left : 2) + "px";
     line.style.height = rect.bottom - rect.top + "px";
     // A drag that leaves the window never says so to the page.
     clearTimeout(removal);
@@ -192,8 +192,9 @@ export function dropPlugin({ files = null, text = null, insertParts } = {}) {
     // event here keeps it from drawing a second line for this drag.
     event.stopImmediatePropagation();
     const gap = gapAt(view, event);
+    const caret = fileCaret && kind === "files" ? caretAt(view, event) : null;
     if (gap === null) hide();
-    else show(view, gap);
+    else show(view, gap, caret);
     return false;
   };
 
@@ -211,33 +212,25 @@ export function dropPlugin({ files = null, text = null, insertParts } = {}) {
           hide();
           return false;
         },
-        // Never preventDefault here and never answer true: ProseMirror reads
-        // either as "handled" and skips its own drop, which is what calls
-        // handleDrop below. The one exception is a file drop at a point
-        // ProseMirror cannot place, where it would call nothing at all.
+        // Take files before ProseMirror reads any companion HTML. This
+        // also catches drops it cannot place, which would open the file.
         drop(view, event) {
           hide();
           const dt = event.dataTransfer;
-          if (dt && dt.files && dt.files.length && !view.posAtCoords(coords(event))) {
-            event.preventDefault();
-            return true;
-          }
-          return false;
+          if (!dt?.files?.length) return false;
+          event.preventDefault();
+          if (!files || !view.posAtCoords(coords(event))) return true;
+          const before = view.state.doc;
+          const caret = fileCaret ? caretAt(view, event) : null;
+          files([...dt.files], { view, gap: gapAt(view, event), caret, event });
+          if (view.state.doc !== before) view.focus();
+          return true;
         },
       },
 
       handleDrop(view, event, slice, moved) {
         hide();
         const dt = event.dataTransfer;
-        const list = dt && dt.files ? [...dt.files] : [];
-        if (list.length) {
-          event.preventDefault();
-          const before = view.state.doc;
-          if (files) files(list, { view, gap: gapAt(view, event), event });
-          // What went in has the caret after it, ready to type on from.
-          if (view.state.doc !== before) view.focus();
-          return true;
-        }
         const one = slice && slice.openStart === 0 && slice.openEnd === 0 && slice.content.childCount === 1
           ? slice.content.firstChild : null;
         if (moved && one && !one.isInline && one.isAtom) {
@@ -300,6 +293,21 @@ function draggedFrom(view, atom) {
   return null;
 }
 
+// Only a pointer over the words should split a line. To the side of
+// the text, keep the same gap the drag indicator points to.
+function caretAt(view, event) {
+  const found = view.posAtCoords(coords(event));
+  if (!found) return null;
+  const pos = view.state.doc.resolve(found.pos);
+  if (!pos.parent.isTextblock) return null;
+  const rect = view.coordsAtPos(found.pos);
+  if (event.clientY < rect.top || event.clientY > rect.bottom) return null;
+  if (!pos.parentOffset || pos.parentOffset === pos.parent.content.size) {
+    if (Math.abs(event.clientX - rect.left) > 5) return null;
+  }
+  return found.pos;
+}
+
 // gapAt is the gap between lines at the pointer: the line under it, and the
 // edge of that line on the side of its middle the pointer is on.
 function gapAt(view, event) {
@@ -344,16 +352,25 @@ const guarded = new WeakMap();
 const TEXT_CONTROLS = ["textarea", "[contenteditable]:not([contenteditable=false])",
   ...["file", "text", "search", "url", "email", "tel", "password", "number"].map((t) => `input[type=${t}]`),
   "input:not([type])"].join(", ");
-export function strayDropGuard(scope, { owns = (el) => !!el.closest(".rte-editor") } = {}) {
+export function strayDropGuard(scope, {
+  owns = (el) => !!el.closest(".rte-editor"), filesOnly = false,
+} = {}) {
   if (!scope) return () => {};
-  if (guarded.has(scope)) return guarded.get(scope);
+  if (!filesOnly && guarded.has(scope)) return guarded.get(scope);
   const refuse = (event) => {
     if (event.defaultPrevented) return;
     let el = event.target;
     if (el && el.nodeType !== 1) el = el.parentElement;
-    if (!el || !el.closest) return;
-    if (owns(el)) return;
-    if (el.closest(TEXT_CONTROLS)) return;
+    if (filesOnly) {
+      // Listen on the document for each picture field. A drop in a
+      // sibling control can replace the page too. Leave actual file
+      // inputs and ordinary text editing to the browser.
+      const types = [...(event.dataTransfer?.types || [])];
+      if (el?.closest?.("input[type=file]")) return;
+      if (!types.includes("Files")) {
+        if (!types.includes("text/uri-list") || el?.closest?.(TEXT_CONTROLS)) return;
+      }
+    } else if (!el?.closest || owns(el) || el.closest(TEXT_CONTROLS)) return;
     event.preventDefault();
     if (event.dataTransfer) event.dataTransfer.dropEffect = "none";
   };
@@ -362,9 +379,9 @@ export function strayDropGuard(scope, { owns = (el) => !!el.closest(".rte-editor
   const remove = () => {
     scope.removeEventListener("dragover", refuse);
     scope.removeEventListener("drop", refuse);
-    guarded.delete(scope);
+    if (!filesOnly) guarded.delete(scope);
   };
-  guarded.set(scope, remove);
+  if (!filesOnly) guarded.set(scope, remove);
   return remove;
 }
 
