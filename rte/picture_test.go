@@ -314,9 +314,10 @@ func TestPictureNormalizersRequireCheckedMethods(t *testing.T) {
 			defer func() {
 				got := fmt.Sprint(recover())
 				if !strings.Contains(got, "Field."+test.method) ||
+					!strings.Contains(got, "Pictures is set") ||
 					!strings.Contains(got, "Field.Read") ||
 					!strings.Contains(got, "Field.Parse") {
-					t.Errorf("expected a panic naming both methods, got %q",
+					t.Errorf("expected the cause and both remedies, got %q",
 						got)
 				}
 			}()

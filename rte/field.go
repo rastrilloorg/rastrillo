@@ -156,7 +156,8 @@ func (field Field) NormalizeFor(
 func (field Field) checkNormalizer(method string) {
 	if field.Pictures != nil {
 		panic("rte: Field." + method +
-			" cannot report picture errors. " +
+			" cannot be used when Pictures is set " +
+			"because it cannot report picture errors. " +
 			"Use Field.Read for requests or Field.Parse for stored values.")
 	}
 }
