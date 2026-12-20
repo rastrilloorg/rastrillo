@@ -73,7 +73,7 @@ func TestARefusedSaveEchoesTheNormalisedBody(t *testing.T) {
 	wantStatus(t, rec, http.StatusBadRequest)
 	body := rec.Body.String()
 	wantContains(t, body,
-		`data-rst-rte-value="&lt;p&gt;Kept&lt;/p&gt;">Kept</textarea>`)
+		`&lt;p&gt;Kept&lt;/p&gt;</textarea>`)
 	wantNotContains(t, body, "onclick")
 }
 
@@ -94,14 +94,13 @@ func TestScriptlessCreateKeepsEveryWord(t *testing.T) {
 	}
 }
 
-// A scriptless edit shows the body's words in the textarea, not its
-// markup, so posting them back unchanged keeps every word and never
-// escapes the markup into the text. The formatting does not survive a
-// scriptless save: plain text has none.
-func TestScriptlessEditKeepsEveryWord(t *testing.T) {
+// A scriptless save should keep the tags as well as the words. Send
+// the source and the checked switch the edit form actually drew.
+func TestScriptlessEditKeepsFormatting(t *testing.T) {
 	app, db := newApp(t)
-	id := seed(t, db, "T",
-		"<p>x&lt;y</p>\n<p>use &lt;b&gt; for <strong>bold</strong></p>", false)
+	const source = "<p>x&lt;y</p>\n<p>use &lt;b&gt; for " +
+		"<strong>bold</strong></p>"
+	id := seed(t, db, "T", source, false)
 
 	body := get(t, app, fmt.Sprintf("/admin/posts/%d/edit", id)).Body.String()
 	match := regexp.MustCompile(`(?s)<textarea[^>]*name="Body"[^>]*>(.*?)` +
@@ -109,17 +108,17 @@ func TestScriptlessEditKeepsEveryWord(t *testing.T) {
 	if match == nil {
 		t.Fatalf("no Body textarea:\n%s", body)
 	}
-	shown := html.UnescapeString(match[1])
-	if shown != "x<y\nuse <b> for bold" {
+	shown := html.UnescapeString(strings.TrimPrefix(match[1], "\n"))
+	if shown != source || !strings.Contains(body,
+		`name="Body.rte" value="1" checked`) {
 		t.Fatalf("the textarea shows %q", shown)
 	}
 	for index := 0; index < 2; index++ {
 		rec := post(t, app, fmt.Sprintf("/admin/posts/%d/edit-basics", id),
 			url.Values{"Title": {"T"}, "Body": {strings.ReplaceAll(shown,
-				"\n", "\r\n")}})
+				"\n", "\r\n")}, "Body.rte": {"1"}})
 		wantStatus(t, rec, http.StatusSeeOther)
-		if got, want := storedBody(t, db, id),
-			"<p>x&lt;y</p>\n<p>use &lt;b&gt; for bold</p>"; got != want {
+		if got, want := storedBody(t, db, id), source; got != want {
 			t.Errorf("save %d stored %q, want %q", index+1, got, want)
 		}
 	}
@@ -187,7 +186,7 @@ func TestEditFormGetsTheNormalisedBody(t *testing.T) {
 
 	body := get(t, app, fmt.Sprintf("/admin/posts/%d/edit", id)).Body.String()
 	wantContains(t, body,
-		`data-rst-rte-value="&lt;p&gt;Hi&lt;/p&gt;">Hi</textarea>`)
+		`&lt;p&gt;Hi&lt;/p&gt;</textarea>`)
 	wantNotContains(t, body, "color:red")
 	wantNotContains(t, body, "onclick")
 }

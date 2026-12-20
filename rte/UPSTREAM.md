@@ -91,14 +91,13 @@ What keeps it liftable, unchanged from titogo:
    element counts too. Whitespace beside a block, and a run holding a line
    break outside any inline element (wrapping or indentation), is still
    trimmed.
-10. **A form reset resets the editor.** `static/rte-editor.js` listens for
-    its form's `reset` and, unless it is cancelled, puts the editor back to
-    the document it was mounted with and writes that document's stored form
-    once the native reset has run, or at once if the form is submitted
-    before then (its submit and formdata events, the latter replacing only
-    the field's own entry); teardown removes the listeners. Titogo's
-    ignored a reset, so the editor kept showing the edits while the
-    textarea went back to its default, and a submit saved neither.
+10. **Reset and history follow the actual form controls.** A browser
+    can restore a textarea after mounting or reset it without firing
+    an input event. `static/rte-editor.js` reads the controls again
+    after a reset, `pageshow` or `popstate`. Rastrillo keeps the
+    original source in the textarea until an edit, with an explicit
+    HTML choice in the form. A reset followed by an immediate submit
+    now works through the native controls alone.
 11. **The editor shows only the marks its codec stores.** A codec may
     report `unkept(doc)`, the marks on screen its stored form will not
     have, and `static/rte-editor.js` then mounts `keptMarks`, which takes

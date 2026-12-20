@@ -51,6 +51,8 @@ const ownedByDefault = (el) => !!(el && el.closest && el.closest("[data-rte-owne
 //                        {toDoc(schema, stored), toStored(doc),
 //                        partsToSlice(schema, parts), and unkept(doc) for
 //                        a format that cannot store every mark: keptMarks})
+//   source               optional controls that choose how to read the field
+//                        and mark it after writing (rte-field.js)
 //   single               a one-line field: Enter does nothing, no marks
 //   toolbar              an element holding [data-cmd] buttons, or null
 //   words                the app's strings, for the parts of rte that speak
@@ -82,6 +84,7 @@ const ownedByDefault = (el) => !!(el && el.closest && el.closest("[data-rte-owne
 export function mountEditor(field, {
   schema,
   codec,
+  source = null,
   single = false,
   toolbar = null,
   words = {},
@@ -100,6 +103,7 @@ export function mountEditor(field, {
     hidden: field.hidden,
     required: field.required,
     toolbarHidden: toolbar ? toolbar.hidden : false,
+    toolbarInert: toolbar?.inert,
   };
   const labels = [...doc.querySelectorAll(`label[for="${cssEscape(field.id)}"]`)];
 
@@ -146,35 +150,36 @@ export function mountEditor(field, {
     view: () => ({ update: (view) => pressButtons(toolbar, view.state) }),
   });
 
-  let state = EditorState.create({
-    schema,
-    doc: codec.toDoc(schema, field.value),
-    plugins: [
-      ...plugins,
-      ...(links && !single ? [linkPlugin(links)] : []),
-      dropPlugin({
-        files: drop && drop.files ? drop.files : null,
-        text: paste && paste.parts ? (data, event) => paste.parts(data, event) : null,
-        insertParts,
-      }),
-      ...keys,
-      history({ newGroupDelay: historyDelay }),
-      gapCursor(),
-      // No colour of its own: the class carries it, so an app maps its token
-      // onto --rte-drop-color. rte-drop.js draws the line for a drag that
-      // owns a line, in the same class.
-      dropCursor({ color: false, width: 2, class: "rte-dropcursor" }),
-      ...(codec.unkept ? [keptMarks(codec)] : []),
-      toolbarPlugin,
-    ],
-  });
-  // A stored value can hold marks its own format cannot write back (a
-  // hand-edited one, say); they come off before anyone sees them, outside
-  // history, so the first save is not a surprise either.
-  if (codec.unkept) {
-    const fix = unkeptTr(state, codec);
-    if (fix) state = state.apply(fix.setMeta("addToHistory", false));
+  const installed = [
+    ...plugins,
+    ...(links && !single ? [linkPlugin(links)] : []),
+    dropPlugin({
+      files: drop && drop.files ? drop.files : null,
+      text: paste && paste.parts ? (data, event) => paste.parts(data, event) : null,
+      insertParts,
+    }),
+    ...keys,
+    history({ newGroupDelay: historyDelay }),
+    gapCursor(),
+    // No colour of its own: the class carries it, so an app maps its token
+    // onto --rte-drop-color. rte-drop.js draws the line for a drag that
+    // owns a line, in the same class.
+    dropCursor({ color: false, width: 2, class: "rte-dropcursor" }),
+    ...(codec.unkept ? [keptMarks(codec)] : []),
+    toolbarPlugin,
+  ];
+  function readState() {
+    const value = source ? source.read() : field.value;
+    let state = EditorState.create({ schema, doc: codec.toDoc(schema, value), plugins: installed });
+    // A hand-edited value can contain marks the format cannot write back.
+    // Take them off outside history, including after a native form reset.
+    if (codec.unkept) {
+      const fix = unkeptTr(state, codec);
+      if (fix) state = state.apply(fix.setMeta("addToHistory", false));
+    }
+    return state;
   }
+  const state = readState();
 
   // A copy's HTML is shaped for the apps it is pasted into (rte-clipboard.js),
   // and unfolded back into ProseMirror's own shape before a paste is parsed.
@@ -238,6 +243,7 @@ export function mountEditor(field, {
   // on input to mean "the person did something" should hear about all of it.
   function sync() {
     field.value = codec.toStored(view.state.doc);
+    source?.written();
     field.dispatchEvent(new Event("input", { bubbles: true }));
   }
 
@@ -283,63 +289,34 @@ export function mountEditor(field, {
     if (deferred) changeIfDifferent();
   }
 
-  // ---- reset -------------------------------------------------------------
-  // A form's reset puts each control back to its default and tells nothing
-  // else. The field's default is what the page drew, which for an app that
-  // draws the value's words for a page without script (rte-field's HTML
-  // fields) is plain text, while the editor goes on showing the edits: a
-  // submit straight after would save neither what the editor shows nor the
-  // value it opened with. So a reset puts the editor back to the document it
-  // was mounted with, history and all, as a reload would, and writes that
-  // document's stored form over the default.
-  //
-  // The reset event fires BEFORE the controls are reset, and is cancelable,
-  // so the work waits a task: by then the native reset has run, or an app
-  // has cancelled it and there is nothing to do. No input event, as a native
-  // reset fires none; an app that tracks changes hears the form's reset.
-  //
-  // A submit can come before that task does: a script calling form.reset()
-  // and then requestSubmit() or submit() in one go. The form would post the
-  // native default, an HTML field's plain words under the editor's HTML
-  // mark. So a pending restore is also run the moment the form is
-  // submitted, on submit (requestSubmit and a submit button) and on
-  // formdata (form.submit(), which fires no submit event), where the entry
-  // already read from the textarea is put right too, and only that entry
-  // (replaceEntry).
-  const initial = state.doc;
+  // A reset or history traversal can replace the controls without firing
+  // input. Rebuild only if they changed, so a cached page keeps its undo
+  // history, pending uploads and caret. Never rewrite a native submission.
   const form = field.form;
-  let resetTimer = 0;
+  const win = doc.defaultView;
+  let timer = 0;
   let pendingReset = null;
-  const restore = () => {
-    const e = pendingReset;
+  function restore() {
+    clearTimeout(timer);
+    const reset = pendingReset;
     pendingReset = null;
-    clearTimeout(resetTimer);
-    if (!e || e.defaultPrevented || view.isDestroyed) return false;
-    view.updateState(EditorState.create({ schema, doc: initial, plugins: view.state.plugins }));
-    field.value = codec.toStored(initial);
+    if (view.isDestroyed || (!reset || reset.defaultPrevented) && !source?.changed()) return;
+    view.updateState(readState());
     atFocus = field.value;
     deferred = false;
     pressButtons(toolbar, view.state);
-    return true;
-  };
-  const onReset = (e) => {
-    clearTimeout(resetTimer);
-    pendingReset = e;
-    resetTimer = setTimeout(restore, 0);
-  };
-  const onSubmit = () => {
-    restore();
-  };
-  const onFormData = (e) => {
-    if (restore() && field.name && e.formData) replaceEntry(e.formData, form, field);
-  };
-  if (form) {
-    form.addEventListener("reset", onReset);
-    // Capture, so the value is right before any app's own submit handler
-    // reads it.
-    form.addEventListener("submit", onSubmit, true);
-    form.addEventListener("formdata", onFormData);
   }
+  // Both reset and pageshow can precede the browser's own restoration.
+  // A submit in the same task must see the reset before validation runs.
+  function schedule(event) {
+    if (event.type === "reset") pendingReset = event;
+    clearTimeout(timer);
+    timer = setTimeout(restore, 0);
+  }
+  form?.addEventListener("reset", schedule);
+  form?.addEventListener("submit", restore, true);
+  win.addEventListener("pageshow", schedule);
+  win.addEventListener("popstate", schedule);
 
   // ---- toolbar -----------------------------------------------------------
   const onMouseDown = (e) => {
@@ -378,17 +355,18 @@ export function mountEditor(field, {
     destroy() {
       root.removeEventListener("focusin", onFocus);
       root.removeEventListener("focusout", onBlur);
-      if (form) {
-        form.removeEventListener("reset", onReset);
-        form.removeEventListener("submit", onSubmit, true);
-        form.removeEventListener("formdata", onFormData);
-      }
-      clearTimeout(resetTimer);
+      form?.removeEventListener("reset", schedule);
+      form?.removeEventListener("submit", restore, true);
+      win.removeEventListener("pageshow", schedule);
+      win.removeEventListener("popstate", schedule);
+      clearTimeout(timer);
       pendingReset = null;
+      source?.destroy();
       if (toolbar) {
         toolbar.removeEventListener("mousedown", onMouseDown);
         toolbar.removeEventListener("click", onClick);
         toolbar.hidden = was.toolbarHidden;
+        toolbar.inert = was.toolbarInert;
       }
       view.destroy();
       root.remove();
@@ -401,6 +379,7 @@ export function mountEditor(field, {
   // Views are reachable from their DOM so an app's plugin code can find the
   // editor a node view or a menu belongs to.
   root.rteEditor = handle;
+  source?.mounted(view);
   return handle;
 }
 
@@ -431,51 +410,6 @@ function unkeptTr(state, codec) {
   const tr = state.tr;
   for (const { from, to, mark } of ranges) tr.removeMark(from, to, state.schema.marks[mark]);
   return tr;
-}
-
-// replaceEntry puts field's value in place of the entry it contributed to
-// formData, leaving every other entry where it was. formData.set would do
-// it in one call and delete every other entry of the name with it: a hidden
-// input sharing the name, or a second editor's value.
-//
-// The entry is found by counting what the controls before field in the form
-// contributed under its name, as the browser built the list: in tree order,
-// none from a disabled control or a button (formdata fires for
-// form.submit(), which has no submitter; requestSubmit's is handled before
-// the list is built), a checkbox or radio only when checked, a select one
-// per selected option, a file input one per file or one for none. Then the
-// whole list is written back in its own order, so names stay interleaved as
-// they were.
-function replaceEntry(formData, form, field) {
-  const name = field.name;
-  let index = 0;
-  for (const el of form.elements) {
-    if (el === field) break;
-    if (el.name === name) index += entriesOf(el);
-  }
-  const entries = [...formData.entries()];
-  let seen = 0;
-  const at = entries.findIndex(([k]) => k === name && seen++ === index);
-  if (at < 0) return;
-  entries[at] = [name, field.value];
-  for (const k of new Set(entries.map(([k]) => k))) formData.delete(k);
-  for (const [k, v] of entries) formData.append(k, v);
-}
-
-// entriesOf is how many entries a control puts in a form's data set under
-// its own name, for replaceEntry.
-function entriesOf(el) {
-  if (el.disabled || (el.matches && el.matches(":disabled"))) return 0;
-  const tag = el.localName;
-  if (tag === "button" || tag === "fieldset" || tag === "output" || tag === "object") return 0;
-  if (tag === "select") return el.selectedOptions ? el.selectedOptions.length : 0;
-  if (tag === "input") {
-    const type = el.type;
-    if (type === "submit" || type === "reset" || type === "button" || type === "image") return 0;
-    if (type === "checkbox" || type === "radio") return el.checked ? 1 : 0;
-    if (type === "file") return Math.max(1, el.files ? el.files.length : 0);
-  }
-  return 1;
 }
 
 // The codec each mounted view stores through, for insertParts.

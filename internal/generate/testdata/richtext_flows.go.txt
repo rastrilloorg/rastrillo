@@ -67,9 +67,8 @@ func TestFlows(t *testing.T) {
 
 	t.Run("edit shows what would be stored", func(t *testing.T) {
 		exec(t, db, `UPDATE articles SET summary = '<p style="color:red">old</p>'`)
-		// The editor's copy is the normalised value; the textarea, for a
-		// person without the editor, holds its words.
-		body := want(t, do(t, h, "GET", "/articles/1/edit", nil), 200, `data-rst-rte-value="&lt;p&gt;old&lt;/p&gt;">old</textarea>`)
+		// Native submission must keep the same normalised source.
+		body := want(t, do(t, h, "GET", "/articles/1/edit", nil), 200, `&lt;p&gt;old&lt;/p&gt;</textarea>`)
 		if strings.Contains(body, "style") {
 			t.Errorf("the edit form carries the stored style attribute:\n%s", body)
 		}

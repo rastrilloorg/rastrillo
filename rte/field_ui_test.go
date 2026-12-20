@@ -150,12 +150,9 @@ func TestRTEFieldModuleUI(t *testing.T) {
 		}
 	})
 
-	// boom's atom draws itself with a node view that throws, so its mount
-	// fails inside the editor's construction, after the script took the
-	// field's value from data-rst-rte-value. The field must come back as
-	// the partial drew it: the words in the textarea, and no editor mark, so
-	// the form posts plain text, which the server reads as typed.
-	t.Run("a mount that fails part-way leaves plain text and no mark",
+	// If an app's node view throws, the user must be able to keep
+	// editing and sending the HTML with its original source switch.
+	t.Run("a partial mount failure preserves the source and marker",
 		func(t *testing.T) {
 			page.eval(`window.__registerAtom("boom", { nodeView: () => { `+
 				`throw `+
@@ -172,14 +169,13 @@ func TestRTEFieldModuleUI(t *testing.T) {
 			}
 			page.eval(`(() => {
 				const d = new FormData(document.getElementById("form"));
-			    const inputs = document.querySelectorAll('[name="boom.rte"]');
-                return {Value: d.get("boom"),
-                    Marks: d.getAll("boom.rte").length + inputs.length};
-            })()`, &posted)
-			if posted.Value != "a < b w" || posted.Marks != 0 {
-				t.Errorf("after the failed mount the form posts %q with %d "+
-					"marks, want %q and none", posted.Value, posted.Marks,
-					"a < b w")
+				return {Value: d.get("boom"),
+					Marks: d.getAll("boom.rte").length};
+			})()`, &posted)
+			want := `<p>a &lt; b <span data-rst-atom="boom">w</span></p>`
+			if posted.Value != want || posted.Marks != 1 {
+				t.Errorf("failed mount posts %q with %d marks, want %q and "+
+					"one", posted.Value, posted.Marks, want)
 			}
 			var errs []string
 			page.eval(`window.__errors`, &errs)

@@ -70,7 +70,7 @@ func TestNormalizeForReadsOnlyItsOwnMark(t *testing.T) {
 	}
 }
 
-// rte-field.js adds the mark; the server reads it. One spelling each side.
+// A mismatch would reinterpret serialised HTML as literal text.
 func TestEditorMarkMatchesTheScript(t *testing.T) {
 	src, err := os.ReadFile("static/rte-field.js")
 	if err != nil {

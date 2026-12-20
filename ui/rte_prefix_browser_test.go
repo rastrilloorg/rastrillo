@@ -35,7 +35,8 @@ const draftLayout = `{{define "layout"}}<!doctype html>
 const draftContent = `{{define "content"}}
 <form rst-form method="post" action="{{path $ "/save"}}">
 {{template "rte-field" dict "L" .L "Base" .Base
-  "Name" "body" "Label" "Message" "Editor" .Editor "Value" .Body}}
+  "Name" "body" "Label" "Message" "Editor" .Editor "Value" .Body
+  "HTMLSource" .Source}}
 <div>
 <button rst-btn type="submit" id="save">Save</button>
 <button rst-btn type="submit" id="preview"
@@ -48,6 +49,7 @@ type draftPage struct {
 	ui.Localized
 	Editor rte.Field
 	Body   string
+	Source any
 }
 
 type draftPost struct {
@@ -57,6 +59,8 @@ type draftPost struct {
 type draftApp struct {
 	editor rte.Field
 	body   string
+	source any
+	delay  <-chan struct{}
 	routes func(*http.ServeMux)
 }
 
@@ -95,11 +99,22 @@ func (app draftApp) open(t *testing.T, opts ...harness.Option) (
 	rig := harness.New(t, func(origin string) http.Handler {
 		mux := http.NewServeMux()
 		mux.Handle("GET /static/", assets.Handler())
-		mux.Handle("GET /editor/",
-			http.StripPrefix("/editor/", editor.Handler()))
+		modules := http.StripPrefix("/editor/", editor.Handler())
+		mux.HandleFunc("GET /editor/", func(response http.ResponseWriter,
+			request *http.Request) {
+			if app.delay != nil && strings.HasSuffix(request.URL.Path, ".js") {
+				select {
+				case <-app.delay:
+				case <-request.Context().Done():
+					return
+				}
+			}
+			modules.ServeHTTP(response, request)
+		})
 		mux.Handle("GET /{$}", pages.Middleware(http.HandlerFunc(
 			func(response http.ResponseWriter, request *http.Request) {
-				data := draftPage{ui.ForRequest(request), app.editor, app.body}
+				data := draftPage{ui.ForRequest(request), app.editor,
+					app.body, app.source}
 				if err := pages.Execute(response, "write", data); err != nil {
 					t.Errorf("writing draft: %v", err)
 				}
@@ -118,6 +133,9 @@ func (app draftApp) open(t *testing.T, opts ...harness.Option) (
 			app.routes(mux)
 		}
 		handler, closeAll, err := rastrillo.Handler(rastrillo.Options{
+			CSP: "default-src 'self'; script-src 'self'; style-src 'self'; " +
+				"img-src 'self'; connect-src 'self'; object-src 'none'; " +
+				"base-uri 'none'; form-action 'self'",
 			Mux: mux, BasePath: basepath.Config{Origin: origin, Slug: "team"},
 		})
 		if err != nil {

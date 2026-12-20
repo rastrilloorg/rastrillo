@@ -52,7 +52,6 @@ func init() {
 	tmplrt.Register("2710adf39cec46f9fb196439067cc3d63c860b0eb836e233f101999baf8d62f6", bind_2710adf39cec46f9)
 	tmplrt.Register("293c74217cf13d26f0770c6b88a62fa6ce616769acad75ec5d5466481be3bb93", bind_293c74217cf13d26)
 	tmplrt.Register("2c3d12a7c6321fa378762da0423373a8184102ddbbc7b13b41a57f8aceb264c0", bind_2c3d12a7c6321fa3)
-	tmplrt.Register("300ff372add29fe53f455254ad9d52afa81e00412d4b07fc13153d282991ddc0", bind_300ff372add29fe5)
 	tmplrt.Register("319cce711eaab9a76f7ca7a913f0f3a17280681f9e88904659a1cf21f6da98dd", bind_319cce711eaab9a7)
 	tmplrt.Register("347df9c59e659ca6cc9152d2f8f9f88059a786f4a0931e4b2cb3c1c2df47718c", bind_347df9c59e659ca6)
 	tmplrt.Register("356c19ca40be3d43a7a2696ec41032570c6d37a8de11b09319633408574422aa", bind_356c19ca40be3d43)
@@ -150,6 +149,7 @@ func init() {
 	tmplrt.Register("e51d8760ce180bab313acb47e6b6fbf9d6dec0460090e741d2b1dbce37df95a1", bind_e51d8760ce180bab)
 	tmplrt.Register("e976342f65c42378908cc54c547847feccb40cdd2298925a1fb9b6de4a670efd", bind_e976342f65c42378)
 	tmplrt.Register("ebc61c2f979c4711e2c5bc59b5bbbc6a0a4df876425a2d456a03fdb30c7d511f", bind_ebc61c2f979c4711)
+	tmplrt.Register("f1680c499770545a08ad950e3de27a9c5c9d991f1bd3fbdf94861512d8585afe", bind_f1680c499770545a)
 	tmplrt.Register("f2a12d630044b169dd9bd153688d064136a5de8691b1e4abf6b36a7126595000", bind_f2a12d630044b169)
 	tmplrt.Register("f3f41149d9817fdd733aee2c43be0c21bcf3c0d7ebed5d8284dd8e97c3c1222e", bind_f3f41149d9817fdd)
 	tmplrt.Register("f50ac69d602db480c31099f113dd6491fa98f1f59ee078fb91f08b8fd2333bd7", bind_f50ac69d602db480)
@@ -741,31 +741,6 @@ func bind_2c3d12a7c6321fa3(funcs map[string]any) (tmplrt.Exec, error) {
 	return func(b *bytes.Buffer, data any) (err error) {
 		defer tmplrt.Recover(&err, "live-head")
 		return exec_d935373bc6b1bc24(b, tmplrt.Data(data), fn, 0)
-	}, nil
-}
-
-// bind_300ff372add29fe5 binds "rte-field".
-func bind_300ff372add29fe5(funcs map[string]any) (tmplrt.Exec, error) {
-	fn := new(templateFuncs)
-	var ok bool
-	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
-		return nil, tmplrt.BindError("T", funcs["T"])
-	}
-	if fn.icon_bd1e407c, ok = funcs["icon"].(func(string) template.HTML); !ok {
-		return nil, tmplrt.BindError("icon", funcs["icon"])
-	}
-	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
-		return nil, tmplrt.BindError("localizer", funcs["localizer"])
-	}
-	if fn.rteEditor_fc49a39a, ok = funcs["rteEditor"].(func(any) (rte.Field, error)); !ok {
-		return nil, tmplrt.BindError("rteEditor", funcs["rteEditor"])
-	}
-	if err := tmplrt.Holds(&facts_741768f418e13f1e); err != nil {
-		return nil, err
-	}
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "rte-field")
-		return exec_741768f418e13f1e(b, tmplrt.Data(data), fn, 0)
 	}, nil
 }
 
@@ -2706,6 +2681,37 @@ func bind_ebc61c2f979c4711(funcs map[string]any) (tmplrt.Exec, error) {
 	return func(b *bytes.Buffer, data any) (err error) {
 		defer tmplrt.Recover(&err, "detail-list")
 		return exec_a62e82e00b67ab12(b, tmplrt.Data(data), fn, 0)
+	}, nil
+}
+
+// bind_f1680c499770545a binds "rte-field".
+func bind_f1680c499770545a(funcs map[string]any) (tmplrt.Exec, error) {
+	fn := new(templateFuncs)
+	var ok bool
+	if fn.T_a3eca208, ok = funcs["T"].(func(...any) (any, error)); !ok {
+		return nil, tmplrt.BindError("T", funcs["T"])
+	}
+	if fn.dict_72aa8d8f, ok = funcs["dict"].(func(...any) (map[string]any, error)); !ok {
+		return nil, tmplrt.BindError("dict", funcs["dict"])
+	}
+	if fn.icon_bd1e407c, ok = funcs["icon"].(func(string) template.HTML); !ok {
+		return nil, tmplrt.BindError("icon", funcs["icon"])
+	}
+	if fn.localizer_634df8c4, ok = funcs["localizer"].(func(any) *ui.Localizer); !ok {
+		return nil, tmplrt.BindError("localizer", funcs["localizer"])
+	}
+	if fn.opt_08785a53, ok = funcs["opt"].(func(any, string) any); !ok {
+		return nil, tmplrt.BindError("opt", funcs["opt"])
+	}
+	if fn.rteEditor_fc49a39a, ok = funcs["rteEditor"].(func(any) (rte.Field, error)); !ok {
+		return nil, tmplrt.BindError("rteEditor", funcs["rteEditor"])
+	}
+	if err := tmplrt.Holds(&facts_c942f8260fe71366); err != nil {
+		return nil, err
+	}
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "rte-field")
+		return exec_c942f8260fe71366(b, tmplrt.Data(data), fn, 0)
 	}, nil
 }
 
@@ -7316,480 +7322,6 @@ var facts_72629bf6ccf3f07b = tmplrt.Facts{
 	},
 	Facts: []tmplrt.Fact{
 		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
-	},
-}
-
-// exec_741768f418e13f1e renders "rte-field".
-func exec_741768f418e13f1e(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
-	root := dot
-	v1 := fn.localizer_634df8c4(tmplrt.Arg(root))
-	x1 := v1
-	_ = x1
-	v2, err := tmplrt.Field(dot, "Editor")
-	if err != nil {
-		return tmplrt.ExecError("rte-field", ".Editor", err)
-	}
-	v3, err := fn.rteEditor_fc49a39a(tmplrt.Arg(v2))
-	if err != nil {
-		return tmplrt.ExecError("rte-field", "rteEditor .Editor", tmplrt.CallError("rteEditor", err))
-	}
-	x2 := v3
-	_ = x2
-	v4, err := fn.T_a3eca208(x1, "rastrillo.ui.rte_bold")
-	if err != nil {
-		return tmplrt.ExecError("rte-field", "T $L \"rastrillo.ui.rte_bold\"", tmplrt.CallError("T", err))
-	}
-	v5 := reflect.ValueOf(v4)
-	x3 := v5
-	_ = x3
-	v6, err := fn.T_a3eca208(x1, "rastrillo.ui.rte_italic")
-	if err != nil {
-		return tmplrt.ExecError("rte-field", "T $L \"rastrillo.ui.rte_italic\"", tmplrt.CallError("T", err))
-	}
-	v7 := reflect.ValueOf(v6)
-	x4 := v7
-	_ = x4
-	v8, err := fn.T_a3eca208(x1, "rastrillo.ui.rte_link")
-	if err != nil {
-		return tmplrt.ExecError("rte-field", "T $L \"rastrillo.ui.rte_link\"", tmplrt.CallError("T", err))
-	}
-	v9 := reflect.ValueOf(v8)
-	x5 := v9
-	_ = x5
-	v10, err := fn.T_a3eca208(x1, "rastrillo.ui.rte_heading")
-	if err != nil {
-		return tmplrt.ExecError("rte-field", "T $L \"rastrillo.ui.rte_heading\"", tmplrt.CallError("T", err))
-	}
-	v11 := reflect.ValueOf(v10)
-	x6 := v11
-	_ = x6
-	v12, err := fn.T_a3eca208(x1, "rastrillo.ui.rte_subheading")
-	if err != nil {
-		return tmplrt.ExecError("rte-field", "T $L \"rastrillo.ui.rte_subheading\"", tmplrt.CallError("T", err))
-	}
-	v13 := reflect.ValueOf(v12)
-	x7 := v13
-	_ = x7
-	v14, err := fn.T_a3eca208(x1, "rastrillo.ui.rte_bullets")
-	if err != nil {
-		return tmplrt.ExecError("rte-field", "T $L \"rastrillo.ui.rte_bullets\"", tmplrt.CallError("T", err))
-	}
-	v15 := reflect.ValueOf(v14)
-	x8 := v15
-	_ = x8
-	v16, err := fn.T_a3eca208(x1, "rastrillo.ui.rte_numbers")
-	if err != nil {
-		return tmplrt.ExecError("rte-field", "T $L \"rastrillo.ui.rte_numbers\"", tmplrt.CallError("T", err))
-	}
-	v17 := reflect.ValueOf(v16)
-	x9 := v17
-	_ = x9
-	b.WriteString("\n<div rst-field>\n  <label rst-field-label for=\"")
-	v18, err := tmplrt.Field(dot, "Name")
-	if err != nil {
-		return tmplrt.ExecError("rte-field", ".Name", err)
-	}
-	v19 := tmplrt.Unwrap(v18)
-	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v19)))
-	b.WriteString("\">")
-	v20, err := tmplrt.Field(dot, "Label")
-	if err != nil {
-		return tmplrt.ExecError("rte-field", ".Label", err)
-	}
-	v21 := tmplrt.Unwrap(v20)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v21)))
-	v22, err := tmplrt.Field(dot, "Required")
-	if err != nil {
-		return tmplrt.ExecError("rte-field", ".Required", err)
-	}
-	v23 := tmplrt.Unwrap(v22)
-	if tmplrt.Truth(v23) {
-		b.WriteString(" <span rst-field-required aria-hidden=\"true\">*</span>")
-	}
-	b.WriteString("</label>\n  <div role=\"toolbar\" data-rst-rte-toolbar=\"")
-	v24, err := tmplrt.Field(dot, "Name")
-	if err != nil {
-		return tmplrt.ExecError("rte-field", ".Name", err)
-	}
-	v25 := tmplrt.Unwrap(v24)
-	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v25)))
-	b.WriteString("\" aria-label=\"")
-	v26, err := fn.T_a3eca208(x1, "rastrillo.ui.rte_toolbar")
-	if err != nil {
-		return tmplrt.ExecError("rte-field", "T $L \"rastrillo.ui.rte_toolbar\"", tmplrt.CallError("T", err))
-	}
-	v27 := reflect.ValueOf(v26)
-	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v27)))
-	b.WriteString("\" hidden inert>")
-	v28 := x2.Allows("bold")
-	if v28 {
-		b.WriteString("\n    <button type=\"button\" data-cmd=\"bold\" aria-label=\"")
-		v29 := tmplrt.Unwrap(x3)
-		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v29)))
-		b.WriteString("\" title=\"")
-		v30 := tmplrt.Unwrap(x3)
-		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v30)))
-		b.WriteString("\" aria-pressed=\"false\">")
-		v31 := fn.icon_bd1e407c("bold")
-		b.WriteString(tmplrt.HTMLEscaper(v31))
-		b.WriteString("</button>")
-	}
-	v32 := x2.Allows("italic")
-	if v32 {
-		b.WriteString("\n    <button type=\"button\" data-cmd=\"italic\" aria-label=\"")
-		v33 := tmplrt.Unwrap(x4)
-		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v33)))
-		b.WriteString("\" title=\"")
-		v34 := tmplrt.Unwrap(x4)
-		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v34)))
-		b.WriteString("\" aria-pressed=\"false\">")
-		v35 := fn.icon_bd1e407c("italic")
-		b.WriteString(tmplrt.HTMLEscaper(v35))
-		b.WriteString("</button>")
-	}
-	v36 := x2.Allows("link")
-	if v36 {
-		b.WriteString("\n    <button type=\"button\" data-cmd=\"link\" aria-label=\"")
-		v37 := tmplrt.Unwrap(x5)
-		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v37)))
-		b.WriteString("\" title=\"")
-		v38 := tmplrt.Unwrap(x5)
-		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v38)))
-		b.WriteString("\">")
-		v39 := fn.icon_bd1e407c("link")
-		b.WriteString(tmplrt.HTMLEscaper(v39))
-		b.WriteString("</button>")
-	}
-	v40 := x2.Allows("heading")
-	if v40 {
-		b.WriteString("\n    <button type=\"button\" data-cmd=\"heading\" aria-label=\"")
-		v41 := tmplrt.Unwrap(x6)
-		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v41)))
-		b.WriteString("\" title=\"")
-		v42 := tmplrt.Unwrap(x6)
-		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v42)))
-		b.WriteString("\">")
-		v43 := fn.icon_bd1e407c("heading-2")
-		b.WriteString(tmplrt.HTMLEscaper(v43))
-		b.WriteString("</button>")
-	}
-	v44 := x2.Allows("subheading")
-	if v44 {
-		b.WriteString("\n    <button type=\"button\" data-cmd=\"subheading\" aria-label=\"")
-		v45 := tmplrt.Unwrap(x7)
-		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v45)))
-		b.WriteString("\" title=\"")
-		v46 := tmplrt.Unwrap(x7)
-		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v46)))
-		b.WriteString("\">")
-		v47 := fn.icon_bd1e407c("heading-3")
-		b.WriteString(tmplrt.HTMLEscaper(v47))
-		b.WriteString("</button>")
-	}
-	v48 := x2.Allows("bullets")
-	if v48 {
-		b.WriteString("\n    <button type=\"button\" data-cmd=\"insertUnorderedList\" aria-label=\"")
-		v49 := tmplrt.Unwrap(x8)
-		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v49)))
-		b.WriteString("\" title=\"")
-		v50 := tmplrt.Unwrap(x8)
-		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v50)))
-		b.WriteString("\">")
-		v51 := fn.icon_bd1e407c("list")
-		b.WriteString(tmplrt.HTMLEscaper(v51))
-		b.WriteString("</button>")
-	}
-	v52 := x2.Allows("numbers")
-	if v52 {
-		b.WriteString("\n    <button type=\"button\" data-cmd=\"insertOrderedList\" aria-label=\"")
-		v53 := tmplrt.Unwrap(x9)
-		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v53)))
-		b.WriteString("\" title=\"")
-		v54 := tmplrt.Unwrap(x9)
-		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v54)))
-		b.WriteString("\">")
-		v55 := fn.icon_bd1e407c("list-ordered")
-		b.WriteString(tmplrt.HTMLEscaper(v55))
-		b.WriteString("</button>")
-	}
-	b.WriteString("\n  </div>\n  <div data-rst-rte-popover=\"")
-	v56, err := tmplrt.Field(dot, "Name")
-	if err != nil {
-		return tmplrt.ExecError("rte-field", ".Name", err)
-	}
-	v57 := tmplrt.Unwrap(v56)
-	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v57)))
-	b.WriteString("\" data-rte-owned hidden></div>\n  <textarea rst-textarea id=\"")
-	v58, err := tmplrt.Field(dot, "Name")
-	if err != nil {
-		return tmplrt.ExecError("rte-field", ".Name", err)
-	}
-	v59 := tmplrt.Unwrap(v58)
-	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v59)))
-	b.WriteString("\" name=\"")
-	v60, err := tmplrt.Field(dot, "Name")
-	if err != nil {
-		return tmplrt.ExecError("rte-field", ".Name", err)
-	}
-	v61 := tmplrt.Unwrap(v60)
-	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v61)))
-	b.WriteString("\"")
-	v62, err := tmplrt.Field(dot, "Rows")
-	if err != nil {
-		return tmplrt.ExecError("rte-field", ".Rows", err)
-	}
-	v63 := tmplrt.Unwrap(v62)
-	if tmplrt.Truth(v63) {
-		b.WriteString(" rows=\"")
-		v64, err := tmplrt.Field(dot, "Rows")
-		if err != nil {
-			return tmplrt.ExecError("rte-field", ".Rows", err)
-		}
-		v65 := tmplrt.Unwrap(v64)
-		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v65)))
-		b.WriteString("\"")
-	}
-	v66, err := tmplrt.Field(dot, "Required")
-	if err != nil {
-		return tmplrt.ExecError("rte-field", ".Required", err)
-	}
-	v67 := tmplrt.Unwrap(v66)
-	if tmplrt.Truth(v67) {
-		b.WriteString(" required")
-	}
-	v68, err := tmplrt.Field(dot, "Error")
-	if err != nil {
-		return tmplrt.ExecError("rte-field", ".Error", err)
-	}
-	v69 := tmplrt.Unwrap(v68)
-	if tmplrt.Truth(v69) {
-		b.WriteString(" aria-invalid=\"true\"")
-	}
-	v71, err := tmplrt.Field(dot, "Hint")
-	if err != nil {
-		return tmplrt.ExecError("rte-field", ".Hint", err)
-	}
-	v70 := tmplrt.ValueArg(v71)
-	if !tmplrt.Truth(v70) {
-		v72, err := tmplrt.Field(dot, "Error")
-		if err != nil {
-			return tmplrt.ExecError("rte-field", ".Error", err)
-		}
-		v70 = tmplrt.ValueArg(v72)
-	}
-	v73 := tmplrt.Unwrap(v70)
-	if tmplrt.Truth(v73) {
-		b.WriteString(" aria-describedby=\"")
-		v74, err := tmplrt.Field(dot, "Hint")
-		if err != nil {
-			return tmplrt.ExecError("rte-field", ".Hint", err)
-		}
-		v75 := tmplrt.Unwrap(v74)
-		if tmplrt.Truth(v75) {
-			v76, err := tmplrt.Field(dot, "Name")
-			if err != nil {
-				return tmplrt.ExecError("rte-field", ".Name", err)
-			}
-			v77 := tmplrt.Unwrap(v76)
-			b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v77)))
-			b.WriteString("-hint")
-		}
-		v79, err := tmplrt.Field(dot, "Hint")
-		if err != nil {
-			return tmplrt.ExecError("rte-field", ".Hint", err)
-		}
-		v78 := tmplrt.ValueArg(v79)
-		if tmplrt.Truth(v78) {
-			v80, err := tmplrt.Field(dot, "Error")
-			if err != nil {
-				return tmplrt.ExecError("rte-field", ".Error", err)
-			}
-			v78 = tmplrt.ValueArg(v80)
-		}
-		v81 := tmplrt.Unwrap(v78)
-		if tmplrt.Truth(v81) {
-			b.WriteString(" ")
-		}
-		v82, err := tmplrt.Field(dot, "Error")
-		if err != nil {
-			return tmplrt.ExecError("rte-field", ".Error", err)
-		}
-		v83 := tmplrt.Unwrap(v82)
-		if tmplrt.Truth(v83) {
-			v84, err := tmplrt.Field(dot, "Name")
-			if err != nil {
-				return tmplrt.ExecError("rte-field", ".Name", err)
-			}
-			v85 := tmplrt.Unwrap(v84)
-			b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v85)))
-			b.WriteString("-error")
-		}
-		b.WriteString("\"")
-	}
-	b.WriteString(" data-rst-rte data-rst-rte-format=\"")
-	v86 := x2.FormatName()
-	tmplrt.WriteAttrEscaped(b, v86)
-	b.WriteString("\"")
-	if x2.Single {
-		b.WriteString(" data-rst-rte-single")
-	}
-	b.WriteString(" data-rst-rte-off=\"")
-	v87 := x2.OffNames()
-	tmplrt.WriteAttrEscaped(b, v87)
-	b.WriteString("\" data-rst-rte-atoms=\"")
-	v88 := x2.AtomNames()
-	tmplrt.WriteAttrEscaped(b, v88)
-	b.WriteString("\" data-rst-rte-link-label=\"")
-	v89, err := fn.T_a3eca208(x1, "rastrillo.ui.rte_link_label")
-	if err != nil {
-		return tmplrt.ExecError("rte-field", "T $L \"rastrillo.ui.rte_link_label\"", tmplrt.CallError("T", err))
-	}
-	v90 := reflect.ValueOf(v89)
-	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v90)))
-	b.WriteString("\" data-rst-rte-link-hint=\"")
-	v91, err := fn.T_a3eca208(x1, "rastrillo.ui.rte_link_hint")
-	if err != nil {
-		return tmplrt.ExecError("rte-field", "T $L \"rastrillo.ui.rte_link_hint\"", tmplrt.CallError("T", err))
-	}
-	v92 := reflect.ValueOf(v91)
-	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v92)))
-	b.WriteString("\" data-rst-rte-link-add=\"")
-	v93, err := fn.T_a3eca208(x1, "rastrillo.ui.rte_link_add")
-	if err != nil {
-		return tmplrt.ExecError("rte-field", "T $L \"rastrillo.ui.rte_link_add\"", tmplrt.CallError("T", err))
-	}
-	v94 := reflect.ValueOf(v93)
-	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v94)))
-	b.WriteString("\" data-rst-rte-link-cancel=\"")
-	v95, err := fn.T_a3eca208(x1, "rastrillo.ui.rte_link_cancel")
-	if err != nil {
-		return tmplrt.ExecError("rte-field", "T $L \"rastrillo.ui.rte_link_cancel\"", tmplrt.CallError("T", err))
-	}
-	v96 := reflect.ValueOf(v95)
-	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v96)))
-	b.WriteString("\" data-rst-rte-link-remove=\"")
-	v97, err := fn.T_a3eca208(x1, "rastrillo.ui.rte_link_remove")
-	if err != nil {
-		return tmplrt.ExecError("rte-field", "T $L \"rastrillo.ui.rte_link_remove\"", tmplrt.CallError("T", err))
-	}
-	v98 := reflect.ValueOf(v97)
-	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v98)))
-	b.WriteString("\" data-rst-rte-link-invalid=\"")
-	v99, err := fn.T_a3eca208(x1, "rastrillo.ui.rte_link_invalid")
-	if err != nil {
-		return tmplrt.ExecError("rte-field", "T $L \"rastrillo.ui.rte_link_invalid\"", tmplrt.CallError("T", err))
-	}
-	v100 := reflect.ValueOf(v99)
-	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v100)))
-	b.WriteString("\"")
-	v101 := x2.FormatName()
-	v102 := string(v101) == string("html")
-	if v102 {
-		b.WriteString(" data-rst-rte-value=\"")
-		v103, err := tmplrt.Field(dot, "Value")
-		if err != nil {
-			return tmplrt.ExecError("rte-field", ".Value", err)
-		}
-		v104 := tmplrt.Unwrap(v103)
-		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v104)))
-		b.WriteString("\">")
-		v105, err := tmplrt.Field(dot, "Value")
-		if err != nil {
-			return tmplrt.ExecError("rte-field", ".Value", err)
-		}
-		v106 := tmplrt.Unwrap(v105)
-		if tmplrt.Truth(v106) {
-			dot := v106
-			_ = dot
-			a107, err := tmplrt.Param[string](tmplrt.Val(dot))
-			if err != nil {
-				return tmplrt.ExecError("rte-field", "$ed.Text", err)
-			}
-			v108 := x2.Text(a107)
-			tmplrt.WriteHTMLEscaped(b, v108)
-		}
-	} else {
-		b.WriteString(">")
-		v109, err := tmplrt.Field(dot, "Value")
-		if err != nil {
-			return tmplrt.ExecError("rte-field", ".Value", err)
-		}
-		v110 := tmplrt.Unwrap(v109)
-		if tmplrt.Truth(v110) {
-			v111, err := tmplrt.Field(dot, "Value")
-			if err != nil {
-				return tmplrt.ExecError("rte-field", ".Value", err)
-			}
-			v112 := tmplrt.Unwrap(v111)
-			b.WriteString(tmplrt.RCDATAEscaper(tmplrt.Arg(v112)))
-		}
-	}
-	b.WriteString("</textarea>")
-	v113, err := tmplrt.Field(dot, "Hint")
-	if err != nil {
-		return tmplrt.ExecError("rte-field", ".Hint", err)
-	}
-	v114 := tmplrt.Unwrap(v113)
-	if tmplrt.Truth(v114) {
-		b.WriteString("\n  <small rst-field-hint id=\"")
-		v115, err := tmplrt.Field(dot, "Name")
-		if err != nil {
-			return tmplrt.ExecError("rte-field", ".Name", err)
-		}
-		v116 := tmplrt.Unwrap(v115)
-		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v116)))
-		b.WriteString("-hint\">")
-		v117, err := tmplrt.Field(dot, "Hint")
-		if err != nil {
-			return tmplrt.ExecError("rte-field", ".Hint", err)
-		}
-		v118 := tmplrt.Unwrap(v117)
-		b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v118)))
-		b.WriteString("</small>")
-	}
-	v119, err := tmplrt.Field(dot, "Error")
-	if err != nil {
-		return tmplrt.ExecError("rte-field", ".Error", err)
-	}
-	v120 := tmplrt.Unwrap(v119)
-	if tmplrt.Truth(v120) {
-		b.WriteString("\n  <small rst-field-error id=\"")
-		v121, err := tmplrt.Field(dot, "Name")
-		if err != nil {
-			return tmplrt.ExecError("rte-field", ".Name", err)
-		}
-		v122 := tmplrt.Unwrap(v121)
-		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v122)))
-		b.WriteString("-error\">")
-		v123, err := tmplrt.Field(dot, "Error")
-		if err != nil {
-			return tmplrt.ExecError("rte-field", ".Error", err)
-		}
-		v124 := tmplrt.Unwrap(v123)
-		b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v124)))
-		b.WriteString("</small>")
-	}
-	b.WriteString("\n</div>")
-	return nil
-}
-
-// facts_741768f418e13f1e is what exec_741768f418e13f1e assumes of the types it reads.
-var facts_741768f418e13f1e = tmplrt.Facts{
-	Funcs: map[string]reflect.Type{
-		"icon_bd1e407c":      reflect.TypeFor[func(string) template.HTML](),
-		"localizer_634df8c4": reflect.TypeFor[func(any) *ui.Localizer](),
-		"rteEditor_fc49a39a": reflect.TypeFor[func(any) (rte.Field, error)](),
-	},
-	Facts: []tmplrt.Fact{
-		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
-		{Func: "rteEditor_fc49a39a", Type: "amadan.net/rastrillo/rastrillo/rte.Field struct"},
-		{Func: "rteEditor_fc49a39a", Path: []string{".Allows() func(string) bool"}, Type: "bool"},
-		{Func: "icon_bd1e407c", Type: "html/template.HTML string"},
-		{Func: "rteEditor_fc49a39a", Path: []string{".FormatName() func() string"}, Type: "string"},
-		{Func: "rteEditor_fc49a39a", Path: []string{".Single"}, Type: "bool"},
-		{Func: "rteEditor_fc49a39a", Path: []string{".OffNames() func() string"}, Type: "string"},
-		{Func: "rteEditor_fc49a39a", Path: []string{".AtomNames() func() string"}, Type: "string"},
-		{Func: "rteEditor_fc49a39a", Path: []string{".Text() func(string) string"}, Type: "string"},
 	},
 }
 
@@ -16187,6 +15719,506 @@ var facts_c8037f7d33e3c95c = tmplrt.Facts{
 	},
 	Facts: []tmplrt.Fact{
 		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
+	},
+}
+
+// exec_c942f8260fe71366 renders "rte-field".
+func exec_c942f8260fe71366(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
+	root := dot
+	v1 := fn.localizer_634df8c4(tmplrt.Arg(root))
+	x1 := v1
+	_ = x1
+	v2, err := tmplrt.Field(dot, "Editor")
+	if err != nil {
+		return tmplrt.ExecError("rte-field", ".Editor", err)
+	}
+	v3, err := fn.rteEditor_fc49a39a(tmplrt.Arg(v2))
+	if err != nil {
+		return tmplrt.ExecError("rte-field", "rteEditor .Editor", tmplrt.CallError("rteEditor", err))
+	}
+	x2 := v3
+	_ = x2
+	v4 := fn.opt_08785a53(tmplrt.Arg(dot), "HTMLSource")
+	v5 := reflect.ValueOf(v4)
+	x3 := v5
+	_ = x3
+	v6 := tmplrt.ValueArg(x3)
+	if !tmplrt.Truth(v6) {
+		v8, err := tmplrt.Eq(x3, reflect.Value{})
+		if err != nil {
+			return tmplrt.ExecError("rte-field", "eq $choice nil", tmplrt.CallError("eq", err))
+		}
+		v7 := tmplrt.ValueArg(reflect.ValueOf(v8))
+		if tmplrt.Truth(v7) {
+			v9, err := tmplrt.Field(dot, "Value")
+			if err != nil {
+				return tmplrt.ExecError("rte-field", ".Value", err)
+			}
+			v7 = tmplrt.ValueArg(v9)
+		}
+		v10 := tmplrt.Unwrap(v7)
+		v6 = tmplrt.ValueArg(v10)
+	}
+	v11 := tmplrt.Unwrap(v6)
+	x4 := v11
+	_ = x4
+	v12, err := fn.T_a3eca208(x1, "rastrillo.ui.rte_bold")
+	if err != nil {
+		return tmplrt.ExecError("rte-field", "T $L \"rastrillo.ui.rte_bold\"", tmplrt.CallError("T", err))
+	}
+	v13 := reflect.ValueOf(v12)
+	x5 := v13
+	_ = x5
+	v14, err := fn.T_a3eca208(x1, "rastrillo.ui.rte_italic")
+	if err != nil {
+		return tmplrt.ExecError("rte-field", "T $L \"rastrillo.ui.rte_italic\"", tmplrt.CallError("T", err))
+	}
+	v15 := reflect.ValueOf(v14)
+	x6 := v15
+	_ = x6
+	v16, err := fn.T_a3eca208(x1, "rastrillo.ui.rte_link")
+	if err != nil {
+		return tmplrt.ExecError("rte-field", "T $L \"rastrillo.ui.rte_link\"", tmplrt.CallError("T", err))
+	}
+	v17 := reflect.ValueOf(v16)
+	x7 := v17
+	_ = x7
+	v18, err := fn.T_a3eca208(x1, "rastrillo.ui.rte_heading")
+	if err != nil {
+		return tmplrt.ExecError("rte-field", "T $L \"rastrillo.ui.rte_heading\"", tmplrt.CallError("T", err))
+	}
+	v19 := reflect.ValueOf(v18)
+	x8 := v19
+	_ = x8
+	v20, err := fn.T_a3eca208(x1, "rastrillo.ui.rte_subheading")
+	if err != nil {
+		return tmplrt.ExecError("rte-field", "T $L \"rastrillo.ui.rte_subheading\"", tmplrt.CallError("T", err))
+	}
+	v21 := reflect.ValueOf(v20)
+	x9 := v21
+	_ = x9
+	v22, err := fn.T_a3eca208(x1, "rastrillo.ui.rte_bullets")
+	if err != nil {
+		return tmplrt.ExecError("rte-field", "T $L \"rastrillo.ui.rte_bullets\"", tmplrt.CallError("T", err))
+	}
+	v23 := reflect.ValueOf(v22)
+	x10 := v23
+	_ = x10
+	v24, err := fn.T_a3eca208(x1, "rastrillo.ui.rte_numbers")
+	if err != nil {
+		return tmplrt.ExecError("rte-field", "T $L \"rastrillo.ui.rte_numbers\"", tmplrt.CallError("T", err))
+	}
+	v25 := reflect.ValueOf(v24)
+	x11 := v25
+	_ = x11
+	b.WriteString("\n<div rst-field>\n  <label rst-field-label for=\"")
+	v26, err := tmplrt.Field(dot, "Name")
+	if err != nil {
+		return tmplrt.ExecError("rte-field", ".Name", err)
+	}
+	v27 := tmplrt.Unwrap(v26)
+	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v27)))
+	b.WriteString("\">")
+	v28, err := tmplrt.Field(dot, "Label")
+	if err != nil {
+		return tmplrt.ExecError("rte-field", ".Label", err)
+	}
+	v29 := tmplrt.Unwrap(v28)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v29)))
+	v30, err := tmplrt.Field(dot, "Required")
+	if err != nil {
+		return tmplrt.ExecError("rte-field", ".Required", err)
+	}
+	v31 := tmplrt.Unwrap(v30)
+	if tmplrt.Truth(v31) {
+		b.WriteString(" <span rst-field-required aria-hidden=\"true\">*</span>")
+	}
+	b.WriteString("</label>\n  <div role=\"toolbar\" data-rst-rte-toolbar=\"")
+	v32, err := tmplrt.Field(dot, "Name")
+	if err != nil {
+		return tmplrt.ExecError("rte-field", ".Name", err)
+	}
+	v33 := tmplrt.Unwrap(v32)
+	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v33)))
+	b.WriteString("\" aria-label=\"")
+	v34, err := fn.T_a3eca208(x1, "rastrillo.ui.rte_toolbar")
+	if err != nil {
+		return tmplrt.ExecError("rte-field", "T $L \"rastrillo.ui.rte_toolbar\"", tmplrt.CallError("T", err))
+	}
+	v35 := reflect.ValueOf(v34)
+	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v35)))
+	b.WriteString("\" hidden inert>")
+	v36 := x2.Allows("bold")
+	if v36 {
+		b.WriteString("\n    <button type=\"button\" data-cmd=\"bold\" aria-label=\"")
+		v37 := tmplrt.Unwrap(x5)
+		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v37)))
+		b.WriteString("\" title=\"")
+		v38 := tmplrt.Unwrap(x5)
+		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v38)))
+		b.WriteString("\" aria-pressed=\"false\">")
+		v39 := fn.icon_bd1e407c("bold")
+		b.WriteString(tmplrt.HTMLEscaper(v39))
+		b.WriteString("</button>")
+	}
+	v40 := x2.Allows("italic")
+	if v40 {
+		b.WriteString("\n    <button type=\"button\" data-cmd=\"italic\" aria-label=\"")
+		v41 := tmplrt.Unwrap(x6)
+		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v41)))
+		b.WriteString("\" title=\"")
+		v42 := tmplrt.Unwrap(x6)
+		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v42)))
+		b.WriteString("\" aria-pressed=\"false\">")
+		v43 := fn.icon_bd1e407c("italic")
+		b.WriteString(tmplrt.HTMLEscaper(v43))
+		b.WriteString("</button>")
+	}
+	v44 := x2.Allows("link")
+	if v44 {
+		b.WriteString("\n    <button type=\"button\" data-cmd=\"link\" aria-label=\"")
+		v45 := tmplrt.Unwrap(x7)
+		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v45)))
+		b.WriteString("\" title=\"")
+		v46 := tmplrt.Unwrap(x7)
+		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v46)))
+		b.WriteString("\">")
+		v47 := fn.icon_bd1e407c("link")
+		b.WriteString(tmplrt.HTMLEscaper(v47))
+		b.WriteString("</button>")
+	}
+	v48 := x2.Allows("heading")
+	if v48 {
+		b.WriteString("\n    <button type=\"button\" data-cmd=\"heading\" aria-label=\"")
+		v49 := tmplrt.Unwrap(x8)
+		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v49)))
+		b.WriteString("\" title=\"")
+		v50 := tmplrt.Unwrap(x8)
+		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v50)))
+		b.WriteString("\">")
+		v51 := fn.icon_bd1e407c("heading-2")
+		b.WriteString(tmplrt.HTMLEscaper(v51))
+		b.WriteString("</button>")
+	}
+	v52 := x2.Allows("subheading")
+	if v52 {
+		b.WriteString("\n    <button type=\"button\" data-cmd=\"subheading\" aria-label=\"")
+		v53 := tmplrt.Unwrap(x9)
+		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v53)))
+		b.WriteString("\" title=\"")
+		v54 := tmplrt.Unwrap(x9)
+		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v54)))
+		b.WriteString("\">")
+		v55 := fn.icon_bd1e407c("heading-3")
+		b.WriteString(tmplrt.HTMLEscaper(v55))
+		b.WriteString("</button>")
+	}
+	v56 := x2.Allows("bullets")
+	if v56 {
+		b.WriteString("\n    <button type=\"button\" data-cmd=\"insertUnorderedList\" aria-label=\"")
+		v57 := tmplrt.Unwrap(x10)
+		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v57)))
+		b.WriteString("\" title=\"")
+		v58 := tmplrt.Unwrap(x10)
+		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v58)))
+		b.WriteString("\">")
+		v59 := fn.icon_bd1e407c("list")
+		b.WriteString(tmplrt.HTMLEscaper(v59))
+		b.WriteString("</button>")
+	}
+	v60 := x2.Allows("numbers")
+	if v60 {
+		b.WriteString("\n    <button type=\"button\" data-cmd=\"insertOrderedList\" aria-label=\"")
+		v61 := tmplrt.Unwrap(x11)
+		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v61)))
+		b.WriteString("\" title=\"")
+		v62 := tmplrt.Unwrap(x11)
+		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v62)))
+		b.WriteString("\">")
+		v63 := fn.icon_bd1e407c("list-ordered")
+		b.WriteString(tmplrt.HTMLEscaper(v63))
+		b.WriteString("</button>")
+	}
+	b.WriteString("\n  </div>\n  <div data-rst-rte-popover=\"")
+	v64, err := tmplrt.Field(dot, "Name")
+	if err != nil {
+		return tmplrt.ExecError("rte-field", ".Name", err)
+	}
+	v65 := tmplrt.Unwrap(v64)
+	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v65)))
+	b.WriteString("\" data-rte-owned hidden></div>\n  <textarea rst-textarea id=\"")
+	v66, err := tmplrt.Field(dot, "Name")
+	if err != nil {
+		return tmplrt.ExecError("rte-field", ".Name", err)
+	}
+	v67 := tmplrt.Unwrap(v66)
+	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v67)))
+	b.WriteString("\" name=\"")
+	v68, err := tmplrt.Field(dot, "Name")
+	if err != nil {
+		return tmplrt.ExecError("rte-field", ".Name", err)
+	}
+	v69 := tmplrt.Unwrap(v68)
+	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v69)))
+	b.WriteString("\"")
+	v70, err := tmplrt.Field(dot, "Rows")
+	if err != nil {
+		return tmplrt.ExecError("rte-field", ".Rows", err)
+	}
+	v71 := tmplrt.Unwrap(v70)
+	if tmplrt.Truth(v71) {
+		b.WriteString(" rows=\"")
+		v72, err := tmplrt.Field(dot, "Rows")
+		if err != nil {
+			return tmplrt.ExecError("rte-field", ".Rows", err)
+		}
+		v73 := tmplrt.Unwrap(v72)
+		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v73)))
+		b.WriteString("\"")
+	}
+	v74, err := tmplrt.Field(dot, "Required")
+	if err != nil {
+		return tmplrt.ExecError("rte-field", ".Required", err)
+	}
+	v75 := tmplrt.Unwrap(v74)
+	if tmplrt.Truth(v75) {
+		b.WriteString(" required")
+	}
+	v76, err := tmplrt.Field(dot, "Error")
+	if err != nil {
+		return tmplrt.ExecError("rte-field", ".Error", err)
+	}
+	v77 := tmplrt.Unwrap(v76)
+	if tmplrt.Truth(v77) {
+		b.WriteString(" aria-invalid=\"true\"")
+	}
+	v79, err := tmplrt.Field(dot, "Hint")
+	if err != nil {
+		return tmplrt.ExecError("rte-field", ".Hint", err)
+	}
+	v78 := tmplrt.ValueArg(v79)
+	if !tmplrt.Truth(v78) {
+		v80, err := tmplrt.Field(dot, "Error")
+		if err != nil {
+			return tmplrt.ExecError("rte-field", ".Error", err)
+		}
+		v78 = tmplrt.ValueArg(v80)
+	}
+	v81 := tmplrt.Unwrap(v78)
+	if tmplrt.Truth(v81) {
+		b.WriteString(" aria-describedby=\"")
+		v82, err := tmplrt.Field(dot, "Hint")
+		if err != nil {
+			return tmplrt.ExecError("rte-field", ".Hint", err)
+		}
+		v83 := tmplrt.Unwrap(v82)
+		if tmplrt.Truth(v83) {
+			v84, err := tmplrt.Field(dot, "Name")
+			if err != nil {
+				return tmplrt.ExecError("rte-field", ".Name", err)
+			}
+			v85 := tmplrt.Unwrap(v84)
+			b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v85)))
+			b.WriteString("-hint")
+		}
+		v87, err := tmplrt.Field(dot, "Hint")
+		if err != nil {
+			return tmplrt.ExecError("rte-field", ".Hint", err)
+		}
+		v86 := tmplrt.ValueArg(v87)
+		if tmplrt.Truth(v86) {
+			v88, err := tmplrt.Field(dot, "Error")
+			if err != nil {
+				return tmplrt.ExecError("rte-field", ".Error", err)
+			}
+			v86 = tmplrt.ValueArg(v88)
+		}
+		v89 := tmplrt.Unwrap(v86)
+		if tmplrt.Truth(v89) {
+			b.WriteString(" ")
+		}
+		v90, err := tmplrt.Field(dot, "Error")
+		if err != nil {
+			return tmplrt.ExecError("rte-field", ".Error", err)
+		}
+		v91 := tmplrt.Unwrap(v90)
+		if tmplrt.Truth(v91) {
+			v92, err := tmplrt.Field(dot, "Name")
+			if err != nil {
+				return tmplrt.ExecError("rte-field", ".Name", err)
+			}
+			v93 := tmplrt.Unwrap(v92)
+			b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v93)))
+			b.WriteString("-error")
+		}
+		b.WriteString("\"")
+	}
+	b.WriteString(" data-rst-rte data-rst-rte-format=\"")
+	v94 := x2.FormatName()
+	tmplrt.WriteAttrEscaped(b, v94)
+	b.WriteString("\"")
+	if x2.Single {
+		b.WriteString(" data-rst-rte-single")
+	}
+	b.WriteString(" data-rst-rte-off=\"")
+	v95 := x2.OffNames()
+	tmplrt.WriteAttrEscaped(b, v95)
+	b.WriteString("\" data-rst-rte-atoms=\"")
+	v96 := x2.AtomNames()
+	tmplrt.WriteAttrEscaped(b, v96)
+	b.WriteString("\" data-rst-rte-link-label=\"")
+	v97, err := fn.T_a3eca208(x1, "rastrillo.ui.rte_link_label")
+	if err != nil {
+		return tmplrt.ExecError("rte-field", "T $L \"rastrillo.ui.rte_link_label\"", tmplrt.CallError("T", err))
+	}
+	v98 := reflect.ValueOf(v97)
+	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v98)))
+	b.WriteString("\" data-rst-rte-link-hint=\"")
+	v99, err := fn.T_a3eca208(x1, "rastrillo.ui.rte_link_hint")
+	if err != nil {
+		return tmplrt.ExecError("rte-field", "T $L \"rastrillo.ui.rte_link_hint\"", tmplrt.CallError("T", err))
+	}
+	v100 := reflect.ValueOf(v99)
+	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v100)))
+	b.WriteString("\" data-rst-rte-link-add=\"")
+	v101, err := fn.T_a3eca208(x1, "rastrillo.ui.rte_link_add")
+	if err != nil {
+		return tmplrt.ExecError("rte-field", "T $L \"rastrillo.ui.rte_link_add\"", tmplrt.CallError("T", err))
+	}
+	v102 := reflect.ValueOf(v101)
+	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v102)))
+	b.WriteString("\" data-rst-rte-link-cancel=\"")
+	v103, err := fn.T_a3eca208(x1, "rastrillo.ui.rte_link_cancel")
+	if err != nil {
+		return tmplrt.ExecError("rte-field", "T $L \"rastrillo.ui.rte_link_cancel\"", tmplrt.CallError("T", err))
+	}
+	v104 := reflect.ValueOf(v103)
+	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v104)))
+	b.WriteString("\" data-rst-rte-link-remove=\"")
+	v105, err := fn.T_a3eca208(x1, "rastrillo.ui.rte_link_remove")
+	if err != nil {
+		return tmplrt.ExecError("rte-field", "T $L \"rastrillo.ui.rte_link_remove\"", tmplrt.CallError("T", err))
+	}
+	v106 := reflect.ValueOf(v105)
+	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v106)))
+	b.WriteString("\" data-rst-rte-link-invalid=\"")
+	v107, err := fn.T_a3eca208(x1, "rastrillo.ui.rte_link_invalid")
+	if err != nil {
+		return tmplrt.ExecError("rte-field", "T $L \"rastrillo.ui.rte_link_invalid\"", tmplrt.CallError("T", err))
+	}
+	v108 := reflect.ValueOf(v107)
+	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v108)))
+	b.WriteString("\">")
+	tmplrt.WriteHTMLEscaped(b, "\n")
+	v109, err := tmplrt.Field(dot, "Value")
+	if err != nil {
+		return tmplrt.ExecError("rte-field", ".Value", err)
+	}
+	v110 := tmplrt.Unwrap(v109)
+	if tmplrt.Truth(v110) {
+		dot := v110
+		_ = dot
+		v111 := tmplrt.Unwrap(dot)
+		b.WriteString(tmplrt.RCDATAEscaper(tmplrt.Arg(v111)))
+	}
+	b.WriteString("</textarea>")
+	v112 := x2.FormatName()
+	v113 := string(v112) == string("html")
+	if v113 {
+		b.WriteString("\n  <div data-rst-rte-source=\"")
+		v114, err := tmplrt.Field(dot, "Name")
+		if err != nil {
+			return tmplrt.ExecError("rte-field", ".Name", err)
+		}
+		v115 := tmplrt.Unwrap(v114)
+		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v115)))
+		b.WriteString("\">\n    ")
+		if depth == tmplrt.MaxExecDepth {
+			return tmplrt.ExecError("rte-field", "{{template \"field-check\" dict \"Name\" (printf \"%s.rte\" .Name) \"Value\" \"1\" \"Label\" (T $L \"rastrillo.ui.rte_source\") \"Checked\" $source}}", tmplrt.DepthError())
+		}
+		v116, err := tmplrt.Field(dot, "Name")
+		if err != nil {
+			return tmplrt.ExecError("rte-field", ".Name", err)
+		}
+		v117 := tmplrt.Printf("%s.rte", tmplrt.Arg(v116))
+		v118, err := fn.T_a3eca208(x1, "rastrillo.ui.rte_source")
+		if err != nil {
+			return tmplrt.ExecError("rte-field", "T $L \"rastrillo.ui.rte_source\"", tmplrt.CallError("T", err))
+		}
+		v119 := reflect.ValueOf(v118)
+		v120, err := fn.dict_72aa8d8f("Name", v117, "Value", "1", "Label", tmplrt.Arg(v119), "Checked", tmplrt.Arg(x4))
+		if err != nil {
+			return tmplrt.ExecError("rte-field", "dict \"Name\" (printf \"%s.rte\" .Name) \"Value\" \"1\" \"Label\" (T $L \"rastrillo.ui.rte_source\") \"Checked\" $source", tmplrt.CallError("dict", err))
+		}
+		if err := exec_dfef0b617c416bce(b, reflect.ValueOf(v120), fn, depth+1); err != nil {
+			return err
+		}
+		b.WriteString("\n  </div>")
+	}
+	v121, err := tmplrt.Field(dot, "Hint")
+	if err != nil {
+		return tmplrt.ExecError("rte-field", ".Hint", err)
+	}
+	v122 := tmplrt.Unwrap(v121)
+	if tmplrt.Truth(v122) {
+		b.WriteString("\n  <small rst-field-hint id=\"")
+		v123, err := tmplrt.Field(dot, "Name")
+		if err != nil {
+			return tmplrt.ExecError("rte-field", ".Name", err)
+		}
+		v124 := tmplrt.Unwrap(v123)
+		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v124)))
+		b.WriteString("-hint\">")
+		v125, err := tmplrt.Field(dot, "Hint")
+		if err != nil {
+			return tmplrt.ExecError("rte-field", ".Hint", err)
+		}
+		v126 := tmplrt.Unwrap(v125)
+		b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v126)))
+		b.WriteString("</small>")
+	}
+	v127, err := tmplrt.Field(dot, "Error")
+	if err != nil {
+		return tmplrt.ExecError("rte-field", ".Error", err)
+	}
+	v128 := tmplrt.Unwrap(v127)
+	if tmplrt.Truth(v128) {
+		b.WriteString("\n  <small rst-field-error id=\"")
+		v129, err := tmplrt.Field(dot, "Name")
+		if err != nil {
+			return tmplrt.ExecError("rte-field", ".Name", err)
+		}
+		v130 := tmplrt.Unwrap(v129)
+		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v130)))
+		b.WriteString("-error\">")
+		v131, err := tmplrt.Field(dot, "Error")
+		if err != nil {
+			return tmplrt.ExecError("rte-field", ".Error", err)
+		}
+		v132 := tmplrt.Unwrap(v131)
+		b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v132)))
+		b.WriteString("</small>")
+	}
+	b.WriteString("\n</div>")
+	return nil
+}
+
+// facts_c942f8260fe71366 is what exec_c942f8260fe71366 assumes of the types it reads.
+var facts_c942f8260fe71366 = tmplrt.Facts{
+	Funcs: map[string]reflect.Type{
+		"icon_bd1e407c":      reflect.TypeFor[func(string) template.HTML](),
+		"localizer_634df8c4": reflect.TypeFor[func(any) *ui.Localizer](),
+		"rteEditor_fc49a39a": reflect.TypeFor[func(any) (rte.Field, error)](),
+	},
+	Facts: []tmplrt.Fact{
+		{Func: "localizer_634df8c4", Type: "*amadan.net/rastrillo/rastrillo/ui.Localizer Format"},
+		{Func: "rteEditor_fc49a39a", Type: "amadan.net/rastrillo/rastrillo/rte.Field struct"},
+		{Func: "rteEditor_fc49a39a", Path: []string{".Allows() func(string) bool"}, Type: "bool"},
+		{Func: "icon_bd1e407c", Type: "html/template.HTML string"},
+		{Func: "rteEditor_fc49a39a", Path: []string{".FormatName() func() string"}, Type: "string"},
+		{Func: "rteEditor_fc49a39a", Path: []string{".Single"}, Type: "bool"},
+		{Func: "rteEditor_fc49a39a", Path: []string{".OffNames() func() string"}, Type: "string"},
+		{Func: "rteEditor_fc49a39a", Path: []string{".AtomNames() func() string"}, Type: "string"},
 	},
 }
 

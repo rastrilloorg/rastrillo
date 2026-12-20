@@ -53,15 +53,9 @@ func TestRTEFieldFullToolbar(t *testing.T) {
 		"<script") {
 		t.Errorf("value escaped out of the textarea:\n%s", got)
 	}
-	// An HTML field's textarea holds the value's words, which is what a
-	// scriptless edit shows and posts back; the markup rides on
-	// data-rst-rte-value for the editor (TestRTEFieldHTMLValue).
-	if !strings.Contains(got, `>5 &lt; 6 &amp; &#34;ok&#34;</textarea>`) {
-		t.Errorf("value's text not escaped inside the textarea:\n%s", got)
-	}
-	if !strings.Contains(got, `data-rst-rte-value="&lt;p&gt;5 &lt; 6 &amp; `+
-		`&#34;ok&#34;&lt;/p&gt;&lt;/textarea&gt;&lt;script&gt;"`) {
-		t.Errorf("value not escaped in data-rst-rte-value:\n%s", got)
+	if !strings.Contains(got, `&lt;p&gt;5 &lt; 6 &amp; `+
+		`&#34;ok&#34;&lt;/p&gt;&lt;/textarea&gt;&lt;script&gt;</textarea>`) {
+		t.Errorf("value not escaped inside the textarea:\n%s", got)
 	}
 	// Only bold and italic are toggles.
 	if count := strings.Count(got, `aria-pressed`); count != 2 {
@@ -82,37 +76,40 @@ func TestRTEFieldFullToolbar(t *testing.T) {
 	}
 }
 
-// An HTML field's textarea is what a person without the editor reads and
-// posts back, and the server reads an unmarked post as plain text
-// (rte.Field.NormalizeFor). So the textarea holds the value's words, never
-// its markup: posting it unchanged keeps every word. The editor reads the
-// value itself from data-rst-rte-value. A Markdown field's textarea holds
-// the Markdown, which is both, and carries no data-rst-rte-value.
+// The checkbox is a successful control without script. A hidden copy of
+// the source could overwrite a later edit or give Markdown an HTML mark.
 func TestRTEFieldHTMLValue(t *testing.T) {
-	got := render(t, "rte-field", map[string]any{
+	data := map[string]any{
 		"Name": "body", "Label": "Body", "Editor": rte.Field{},
 		"Value": "<h2>Intro</h2>\n<p>use &lt;b&gt; for <strong>bold</strong>" +
 			"</p>",
-	})
-	if !strings.Contains(got, `>Intro
-use &lt;b&gt; for bold</textarea>`) {
-		t.Errorf("textarea does not hold the value's words:\n%s", got)
 	}
-	if !strings.Contains(got, `data-rst-rte-value="&lt;h2&gt;Intro&lt;/h2&gt;
+	got := render(t, "rte-field", data)
+	const mark = `type="checkbox" name="body.rte" value="1"`
+	if !strings.Contains(got, `&lt;h2&gt;Intro&lt;/h2&gt;
 &lt;p&gt;use &amp;lt;b&amp;gt; for `+
-		`&lt;strong&gt;bold&lt;/strong&gt;&lt;/p&gt;"`) {
-		t.Errorf("data-rst-rte-value does not hold the value:\n%s", got)
+		`&lt;strong&gt;bold&lt;/strong&gt;&lt;/p&gt;</textarea>`) ||
+		!strings.Contains(got, mark+" checked") ||
+		strings.Contains(got, "data-rst-rte-value") {
+		t.Errorf("expected marked HTML in the textarea:\n%s", got)
 	}
-	empty := render(t, "rte-field", map[string]any{"Name": "body",
-		"Label": "Body", "Editor": rte.Field{}})
-	if !strings.Contains(empty, `data-rst-rte-value=""`) ||
-		!strings.Contains(empty, `></textarea>`) {
-		t.Errorf("an empty HTML field lacks its empty value:\n%s", empty)
+	data["HTMLSource"] = false
+	if got := render(t, "rte-field", data); !strings.Contains(got, mark+">") {
+		t.Errorf("a plain draft was marked as HTML:\n%s", got)
 	}
-	md := render(t, "rte-field", map[string]any{"Name": "body", "Label": "Body",
-		"Editor": rte.Field{Format: rte.Markdown}, "Value": "**hi**"})
-	if strings.Contains(md, "data-rst-rte-value") {
-		t.Errorf("a Markdown field carries data-rst-rte-value:\n%s", md)
+	delete(data, "Value")
+	delete(data, "HTMLSource")
+	if got := render(t, "rte-field", data); !strings.Contains(got, mark+">") {
+		t.Errorf("a new draft was marked as HTML:\n%s", got)
+	}
+	data["HTMLSource"] = true
+	if got := render(t, "rte-field", data); !strings.Contains(got,
+		mark+" checked") {
+		t.Errorf("the explicit HTML choice was lost:\n%s", got)
+	}
+	data["Editor"] = rte.Field{Format: rte.Markdown}
+	if got := render(t, "rte-field", data); strings.Contains(got, "body.rte") {
+		t.Errorf("a Markdown field carries an HTML switch:\n%s", got)
 	}
 }
 
@@ -162,7 +159,7 @@ func TestRTEFieldMarkdown(t *testing.T) {
 	if !strings.Contains(got, `data-rst-rte-format="markdown"`) {
 		t.Errorf("format not markdown:\n%s", got)
 	}
-	if !strings.Contains(got, `>**hi**</textarea>`) {
+	if !strings.Contains(got, `**hi**</textarea>`) {
 		t.Errorf("markdown value lost:\n%s", got)
 	}
 }

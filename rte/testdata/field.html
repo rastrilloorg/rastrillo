@@ -50,14 +50,13 @@
     <textarea id="ghost" name="ghost" data-rst-rte data-rst-rte-format="html" data-rst-rte-off="" data-rst-rte-atoms="ghost">&lt;p&gt;&lt;span data-rst-atom="ghost"&gt;kept&lt;/span&gt;&lt;/p&gt;</textarea>
   </div>
 
-  <!-- An HTML field as the partial draws it (words in the textarea, the value
-       on data-rst-rte-value) whose mount fails part-way: its atom's node view
-       throws while the editor is built, after the script has handed the
-       value to the editor. -->
+  <!-- An app can throw while drawing a custom atom. The writer must
+       still be able to submit the source that contains it. -->
   <div>
     <label for="boom">Mount that fails part-way</label>
     <div role="toolbar" data-rst-rte-toolbar="boom" aria-label="Formatting" hidden inert></div>
-    <textarea id="boom" name="boom" data-rst-rte data-rst-rte-format="html" data-rst-rte-off="" data-rst-rte-atoms="boom" data-rst-rte-value="&lt;p&gt;a &amp;lt; b &lt;span data-rst-atom=&quot;boom&quot;&gt;w&lt;/span&gt;&lt;/p&gt;">a &lt; b w</textarea>
+    <textarea id="boom" name="boom" data-rst-rte data-rst-rte-format="html" data-rst-rte-off="" data-rst-rte-atoms="boom">&lt;p&gt;a &amp;lt; b &lt;span data-rst-atom=&quot;boom&quot;&gt;w&lt;/span&gt;&lt;/p&gt;</textarea>
+    <div data-rst-rte-source="boom"><label><input type="checkbox" name="boom.rte" value="1" checked>Use HTML source</label></div>
   </div>
 </form>
 <script type="module" src="field-page.js"></script>

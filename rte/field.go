@@ -123,12 +123,9 @@ func shows(char rune) bool {
 	return !unicode.IsSpace(char) && !unicode.Is(unicode.Cf, char)
 }
 
-// EditorMark is the suffix of the hidden input rte-field.js adds beside a
-// field it has mounted: a field named Body posts Body.rte=1 as well when the
-// editor wrote it. A dot cannot appear in a manifest field name, so the input
-// never collides with a field (money inputs use the same spelling for
-// Price.locale). rte-field.js spells it too; TestEditorMarkMatchesTheScript
-// keeps the two in step.
+// EditorMark names the HTML source switch alongside the textarea. A
+// dot cannot occur in a manifest field name, so Body.rte cannot collide
+// with another field. The editor checks the switch when it writes HTML.
 const EditorMark = ".rte"
 
 // NormalizeFor is Normalize for the value r posts as field name, read the way
@@ -137,24 +134,12 @@ const EditorMark = ".rte"
 //	form.Field{Name: "Body", Kind: form.Textarea,
 //		Normalize: body.NormalizeFor(request, "Body")}
 //
-// In an HTML field, a value the mounted editor wrote arrives with the
-// EditorMark input beside it and is HTML. One without it was typed into the
-// bare textarea, with script off or before the editor loaded, and is plain
-// text: a person typing "x<y" or "use <b> for bold" there means those
-// characters, and read as HTML they would lose words. So unmarked text is
-// escaped first, and the HTML reader's bare-text rule makes each line a
-// paragraph with every character kept. rte-field draws an HTML field's
-// textarea with the value's Text for the same reason, so a scriptless edit
-// saves the words it showed (its formatting is not kept: plain text has none).
+// For HTML the source switch or the editor sends Body.rte=1. Without
+// this choice, read the input literally so words like "x<y" survive.
+// Both paths normalise the value. Markdown needs no switch.
 //
-// The mark only chooses how to read the value. Both readings end in
-// Normalize, so a forged mark gets nothing a hand-made HTML POST would not:
-// markup outside the field's set is dropped either way.
-//
-// A Markdown field needs no mark: its textarea holds the Markdown itself, and
-// the reader keeps unsupported syntax as the characters typed. A value that
-// arrives some other way (a JSON API, an import) has no form to carry the
-// mark; call Normalize, which reads an HTML field's value as HTML.
+// Use Read for fields with pictures so you can report any error and
+// keep the submitted value. NormalizeFor returns "" on a refused value.
 func (field Field) NormalizeFor(
 	request *http.Request,
 	name string,

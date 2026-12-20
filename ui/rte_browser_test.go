@@ -492,9 +492,8 @@ func TestRTEFieldWithoutScript(t *testing.T) {
 	}
 }
 
-// TestRTEFieldWithoutScriptEdits: a stored value with formatting shows as
-// its words in the bare textarea, and posting it unchanged keeps every word
-// (the formatting is not kept: plain text has none).
+// A saved HTML draft must survive a scriptless round trip with its
+// formatting, including any text that looks like markup.
 func TestRTEFieldWithoutScriptEdits(t *testing.T) {
 	fields := []rteField{{Name: "body", Label: "Body", Editor: rte.Field{},
 		Value: "<h2>Intro</h2>\n<p>x&lt;y and <strong>bold</strong></p>"}}
@@ -503,30 +502,28 @@ func TestRTEFieldWithoutScriptEdits(t *testing.T) {
 		chromedp.WaitVisible(chromedp.CSS("#body")))
 	var shown string
 	rig.Run(readRTE(`document.getElementById("body").value`, &shown))
-	if want := "Intro\nx<y and bold"; shown != want {
+	if want := fields[0].Value; shown != want {
 		t.Errorf("the textarea shows %q, want %q", shown, want)
 	}
 	got := rteSubmit(t, rig, saves)
-	if want := "<p>Intro</p>\n<p>x&lt;y and bold</p>"; got.Stored["body"] !=
-		want {
+	if want := fields[0].Value; !got.Marked["body"] ||
+		got.Stored["body"] != want {
 		t.Errorf("stored %q, want %q (posted %q)", got.Stored["body"], want,
 			got.Raw["body"])
 	}
 }
 
-// TestRTEFieldTeardownPostsText: an editor torn down (handle.destroy) takes
-// its submission mark with it and leaves the textarea holding the document's
-// words, not its markup, so the bare textarea posts plain text as it does on
-// a page without the editor. Posting it unchanged keeps the words and no
-// literal tags; editing it to "x<y" keeps every character.
-func TestRTEFieldTeardownPostsText(t *testing.T) {
+// Teardown leaves the last serialisation available for further editing.
+func TestRTEFieldTeardownKeepsTheSourceChoice(t *testing.T) {
+	const stored = "<h2>Intro</h2>\n<ul>\n<li>a &lt; b more " +
+		"<strong>bold</strong></li>\n</ul>"
 	fields := []rteField{{Name: "body", Label: "Body", Editor: rte.Field{},
 		Value: "<h2>Intro</h2>\n<ul>\n<li>a &lt; b</li>\n</ul>"}}
 	rig, saves := rteRig(t, fields)
 	for _, testCase := range []struct {
 		name, edit, want string
 	}{
-		{"unchanged", "", "<p>Intro</p>\n<p>a &lt; b more bold</p>"},
+		{"unchanged", "", stored},
 		{"edited", "x<y", "<p>x&lt;y</p>"},
 	} {
 		t.Run(testCase.name, func(t *testing.T) {
@@ -546,23 +543,23 @@ func TestRTEFieldTeardownPostsText(t *testing.T) {
 				const marks = document.querySelectorAll('[name="body.rte"]');
                 return {Marks: marks.length, Value: f.value, Hidden: f.hidden};
             })()`, &after))
-			if after.Marks != 0 {
-				t.Errorf("%d submission marks left after teardown", after.Marks)
+			if after.Marks != 1 {
+				t.Fatalf("expected one source switch, got %d", after.Marks)
 			}
-			if after.Hidden || after.Value != "Intro\na < b more bold" {
+			if after.Hidden || after.Value != stored {
 				t.Errorf("after teardown the textarea is hidden=%v holding "+
-					"%q, want the words", after.Hidden, after.Value)
+					"%q, want the source", after.Hidden, after.Value)
 			}
 			if testCase.edit != "" {
 				rig.Run(chromedp.Evaluate[chromedp.Void](`document.`+
 					`getElementById("body").select()`),
 					chromedp.Focus(chromedp.CSS("#body")),
-					typeText(testCase.edit))
+					typeText(testCase.edit), chromedp.KeyEvent(kb.Tab),
+					press(' ', 0))
 			}
 			got := rteSubmit(t, rig, saves)
-			if got.Marked["body"] {
-				t.Error("the bare textarea's submission carries the editor's " +
-					"mark")
+			if got.Marked["body"] != (testCase.edit == "") {
+				t.Error("submission did not respect the source switch")
 			}
 			if got.Stored["body"] != testCase.want {
 				t.Errorf("stored %q, want %q (posted %q)", got.Stored["body"],
@@ -584,14 +581,16 @@ func TestRTEFieldTeardownRunsOnce(t *testing.T) {
 		`document.getElementById("body-editor").rteEditor; ` +
 		`window.__handle.destroy(); true`))
 	rig.Run(chromedp.Evaluate[chromedp.Void](`document.getElementById("body")`+
-		`.select()`), chromedp.Focus(chromedp.CSS("#body")), typeText("x<y"))
+		`.select()`), chromedp.Focus(chromedp.CSS("#body")), typeText("x<y"),
+		chromedp.KeyEvent(kb.Tab), press(' ', 0))
 	var after struct {
 		Value string
 		Marks int
 	}
 	rig.Run(readRTE(`(() => { window.__handle.destroy();
 		return {Value: document.getElementById("body").value,
-            Marks: document.querySelectorAll('[name="body.rte"]').length};
+            Marks: new FormData(document.querySelector("form"))
+                .getAll("body.rte").length};
     })()`, &after))
 	if after.Value != "x<y" || after.Marks != 0 {
 		t.Errorf("after a second destroy the textarea holds %q with %d "+
@@ -913,13 +912,8 @@ func TestRTEFieldNativePasteKeepsTheFieldsRules(t *testing.T) {
 	}
 }
 
-// TestRTEFieldFormReset: a form's reset puts the textarea back to its
-// default, which for an HTML field is the value's words as plain text, and
-// knows nothing of the editor. Without handling it the editor kept showing
-// the edits, the mark still said the value was HTML, and a submit straight
-// after stored something the screen did not show. A reset now puts the
-// editor back to the document it opened with and writes that document's
-// stored form, in both formats; a reset an app cancels changes nothing.
+// Native reset changes the form without an input event. The editor must
+// read the source and HTML switch again unless the app cancels the reset.
 func TestRTEFieldFormReset(t *testing.T) {
 	fields := []rteField{
 		{Name: "body", Label: "Body",
@@ -946,7 +940,9 @@ func TestRTEFieldFormReset(t *testing.T) {
 
 	rteOpen(t, rig, fields)
 	edit()
-	rig.Run(chromedp.Click(chromedp.CSS("#reset")))
+	rig.Run(chromedp.Click(chromedp.CSS("#reset")),
+		chromedp.Poll[chromedp.Void](`[...document.querySelectorAll(
+			".rte-editor")].every(el => el.textContent === "Hello there")`))
 	for _, field := range fields {
 		waitValue(t, rig, field.Name, field.Value)
 		if shown := shows(field.Name); shown != "Hello there" {
@@ -958,10 +954,11 @@ func TestRTEFieldFormReset(t *testing.T) {
 	for _, field := range fields {
 		if raw := strings.ReplaceAll(got.Raw[field.Name], "\r\n",
 			"\n"); raw != field.Value ||
-			got.Stored[field.Name] != field.Value || !got.Marked[field.Name] {
+			got.Stored[field.Name] != field.Value ||
+			got.Marked[field.Name] != (field.Editor.Format == rte.HTML) {
 			t.Errorf("%s: after a reset posted %q (marked %v), stored %q; "+
-				"want %q, marked", field.Name, raw, got.Marked[field.Name],
-				got.Stored[field.Name], field.Value)
+				"want %q with the original format", field.Name, raw,
+				got.Marked[field.Name], got.Stored[field.Name], field.Value)
 		}
 	}
 
@@ -986,10 +983,8 @@ func TestRTEFieldFormReset(t *testing.T) {
 			got.Stored["body"], got.Stored["notes"])
 	}
 
-	// A reset and a submit in one task (a script calling form.reset() and
-	// then requestSubmit()) posts the document the editor opened with, not
-	// the textarea's native default: the restoring waits a task for the
-	// native reset, and a submit in between must not overtake it.
+	// The native controls must be ready even if the script posts before
+	// the delayed reset handler can run.
 	for _, how := range []string{"requestSubmit", "submit"} {
 		rteOpen(t, rig, fields)
 		edit()
@@ -1011,10 +1006,11 @@ func TestRTEFieldFormReset(t *testing.T) {
 			if raw := strings.ReplaceAll(got.Raw[field.Name], "\r\n",
 				"\n"); raw != field.Value ||
 				got.Stored[field.Name] != field.Value ||
-				!got.Marked[field.Name] {
+				got.Marked[field.Name] != (field.Editor.Format == rte.HTML) {
 				t.Errorf("reset then %s in one task: %s posted %q (marked "+
-					"%v), stored %q; want %q, marked", how, field.Name, raw,
-					got.Marked[field.Name], got.Stored[field.Name], field.Value)
+					"%v), stored %q; want %q with the original format", how,
+					field.Name, raw, got.Marked[field.Name],
+					got.Stored[field.Name], field.Value)
 			}
 		}
 		rig.Run(chromedp.WaitVisible(chromedp.CSS("#saved")))
@@ -1030,19 +1026,14 @@ func TestRTEFieldFormReset(t *testing.T) {
 		chromedp.Click(chromedp.CSS("#reset")),
 		chromedp.Sleep(100*time.Millisecond),
 		readRTE(`document.getElementById("body").value`, &after))
-	if after != "Hello there" {
+	if after != fields[0].Value {
 		t.Errorf("after teardown a reset left the textarea holding %q, "+
-			"want its default, Hello there", after)
+			"want its default, %q", after, fields[0].Value)
 	}
 }
 
-// TestRTEFieldResetSubmitKeepsSameNameEntries: a reset and form.submit() in
-// one task reach the editor's restore through the formdata event, after the
-// entries have been read, so the restore puts its own entry right in the
-// list. It must replace only that entry. Setting the name replaced every
-// entry of it: another control sharing the name (a hidden input), and a
-// second editor's value, were lost, and the post held one value in place of
-// four.
+// Rebuilding a form data entry on reset used to lose other entries
+// with the same name, including a second editor.
 func TestRTEFieldResetSubmitKeepsSameNameEntries(t *testing.T) {
 	fields := []rteField{
 		{Name: "body", Label: "Body",

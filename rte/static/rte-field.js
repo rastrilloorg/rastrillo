@@ -14,7 +14,7 @@
 // (registerAtom) has done so before any editor is built, whichever order the
 // page lists the two in.
 
-import { Plugin, Schema, keymap } from "./prosemirror/prosemirror.js";
+import { Plugin, Schema, TextSelection, keymap } from "./prosemirror/prosemirror.js";
 import { mountAll } from "./rte-editor.js";
 import { makeSchema } from "./rte-schema.js";
 import { toggleMarkCmd } from "./rte-commands.js";
@@ -197,86 +197,59 @@ function schemaFor(single, off, declared = []) {
   return new Schema({ nodes, marks });
 }
 
-// EDITOR_MARK is the suffix of the hidden input a mounted field posts beside
-// its own value (rte.EditorMark in Go; TestEditorMarkMatchesTheScript keeps
-// the two in step). A field named Body posts Body.rte=1. The server reads an
-// HTML field's value as HTML only when the mark is there; without it the
-// value was typed into the bare textarea and is plain text, so "x<y" keeps its
-// "y". The mark only chooses the reading: the server normalises both, so a
-// forged one gains nothing.
+// The checkbox is the HTML discriminator with or without script. Until an
+// edit actually writes HTML, native submission must still send exactly the
+// source and choice that were visible to the writer (rte.EditorMark in Go).
 const EDITOR_MARK = ".rte";
 
-// typedHTML is plain text as HTML that reads back as the same characters:
-// what a person typed into the bare textarea before the editor mounted (a
-// field waiting for an atom module), kept rather than replaced.
-const typedHTML = (text) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-
-// The textarea's own text, kept while an editor is built over it, so a mount
-// that fails can put it back (onFieldError).
-const typedText = new WeakMap();
-
-// takeValue hands the editor an HTML field's value. The partial draws the
-// textarea with the value's words, for a person without the editor, and the
-// value itself on data-rst-rte-value; the editor starts from the latter. If
-// someone has already typed into the textarea, their text is what they mean
-// to keep, so it is read as text instead. Last in optionsFor, after
-// everything that can refuse the field.
-function takeValue(field) {
-  const value = field.dataset.rstRteValue;
-  if (value === undefined) return;
-  typedText.set(field, field.value);
-  field.value = field.value === field.defaultValue ? value : typedHTML(field.value);
-}
-
-// restoreText puts a field whose mount failed back to the text it held, so it
-// posts unmarked text again, which the server reads as typed.
-function restoreText(field) {
-  if (typedText.has(field)) field.value = typedText.get(field);
-}
-
-// markSubmissions adds the hidden EDITOR_MARK input beside a mounted field, in
-// the same form, so the server reads what the editor writes as HTML, and ties
-// the mark to the editor's life: whatever tears the editor down (an app's
-// destroy, or mountAll undoing a mount that failed after this ran) takes the
-// mark away with it, so the bare textarea posts unmarked again.
-//
-// Teardown also decides what the textarea is left holding. The editor keeps
-// it synced with its stored form, which for an HTML field is markup; posted
-// unmarked, the server would escape that markup into literal tags. So an HTML
-// field is left with the document's words, one line per line, exactly as the
-// partial draws it for a page without the editor: a person editing it and
-// submitting keeps every character, as on that page (and, as there, the
-// formatting is gone). A Markdown field keeps its Markdown, which is both.
-//
-// The wrapper is installed before the mark exists, so a failure part-way
-// leaves either nothing or a mark that teardown will remove.
-//
-// Teardown runs once. A later destroy() on the same handle does nothing: the
-// editor's document is the one it had when it went, and writing its words
-// again would replace whatever has been typed into the textarea since.
-function markSubmissions(handle) {
-  const field = handle.field;
-  const html = field.dataset.rstRteValue !== undefined;
-  let mark = null;
-  let gone = false;
-  const destroy = handle.destroy;
-  handle.destroy = function () {
-    if (gone) return;
-    gone = true;
-    const doc = this.view.state.doc;
-    const words = html ? doc.textBetween(0, doc.content.size, "\n") : null;
-    if (mark) mark.remove();
-    mark = null;
-    destroy.call(this);
-    if (html) field.value = words;
+function sourceControls(field) {
+  const box = beside(field, "data-rst-rte-source");
+  const mark = box?.querySelector("input");
+  if (box && mark?.name !== field.name + EDITOR_MARK) throw new Error("rte: missing source switch");
+  const active = field.ownerDocument.activeElement === field;
+  const start = field.selectionStart;
+  const end = field.selectionEnd;
+  const backwards = field.selectionDirection === "backward";
+  let value, checked;
+  function remember() {
+    value = field.value;
+    checked = mark?.checked;
+  }
+  return {
+    read() {
+      remember();
+      // One paragraph per line keeps empty lines when a slow module arrives
+      // between Return and the next keystroke. Never write into the textarea
+      // just to pass an escaped version to the HTML reader.
+      if (!mark || checked) return value;
+      const text = value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+      return text.split("\n").map((line) => "<p>" + line + "</p>").join("");
+    },
+    changed: () => value !== field.value || checked !== mark?.checked,
+    written() {
+      if (mark) mark.checked = true;
+      remember();
+    },
+    mounted(view) {
+      if (box) box.hidden = true;
+      if (!active) return;
+      const doc = view.state.doc;
+      // A plain paragraph adds an opening position and one extra position
+      // per line break. Source markup has no 1:1 mapping to positions.
+      const pos = (offset) => {
+        if (doc.inlineContent) return Math.min(offset, doc.content.size);
+        const breaks = value.slice(0, offset).split("\n").length;
+        return Math.min(offset + breaks, doc.content.size - 1);
+      };
+      const selection = !mark || checked ? TextSelection.atEnd(doc) :
+        TextSelection.create(doc, pos(backwards ? end : start), pos(backwards ? start : end));
+      view.dispatch(view.state.tr.setSelection(selection));
+      view.focus();
+    },
+    destroy() {
+      if (box) box.hidden = false;
+    },
   };
-  mark = field.ownerDocument.createElement("input");
-  mark.type = "hidden";
-  mark.name = field.name + EDITOR_MARK;
-  mark.value = "1";
-  const owner = field.getAttribute("form");
-  if (owner) mark.setAttribute("form", owner);
-  field.after(mark);
 }
 
 // beside finds the field's toolbar or popover: the partial draws them next to
@@ -519,8 +492,8 @@ export function optionsFor(field) {
     plugins.push(keymap(keys));
   }
 
-  takeValue(field);
   return {
+    source: sourceControls(field),
     schema,
     codec,
     single,
@@ -557,7 +530,7 @@ function labelEditor(handle) {
 // is lost, only the editor is missing, and the page's own error watchers
 // (Rastrillo's harness fails a test on any console error) should not hear a
 // slow module as a failure.
-function mount() {
+export function mount() {
   shared.mounting = true;
   for (const field of document.querySelectorAll("textarea[data-rst-rte]")) {
     if (field.dataset.rteWired || field.dataset.rteFailed) continue;
@@ -572,11 +545,7 @@ function mount() {
     field.dataset.rteWaiting = missing;
   }
   mountAll("textarea[data-rst-rte]:not([data-rte-waiting])", optionsFor, {
-    afterMount: (handle) => {
-      labelEditor(handle);
-      markSubmissions(handle);
-    },
-    onFieldError: restoreText,
+    afterMount: labelEditor,
   });
 }
 
