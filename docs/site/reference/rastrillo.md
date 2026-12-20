@@ -413,7 +413,7 @@ func IconSlugs() []string
 
 `Icon` renders a vendored icon by slug, and an unknown slug renders
 nothing instead of panicking a page mid-response. `IconSlugs` is the
-eleven-slug vocabulary, which is Rastrillo's own rather than any
+nineteen-slug vocabulary, which is Rastrillo's own rather than any
 vendor's — [Icons](/docs/icons) explains why that matters.
 
 ## Agents
@@ -550,6 +550,16 @@ The enumerations:
 
 | Type | Values |
 |---|---|
-| `Kind` | `Text`, `Textarea`, `Money` |
+| `Kind` | `Text`, `Textarea`, `RichText`, `Money` |
 | `StoreKind` | `Exclusive` (one SQL table), `Mergeable` (an eventlog stream per record) |
 | `ScopeKind` | `Unscoped` (the zero value), `UserScoped` (owner-filtered by session subject) |
+
+```go
+const RichText Kind = "richtext"
+const FormatMarkdown = "markdown"
+
+type Column struct{ /* Field, Kind, */ Format string }
+type Field struct{ /* Name, Kind, Required, */ Format string }
+```
+
+`RichText` is formatted text, written in the [`rte`](/docs/reference/rte) editor. Set a `Column` or `Field`'s `Format` to `FormatMarkdown` to store it as Markdown, or leave `Format` empty to store HTML. `Resource.Validate` refuses a `Format` on any other kind. It also refuses a field declared as both a list column and a form field with different kinds or formats.

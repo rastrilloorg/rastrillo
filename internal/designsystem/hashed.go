@@ -1,17 +1,21 @@
 package designsystem
 
 import (
+	"crypto/sha256"
 	"embed"
+	"encoding/hex"
 	"fmt"
 	"html/template"
 	"io/fs"
 	"maps"
+	"sort"
 	"strings"
 	"sync"
 	"testing/fstest"
 
 	"amadan.net/rastrillo/rastrillo"
 	"amadan.net/rastrillo/rastrillo/internal/vendored"
+	"amadan.net/rastrillo/rastrillo/rte"
 	"amadan.net/rastrillo/rastrillo/ui"
 )
 
@@ -192,4 +196,89 @@ func executeLinked(
 	var page strings.Builder
 	err := tmpl.ExecuteTemplate(&page, name, data)
 	return page.String(), err
+}
+
+func galleryAssetFiles() map[string][]byte {
+	// Every asset twice. The hashed name is the only one a page links,
+	// so a deploy can never pair new HTML with an old cached stylesheet
+	// or script: a page asks for exactly the bytes it was rendered
+	// against. The plain name is the same bytes, linked by no page, kept
+	// for what is not a page of this tree: a reader hotlinking a
+	// stylesheet as the Getting Started page invites, and the website's
+	// own checks, which look for the stylesheets by name.
+	out := map[string][]byte{}
+	for name, body := range galleryAssets() {
+		out[hashedNames()[name]] = body
+		out[name] = body
+	}
+	// rte's files once each, unhashed, in a directory named for all of
+	// them (rteDir says why), for rte-field's preview to load.
+	for name, body := range rteFiles() {
+		out[rteDir()+"/"+name] = body
+	}
+	return out
+}
+
+// rteFiles is rte.Assets(), every file by its path inside the tree: the
+// editor's modules, the vendored ProseMirror bundle under prosemirror/,
+// and rte.css. The modules import one another by relative name
+// ("./prosemirror/prosemirror.js"), so they cannot each take a hashed
+// name the way the root assets do: a renamed file is one its siblings
+// no longer find. They are written as they are instead, under rteDir.
+var rteFiles = sync.OnceValue(func() map[string][]byte {
+	out := map[string][]byte{}
+	files := rte.Assets()
+	read := func(path string, entry fs.DirEntry, err error) error {
+		if err != nil || entry.IsDir() {
+			return err
+		}
+		body, err := fs.ReadFile(files, path)
+		if err != nil {
+			return err
+		}
+		out[path] = body
+		return nil
+	}
+	if err := fs.WalkDir(files, ".", read); err != nil {
+		panic("designsystem: reading rte.Assets(): " + err.Error())
+	}
+	return out
+})
+
+// rteDir is the directory rteFiles are written under: rte/ and the
+// first 12 hex of a sha256 over every file's path and bytes. It is one
+// hashed name for the whole tree at once, for the reason hashedNames
+// gives: the static edge caches assets, and a release that changes any
+// module gets a new directory, rather than a page of new markup booting
+// yesterday's cached editor. Twelve hex is plenty for a directory that
+// changes once a release; the root assets' sixteen are rastrillo.Assets'
+// spelling, and this directory is not one of its names.
+var rteDir = sync.OnceValue(func() string {
+	files := rteFiles()
+	names := make([]string, 0, len(files))
+	for name := range files {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	digest := sha256.New()
+	for _, name := range names {
+		// The path, a separator no path holds, then the content's own
+		// hash: one unambiguous record per file, so two different trees
+		// cannot write the same stream.
+		sum := sha256.Sum256(files[name])
+		digest.Write([]byte(name))
+		digest.Write([]byte{0})
+		digest.Write(sum[:])
+	}
+	return "rte/" + hex.EncodeToString(digest.Sum(nil))[:12]
+})
+
+// rteURL is the address a preview links one of rte's files by. Like
+// assetURL, a name the tree does not ship panics, rather than render a
+// preview whose editor never arrives.
+func rteURL(mount, name string) string {
+	if _, ok := rteFiles()[name]; !ok {
+		panic(fmt.Sprintf("designsystem: no rte file %q in the tree", name))
+	}
+	return mount + "/" + rteDir() + "/" + name
 }

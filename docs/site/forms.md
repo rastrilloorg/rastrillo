@@ -452,7 +452,7 @@ partial's own words come out in the reader's language. See
 The rest are `field-money`, `field-select`, `field-check`, `field-date`,
 `field-datetime`, `field-time` and `field-daterange`. `field` is the
 older, more configurable text control. Use it when you need `Pattern`,
-`Maxlength` or `Placeholder`.
+`Maxlength` or `Placeholder`. For long text that people format, such as a post, use `rte-field`. See [rte](/docs/reference/rte).
 
 **Read the partial's own doc comment before your first call to it;
 the keys are not uniform.** `field-text` derives the control's `id`

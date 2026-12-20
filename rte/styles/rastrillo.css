@@ -1,0 +1,240 @@
+/* Rastrillo's look for the editor: the editor's custom properties mapped onto
+   the tokens tokens.css and the themes define, so an editor sits in a form
+   looking like the textarea it replaces, and a theme or a dark scheme reaches
+   it with nothing more to do. Joined last into rte.css (rte.Assets), after
+   the rules that read these properties.
+
+   The properties are set on the elements that read them, not on :root: a
+   custom property holding var() is resolved where it is declared, so on :root
+   it would keep the page's colours inside a section that sets its own scheme.
+
+   Properties with no matching token keep the fallbacks editor.css and
+   popover.css give them (list indents, heading sizes, which are relative to
+   the editor's own text).
+
+   The toolbar and the popover's contents are styled here too: the partial
+   marks them with data-rst-rte-* hooks, not rst-* ones, so tokens.css has no
+   rule for them. */
+
+.rte-editor,
+.rte-dropcursor,
+[data-rte-owned] {
+  --rte-background: var(--rst-surface);
+  --rte-border: 1px solid var(--rst-line-strong);
+  --rte-radius: var(--rst-radius-sm);
+  /* The textarea's own text: font: inherit, line-height 1.6. */
+  --rte-font-size: 1em;
+  --rte-line-height: 1.6;
+  --rte-min-height: 5rem;
+  --rte-padding: 0.45rem 0.6rem;
+  --rte-focus-outline: 2px solid var(--rst-accent);
+  --rte-focus-offset: 2px;
+  --rte-placeholder-color: var(--rst-text-faint);
+  --rte-drop-color: var(--rst-accent);
+  --rte-popover-background: var(--rst-surface);
+  --rte-popover-border: 1px solid var(--rst-line);
+  --rte-popover-color: var(--rst-text);
+  --rte-popover-radius: var(--rst-radius);
+  --rte-popover-shadow: var(--rst-shadow-pop);
+  --rte-popover-padding: 0.6rem;
+  --rte-item-radius: var(--rst-radius-sm);
+  --rte-item-active-background: var(--rst-accent-soft);
+  --rte-item-active-color: var(--rst-text);
+  --rte-error-color: var(--rst-tone-negative-fg);
+}
+
+/* Sunk and focused as [rst-textarea] is. */
+.rte-editor {
+  box-shadow: inset 0 1px 1px var(--rst-depth-ambient, transparent);
+  box-sizing: border-box;
+  color: inherit;
+}
+
+.rte-editor:focus-visible {
+  border-color: var(--rst-focus-edge, var(--rst-line-strong));
+  box-shadow: inset 0 1px 1px var(--rst-depth-ambient, transparent), 0 0 0 3px var(--rst-focus-halo, transparent);
+}
+
+/* The textarea's zoom floor: below 16px a phone zooms the page on focus. */
+@media (pointer: coarse), (max-width: 40rem) {
+  .rte-editor {
+    font-size: max(1rem, 1em);
+  }
+}
+
+.rte-editor a {
+  color: var(--rst-accent-strong, var(--rst-accent));
+}
+
+/* The toolbar is drawn hidden and revealed by the script, so the display
+   below must not undo [hidden]. */
+[data-rst-rte-toolbar] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-block-end: 0.35rem;
+}
+
+[data-rst-rte-toolbar][hidden] {
+  display: none;
+}
+
+[data-rst-rte-toolbar] button,
+[data-rst-rte-popover] button,
+.rte-picture-actions button {
+  align-items: center;
+  background: var(--rst-control-face, var(--rst-surface));
+  border: 1px solid var(--rst-control-border, var(--rst-line-strong));
+  border-radius: var(--rst-radius-sm);
+  box-sizing: border-box;
+  color: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  font: inherit;
+  font-size: var(--rst-fs-sm);
+  gap: 0.35rem;
+  justify-content: center;
+  min-block-size: var(--rst-target, 2rem);
+  min-inline-size: var(--rst-target, 2rem);
+  padding: 0.25rem 0.5rem;
+}
+
+[data-rst-rte-toolbar] button:hover,
+[data-rst-rte-popover] button:hover,
+.rte-picture-actions button:not([aria-disabled=true]):hover {
+  background: var(--rst-control-face-hover, var(--rst-surface-2));
+}
+
+[data-rst-rte-toolbar] button[aria-pressed="true"] {
+  background: var(--rst-accent-soft);
+  border-color: var(--rst-accent);
+}
+
+[data-rst-rte-toolbar] button:focus-visible,
+[data-rst-rte-popover] button:focus-visible,
+[data-rst-rte-popover] input:focus-visible,
+[data-rte-picture] :is(button,input):focus-visible {
+  outline: 2px solid var(--rst-accent);
+  outline-offset: 2px;
+}
+
+[data-rst-rte-popover] label {
+  color: var(--rst-text-muted);
+  display: block;
+  font-size: var(--rst-fs-sm);
+  margin: 0 0 0.2rem;
+}
+
+[data-rst-rte-popover] input,
+[data-rte-picture] input {
+  background: var(--rst-surface);
+  border: 1px solid var(--rst-line-strong);
+  border-radius: var(--rst-radius-sm);
+  box-sizing: border-box;
+  color: inherit;
+  font: inherit;
+  min-inline-size: 16rem;
+  padding: 0.45rem 0.6rem;
+  width: 100%;
+}
+
+[data-rst-rte-popover] button[hidden],
+[data-rte-picture] [hidden] {
+  display: none;
+}
+
+[data-rte-picture] {
+  background: var(--rst-surface-2);
+  border: 1px solid var(--rst-line);
+  border-radius: var(--rst-radius);
+  box-sizing: border-box;
+  display: grid;
+  gap: 0.6rem;
+  grid-template-columns: minmax(0, 1fr);
+  margin-block: 0.6rem;
+  padding: 0.75rem;
+  white-space: normal;
+}
+
+[data-rte-picture] img {
+  background: var(--rst-surface);
+  border-radius: var(--rst-radius-sm);
+  display: block;
+  height: auto;
+  margin-inline: auto;
+  max-block-size: min(45vh, 24rem);
+  max-inline-size: 100%;
+  object-fit: contain;
+}
+
+[data-rte-picture] bdi {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+[data-rte-picture] label {
+  display: block;
+  font-size: var(--rst-fs-sm);
+  font-weight: 500;
+}
+
+[data-rte-picture] input {
+  display: block;
+  margin-block-start: 0.25rem;
+  font-size: max(1rem, 1em);
+  font-weight: 400;
+  min-inline-size: 0;
+}
+
+.rte-picture-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.rte-picture-actions [aria-disabled=true] {
+  color: var(--rst-text-muted);
+  cursor: default;
+}
+
+[data-rte-picture] small,
+[data-rte-picture="failed"] > span,
+[data-rte-picture="preview-failed"] > span,
+[data-rte-picture="unavailable"] > span,
+[data-rst-rte-pictures] [role="alert"] {
+  color: var(--rst-tone-negative-fg);
+}
+
+[data-rst-rte-pictures] {
+  font-size: var(--rst-fs-sm);
+  overflow-wrap: anywhere;
+}
+
+[data-rst-rte-pictures] [role]:not([data-quiet]):not(:empty) {
+  margin-block-start: 0.6rem;
+}
+
+@media (min-width: 40rem) {
+  .rte-picture-actions [data-picture-action="remove"] {
+    margin-inline-start: auto;
+  }
+}
+
+/* Keep announcements in the accessibility tree when their text is
+   already visible on the picture. */
+[data-rst-rte-pictures] [data-quiet] {
+  block-size: 1px;
+  clip-path: inset(50%);
+  inline-size: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+}
+
+@media (pointer: coarse), (max-width: 40rem) {
+  .rte-picture-actions button,
+  [data-rst-rte-toolbar]:has([data-cmd="picture"]) button {
+    min-block-size: max(var(--rst-target, 2rem), 44px);
+    min-inline-size: max(var(--rst-target, 2rem), 44px);
+  }
+}

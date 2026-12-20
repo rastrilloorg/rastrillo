@@ -1,6 +1,7 @@
 package blogtest
 
 import (
+	"fmt"
 	"net/http/httptest"
 	"regexp"
 	"strings"
@@ -8,9 +9,11 @@ import (
 	"time"
 
 	"amadan.net/rastrillo/rastrillo/locales"
+	"amadan.net/rastrillo/rastrillo/rte"
 	"amadan.net/rastrillo/rastrillo/ui"
 
 	genlocales "blog/gen/locales"
+	ops_posts "blog/gen/ops/posts"
 	"blog/internal/blog"
 )
 
@@ -63,7 +66,9 @@ func renderPage(t *testing.T, app *blog.App, page string, data any) string {
 // like the generated formView renders it: html/template resolves
 // fields by name via reflection, so this local, unexported literal
 // works exactly like the real (also unexported, and per-action-file)
-// formView the generated actions actually pass.
+// formView the generated actions actually pass; newFormView adds the
+// Editor method the generated one has, answering with the blog's real
+// editor.
 func TestEachPageRendersItsOwnContent(t *testing.T) {
 	app := testApp(t)
 	loc := testLocalized(t)
@@ -71,20 +76,48 @@ func TestEachPageRendersItsOwnContent(t *testing.T) {
 	post := renderPage(t, app, "post", blog.PostView{
 		Localized: loc,
 		Head:      blog.Head{Title: "Release notes"}, Title: "Release notes",
-		Date: "Published 2 August 2026", Paragraphs: []string{"One."},
+		Date: "Published 2 August 2026", Body: "<p>One.</p>",
 	})
-	form := renderPage(t, app, "posts/form", struct {
-		ui.Localized
-		IsNew  bool
-		Fields map[string]string
-		Errors map[string]string
-	}{Localized: loc, IsNew: true, Fields: map[string]string{"Title": "", "Body": ""}})
+	form := renderPage(t, app, "posts/form", newFormView{Localized: loc,
+		IsNew: true, Fields: map[string]string{"Title": "", "Body": ""}})
 
 	wantContains(t, index, "Notes, in the order they were written.")
 	wantContains(t, post, `<article class="blog-article">`)
 	wantNotContains(t, post, "Notes, in the order they were written.")
 	wantContains(t, form, `<form rst-form method="post" action="/admin/posts">`)
 	wantNotContains(t, form, `<article class="blog-article">`)
+}
+
+// newFormView stands in for the generated formView in the test above.
+type newFormView struct {
+	ui.Localized
+	IsNew  bool
+	Fields map[string]string
+	Errors map[string]string
+}
+
+func (newFormView) Editor(name string) (rte.Field, error) {
+	if name != "Body" {
+		return rte.Field{}, fmt.Errorf("%q is not a richtext field", name)
+	}
+	return ops_posts.PostBodyEditor, nil
+}
+
+// A view with no Editor method stops the render: rte-field must not
+// draw an editor in a format nobody chose.
+func TestAFormViewWithoutAnEditorIsARenderError(t *testing.T) {
+	app := testApp(t)
+	rec := httptest.NewRecorder()
+	app.Render(nil, rec, "posts/form", 200, struct {
+		ui.Localized
+		IsNew  bool
+		Fields map[string]string
+	}{Localized: testLocalized(t), IsNew: true,
+		Fields: map[string]string{"Title": "", "Body": ""}})
+	if rec.Code != 500 {
+		t.Errorf("status = %d, want 500", rec.Code)
+	}
+	wantNotContains(t, rec.Body.String(), "data-rst-rte")
 }
 
 func TestLayoutWrapsEveryPage(t *testing.T) {
@@ -119,17 +152,6 @@ func TestRenderOfAnUnknownPageIs500WithNoPartialOutput(t *testing.T) {
 		t.Errorf("status = %d, want 500", rec.Code)
 	}
 	wantNotContains(t, rec.Body.String(), "<html")
-}
-
-func TestParagraphsSplitsOnBlankLines(t *testing.T) {
-	got := blog.Paragraphs("One.\n\nTwo.\r\n\r\nThree.\n\n\n")
-	want := []string{"One.", "Two.", "Three."}
-	if strings.Join(got, "|") != strings.Join(want, "|") {
-		t.Errorf("Paragraphs = %q, want %q", got, want)
-	}
-	if len(blog.Paragraphs("   ")) != 0 {
-		t.Errorf("a blank body should produce no paragraphs")
-	}
 }
 
 func TestMetaLinesFormatDatesInGo(t *testing.T) {

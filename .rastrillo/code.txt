@@ -5146,14 +5146,14 @@ names form/datetime_test.go TestRange/p 1
 names form/errors.go Errors.Any/e 1
 columns form/fields.go b225ce79194d 1
 columns form/fields.go c0a2b44ed92c 1
-func form/fields.go Parse 93
+func form/fields.go Parse 82
 names form/fields.go Humanize/c 1
 names form/fields.go Humanize/i 1
 names form/fields.go Parse/f 1
 names form/fields.go Parse/p 1
 names form/fields.go Parse/r 1
 names form/fields.go Parse/t 3
-names form/fields.go Parse/v 2
+names form/fields.go Parse/v 1
 names form/fields.go Parsed.Cents/p 1
 names form/fields.go Parsed.Echo/p 1
 names form/fields.go Parsed.Errors/p 1
@@ -7181,7 +7181,7 @@ columns internal/designsystem/designsystem.go 9177233023c6 1
 columns internal/designsystem/designsystem.go 99314bce34f9 1
 columns internal/designsystem/designsystem.go bc96bdc26d57 1
 columns internal/designsystem/designsystem.go beb3e1826879 1
-func internal/designsystem/designsystem.go Render 79
+func internal/designsystem/designsystem.go Render 68
 names internal/designsystem/designsystem.go interpolate/b 1
 names internal/designsystem/designsystem.go interpolate/i 1
 names internal/designsystem/designsystem.go interpolate/s 1
@@ -7425,7 +7425,6 @@ columns internal/designsystem/designsystem_test.go 94f1a88af290 1
 columns internal/designsystem/designsystem_test.go 94ff83f9e2be 1
 columns internal/designsystem/designsystem_test.go 9540daf0182c 1
 columns internal/designsystem/designsystem_test.go 966df0d07572 1
-columns internal/designsystem/designsystem_test.go 976c03decebf 1
 columns internal/designsystem/designsystem_test.go 9970d5d5d157 1
 columns internal/designsystem/designsystem_test.go 9a3409fc237a 1
 columns internal/designsystem/designsystem_test.go 9b238addf4b8 1
@@ -8250,7 +8249,6 @@ columns internal/designsystem/page.go 357eba521c72 1
 columns internal/designsystem/page.go 377e007dab8a 1
 columns internal/designsystem/page.go 3898daf15d29 1
 columns internal/designsystem/page.go 3bd0137037a6 1
-columns internal/designsystem/page.go 3c97d4d6ade2 1
 columns internal/designsystem/page.go 3d85f3f48952 1
 columns internal/designsystem/page.go 3db17687eb56 1 the Overview routes template line, edited in place for Fiesta's routes (rastrillo-components Task 1); a template line is written whole like its neighbours
 columns internal/designsystem/page.go 3e03796aa474 1
@@ -8259,7 +8257,6 @@ columns internal/designsystem/page.go 3ee65f61ced9 1
 columns internal/designsystem/page.go 43a8f6b13f5a 1
 columns internal/designsystem/page.go 4450933107c0 1
 columns internal/designsystem/page.go 464cd0575cc6 1
-columns internal/designsystem/page.go 503caff12364 1
 columns internal/designsystem/page.go 527ef624df18 1
 columns internal/designsystem/page.go 5732a36cdea7 1
 columns internal/designsystem/page.go 5790aca32693 1
@@ -8352,7 +8349,6 @@ columns internal/designsystem/page.go db584701c50b 1
 columns internal/designsystem/page.go dbc00f4ba8e8 1
 columns internal/designsystem/page.go de5ee1df988a 1
 columns internal/designsystem/page.go de9d6b0b4dd3 1
-columns internal/designsystem/page.go df4e1bc5fb6c 1
 columns internal/designsystem/page.go e04c170bba07 1
 columns internal/designsystem/page.go e0e0f833608d 1 the modal demo's back-link, renamed in place to Rastrillo components (rastrillo-components Task 2); a template line is written whole like its neighbours
 columns internal/designsystem/page.go e0eb00d74a70 1
@@ -8373,13 +8369,12 @@ columns internal/designsystem/page.go f558152b8da1 1
 columns internal/designsystem/page.go f6c42b07043d 1
 columns internal/designsystem/page.go f7278a3f053b 1
 columns internal/designsystem/page.go f7414b5dbad0 1
-columns internal/designsystem/page.go fa7c5352e30d 1
 columns internal/designsystem/page.go fdc97acb2e04 1 the rail template line, edited in place for Fiesta's links (rastrillo-components Task 1); a template line is written whole like its neighbours
 columns internal/designsystem/page.go fe44bdea88a0 1
 columns internal/designsystem/page.go ffcdcfbc1ea4 1
-file internal/designsystem/page.go - 2959 galleryTitle, one call for the gallery's name in every document title, and the Russian topbar shell's Mobile height for its longer back-link (rastrillo-components Task 2); the five preview heights of the signin package's pages on the Screens page (default-signin Task 10); their measured Desktop, Mobile and per-language Mobile heights, with the four secret-door screens' (default-signin Task 14); raised from 2953 to 2958 by data-partials: each preview links the data.css its body shows (componentStylesheetLinks), and the four data partials' preview heights; raised from 2958 to 2959 by the app head: the shell demos' brand reads demoApp, which wraps its line
+file internal/designsystem/page.go - 2914 galleryTitle, one call for the gallery's name in every document title, and the Russian topbar shell's Mobile height for its longer back-link (rastrillo-components Task 2); the five preview heights of the signin package's pages on the Screens page (default-signin Task 10); their measured Desktop, Mobile and per-language Mobile heights, with the four secret-door screens' (default-signin Task 14); raised from 2953 to 2958 by data-partials: each preview links the data.css its body shows (componentStylesheetLinks), and the four data partials' preview heights; raised from 2958 to 2959 by the app head: the shell demos' brand reads demoApp, which wraps its line
 func internal/designsystem/page.go buildFamilies 97 the stat band stays on Display as four stat calls, a sample of its own (rastrillo-components Task 1, review fix)
-func internal/designsystem/page.go previewDocStyled 50 raised from 49 by data-partials: the line that links the component stylesheets a preview shows
+func internal/designsystem/page.go previewDocStyled 43 raised from 49 by data-partials: the line that links the component stylesheets a preview shows
 func internal/designsystem/page.go renderDemo 53
 func internal/designsystem/page.go renderGallery 101
 func internal/designsystem/page.go renderShell 52
@@ -8402,7 +8397,6 @@ names internal/designsystem/page.go pageSteps/i 2
 names internal/designsystem/page.go parseRawSamples/i 1
 names internal/designsystem/page.go parseRawSamples/s 1
 names internal/designsystem/page.go previewDocStyled/b 1
-names internal/designsystem/page.go previewDocStyled/s 1
 names internal/designsystem/page.go previewSet.add/f 1
 names internal/designsystem/page.go previewSet.add/s 1
 names internal/designsystem/page.go previewStyle/h 1
@@ -8556,7 +8550,6 @@ columns internal/designsystem/samples.go 0707ef124830 1
 columns internal/designsystem/samples.go 071c3311ab5d 1
 columns internal/designsystem/samples.go 0746a1760a02 1
 columns internal/designsystem/samples.go 08e606402cc3 1
-columns internal/designsystem/samples.go 09922369c666 1
 columns internal/designsystem/samples.go 0a726b06cd14 1
 columns internal/designsystem/samples.go 0b551cd01b2c 1 a gallery blurb is one sentence of prose in a Go string, as every family entry is
 columns internal/designsystem/samples.go 0de756f4bb3b 1
@@ -8634,7 +8627,6 @@ columns internal/designsystem/samples.go 52cdf8e71082 1
 columns internal/designsystem/samples.go 552f4c139fe4 1
 columns internal/designsystem/samples.go 570e32e84ce7 1
 columns internal/designsystem/samples.go 57c6e1d4ac22 1
-columns internal/designsystem/samples.go 5aef5fdcac81 1
 columns internal/designsystem/samples.go 5cf9de873bf6 1
 columns internal/designsystem/samples.go 621161e08924 1
 columns internal/designsystem/samples.go 626d61ad3645 1
@@ -8761,13 +8753,11 @@ columns internal/designsystem/samples.go ddc0c6e47f6b 1
 columns internal/designsystem/samples.go df41b104c0ab 1
 columns internal/designsystem/samples.go df9a3891c227 1 a sample blurb written whole like its neighbours (phone-shells B5)
 columns internal/designsystem/samples.go e0acf5d3dc36 1
-columns internal/designsystem/samples.go e1779c8a1d2b 1
 columns internal/designsystem/samples.go e1e472dc9b3a 1
 columns internal/designsystem/samples.go e33185439906 1
 columns internal/designsystem/samples.go e5ed7f0728d4 1
 columns internal/designsystem/samples.go e6373347ace4 1
 columns internal/designsystem/samples.go e6c7e088cff7 1
-columns internal/designsystem/samples.go e7a73fd9bb90 1
 columns internal/designsystem/samples.go e9857a3820a3 1
 columns internal/designsystem/samples.go e99a7b35a968 1
 columns internal/designsystem/samples.go ea5b62eedefb 1
@@ -8787,8 +8777,8 @@ columns internal/designsystem/samples.go fd98e40afc7e 1
 columns internal/designsystem/samples.go feec4eaa9f02 1
 columns internal/designsystem/samples.go ff2adab2a4c3 1
 columns internal/designsystem/samples.go ff64de57216c 1
-file internal/designsystem/samples.go - 1200 the stat band stays on Display as four stat calls, a sample of its own (rastrillo-components Task 1, review fix); raised from 1195 to 1200 by data-partials: the Tables and charts page joins as one call, dataFamily() (datasamples.go), and the search terms of the data table and the three charts (graph, plot, spreadsheet)
-func internal/designsystem/samples.go families 596 field-number joins the Form family as one call, fieldNumberDoc(), its sample in fieldnumber.go; raised from 595 to 596 by data-partials: the Tables and charts page joins as one call, dataFamily() (datasamples.go)
+file internal/designsystem/samples.go - 1184 the stat band stays on Display as four stat calls, a sample of its own (rastrillo-components Task 1, review fix); raised from 1195 to 1200 by data-partials: the Tables and charts page joins as one call, dataFamily() (datasamples.go), and the search terms of the data table and the three charts (graph, plot, spreadsheet)
+func internal/designsystem/samples.go families 580 field-number joins the Form family as one call, fieldNumberDoc(), its sample in fieldnumber.go; raised from 595 to 596 by data-partials: the Tables and charts page joins as one call, dataFamily() (datasamples.go)
 names internal/designsystem/samples.go calloutStates/b 1
 names internal/designsystem/samples.go errorPageStates/s 1
 names internal/designsystem/samples.go mediaSelectable/t 1
@@ -9103,13 +9093,12 @@ columns internal/generate/actions.go fe70296b5a07 2
 columns internal/generate/actions.go fe826ddcb5f2 1
 columns internal/generate/actions.go fef993fd7884 1
 columns internal/generate/actions.go ff59527a387a 1
-columns internal/generate/actions.go ffb6d57dcfc3 1
-file internal/generate/actions.go - 1287
+file internal/generate/actions.go - 1277
 func internal/generate/actions.go actionIndexGET 170
-func internal/generate/actions.go actionIndexPOST 54
+func internal/generate/actions.go actionIndexPOST 50
 func internal/generate/actions.go filterHelperFuncs 54
 func internal/generate/actions.go listViewTypes 48
-func internal/generate/actions.go updatePOST 137
+func internal/generate/actions.go updatePOST 134
 names internal/generate/actions.go Doors/r 1
 names internal/generate/actions.go Doors/s 1
 names internal/generate/actions.go EmitActions/r 1
@@ -9155,9 +9144,6 @@ names internal/generate/actions.go getStmts/r 1
 names internal/generate/actions.go hasMoneyColumn/c 1
 names internal/generate/actions.go mainSubColumns/r 1
 names internal/generate/actions.go opsImport/r 1
-names internal/generate/actions.go parseCall/b 1
-names internal/generate/actions.go parseCall/f 1
-names internal/generate/actions.go parseCall/r 1
 names internal/generate/actions.go recordCode/f 1
 names internal/generate/actions.go recordMinor/f 1
 names internal/generate/actions.go refuseStmts/r 1
@@ -10375,7 +10361,6 @@ columns internal/generate/moneyactions.go 35be47ad8dda 1
 columns internal/generate/moneyactions.go 39fe56bc163f 1
 columns internal/generate/moneyactions.go 3efc1f525f5a 1
 columns internal/generate/moneyactions.go 527a6ed785ff 1
-columns internal/generate/moneyactions.go 62acc30b9117 1
 columns internal/generate/moneyactions.go 68c500d6bb72 1
 columns internal/generate/moneyactions.go 73f84de93068 1
 columns internal/generate/moneyactions.go 75585e1f4178 1
@@ -10383,14 +10368,10 @@ columns internal/generate/moneyactions.go 785965592649 1
 columns internal/generate/moneyactions.go b217846929f8 1
 columns internal/generate/moneyactions.go b37af9d0def3 1
 columns internal/generate/moneyactions.go cddf92a94864 1
-columns internal/generate/moneyactions.go e55bb578a005 1
 names internal/generate/moneyactions.go codeHelper/r 1
 names internal/generate/moneyactions.go codeStmts/b 1
 names internal/generate/moneyactions.go codeStmts/f 1
 names internal/generate/moneyactions.go displayHelper/r 1
-names internal/generate/moneyactions.go displayStmts/b 1
-names internal/generate/moneyactions.go displayStmts/c 1
-names internal/generate/moneyactions.go displayStmts/v 1
 names internal/generate/moneyactions.go echoStmts/b 1
 names internal/generate/moneyactions.go echoStmts/f 1
 names internal/generate/moneyactions.go echoStmts/l 1
@@ -10449,11 +10430,9 @@ columns internal/generate/opsgen/handops_test.go f3718df2f935 1
 columns internal/generate/opsgen/handops_test.go f638784a500e 1
 names internal/generate/opsgen/handops_test.go TestHandFilesReplaceGeneratedOperations/c 1
 names internal/generate/opsgen/handops_test.go readFile/b 1
-columns internal/generate/opsgen/ops.go 015d0af3d62c 1
 columns internal/generate/opsgen/ops.go 17f98e33761d 1
 columns internal/generate/opsgen/ops.go 23da81ae656e 1
 columns internal/generate/opsgen/ops.go 27bf6a54bdeb 1
-columns internal/generate/opsgen/ops.go 311e632ed7ca 1
 columns internal/generate/opsgen/ops.go 35271e3d7c19 1
 columns internal/generate/opsgen/ops.go 35f1d780e9a6 1
 columns internal/generate/opsgen/ops.go 366cb5c6a1de 1
@@ -10464,7 +10443,6 @@ columns internal/generate/opsgen/ops.go 4d9908a37a8e 1
 columns internal/generate/opsgen/ops.go 5226fa8c928f 1
 columns internal/generate/opsgen/ops.go 5ce039865319 1
 columns internal/generate/opsgen/ops.go 5d2cb30e4eec 1
-columns internal/generate/opsgen/ops.go 667a31b0d676 1
 columns internal/generate/opsgen/ops.go 68276a8484da 1
 columns internal/generate/opsgen/ops.go 6f98c197fda5 1
 columns internal/generate/opsgen/ops.go 7045b82d7b5c 1
@@ -10478,16 +10456,14 @@ columns internal/generate/opsgen/ops.go c1d3c886d603 1
 columns internal/generate/opsgen/ops.go c8a20c4fc52d 1
 columns internal/generate/opsgen/ops.go da062f3b37cc 1
 columns internal/generate/opsgen/ops.go dc475605d728 1
-columns internal/generate/opsgen/ops.go de03def617ed 1
 columns internal/generate/opsgen/ops.go e02037adf669 1
 columns internal/generate/opsgen/ops.go f11abecd9260 1
-columns internal/generate/opsgen/ops.go f71a91ab31a2 1
 columns internal/generate/opsgen/ops.go fdb4b74f15d7 1
-file internal/generate/opsgen/ops.go - 441
-func internal/generate/opsgen/ops.go createGo 67
+file internal/generate/opsgen/ops.go - 440
+func internal/generate/opsgen/ops.go createGo 66
 func internal/generate/opsgen/ops.go listGo 81
 func internal/generate/opsgen/ops.go mergeableUpdate 64
-func internal/generate/opsgen/ops.go updateGo 131
+func internal/generate/opsgen/ops.go updateGo 130
 names internal/generate/opsgen/ops.go createGo/b 1
 names internal/generate/opsgen/ops.go createGo/c 1
 names internal/generate/opsgen/ops.go createGo/f 2
@@ -10683,7 +10659,6 @@ columns internal/generate/opsgen/types.go 45296d865d85 1
 columns internal/generate/opsgen/types.go 45eb327a95d6 1
 columns internal/generate/opsgen/types.go 49ebdf6ee5c2 1
 columns internal/generate/opsgen/types.go 5ba2ec01fa9e 1
-columns internal/generate/opsgen/types.go 5f2951298428 1
 columns internal/generate/opsgen/types.go 6e31abf3a4e0 1
 columns internal/generate/opsgen/types.go 7872d9973d09 1
 columns internal/generate/opsgen/types.go 78d82455d4cc 1
@@ -10691,7 +10666,6 @@ columns internal/generate/opsgen/types.go 88c697ea0a43 1
 columns internal/generate/opsgen/types.go 8bd72071d95a 1
 columns internal/generate/opsgen/types.go 91970c8acdab 1
 columns internal/generate/opsgen/types.go 94590829a71c 1
-columns internal/generate/opsgen/types.go 960378eac5a4 1
 columns internal/generate/opsgen/types.go 968b066bb9f4 1
 columns internal/generate/opsgen/types.go 96b1cc40b857 1
 columns internal/generate/opsgen/types.go 982efbbb3ad9 1
@@ -10705,7 +10679,6 @@ columns internal/generate/opsgen/types.go b86d9ba56e12 1
 columns internal/generate/opsgen/types.go b919e375715d 1
 columns internal/generate/opsgen/types.go d09dab9750db 1
 columns internal/generate/opsgen/types.go d16bb84d2a1f 1
-columns internal/generate/opsgen/types.go dd28613359d3 1
 columns internal/generate/opsgen/types.go dfc0e3635df9 1
 columns internal/generate/opsgen/types.go e451eb255684 1
 columns internal/generate/opsgen/types.go e5a97ebbf2e5 1
@@ -10718,7 +10691,7 @@ columns internal/generate/opsgen/types.go fe48e62c1191 1
 columns internal/generate/opsgen/types.go fe765597cc84 1
 func internal/generate/opsgen/types.go rowHelpers 52
 func internal/generate/opsgen/types.go schemas 73
-func internal/generate/opsgen/types.go typesGo 102
+func internal/generate/opsgen/types.go typesGo 93
 names internal/generate/opsgen/types.go inputType/f 1
 names internal/generate/opsgen/types.go moneyHelpers/b 1
 names internal/generate/opsgen/types.go moneyHelpers/r 1
@@ -11069,7 +11042,7 @@ columns internal/generate/store.go baeed5800339 1
 columns internal/generate/store.go d9857db5123f 1
 columns internal/generate/store.go e626d79750d6 1
 columns internal/generate/store.go ef5d8426b5c1 1
-file internal/generate/store.go - 421
+file internal/generate/store.go - 417
 func internal/generate/store.go EmitStore 61
 func internal/generate/store.go queriesSQL 62
 names internal/generate/store.go EmitStore/h 1
@@ -11211,7 +11184,6 @@ columns internal/generate/templates.go 4cbeeaebc6a0 1
 columns internal/generate/templates.go 4da14e3bdbb6 1
 columns internal/generate/templates.go 519df74fbe83 1
 columns internal/generate/templates.go 51d307728bb6 1
-columns internal/generate/templates.go 52f686d24aae 1
 columns internal/generate/templates.go 57bce4c3d6ae 1
 columns internal/generate/templates.go 5845096da90d 1
 columns internal/generate/templates.go 5e37a1d98fa3 1
@@ -11236,7 +11208,6 @@ columns internal/generate/templates.go d29da7426161 1
 columns internal/generate/templates.go d4180d77332e 1
 columns internal/generate/templates.go d439c379c3d8 1
 columns internal/generate/templates.go d533cd1f95c1 1
-columns internal/generate/templates.go e0a94fc1e4e9 1
 columns internal/generate/templates.go e40648213a7c 1
 columns internal/generate/templates.go e4359b2db3df 1
 columns internal/generate/templates.go ea104d774629 1
@@ -11251,19 +11222,15 @@ columns internal/generate/templates.go f6884a0cd9e4 1
 columns internal/generate/templates.go f6bd6013efd7 1
 columns internal/generate/templates.go f748bdcf712e 1
 columns internal/generate/templates.go f9cf2603cb56 1
-columns internal/generate/templates.go fa7102b6af9e 1
 columns internal/generate/templates.go fdeda9648f86 1
-file internal/generate/templates.go - 515
-func internal/generate/templates.go formHTML 67
+file internal/generate/templates.go - 467
+func internal/generate/templates.go formHTML 65
 names internal/generate/templates.go EmitTemplates/f 1
 names internal/generate/templates.go EmitTemplates/r 1
 names internal/generate/templates.go confirmHTML/b 1
 names internal/generate/templates.go confirmHTML/r 1
 names internal/generate/templates.go fieldMono/k 1
 names internal/generate/templates.go fieldPartial/k 1
-names internal/generate/templates.go formField/f 1
-names internal/generate/templates.go formField/m 1
-names internal/generate/templates.go formField/r 1
 names internal/generate/templates.go formFoot/r 1
 names internal/generate/templates.go formHTML/b 1
 names internal/generate/templates.go formHTML/f 4
@@ -11480,39 +11447,23 @@ names internal/generate/wiring_test.go todaysDatabase/s 1
 columns internal/iconsets/iconsets.go 057bebfca96d 1
 columns internal/iconsets/iconsets.go 099f2416537f 1
 columns internal/iconsets/iconsets.go 197d5d1f17fe 1
-columns internal/iconsets/iconsets.go 1b464c2aa655 1
-columns internal/iconsets/iconsets.go 30ecd2546ae4 1
 columns internal/iconsets/iconsets.go 3233e807c813 1
-columns internal/iconsets/iconsets.go 4c2e026f0d04 1
 columns internal/iconsets/iconsets.go 4cce05216edc 1
-columns internal/iconsets/iconsets.go 4d6c111cdb97 1
 columns internal/iconsets/iconsets.go 4fa12709bc9c 1
 columns internal/iconsets/iconsets.go 5058cc0f7346 1
 columns internal/iconsets/iconsets.go 55e83cff26d5 1
 columns internal/iconsets/iconsets.go 69bd66566ccb 1
-columns internal/iconsets/iconsets.go 731efa7f1882 1
 columns internal/iconsets/iconsets.go 76c0af5a2880 1
-columns internal/iconsets/iconsets.go 77aaa0e3a905 1 Font Awesome Free 7.3.1 path data for a Fiesta 1.4.0 slug; it cannot be wrapped
 columns internal/iconsets/iconsets.go 87d31eb013f4 1
 columns internal/iconsets/iconsets.go 908381d97af8 1
 columns internal/iconsets/iconsets.go 92850212a168 1
-columns internal/iconsets/iconsets.go 96b4914b8cc6 1
-columns internal/iconsets/iconsets.go a10f507243c3 1
 columns internal/iconsets/iconsets.go a74f8f95629d 1
 columns internal/iconsets/iconsets.go ac04f20a397d 1
-columns internal/iconsets/iconsets.go ade72e77d12f 1 Font Awesome Free 7.3.1 path data for a Fiesta 1.4.0 slug; it cannot be wrapped
 columns internal/iconsets/iconsets.go ae4da8c54204 1
-columns internal/iconsets/iconsets.go b50a30a0bccb 1
 columns internal/iconsets/iconsets.go bd6024200b4f 1
-columns internal/iconsets/iconsets.go bdbdffcfc4d8 1 Font Awesome Free 7.3.1 path data for a Fiesta 1.4.0 slug; it cannot be wrapped
-columns internal/iconsets/iconsets.go cf0d95453d1b 1
-columns internal/iconsets/iconsets.go d8338721f1ad 1 Font Awesome Free 7.3.1 path data for a Fiesta 1.4.0 slug; it cannot be wrapped
-columns internal/iconsets/iconsets.go e11abe971b33 1
 columns internal/iconsets/iconsets.go e571c820d3ff 1
-columns internal/iconsets/iconsets.go e5d2b11c250b 1
 columns internal/iconsets/iconsets.go e914468a8102 1
 columns internal/iconsets/iconsets.go ed08c3db4292 1
-columns internal/iconsets/iconsets.go f203ee34affa 1
 columns internal/iconsets/iconsets.go f52b299d0399 1
 func internal/iconsets/iconsets.go Render 51
 names internal/iconsets/iconsets.go -/b 1
@@ -13333,8 +13284,8 @@ columns manifest.go b6bd96ac1fe1 1
 columns manifest.go c9a6ae4b9769 1
 columns manifest.go e5ed3eeaa9e2 1
 columns manifest.go f5d5d1e5dc32 2
-file manifest.go - 677
-func manifest.go Resource.Validate 227
+file manifest.go - 675
+func manifest.go Resource.Validate 215
 func manifest.go Resource.checkGeneratedNames 56
 func manifest.go Resource.validateMoney 42
 names manifest.go -/w 1
@@ -20862,7 +20813,7 @@ columns ui/funcs.go b6d8b3a0ea2d 1
 columns ui/funcs.go cc779ca93205 1
 columns ui/funcs.go ce9bd82b0ad4 1
 columns ui/funcs.go dd0b575a0467 1
-file ui/funcs.go - 839 raised from 835 by list-row-date's review: optKey reads a field promoted through a nil embedded pointer as absent instead of panicking, as localizer does for L; raised from 833 by Fiesta 2: Funcs says no shell file is linked outside ui.Pages, and what a render in a shell layout binds instead; raised from 827 by page-weight 2: Funcs says what pageStylesheet links outside ui.Pages and how such a render binds its own
+file ui/funcs.go - 838 raised from 835 by list-row-date's review: optKey reads a field promoted through a nil embedded pointer as absent instead of panicking, as localizer does for L; raised from 833 by Fiesta 2: Funcs says no shell file is linked outside ui.Pages, and what a render in a shell layout binds instead; raised from 827 by page-weight 2: Funcs says what pageStylesheet links outside ui.Pages and how such a render binds its own
 func ui/funcs.go paginationItems 75
 func ui/funcs.go rowMenuItems 48
 names ui/funcs.go Funcs/c 1
@@ -21751,7 +21702,6 @@ columns ui/localefuncs_test.go 21e46ecb1209 1
 columns ui/localefuncs_test.go 2f44f2c8711c 1
 columns ui/localefuncs_test.go 35cac0e5afd9 1
 columns ui/localefuncs_test.go 42f88d410880 1
-columns ui/localefuncs_test.go 45d109891628 1
 columns ui/localefuncs_test.go 4900944d1d07 1
 columns ui/localefuncs_test.go 4d233a9ecfa3 1
 columns ui/localefuncs_test.go 5253f98951ae 1
@@ -24902,7 +24852,6 @@ columns ui/ui_test.go c637ca1636c0 1
 columns ui/ui_test.go c762093a1b1e 1
 columns ui/ui_test.go c76446a0193f 1
 columns ui/ui_test.go c76808c59e55 2
-columns ui/ui_test.go c7d4867e1333 1
 columns ui/ui_test.go c98464ab8526 1
 columns ui/ui_test.go ca084d3664ed 1
 columns ui/ui_test.go ca52b017183a 1
@@ -24955,7 +24904,6 @@ columns ui/ui_test.go e6400963e1e6 1
 columns ui/ui_test.go e82bc80c5966 1
 columns ui/ui_test.go e85f3524c9cf 1
 columns ui/ui_test.go e8df934e2f4b 1
-columns ui/ui_test.go e96b8c91e427 1
 columns ui/ui_test.go ec4a94dc8410 1
 columns ui/ui_test.go ed4b4b368a05 1
 columns ui/ui_test.go ed4fcad36148 1

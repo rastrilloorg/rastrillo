@@ -851,5 +851,5 @@ var documentedFuncs = []string{
 	"localizer", "withL", "money", "actor", "strong", "path",
 	"needs", "neededScripts", "pageStylesheet", "pageScripts", "date",
 	"Taround", "pageComponentStylesheets", "dataTable", "chartBar",
-	"chartLine", "chartSpark", "optTime", "siteHead",
+	"chartLine", "chartSpark", "optTime", "siteHead", "rteEditor",
 }

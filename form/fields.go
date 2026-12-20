@@ -96,6 +96,22 @@ type Field struct {
 	// record's fresh rendering, so the seed is never trusted as a value:
 	// it can only keep what the record still holds.
 	Stored *int64
+
+	// Normalize rewrites a Text or Textarea submission into the form it is
+	// stored in, before it is stored, echoed or checked against Required
+	// (Text after its trim). It is a plain func so that form needs no
+	// import of what supplies it: a rich-text field passes its rte.Field's
+	// NormalizeFor(r, name), which reads the request for the editor's mark
+	// (text typed without the editor is plain text, and keeps every
+	// character) and is what makes a scriptless or hand-made POST store
+	// what the editor would have. Required is checked against what
+	// Normalize returns, so Required means "has words" only if Normalize
+	// returns "" for a value with none: rte's does (empty lines, empty
+	// headings, marks around nothing and lines of Unicode spaces or
+	// invisible format characters all store as ""), and keeps a body
+	// holding only an atom.
+	// Other kinds ignore it.
+	Normalize func(string) string
 	// StoredNumber is a Number field's value as the form was drawn
 	// with it; nil on create and for an empty field. Text that is
 	// exactly its seed (SeedNumber's Value) keeps it unread, so an
@@ -136,6 +152,8 @@ type Parsed struct {
 //     "<Humanized name> is required".
 //   - Textarea keeps the raw submission; Required is checked against
 //     the trimmed text but never alters the value.
+//   - Text and Textarea with a Normalize store and echo its result, and
+//     Required is checked against that.
 //   - Money goes through ParseCents. Required is checked against the
 //     RAW text — "" is required-blank, while "0" is a present, valid
 //     zero — and a present-but-unparseable value reports the parse
@@ -246,22 +264,33 @@ func Parse(r *http.Request, fields ...Field) *Parsed {
 				continue
 			}
 			p.strings[f.Name] = v
-		case Textarea:
-			p.strings[f.Name] = raw
-			p.echo[f.Name] = raw
-			if f.Required && strings.TrimSpace(raw) == "" {
-				p.errs[f.Name] = Humanize(f.Name) + " is required"
-			}
-		default: // Text
-			v := strings.TrimSpace(raw)
-			p.strings[f.Name] = v
-			p.echo[f.Name] = v
-			if f.Required && v == "" {
-				p.errs[f.Name] = Humanize(f.Name) + " is required"
-			}
+		default:
+			p.parseText(f, raw)
 		}
 	}
 	return p
+}
+
+// Normalise once so Required, the echo after a refusal and a successful
+// write all see the same value. Textareas preserve significant spaces.
+func (parsed *Parsed) parseText(field Field, value string) {
+	if field.Kind != Textarea {
+		value = strings.TrimSpace(value)
+	}
+	if field.Normalize != nil {
+		value = field.Normalize(value)
+	}
+	parsed.strings[field.Name] = value
+	parsed.echo[field.Name] = value
+	if !field.Required {
+		return
+	}
+	if field.Kind == Textarea {
+		value = strings.TrimSpace(value)
+	}
+	if value == "" {
+		parsed.errs[field.Name] = Humanize(field.Name) + " is required"
+	}
 }
 
 // newParsed is a Parsed with every map made, so a field's result is

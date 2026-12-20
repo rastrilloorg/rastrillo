@@ -10,6 +10,20 @@ backwards from commits is a guess wearing a date.
 
 ## Unreleased
 
+**Added a rich-text field with optional pictures.** Use [`rte-field`](/docs/reference/rte) to edit HTML or Markdown. Writers can format text and links. With JavaScript off, the textarea keeps the source and a saved HTML draft opens with **Use HTML source** on. A new draft starts in plain text. Pass `"HTMLSource" false` for a prefilled plain-text draft.
+
+To [enable pictures](/docs/reference/rte#pictures), set `rte.Field.Pictures` for the current writer and draft. Connect your own upload handler, reference check and renderer. Writers can choose, drop or paste files before the first save. The stored block contains only a reference and the writer’s description. Use `Field.Read` for save and preview so an unfinished upload or a missing required description stops submission.
+
+To upgrade an existing form, follow these steps.
+
+1. [Mount `rte.Assets()`](/docs/reference/rte#mounting-the-assets) and link `rte.css` and `rte-field.js` from your layout. Pass `Base` to the partial if the app runs under a path prefix.
+2. For a generated editor, change the manifest field’s `kind` to `richtext` and optionally set `format = "markdown"`. Run `rastrillo generate` and commit the generated files. If you copied the form into `templates/`, replace its `field-textarea` call with the new `rte-field` call.
+3. The database column stays the same. Before serving plain text as HTML, [convert the stored values once](/docs/reference/rte#switching-a-plain-text-column) so a literal `<` cannot hide words. Leave existing editor HTML as it is.
+
+For forms you write yourself, `form.Field.Normalize` rewrites `Text` or `Textarea` input before validation and display. Use `rte.Field.NormalizeFor` for a text editor and `Render` to show its content. Use `Text` for search and `rte.Atom` for custom blocks or inline content.
+
+The Go manifest API adds `rastrillo.RichText`, `rastrillo.FormatMarkdown` and `Format` on `Column` and `Field`. `ui.Pages` and `ui.Funcs` include `rteEditor`. The toolbar uses eight new icon names, `bold`, `italic`, `link`, `heading-2`, `heading-3`, `list`, `list-ordered` and `image`. The module ships a pinned copy of ProseMirror. The HTML reader uses `golang.org/x/net/html`.
+
 **Added: HTML on list mail.** Set `ListMessage.HTML` to send a `multipart/alternative` message with the text part first and the HTML part second. The message keeps the list headers, including `List-Id`, the one-click unsubscribe pair, `Message-Id` and `Reply-To`. `Body` is still required. Without `HTML`, `SendList` behaves as before. If you wrap a sender, pass the whole message through and implement `SendsListHTML`. For the header requirements and reasons `SendList` can refuse HTML, see [HTML on list mail](/docs/reference/mail#html-on-list-mail).
 
 **Added: stop background work by a deadline.** `Group.Shutdown(ctx)` stops a `background.Group` as `Stop` does, but waits only until `ctx` ends, and returns `ctx.Err()` if work is still running. Only the wait has a deadline; the work carries on until it returns or the process exits. `Group.Running()` names the work running now, so you can log what held a shutdown up. Use them when a deploy is waiting for your process to exit: `Stop` waits as long as the work takes, which kept one app's socket closed for 71 seconds. `Stop` still waits that long, and `Serve` still calls it, so an app on `Options.Background` waits as long as before; giving `Serve` a deadline is #699. One change to `Stop`: a `Loop` no longer starts another pass once its group is stopping. See [background](/docs/reference/background#stopping).

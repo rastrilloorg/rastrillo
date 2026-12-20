@@ -69,7 +69,7 @@ type Field struct {
 	Required bool   `json:"required"`
 }
 
-// The kinds beyond the manifest's own (text, textarea, money).
+// The kinds beyond the manifest's own (text, textarea, richtext, money).
 const (
 	kindInteger = "integer"
 	kindTime    = "time"

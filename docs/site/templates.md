@@ -71,7 +71,7 @@ layout can show a notice. See [Forms](/docs/forms).
 
 `ui.Pages` registers the template functions `dict`, `list`, `menuGroup`,
 `searchClear`, `icon`, `iconAssets`, `opt`, `optTime`, `stageArt`, `displayURL`,
-`safeHref`, `rowMenuItems`, `paginationItems`, `localizer`, `withL`,
+`safeHref`, `rowMenuItems`, `paginationItems`, `rteEditor`, `localizer`, `withL`,
 `path`, `needs`, `pageStylesheet`, `pageScripts`, `neededScripts` and
 `siteHead`.
 It also registers the locale functions `T`, `Tf`, `Tbdi`, `Taround`,
@@ -242,15 +242,15 @@ actor         field            form-foot           pagination
 api-tokens    field-check      job-status          person
 back-nav      field-date       list-bar            region:notice
 badge         field-daterange  list-bar-search     row-menu
-bulk-bar      field-datetime   list-row-action     scheme-menu
-callout       field-money      list-search-submit  seg-tabs
-chart-bar     field-number     live-head           signin
-chart-line    field-select     locale-menu         signin-title
-choice-field  field-text       media-grid          signin-head
-confirm-form  field-textarea   meter               sparkline
-data-table    field-time       notice              stat
-detail-list   field-url        page-header         status-pill
-dropdown      form-error
+bulk-bar      field-datetime   list-row-action     rte-field
+callout       field-money      list-search-submit  scheme-menu
+chart-bar     field-number     live-head           seg-tabs
+chart-line    field-select     locale-menu         signin
+choice-field  field-text       media-grid          signin-title
+confirm-form  field-textarea   meter               signin-head
+data-table    field-time       notice              sparkline
+detail-list   field-url        page-header         stat
+dropdown      form-error                           status-pill
 empty-state
 error-page                                      signin-app-problem
               form-error                        signin-forget-way
@@ -287,6 +287,8 @@ switch beside it: three icon buttons, Light, Dark and System; see
 calls it. `description`, `image`, `image-alt`, `share-title` and
 `share-path` are blocks a page defines to change them. See
 [Icons and link previews](#icons-and-link-previews).
+
+`rte-field` is the rich-text field. It needs `rte`'s files mounted and linked from your layout; see [rte](/docs/reference/rte).
 
 Each partial's file carries its data contract in a comment above the
 `{{define}}`, and `ui_test.go`'s `TestAllPartialsAreDefined` is the

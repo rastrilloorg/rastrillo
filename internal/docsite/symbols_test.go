@@ -91,6 +91,7 @@ var referencePages = map[string]string{
 	"instance":      "reference/instance",
 	"roster":        "reference/roster",
 	"rootcall":      "reference/rootcall",
+	"rte":           "reference/rte",
 	".":             "reference/rastrillo",
 
 	// Its own gofmt block: a key this long would realign every line above.

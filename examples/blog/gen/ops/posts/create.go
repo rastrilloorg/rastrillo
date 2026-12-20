@@ -23,7 +23,7 @@ func Create(ctx context.Context, rc *rastrillo.Ctx, in CreateInput) (Post, error
 	}
 	id, err := postsstore.New(rc.DB).CreatePost(ctx, postsstore.CreatePostParams{
 		Title: strings.TrimSpace(in.Title.Value),
-		Body:  in.Body.Value,
+		Body:  PostBodyEditor.Normalize(in.Body.Value),
 		Now:   time.Now().UTC().Format(time.RFC3339),
 	})
 	if err != nil {

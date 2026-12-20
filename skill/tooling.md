@@ -45,7 +45,7 @@ pre-move path) is frozen at v0.23.0 and its pin test cannot see it: a
 current doctor exits 5 and prints the migration. docs/site/cli.md
 
 Manifests: a `manifest/*.toml` resource generates CRUD screens — field
-kinds text, textarea, money; no relations; `scope = "user"`
+kinds text, textarea, richtext, money; no relations; `scope = "user"`
 owner-filters by session subject; without it `op.DefaultPolicy` refuses
 visitors not signed in and a new app's `authorize` admits only admins,
 so mount both behind the session guard. `gen.Router` takes `gen.Boot`'s

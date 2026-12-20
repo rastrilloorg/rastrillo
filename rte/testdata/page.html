@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>rte test page</title>
+<link rel="stylesheet" href="/styles/prosemirror.css">
+<link rel="stylesheet" href="/styles/editor.css">
+<link rel="stylesheet" href="/styles/popover.css">
+<style>
+  body { font-family: sans-serif; margin: 2rem; max-width: 40rem; }
+  .rte-editor { font-size: 16px; line-height: 22.4px; }
+  .tag { background: #eef; border-radius: 3px; padding: 0 .2em; }
+  .card { border: 1px dashed #888; display: block; padding: .2em; }
+</style>
+<body>
+<form id="form" onsubmit="return false">
+  <label for="subject">Subject</label>
+  <input id="subject" name="subject" required>
+
+  <label for="body">Body</label>
+  <div role="toolbar" aria-label="Formatting" id="toolbar" hidden>
+    <button type="button" data-cmd="bold" aria-label="Bold">B</button>
+    <button type="button" data-cmd="italic" aria-label="Italic">I</button>
+    <button type="button" data-cmd="heading" aria-label="Heading">H</button>
+    <button type="button" data-cmd="subheading" aria-label="Subheading">h</button>
+    <button type="button" data-cmd="insertUnorderedList" aria-label="Bulleted list">•</button>
+    <button type="button" data-cmd="insertOrderedList" aria-label="Numbered list">1.</button>
+    <button type="button" data-cmd="link" aria-label="Link">🔗</button>
+  </div>
+  <textarea id="body" name="body" required data-placeholder="Write…"></textarea>
+
+  <label for="marks">Marks fixture</label>
+  <textarea id="marks" name="marks">[**_x_**](https://example.com)</textarea>
+
+  <div id="later"></div>
+</form>
+<div id="menu" aria-label="Insert">
+  <button type="button" data-rte-item data-kind="tag" data-name="alpha">tag alpha</button>
+  <button type="button" data-rte-item data-kind="tag" data-name="beta">tag beta</button>
+  <button type="button" data-rte-item data-kind="card" data-id="7" data-line-start>card 7</button>
+</div>
+<div id="link-popover"></div>
+<button type="button" id="outside">Somewhere else</button>
+<button type="button" id="upload-card">Add a card that uploads</button>
+<button type="button" id="pick">Pick a file</button>
+
+<script type="module">
+import { keymap } from "../static/prosemirror/prosemirror.js";
+import { makeSchema } from "../static/rte-schema.js";
+import { mountEditor, mountAll, plainTextOf } from "../static/rte-editor.js";
+import { insertAtom } from "../static/rte-commands.js";
+import { pendingPlugin, awaitAtom, newPendingId } from "../static/rte-pending.js";
+import { pickFile, postFile } from "../static/rte-upload.js";
+import { insertPendingAtGap, strayDropGuard } from "../static/rte-drop.js";
+import { triggerPlugin, closeTrigger } from "../static/rte-trigger.js";
+import { plainParts } from "../static/rte-paste.js";
+import { testCodec } from "./test-codec.js";
+
+const params = new URLSearchParams(location.search);
+const events = { input: 0, change: 0, settled: 0, pageEscape: 0, appEnter: 0 };
+window.__events = events;
+window.__mod = /Mac|iP(hone|[oa]d)/.test(navigator.platform) ? "meta" : "ctrl";
+for (const id of ["body", "subject"]) {
+  const f = document.getElementById(id);
+  f.addEventListener("input", () => { events[id + "Input"] = (events[id + "Input"] || 0) + 1; events.input++; });
+  f.addEventListener("change", () => { events[id + "Change"] = (events[id + "Change"] || 0) + 1; events.change++; });
+  f.addEventListener("rte:settled", () => { events.settled++; });
+}
+// A page-level Escape listener, standing in for a modal that closes on
+// Escape: an open menu must keep the key from reaching it.
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") events.pageEscape++; });
+
+const tag = {
+  attrs: { name: {} },
+  text: (n) => n.attrs.name,
+  toDOM: (n) => ["span", { class: "tag", "data-tag": n.attrs.name, contenteditable: "false", tabindex: "0" }, n.attrs.name],
+  parseDOM: [{ tag: "span[data-tag]", getAttrs: (el) => ({ name: el.getAttribute("data-tag") }) }],
+};
+// A card can be pending: in the document already, waiting on work (an upload)
+// to finish it. The codec stores a pending card as nothing at all.
+const card = {
+  attrs: { id: {}, pending: { default: "" } },
+  text: (n) => n.attrs.id,
+  toDOM: (n) => ["div", {
+    class: "card", "data-card": n.attrs.id, contenteditable: "false",
+    ...(n.attrs.pending ? { "data-pending": n.attrs.pending } : {}),
+  }, "card " + n.attrs.id],
+  parseDOM: [{ tag: "div[data-card]", getAttrs: (el) => ({ id: el.getAttribute("data-card"), pending: el.getAttribute("data-pending") || "" }) }],
+};
+const bodySchema = makeSchema({ inlineAtoms: { tag }, blockAtoms: { card } });
+const subjectSchema = makeSchema({ single: true, inlineAtoms: { tag } });
+
+// ?appenter=1 adds an app plugin that takes Enter. App plugins run before
+// rte's own keys, so it must win.
+const appPlugins = params.has("appenter")
+  ? [keymap({ Enter: () => { events.appEnter++; return true; } })]
+  : [];
+
+// ?details=1 puts the menu inside a <details> the page opens in place, the
+// way an app with its own Insert button does: the menu is revealed by opening
+// the details rather than floated at the caret, and a click on an item while
+// no trigger is open still inserts at the caret.
+const detailsBox = params.has("details") ? document.createElement("details") : null;
+if (detailsBox) {
+  const menuEl = document.getElementById("menu");
+  detailsBox.id = "menu-box";
+  detailsBox.innerHTML = "<summary>Insert</summary>";
+  menuEl.replaceWith(detailsBox);
+  detailsBox.append(menuEl);
+}
+
+// The trigger menu's app half: which atom each button inserts.
+const menu = triggerPlugin({
+  char: "{",
+  menu: document.getElementById("menu"),
+  ...(detailsBox ? {
+    reveal: (_menu, open) => { detailsBox.open = open; },
+    pickWhenClosed: true,
+    roles: false,
+  } : {}),
+  choose(view, button, range) {
+    if (button.dataset.kind === "card") {
+      range.run(insertAtom("card", { id: button.dataset.id }, { ownLine: true }));
+      return;
+    }
+    const tagThenSpace = (state, dispatch) =>
+      insertAtom("tag", { name: button.dataset.name })(state, dispatch && ((tr) => dispatch(tr.insertText(" "))));
+    range.run(tagThenSpace);
+  },
+});
+
+// A stand-in for an app's link rule: https and mailto only.
+function validate(typed) {
+  const s = String(typed || "").trim();
+  if (!s || /[\s"'<>]/.test(s)) return "";
+  try {
+    const u = new URL(s);
+    return (u.protocol === "https:" && u.host) || u.protocol === "mailto:" ? s : "";
+  } catch {
+    return "";
+  }
+}
+
+const links = {
+  popover: document.getElementById("link-popover"),
+  words: { label: "Link address", add: "Add link", cancel: "Cancel", remove: "Remove link", invalid: "Use an https address", pages: "Your pages", or: "or" },
+  validate,
+  pages: [{ value: "page:7", title: "What to bring", path: "/what-to-bring" }],
+};
+
+// The app's clipboard reader: plain text only, through rte's own mapper. A
+// drag's words arrive here too.
+const paste = {
+  parts(data) {
+    const text = data && data.getData("text/plain");
+    // A clipboard the app reads as holding nothing it can take.
+    if (text === "[nothing]") return [];
+    return text ? plainParts(text, { single: false }).parts : null;
+  },
+};
+
+// The app's hook for dropped files: anything that is not an image is refused
+// whole (named in __refused) and nothing goes in. Images go in as pending
+// cards at the gap, all at once, and upload together; each settles as its
+// own upload answers.
+const drop = {
+  files(list, { view, gap }) {
+    const refused = list.filter((f) => !String(f.type).startsWith("image/"));
+    if (refused.length) {
+      window.__refused = refused.map((f) => f.name);
+      return;
+    }
+    if (gap === null) return;
+    const items = list.map(() => {
+      const id = newPendingId();
+      return { id, node: bodySchema.nodes.card.create({ id: "", pending: id }) };
+    });
+    insertPendingAtGap(view, gap, items);
+    items.forEach((item, i) => awaitAtom(view, item.id,
+      postFile("/upload", list[i], { fields: { x: "ok" } }).then((r) => (r.ok ? { id: r.data.name } : null))));
+  },
+};
+
+const optionsFor = (field) => field.id === "subject" || field.dataset.single !== undefined
+  ? { schema: subjectSchema, codec: testCodec, single: true, historyDelay: 500 }
+  : {
+    schema: bodySchema,
+    codec: testCodec,
+    toolbar: field.id === "body" ? document.getElementById("toolbar") : null,
+    plugins: field.id === "body" ? [...appPlugins, menu, pendingPlugin({ attr: "pending" })] : [],
+    links: field.id === "body" ? links : null,
+    paste: field.id === "body" ? paste : null,
+    drop: field.id === "body" ? drop : null,
+    historyDelay: 500,
+  };
+
+const handles = mountAll("#subject, #body, #marks, [data-late]", optionsFor, { remountEvent: "test:inject" });
+window.__rte = Object.fromEntries(handles.map((h) => [h.field.id, h]));
+window.__mountEditor = mountEditor;
+window.__plainTextOf = plainTextOf;
+// What the last copy put on the clipboard as plain text. Read in a document
+// listener, which runs after the editor's own copy handler has filled it.
+document.addEventListener("copy", (e) => { window.__copied = e.clipboardData.getData("text/plain"); });
+if (detailsBox) {
+  // The page shutting the details (a click past it, in an app) closes the
+  // trigger too, so Enter stops choosing from a menu nobody can see.
+  detailsBox.addEventListener("toggle", () => { if (!detailsBox.open) closeTrigger(window.__rte.body.view); });
+}
+
+// Work the test finishes by hand: __work(id) is a promise that
+// __settle(id, value) resolves (an object settles the card, null fails it) and
+// __reject(id) rejects.
+const works = new Map();
+window.__work = (id) => new Promise((resolve, reject) => works.set(id, { resolve, reject }));
+window.__settle = (id, value) => { works.get(id).resolve(value); return true; };
+window.__reject = (id) => { works.get(id).reject(new Error("failed")); return true; };
+window.__awaited = {};
+// #upload-card puts a pending card in at the body's caret, the way an app's
+// upload does: the id is registered, then the card goes in, then the work is
+// awaited.
+document.getElementById("upload-card").addEventListener("click", () => {
+  const view = window.__rte.body.view;
+  const id = newPendingId();
+  window.__lastPending = id;
+  awaitAtom(view, id, window.__work(id), {
+    insert: () => insertAtom("card", { id: "", pending: id }, { ownLine: true })(view.state, view.dispatch),
+  }).then((answer) => { window.__awaited[id] = answer; });
+});
+// #pick opens the file dialog and says what came back.
+document.getElementById("pick").addEventListener("click", () => {
+  window.__picked = undefined;
+  pickFile({ accept: "image/png" }).then((file) => { window.__picked = file ? file.name : null; });
+});
+
+// A drop that misses both editors stays on this page.
+strayDropGuard(document.getElementById("form"));
+// Read back after a drop: a page the browser navigated away from has lost it.
+window.__alive = String(Math.random());
+// Whether each dragover and drop that reached the window had been refused by
+// something on the way. Recorded in the bubble phase, after the form's guard.
+window.__dropsPrevented = [];
+for (const type of ["dragover", "drop"]) {
+  window.addEventListener(type, (e) => {
+    window.__dropsPrevented.push(type + ":" + (e.target.id || e.target.nodeName) + ":" + e.defaultPrevented);
+  });
+}
+
+document.body.setAttribute("data-ready", "");
+</script>
+<script>
+window.addEventListener("error", (e) => { window.__loadError = String(e.message); });
+</script>
+</body>
+</html>

@@ -32,7 +32,7 @@ func Handle(ctx *rastrillo.Ctx, w http.ResponseWriter, r *http.Request) {
 		EditHref:  basepath.Path(r, fmt.Sprintf("/admin/posts/%d/edit", id)),
 		Fields: map[string]string{
 			"Title": n.Title,
-			"Body":  n.Body,
+			"Body":  ops_posts.PostBodyEditor.Text(n.Body),
 		},
 	})
 }

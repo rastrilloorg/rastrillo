@@ -603,24 +603,8 @@ func families() []family {
 					},
 				},
 				fieldNumberDoc(),
-				{
-					Name:  "field-textarea",
-					Blurb: "field-text's wrapper around a textarea.",
-					Wrap:  wrapForm,
-					States: []sample{
-						{State: "Bare", Data: map[string]any{"Name": "ta_bare", "Label": "Notes", "Rows": 3}},
-						{State: "With a hint", Data: map[string]any{
-							"Name": "ta_hint", "Label": "Bio", "Rows": 3, "Hint": "Shown on your profile.",
-						}},
-						{State: "With an error", Data: map[string]any{
-							"Name": "ta_error", "Label": "Summary", "Rows": 3,
-							"Value": "…", "Error": "A summary needs at least twenty characters.",
-						}},
-						{State: "Required", Data: map[string]any{
-							"Name": "ta_required", "Label": "Reason for refund", "Rows": 3, "Required": true,
-						}},
-					},
-				},
+				textAreaDoc(),
+				richTextDoc(),
 			},
 		},
 		{

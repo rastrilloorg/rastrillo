@@ -1,0 +1,101 @@
+func stored(t *testing.T, db *sql.DB, q string) string {
+	t.Helper()
+	var v string
+	if err := db.QueryRow(q).Scan(&v); err != nil {
+		t.Fatalf("%s: %v", q, err)
+	}
+	return v
+}
+
+func TestFlows(t *testing.T) {
+	h, db := start(t, append(append([]string(nil), articlesstore.Migrations...), journalsstore.Migrations...), nil)
+
+	t.Run("new form", func(t *testing.T) {
+		want(t, do(t, h, "GET", "/articles/new", nil), 200,
+			`name="Body"`, `data-rst-rte-format="markdown"`,
+			`name="Summary"`, `data-rst-rte-format="html"`)
+	})
+
+	t.Run("hostile create", func(t *testing.T) {
+		form := url.Values{
+			"Title":   {"T"},
+			"Summary": {`<p onclick="x()">Hi <b>there</b></p><script>alert(1)</script>`},
+			"Body":    {"# Head\n\n**bold**"},
+			// What the mounted editor posts beside an HTML field: its
+			// value is read as HTML (and still normalised).
+			"Summary.rte": {"1"},
+		}
+		want(t, do(t, h, "POST", "/articles", form), 303)
+		if got := stored(t, db, "SELECT summary FROM articles"); got != "<p>Hi <strong>there</strong></p>" {
+			t.Errorf("summary stored %q", got)
+		}
+		// A Markdown "#" is the field's heading, which it writes as "##".
+		if got := stored(t, db, "SELECT body FROM articles"); got != "## Head\n\n**bold**" {
+			t.Errorf("body stored %q", got)
+		}
+	})
+
+	t.Run("scriptless create", func(t *testing.T) {
+		// Typed into the bare textarea: no mark, so plain text, every
+		// character kept.
+		want(t, do(t, h, "POST", "/articles", url.Values{"Title": {"S"}, "Summary": {"x<y\r\nuse <b> for bold"}, "Body": {"b"}}), 303)
+		if got := stored(t, db, "SELECT summary FROM articles WHERE title = 'S'"); got != "<p>x&lt;y</p>\n<p>use &lt;b&gt; for bold</p>" {
+			t.Errorf("summary stored %q", got)
+		}
+	})
+
+	t.Run("markup with no words is not a required body", func(t *testing.T) {
+		want(t, do(t, h, "POST", "/journals", url.Values{"Title": {"T"}, "Entry": {"<p></p><p> </p>"}, "Entry.rte": {"1"}}), 400, "Entry is required")
+	})
+
+	t.Run("operation required is what normalize stores", func(t *testing.T) {
+		// The operation's own check, reached without a form (as the API
+		// door reaches it): a value Normalize stores as "" is not a body,
+		// though Text gives it a direction mark or a soft hyphen.
+		check := func(v string) map[string]string {
+			return ops_journals.ValidateCreate(ops_journals.CreateInput{Title: op.Some("J"), Entry: op.Some(v)})
+		}
+		for _, v := range []string{"<p></p>", "<p>\u200e</p>", "<p>&shy;</p>", "<p>\u00a0\u200b</p>"} {
+			if errs := check(v); errs["Entry"] != "Entry is required" {
+				t.Errorf("Entry %q, which Normalize stores as %q, passed Required: %v", v, ops_journals.JournalEntryEditor.Normalize(v), errs)
+			}
+		}
+		if errs := check("<p>\u200ea</p>"); len(errs) != 0 {
+			t.Errorf("a word after a direction mark failed: %v", errs)
+		}
+	})
+
+	t.Run("edit shows what would be stored", func(t *testing.T) {
+		exec(t, db, `UPDATE articles SET summary = '<p style="color:red">old</p>'`)
+		// Native submission must keep the same normalised source.
+		body := want(t, do(t, h, "GET", "/articles/1/edit", nil), 200, `&lt;p&gt;old&lt;/p&gt;</textarea>`)
+		if strings.Contains(body, "style") {
+			t.Errorf("the edit form carries the stored style attribute:\n%s", body)
+		}
+	})
+
+	t.Run("show reads as words", func(t *testing.T) {
+		body := want(t, do(t, h, "GET", "/articles/1", nil), 200, "Head")
+		if strings.Contains(body, "**bold**") || strings.Contains(body, "&lt;p&gt;") {
+			t.Errorf("the show page shows stored markup:\n%s", body)
+		}
+	})
+
+	t.Run("edit advanced", func(t *testing.T) {
+		want(t, do(t, h, "POST", "/articles/1/edit-advanced", url.Values{"Notes": {"<p>n<iframe></iframe></p>"}, "Notes.rte": {"1"}}), 303)
+		if got := stored(t, db, "SELECT notes FROM articles WHERE id = 1"); got != "<p>n</p>" {
+			t.Errorf("notes stored %q", got)
+		}
+	})
+
+	t.Run("mergeable", func(t *testing.T) {
+		want(t, do(t, h, "POST", "/journals", url.Values{"Title": {"J"}, "Entry": {"<p onclick=x>a</p>"}, "Entry.rte": {"1"}}), 303)
+		want(t, do(t, h, "POST", "/journals/1/edit-basics", url.Values{"Title": {"J"}, "Entry": {"<h2 style=x>b</h2>"}, "Entry.rte": {"1"}}), 303)
+		// A mergeable store keeps each change as an event, so the
+		// events are what must hold only normalised values.
+		events := stored(t, db, "SELECT group_concat(payload, ' ') FROM eventlog")
+		if !strings.Contains(events, "h2") || strings.Contains(events, "style") || strings.Contains(events, "onclick") {
+			t.Errorf("the events hold %s", events)
+		}
+	})
+}

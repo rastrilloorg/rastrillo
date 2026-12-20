@@ -36,6 +36,10 @@ const (
 	Text     Kind = "text"
 	Textarea Kind = "textarea"
 	Money    Kind = "money"
+
+	// RichText values pass through the same generated rte.Field on
+	// form and API writes, so neither route bypasses normalisation.
+	RichText Kind = "richtext"
 )
 
 // StoreKind categorizes how a resource's data is stored and synchronized.
@@ -183,6 +187,10 @@ type List struct {
 type Column struct {
 	Field string `json:"field" toml:"field"`
 	Kind  Kind   `json:"kind" toml:"kind"` // zero value means Text
+	// Format is how a RichText column is stored: "" for HTML or
+	// FormatMarkdown. Only RichText takes one. omitempty keeps every
+	// manifest without a format byte-identical in gen/manifest.json.
+	Format string `json:"format,omitempty" toml:"format"`
 }
 
 // Form describes the form views for creating and editing a resource.
@@ -196,6 +204,8 @@ type Field struct {
 	Name     string `json:"name" toml:"name"`
 	Kind     Kind   `json:"kind" toml:"kind"` // zero value means Text
 	Required bool   `json:"required" toml:"required"`
+	// Format is as Column's: "" (HTML) or FormatMarkdown, RichText only.
+	Format string `json:"format,omitempty" toml:"format"`
 }
 
 // Validate checks the resource declaration for consistency and validity.
@@ -263,20 +273,8 @@ func (r *Resource) Validate() error {
 		return fmt.Errorf("scope: unknown value %q", r.Scope)
 	}
 
-	for _, col := range r.List.Columns {
-		if col.Kind != Text && col.Kind != Textarea && col.Kind != Money {
-			return fmt.Errorf("kind: unknown value %q", col.Kind)
-		}
-	}
-	for _, fld := range r.Form.Basics {
-		if fld.Kind != Text && fld.Kind != Textarea && fld.Kind != Money {
-			return fmt.Errorf("kind: unknown value %q", fld.Kind)
-		}
-	}
-	for _, fld := range r.Form.Advanced {
-		if fld.Kind != Text && fld.Kind != Textarea && fld.Kind != Money {
-			return fmt.Errorf("kind: unknown value %q", fld.Kind)
-		}
+	if err := r.checkKinds(); err != nil {
+		return err
 	}
 
 	if len(r.List.Columns) == 0 && len(r.Form.Basics) == 0 && len(r.Form.Advanced) == 0 {

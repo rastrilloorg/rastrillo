@@ -1500,6 +1500,7 @@ var previewMobileHeights = map[string]int{
 	"partial-page-header":             216,
 	"partial-pagination":              176,
 	"partial-api-tokens":              2080, // the form's choice cards stack, and each list row stacks its four labelled facts under the identity
+	"partial-rte-field":               323,  // The toolbar wraps at 320px.
 	"screen-signin-ask":               649,
 	"screen-signin-continue":          560,
 	"screen-signin-problem-keymail":   693,
@@ -1669,45 +1670,6 @@ func heightOf(id string) int {
 	return previewHeight
 }
 
-// previewScripts names the framework scripts one sample needs, by the
-// attribute — or, for the menus, the class — each of them boots on. A
-// sample that needs none — most of them — gets a document with no
-// script in it at all, which is both smaller and the truth about that
-// component.
-//
-// fiesta.js is here for the menus because light dismiss is the one
-// thing a <details> menu cannot do by itself, and a preview that cannot
-// do it teaches the opposite: a reader who clicks away from an open
-// menu in the frame and watches it stay open has been told, by the
-// page, that menus do not close. It costs one script tag in each frame
-// that holds a menu. A switch is here for the same reason: its knob
-// slides only with fiesta.js, and a preview whose knob will not drag
-// says switches do not. rastrillo.js polls, and nothing else.
-var previewScripts = []struct {
-	asset string
-	hooks []string
-}{
-	{"fiesta.js", []string{"rst-dropdown", "rst-row-menu", "rst-switch"}},
-	{"rastrillo.js", []string{"data-poll"}},
-	{"busy.js", []string{"data-busy"}},
-	// light.js is here for the same reason as fiesta.js: a preview whose
-	// buttons never catch a sheen and whose cards never breathe says the
-	// depth design is still, which is the one thing the file exists to
-	// disprove. The hooks are the families it writes on (C16).
-	{"light.js", []string{"rst-btn", "rst-box", "rst-card", "rst-stats", "rst-list", "rst-switch"}},
-	{"anchor.js", []string{"rst-dropdown"}},
-	{"select.js", []string{"data-rst-select"}},
-	// calendar.js comes FIRST, and the order is load-bearing here in a
-	// way it is not on an ordinary page. datetime.js scans the moment it
-	// runs, and loaded before calendar.js it finds no factory: every
-	// field in the frame enhances without a calendar, and the button
-	// falls back to the browser's own picker, the control this overlay
-	// exists to replace. Same hooks, because calendar.js draws
-	// nothing on its own and a frame needs the pair or neither.
-	{"calendar.js", []string{"data-rst-date", "data-rst-time", "data-rst-range"}},
-	{"datetime.js", []string{"data-rst-date", "data-rst-time", "data-rst-range"}},
-}
-
 // previewDocStyled builds the document one example is previewed in,
 // which is written to a file of its own: the tree's own stylesheets by
 // absolute path (so the browser has them cached from the gallery), the
@@ -1763,14 +1725,7 @@ func previewDocStyled(mount, theme, locale, title, style, body string) string {
 	b.WriteString("body:has(> [rst-shell-topbar], > [rst-shell-sidebar], > [rst-backdrop], > [rst-stage]) { padding: 0; }\n")
 	b.WriteString(sampleColumns(body) + style)
 	b.WriteString("</style>\n")
-	for _, s := range previewScripts {
-		for _, hook := range s.hooks {
-			if strings.Contains(body, hook) {
-				b.WriteString(`<script defer src="` + assetURL(mount, s.asset) + `"></script>` + "\n")
-				break
-			}
-		}
-	}
+	b.WriteString(previewAssets(mount, body))
 	b.WriteString("</head>\n<body>\n")
 	b.WriteString(body)
 	// The sink. Every form in a preview is aimed at it (see deaden), so

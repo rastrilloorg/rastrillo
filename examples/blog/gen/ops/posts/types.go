@@ -16,6 +16,7 @@ import (
 
 	"amadan.net/rastrillo/rastrillo"
 	"amadan.net/rastrillo/rastrillo/op"
+	"amadan.net/rastrillo/rastrillo/rte"
 	postsstore "blog/gen/store/posts"
 )
 
@@ -103,6 +104,13 @@ var (
 	UpdateOp = rastrillo.Operation{ID: "posts.update", Resource: "posts", Scoped: false, Access: rastrillo.Write}
 	DeleteOp = rastrillo.Operation{ID: "posts.delete", Resource: "posts", Scoped: false, Access: rastrillo.Write}
 )
+
+// PostBodyEditor is what Body allows and how it is stored. Create and
+// Update store what its Normalize returns, which reads an API value as
+// the format's own markup; the form parses with its NormalizeFor first,
+// which reads text typed without the editor as text, and hands it to
+// rte-field; a page shows the stored value through its Render.
+var PostBodyEditor = rte.Field{}
 
 // ValidateCreate is Create's checks with no write. A page door whose
 // form did not parse calls it instead of Create and shows both sets of

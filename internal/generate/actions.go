@@ -278,17 +278,26 @@ func mainSubColumns(r rastrillo.Resource) (main column, sub column, hasSub bool)
 
 // fieldsMapLiteral renders a map[string]string literal of r's
 // columns off record v, keyed by declared name: show.html's Fields
-// and the Edit half of form.html's. In show, a money column reads the
-// <field>Text local displayStmts formatted; a form shows money through
-// formView.Money instead, so withMoney false leaves it out.
-func fieldsMapLiteral(r rastrillo.Resource, v string, withMoney bool) string {
+// (show true) and the Edit half of form.html's. In show, a money
+// column reads the <field>Text local displayStmts formatted; a form
+// shows money through formView.Money instead, so a form leaves it out.
+//
+// A detail-list needs plain words. On edit, normalise old rows before
+// mounting the editor so stray style attributes cannot trip the CSP.
+func fieldsMapLiteral(r rastrillo.Resource, v string, show bool) string {
 	var b strings.Builder
 	b.WriteString("map[string]string{\n")
 	for _, c := range columns(r) {
 		switch {
+		case c.Kind == rastrillo.RichText && show:
+			fmt.Fprintf(&b, "%q: %s.Text(%s.%s),\n", c.Name,
+				editorExpr(r, c.Name), v, c.Name)
+		case c.Kind == rastrillo.RichText:
+			fmt.Fprintf(&b, "%q: %s.Normalize(%s.%s),\n", c.Name,
+				editorExpr(r, c.Name), v, c.Name)
 		case c.Kind != rastrillo.Money:
 			fmt.Fprintf(&b, "%q: %s.%s,\n", c.Name, v, c.Name)
-		case withMoney:
+		case show:
 			fmt.Fprintf(&b, "%q: %sText,\n", c.Name, lowerFirst(c.Name))
 		}
 	}
@@ -471,6 +480,12 @@ type showView struct {
 // every field's entry to Tf, and a missing one is a nil map that
 // interpolates nothing. Money, for a resource with money fields, is
 // each one's input across both groups: text, locale, currency and seed.
+//
+// With richtext fields it gains an Editor method, which form.html
+// calls for each one's rte-field: the operations package's var for the
+// field, so the page and the server read one rte.Field. A method, not
+// a field, so no view literal can leave it out and hand rte-field the
+// zero rte.Field (the full editor storing HTML) by accident.
 func formViewType(r rastrillo.Resource) string {
 	money := ""
 	if r.HasMoney() {
@@ -486,7 +501,7 @@ type formView struct {
 ` + money + `	BasicsAction   string
 	AdvancedAction string
 }
-`
+` + editorMethod(r)
 }
 
 // currencyImport is the import line an action that formats amounts
@@ -595,10 +610,10 @@ const pageSize = 10
 	b.WriteString("total, rows := res.Total, res.Items\n")
 
 	b.WriteString("\nitems := make([]listRow, 0, len(rows))\nfor _, n := range rows {\n")
-	mainExpr := displayStmts(&b, "n", main, "n.ID")
+	mainExpr := displayStmts(&b, r, "n", main, "n.ID")
 	subExpr := `""`
 	if hasSub {
-		subExpr = displayStmts(&b, "n", sub, "n.ID")
+		subExpr = displayStmts(&b, r, "n", sub, "n.ID")
 	}
 	fmt.Fprintf(&b, `items = append(items, listRow{
 		Href: basepath.Path(r, fmt.Sprintf(%q, n.ID)),
@@ -798,13 +813,9 @@ func actionIndexPOST(r rastrillo.Resource, module string) string {
 	money := moneyFields(order)
 
 	var b strings.Builder
-	b.WriteString("import (\n")
-	if canFail {
-		b.WriteString("\t\"errors\"\n")
-	}
-	b.WriteString("\t\"fmt\"\n")
-	b.WriteString("\t\"net/http\"\n\n")
+	b.WriteString(postImports(canFail))
 	b.WriteString(actionImportLines(r, len(order) > 0, len(order) > 0, true))
+	b.WriteString(rteImport(r))
 	fmt.Fprintf(&b, "\t%s %q\n", ops, path)
 	b.WriteString(")\n")
 
@@ -858,13 +869,21 @@ const mergeParseErrors = "for k, v := range p.Errors() {\nerrs[k] = v\n}\n"
 
 func actionNewGET(r rastrillo.Resource, module string) string {
 	money := moneyFields(formFields(r))
+	// formView's Editor method names the operations package's editors
+	// and formats its refusal with fmt.
+	editors := len(shape.Editors(r)) > 0
 	var b strings.Builder
 	b.WriteString("import (\n")
-	if len(money) > 0 {
+	if len(money) > 0 || editors {
 		b.WriteString("\t\"fmt\"\n")
 	}
 	b.WriteString("\t\"net/http\"\n\n")
 	b.WriteString(actionImportLines(r, r.HasMoney(), false, true))
+	b.WriteString(rteImport(r))
+	if editors {
+		ops, path := opsImport(r, module)
+		fmt.Fprintf(&b, "\t%s %q\n", ops, path)
+	}
 	b.WriteString(")\n")
 
 	fmt.Fprintf(&b, "\n// Handle is GET %s/new.\n", r.Route)
@@ -928,7 +947,7 @@ func actionShowGET(r rastrillo.Resource, module string) string {
 
 	title := "n." + main.Name
 	for _, c := range columns(r) {
-		if e := displayStmts(&b, "n", c, "id"); c.Name == main.Name {
+		if e := displayStmts(&b, r, "n", c, "id"); c.Name == main.Name {
 			title = e
 		}
 	}
@@ -961,6 +980,7 @@ func actionEditGET(r rastrillo.Resource, module string) string {
 	b.WriteString("\t\"net/http\"\n\n")
 	b.WriteString(actionImportLines(r, r.HasMoney(), len(money) > 0, true))
 	b.WriteString(basepathImport)
+	b.WriteString(rteImport(r))
 	fmt.Fprintf(&b, "\t%s %q\n", ops, path)
 	b.WriteString(")\n")
 
@@ -1027,12 +1047,7 @@ func updatePOST(r rastrillo.Resource, module string, group, other []rastrillo.Fi
 	}
 
 	var b strings.Builder
-	b.WriteString("import (\n")
-	if groupHasValidation {
-		b.WriteString("\t\"errors\"\n")
-	}
-	b.WriteString("\t\"fmt\"\n")
-	b.WriteString("\t\"net/http\"\n\n")
+	b.WriteString(postImports(groupHasValidation))
 	// The operation refuses an amount whose currency is not the one the
 	// field now holds, for either store kind (opsgen's settle). This
 	// action sends only the currency it read, so that refusal means the
@@ -1048,7 +1063,9 @@ func updatePOST(r rastrillo.Resource, module string, group, other []rastrillo.Fi
 	retries := len(money) > 0
 	b.WriteString(actionImportLines(r, needsForm, len(group) > 0 || groupHasValidation, groupHasValidation))
 	if groupHasValidation {
+		// Only a group that can be refused declares formView.
 		b.WriteString(basepathImport)
+		b.WriteString(rteImport(r))
 	}
 	fmt.Fprintf(&b, "\t%s %q\n", ops, path)
 	b.WriteString(")\n")
@@ -1163,33 +1180,6 @@ func actionEditAdvancedPOST(r rastrillo.Resource, module string) string {
 	return updatePOST(r, module, r.Form.Advanced, r.Form.Basics, "Advanced")
 }
 
-// ── field parsing shared by Create and both Update actions ─────────
-
-// parseCall emits the one form.Parse call a POST action opens with —
-// the same documented helper a hand-written app uses (form.Field's
-// kinds carry the parse/trim/echo rules that used to be stamped here
-// as per-field statements). A text field carries no Required: that
-// check is the operation's, so both doors refuse the same blank. A
-// money field's is moneyField's: edit says whether it reads the
-// record's currency and amount or the resource default.
-func parseCall(r rastrillo.Resource, fields []rastrillo.Field, edit bool) string {
-	var b strings.Builder
-	b.WriteString("p := form.Parse(r,\n")
-	for _, f := range fields {
-		if f.Kind == rastrillo.Money {
-			b.WriteString(moneyField(f, edit, r) + ",\n")
-			continue
-		}
-		parts := []string{fmt.Sprintf("Name: %q", f.Name)}
-		if f.Kind == rastrillo.Textarea {
-			parts = append(parts, "Kind: form.Textarea")
-		}
-		b.WriteString("form.Field{" + strings.Join(parts, ", ") + "},\n")
-	}
-	b.WriteString(")\n")
-	return b.String()
-}
-
 // fieldsCanFail reports whether any field can be refused — a Money
 // parse, or the operation's Required check — i.e. whether the action
 // needs a re-render at all.
@@ -1230,7 +1220,7 @@ func actionDeleteGET(r rastrillo.Resource, module string) string {
 	b.WriteString("func Handle(ctx *rastrillo.Ctx, w http.ResponseWriter, r *http.Request) {\n")
 	b.WriteString(getStmts(r, ops))
 
-	title := displayStmts(&b, "n", main, "id")
+	title := displayStmts(&b, r, "n", main, "id")
 	fmt.Fprintf(&b, `
 view.Render(ctx, w, %q, http.StatusOK, confirmView{
 	%sTitle:      %s,

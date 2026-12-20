@@ -16,9 +16,12 @@ import (
 	"testing"
 	"time"
 
+	xhtml "golang.org/x/net/html"
+
 	"amadan.net/rastrillo/fiesta/v2"
 	"amadan.net/rastrillo/rastrillo"
 	"amadan.net/rastrillo/rastrillo/auth"
+	"amadan.net/rastrillo/rastrillo/rte"
 )
 
 // parseAll builds the template tree exactly the way an app is documented
@@ -1187,6 +1190,11 @@ func allPartials() []struct {
 			"Name": "bio", "Label": "Bio", "Rows": 4,
 			"Hint": "Shown on your profile.",
 		}},
+		{"rte-field", map[string]any{
+			"Name": "body", "Label": "Body", "Rows": 8,
+			"Editor": rte.Field{}, "Value": "<p>Hello</p>",
+			"Hint": "Shown on the post.",
+		}},
 		{"field-text", map[string]any{
 			"Name": "title", "Label": "Title", "Hint": "Shown in the list.",
 		}},
@@ -1407,7 +1415,8 @@ func TestAllPartialsAreDefined(t *testing.T) {
 		"page-header", "list-bar", "list-bar-search", "list-search-submit",
 		"list-row-action", "status-pill", "empty-state", "pagination",
 		"badge", "meter", "person", "callout", "detail-list", "dropdown",
-		"field", "field-select", "field-text", "field-textarea", "field-check", "choice-field", "seg-tabs",
+		"field", "field-select", "field-text", "field-textarea", "rte-field",
+		"field-check", "choice-field", "seg-tabs",
 		"confirm-form", "back-nav", "notice", "form-error", "form-foot", "bulk-bar", "job-status",
 		"locale-menu", "scheme-menu", "error-page",
 		"field-date", "field-time", "field-datetime", "field-daterange",
@@ -1420,8 +1429,8 @@ func TestAllPartialsAreDefined(t *testing.T) {
 			t.Errorf("partial %q is not defined", name)
 		}
 	}
-	if len(want) != 45 {
-		t.Fatalf("the shipped set is 45 partials, this list has %d", len(want))
+	if len(want) != 46 {
+		t.Fatalf("the shipped set is 46 partials, this list has %d", len(want))
 	}
 }
 
@@ -1432,13 +1441,9 @@ func TestAllPartialsAreDefined(t *testing.T) {
 func TestRenderedPartialsAreSelfContained(t *testing.T) {
 	for _, p := range allPartials() {
 		got := render(t, p.Name, p.Data)
-		for _, bad := range []string{
-			"http://", "https://", "//cdn", "<script", "<iframe",
-			"<link ", "url(", "xlink:href", "@import",
-		} {
-			if strings.Contains(got, bad) {
-				t.Errorf("partial %q reaches outside the page (%q):\n%s", p.Name, bad, got)
-			}
+		for _, bad := range reachesOutside(got) {
+			t.Errorf("partial %q reaches outside the page (%q):\n%s", p.Name,
+				bad, got)
 		}
 		// An image is the one fetch a partial legitimately asks for:
 		// media-grid draws the app's own pictures. The address is the
@@ -1454,6 +1459,210 @@ func TestRenderedPartialsAreSelfContained(t *testing.T) {
 }
 
 var srcAttr = regexp.MustCompile(`\bsrc="([^"]*)"`)
+
+// reachesOutside lists what a rendered partial contains that could make
+// the browser fetch from, or run code from, somewhere else.
+//
+// The two scheme checks, "http://" and "https://", skip the values of
+// data-* attributes. This test guards against remote fetches, and a
+// browser never fetches a data attribute: it is a string the page's own
+// script may read. rte-field puts a sentence there that names the schemes
+// a link may start with ("Start the address with https://, http:// or
+// mailto:"), and that is the approved copy. Everything else, including
+// the same scheme in an href, a src, any other attribute or the text of
+// the page, still counts, and every other check applies to the whole
+// output.
+//
+// The check fails closed by construction: it runs on the raw source, with
+// only the genuine data-* attribute values blanked out (see
+// withoutDataValues), never on a normalised reading of it. A reading that
+// drops a duplicate attribute, or stops at malformed markup, would hide
+// exactly the things this test exists to find.
+func reachesOutside(src string) []string {
+	var found []string
+	checked := withoutDataValues(src)
+	for _, bad := range []string{"http://", "https://"} {
+		if strings.Contains(checked, bad) {
+			found = append(found, bad)
+		}
+	}
+	for _, bad := range []string{
+		"//cdn", "<script", "<iframe", "<link ", "url(", "xlink:href",
+		"@import",
+	} {
+		if strings.Contains(src, bad) {
+			found = append(found, bad)
+		}
+	}
+	return found
+}
+
+// withoutDataValues is src with the value of every data-* attribute taken
+// out and everything else kept byte for byte. The tokenizer only says
+// where each tag starts and ends; the attributes are found in the tag's
+// own raw text, so a duplicated attribute, odd quoting or a data-looking
+// word in text or in another attribute's value stay visible.
+//
+// If the tokenizer stops before the end of the input for any reason but a
+// clean EOF, or the pieces it hands back do not add up to the input, what
+// it did not examine is kept whole, so it is checked in full.
+func withoutDataValues(src string) string {
+	tokens := xhtml.NewTokenizer(strings.NewReader(src))
+	var out, seen strings.Builder
+	for {
+		tt := tokens.Next()
+		if tt == xhtml.ErrorToken {
+			break
+		}
+		raw := string(tokens.Raw()) // copied: the tokenizer reuses its buffer
+		seen.WriteString(raw)
+		if tt == xhtml.StartTagToken || tt == xhtml.SelfClosingTagToken {
+			raw = blankDataValues(raw)
+		}
+		out.WriteString(raw)
+	}
+	count := seen.Len()
+	if count > len(src) || seen.String() != src[:count] {
+		return src
+	}
+	out.WriteString(src[count:])
+	return out.String()
+}
+
+// blankDataValues takes the value out of each data-* attribute in one
+// start tag's raw text, reading the attributes the way the HTML syntax
+// does: a name, then optionally "=" and a double-quoted, single-quoted or
+// unquoted value. Anything it cannot read as that is left as it was.
+func blankDataValues(tag string) string {
+	isSpace := func(char byte) bool {
+		return char == ' ' || char == '\t' || char == '\n' || char == '\r' ||
+			char == '\f'
+	}
+	var out strings.Builder
+	index := 0
+	// The tag name, "<p".
+	for index < len(tag) && !isSpace(tag[index]) && tag[index] != '>' &&
+		tag[index] != '/' {
+		index++
+	}
+	out.WriteString(tag[:index])
+	for index < len(tag) {
+		// Whitespace and slashes between attributes.
+		start := index
+		for index < len(tag) && (isSpace(tag[index]) || tag[index] == '/') {
+			index++
+		}
+		out.WriteString(tag[start:index])
+		if index >= len(tag) || tag[index] == '>' {
+			break
+		}
+		// The name runs to whitespace, "=", "/" or ">" (a leading "=" is
+		// part of the name, as in the spec).
+		start = index
+		index++
+		for index < len(tag) && !isSpace(tag[index]) && tag[index] != '=' &&
+			tag[index] != '/' && tag[index] != '>' {
+			index++
+		}
+		name := tag[start:index]
+		out.WriteString(name)
+		end := index
+		for end < len(tag) && isSpace(tag[end]) {
+			end++
+		}
+		if end >= len(tag) || tag[end] != '=' {
+			continue // no value
+		}
+		end++
+		for end < len(tag) && isSpace(tag[end]) {
+			end++
+		}
+		vstart := end
+		switch {
+		case end < len(tag) && (tag[end] == '"' || tag[end] == '\''):
+			quote := tag[end]
+			end++
+			for end < len(tag) && tag[end] != quote {
+				end++
+			}
+			if end < len(tag) {
+				end++ // the closing quote
+			}
+		default:
+			for end < len(tag) && !isSpace(tag[end]) && tag[end] != '>' {
+				end++
+			}
+		}
+		if strings.HasPrefix(strings.ToLower(name), "data-") {
+			out.WriteString(tag[index:vstart]) // the "=" and any spaces
+			// the value itself is dropped
+		} else {
+			out.WriteString(tag[index:end])
+		}
+		index = end
+	}
+	out.WriteString(tag[index:])
+	return out.String()
+}
+
+// The data-* exemption is exactly that wide: a scheme in a data value
+// passes, and the same scheme anywhere a browser could fetch it does not.
+func TestSelfContainedCheckExemptsOnlyDataAttributeSchemes(t *testing.T) {
+	for _, testCase := range []struct {
+		name, html string
+		want       []string
+	}{
+		{"data value", `<textarea data-rst-rte-link-invalid="Start with ` +
+			`https://, http:// or mailto:"></textarea>`, nil},
+		{"data value then plain attribute",
+			`<p data-a="https://x" title="ok">hi</p>`, nil},
+		{"href", `<a href="https://example.com">x</a>`, []string{"https://"}},
+		{"src", `<img src="http://example.com/a.png">`, []string{"http://"}},
+		{"text", `<p>see https://example.com</p>`, []string{"https://"}},
+		{"data value does not hide a later href",
+			`<a data-a="https://x" href="https://y">x</a>`,
+			[]string{"https://"}},
+		{"title is not data", `<p title="https://x">x</p>`,
+			[]string{"https://"}},
+		{"text that looks like a data attribute",
+			`<p>see data-x="https://y"</p>`, []string{"https://"}},
+		{"single-quoted title that contains one",
+			`<p title='a data-x="https://y"'>x</p>`, []string{"https://"}},
+		{"a data- lookalike that is not an attribute name",
+			`<p aria-data-x="https://y">x</p>`, []string{"https://"}},
+		{"inside a textarea", `<textarea data-a="ok">see https://y</textarea>`,
+			[]string{"https://"}},
+		{"data value, single-quoted", `<p data-a='Start with https://'>x</p>`,
+			nil},
+		{"data value, unquoted", `<p data-a=https://y class=c>x</p>`, nil},
+		{"data value on a self-closing tag", `<br data-a="https://y"/>`, nil},
+		{"two data values and a boolean attribute",
+			`<p hidden data-a="https://y" data-b='http://z'>x</p>`, nil},
+		// What a normalised reading of the markup would have missed.
+		{"duplicate attribute the tokenizer drops",
+			`<p title="ok" title="https://x">x</p>`, []string{"https://"}},
+		{"duplicate data attribute, then a real one",
+			`<p data-a="ok" title="https://x" data-a="y">x</p>`,
+			[]string{"https://"}},
+		{"unfinished tag", `<p title="https://x"`, []string{"https://"}},
+		{"unfinished tag after a data value", `<p data-a="ok" title="https://x`,
+			[]string{"https://"}},
+		{"unterminated data value hides nothing after it",
+			`<p data-a="ok>https://x`, []string{"https://"}},
+		{"text after a clean tag", `<p data-a="ok"></p>see http://x`,
+			[]string{"http://"}},
+		{"script in a data value still fails", `<p data-a="<script>">x</p>`,
+			[]string{"<script"}},
+		{"url( in a data value still fails", `<p data-a="url(x)">x</p>`,
+			[]string{"url("}},
+	} {
+		got := reachesOutside(testCase.html)
+		if strings.Join(got, ",") != strings.Join(testCase.want, ",") {
+			t.Errorf("%s: reachesOutside(%s) = %v, want %v", testCase.name,
+				testCase.html, got, testCase.want)
+		}
+	}
+}
 
 // The one non-partial asset this package ships gets the same bar as the
 // partials and the vendored icons.

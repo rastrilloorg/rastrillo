@@ -62,32 +62,7 @@ func newAppWith(t *testing.T, def string, offered []string) (http.Handler, *sql.
 		DefaultLocale: def,
 		Router: func(d *sql.DB) (*http.ServeMux, error) {
 			db = d
-			booted, err := gen.Boot(context.Background(), d)
-			if err != nil {
-				return nil, err
-			}
-			// Already validated by rastrillo.Handler above; this call
-			// is only to get the value back for blog.NewApp, as
-			// main.go's own Router does.
-			cfg, err := locales.CheckConfig(def, offered)
-			if err != nil {
-				return nil, err
-			}
-			app, err := blog.NewApp(cfg)
-			if err != nil {
-				return nil, err
-			}
-			mux := gen.Router(booted, func(*http.Request) *rastrillo.Ctx {
-				return &rastrillo.Ctx{DB: d, Logger: logger,
-					Authorize: blog.OpenToEveryone, Render: app.Render}
-			})
-			// The same fingerprinting mount main.go wires, so asset
-			// tests exercise the real handler behind the layout's
-			// {{asset}} hrefs.
-			mux.Handle("GET /static/", blog.Assets.Handler())
-			outer := http.NewServeMux()
-			outer.Handle("/", app.Middleware(mux))
-			return outer, nil
+			return appRouter(d, logger, def, offered)
 		},
 		Wrap: ui.WithOrigin(blogOrigin),
 	})
@@ -96,6 +71,43 @@ func newAppWith(t *testing.T, def string, offered []string) (http.Handler, *sql.
 	}
 	t.Cleanup(func() { closeApp() })
 	return handler, db
+}
+
+// appRouter is the Router cmd/blog/main.go wires, step for step, with
+// def and offered standing in for the manifest's locale declaration.
+func appRouter(database *sql.DB, logger *slog.Logger, def string,
+	offered []string) (*http.ServeMux, error) {
+	// Before Boot, as main.go does: bodies stored before the editor are
+	// rewritten as HTML once, before anything reads them.
+	if err := blog.UpgradePlainBodies(context.Background(),
+		database); err != nil {
+		return nil, err
+	}
+	booted, err := gen.Boot(context.Background(), database)
+	if err != nil {
+		return nil, err
+	}
+	// Already validated by rastrillo.Handler; this call is only to get
+	// the value back for blog.NewApp, as main.go's own Router does.
+	cfg, err := locales.CheckConfig(def, offered)
+	if err != nil {
+		return nil, err
+	}
+	app, err := blog.NewApp(cfg)
+	if err != nil {
+		return nil, err
+	}
+	mux := gen.Router(booted, func(*http.Request) *rastrillo.Ctx {
+		return &rastrillo.Ctx{DB: database, Logger: logger,
+			Authorize: blog.OpenToEveryone, Render: app.Render}
+	})
+	// The same fingerprinting mounts main.go wires, so asset tests
+	// exercise the real handlers behind the layout's hrefs.
+	mux.Handle("GET /static/", blog.Assets.Handler())
+	mux.Handle("GET /rte/", http.StripPrefix("/rte/", blog.RTEAssets.Handler()))
+	outer := http.NewServeMux()
+	outer.Handle("/", app.Middleware(mux))
+	return outer, nil
 }
 
 func get(t *testing.T, h http.Handler, target string) *httptest.ResponseRecorder {

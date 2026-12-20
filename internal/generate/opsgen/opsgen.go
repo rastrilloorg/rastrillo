@@ -38,6 +38,9 @@ type field struct {
 	Money    bool
 	Optional bool // Nullable money: null clears it
 	Textarea bool
+	// Editor is a richtext field's rte.Field var (shape.EditorVar), ""
+	// for every other kind. Its value is stored as Normalize returns it.
+	Editor string
 }
 
 // resource is everything the files share, computed once.
@@ -54,6 +57,7 @@ type resource struct {
 	Fields     []field
 	Filters    []shape.FilterVar
 	SearchBind bool
+	Editors    []shape.Editor
 	HumanOne   string          // "ticket type", for sentences
 	HumanMany  string          // "ticket types"
 	Article    string          // "a" or "an" before HumanOne
@@ -87,9 +91,33 @@ func describe(r rastrillo.Resource, module string) resource {
 			Money:    f.Kind == rastrillo.Money,
 			Optional: f.Kind == rastrillo.Money && !f.Required,
 			Textarea: f.Kind == rastrillo.Textarea,
+			Editor:   editorVar(r, f),
 		})
 	}
+	res.Editors = shape.Editors(r)
 	return res
+}
+
+// editorVar is f's editor var when f is richtext, else "".
+func editorVar(resource rastrillo.Resource, field rastrillo.Field) string {
+	if field.Kind != rastrillo.RichText {
+		return ""
+	}
+	return shape.EditorVar(resource, field.Name)
+}
+
+// stored is the expression a create or update stores for text field f
+// from the sent value v: a textarea as sent, a richtext field through
+// its editor's Normalize (so the API stores what the page's form
+// would), anything else trimmed.
+func stored(field field, value string) string {
+	switch {
+	case field.Editor != "":
+		return field.Editor + ".Normalize(" + value + ")"
+	case field.Textarea:
+		return value
+	}
+	return "strings.TrimSpace(" + value + ")"
 }
 
 // article is "an" before a vowel sound, so a sentence about an
@@ -137,21 +165,23 @@ func (r resource) optionalMoney() bool {
 }
 
 // trimsText reports whether any form field is trimmed on the way in:
-// text is, a textarea is stored as sent, money is numbers.
+// text is, a textarea is stored as sent, a richtext field as its editor
+// normalises it, money is numbers.
 func (r resource) trimsText() bool {
 	for _, f := range r.Fields {
-		if !f.Money && !f.Textarea {
+		if !f.Money && !f.Textarea && f.Editor == "" {
 			return true
 		}
 	}
 	return false
 }
 
-// requiredText reports whether any text field is required, which is
-// the one check ValidateCreate makes with strings.
+// requiredText reports whether any plain text field is required, which
+// is the one check ValidateCreate makes with strings. A required richtext
+// field asks its editor instead (required in types.go).
 func (r resource) requiredText() bool {
 	for _, f := range r.Fields {
-		if !f.Money && f.Required {
+		if !f.Money && f.Required && f.Editor == "" {
 			return true
 		}
 	}

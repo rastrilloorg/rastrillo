@@ -62,7 +62,7 @@ func update(ctx context.Context, rc *rastrillo.Ctx, id int64, in UpdateInput) er
 		arg.Title = strings.TrimSpace(in.Title.Value)
 	}
 	if in.Body.Set {
-		arg.Body = in.Body.Value
+		arg.Body = PostBodyEditor.Normalize(in.Body.Value)
 	}
 	n, err := store.UpdatePost(ctx, arg)
 	if err != nil {
