@@ -90,7 +90,7 @@ func (sender loggedSender) SendList(_ context.Context, list ListMessage) error {
 		return err
 	}
 	if list.HTML != "" {
-		return errListHTMLLogged
+		return errListHTMLUnconfigured
 	}
 	sender.logger.Warn(notSent, "to", list.To, "subject", list.Subject,
 		"body", shown(list.Body), "list_id", list.ListID,

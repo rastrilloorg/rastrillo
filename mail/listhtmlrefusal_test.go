@@ -308,11 +308,11 @@ func TestLoggedRefusesListHTML(t *testing.T) {
 	var buffer bytes.Buffer
 	logged := Logged(slog.New(slog.NewTextHandler(&buffer, nil)))
 	err := SendList(context.Background(), logged, htmlList)
-	if !errors.Is(err, errListHTMLLogged) {
-		t.Fatalf("err = %v, want errListHTMLLogged", err)
+	if !errors.Is(err, errListHTMLUnconfigured) {
+		t.Fatalf("err = %v, want errListHTMLUnconfigured", err)
 	}
 	err = logged.(ListSender).SendList(context.Background(), htmlList)
-	if !errors.Is(err, errListHTMLLogged) {
+	if !errors.Is(err, errListHTMLUnconfigured) {
 		t.Fatalf("SendList on Logged itself: %v", err)
 	}
 	if buffer.Len() != 0 {

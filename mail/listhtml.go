@@ -15,9 +15,9 @@ type ListHTMLSender interface {
 	SendsListHTML() bool
 }
 
-// SendsListHTML requires explicit support so a wrapper can safely
-// forward its inner sender's answer. Check IsConfigured separately
-// before starting a mailing.
+// SendsListHTML reports whether sender says it delivers ListMessage.HTML.
+// Check IsConfigured separately because a sender can support HTML even
+// when delivery is disabled.
 func SendsListHTML(sender Sender) bool {
 	html, ok := sender.(ListHTMLSender)
 	return ok && html.SendsListHTML()
@@ -29,7 +29,7 @@ func listHTMLRefusal(sender Sender, list ListMessage) error {
 	}
 	switch {
 	case !IsConfigured(sender):
-		return errListHTMLLogged
+		return errListHTMLUnconfigured
 	case !SendsListHTML(sender):
 		return fmt.Errorf("rastrillo/mail: %T does not support HTML "+
 			"list mail; pass HTML through SendList and implement "+
@@ -46,9 +46,10 @@ func (sender *submitSender) SendsListHTML() bool { return true }
 var errNoBody = errors.New("rastrillo/mail: list message has HTML but " +
 	"no Body; set Body to the plain-text version of the message")
 
-// Returning nil from Logged would mark a newsletter as delivered.
-var errListHTMLLogged = errors.New("rastrillo/mail: Logged cannot send " +
-	"list mail with HTML; configure a relay before sending")
+// A custom sender can also report that delivery is disabled. Returning
+// nil would mark its newsletter as delivered.
+var errListHTMLUnconfigured = errors.New("rastrillo/mail: this sender " +
+	"is not configured. Configure a relay before sending HTML list mail")
 
 // A wrapper can replace invalid bytes when it queues a message as JSON.
 // Check before dispatch and again inside each transport for direct calls.

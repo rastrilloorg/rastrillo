@@ -49,6 +49,27 @@ func (wrapper loggedWrapper) Delivers() bool {
 	return IsConfigured(wrapper.inner)
 }
 
+// A wrapper can support both parts even while delivery is disabled.
+type pausedListSender struct{ newWrapper }
+
+func (pausedListSender) Delivers() bool { return false }
+
+func TestListHTMLDoesNotMistakeAPausedSenderForLogged(t *testing.T) {
+	called := false
+	wrapper := newWrapper{oldWrapper{refusingSMTP(t), &called}}
+	sender := pausedListSender{wrapper}
+	if !SendsListHTML(sender) || IsConfigured(sender) {
+		t.Fatal("expected HTML support with delivery disabled")
+	}
+	err := SendList(t.Context(), sender, htmlList)
+	if called || err == nil || strings.Contains(err.Error(), "Logged") ||
+		!strings.Contains(err.Error(), "not configured") ||
+		!strings.Contains(err.Error(), "Configure a relay") {
+		t.Fatalf("called %v, err = %v, want a configuration error",
+			called, err)
+	}
+}
+
 // Existing wrappers must still work for plain newsletters.
 func TestSendListRefusesListHTMLToAWrapperThatHasNotSaid(t *testing.T) {
 	fake := newFakeControl(t)
@@ -105,8 +126,8 @@ func TestAWrapperAroundLoggedIsRefusedListHTML(t *testing.T) {
 	inner := Logged(slog.New(slog.DiscardHandler)).(ListSender)
 	wrapper := loggedWrapper{newWrapper{oldWrapper{inner, &called}}}
 	err := SendList(context.Background(), wrapper, htmlList)
-	if !errors.Is(err, errListHTMLLogged) || called {
-		t.Fatalf("err = %v, called %v; want errListHTMLLogged uncalled",
+	if !errors.Is(err, errListHTMLUnconfigured) || called {
+		t.Fatalf("err = %v, called %v; want refusal before dispatch",
 			err, called)
 	}
 }
