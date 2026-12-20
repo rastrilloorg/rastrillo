@@ -407,7 +407,7 @@ func TestRTEPictureMarkupBelongsOnlyToConfiguredFields(t *testing.T) {
 		Resolve: func(ref string) (rte.Picture, error) {
 			resolved++
 			return rte.Picture{Ref: ref, Preview: "/private/one",
-				Width: 42, Height: 20}, nil
+				Width: 42, Height: 20, Alt: "Catalogue suggestion"}, nil
 		},
 		Render: func(rte.Picture) template.HTML { return "" },
 	}
@@ -422,6 +422,9 @@ func TestRTEPictureMarkupBelongsOnlyToConfiguredFields(t *testing.T) {
 		if !strings.Contains(got, want) {
 			t.Errorf("missing markup %q", want)
 		}
+	}
+	if strings.Contains(got, "Catalogue suggestion") {
+		t.Error("the field exposed the catalogue description")
 	}
 	data["HTMLSource"] = false
 	if got := render(t, "rte-field", data); resolved != 1 ||

@@ -180,6 +180,22 @@ func TestPicturesAreValidatedBeforeRenderingOrSaving(t *testing.T) {
 	}
 }
 
+func TestPicturePreviewsOmitCatalogueDescriptions(t *testing.T) {
+	field := pictureField()
+	raw := field.PicturePreviews(pictureBlock("first", "My harbour"))
+	var previews map[string]Picture
+	if err := json.Unmarshal([]byte(raw), &previews); err != nil {
+		t.Fatal(err)
+	}
+	first := previews["first"]
+	if first.Ref != "first" || first.Preview != "/private/first" {
+		t.Fatalf("missing preview metadata in %s", raw)
+	}
+	if first.Alt != "" {
+		t.Fatalf("data-previews included the description %q", first.Alt)
+	}
+}
+
 func TestPicturesRejectUnusablePreviews(t *testing.T) {
 	field := pictureField()
 	good, _ := field.Pictures.Resolve("first")
