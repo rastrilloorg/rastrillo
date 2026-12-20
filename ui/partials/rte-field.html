@@ -72,6 +72,7 @@
     {{- if or $source (eq $ed.FormatName "markdown")}} data-previews="{{$ed.PicturePreviews (or $.Value "")}}"{{end}}
     data-description="{{T $L "rastrillo.ui.rte_description"}}" data-required="{{T $L "rastrillo.ui.rte_description_required"}}"
     data-uploading="{{T $L "rastrillo.ui.rte_uploading"}}" data-failed="{{T $L "rastrillo.ui.rte_upload_failed"}}" data-wait="{{T $L "rastrillo.ui.rte_upload_wait"}}"
+    data-preview-failed="{{T $L "rastrillo.ui.rte_preview_failed"}}"
     data-unavailable="{{T $L "rastrillo.ui.rte_unavailable"}}" data-retry="{{T $L "rastrillo.ui.rte_retry"}}"
     data-up="{{T $L "rastrillo.ui.rte_move_up"}}" data-down="{{T $L "rastrillo.ui.rte_move_down"}}" data-remove="{{T $L "rastrillo.ui.rte_remove"}}"
     data-uploaded="{{T $L "rastrillo.ui.rte_uploaded"}}" data-removed="{{T $L "rastrillo.ui.rte_removed"}}" data-moved="{{T $L "rastrillo.ui.rte_moved"}}">

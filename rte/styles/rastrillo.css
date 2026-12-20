@@ -199,6 +199,7 @@
 
 [data-rte-picture] small,
 [data-rte-picture="failed"] > span,
+[data-rte-picture="preview-failed"] > span,
 [data-rte-picture="unavailable"] > span,
 [data-rst-rte-pictures] [role="alert"] {
   color: var(--rst-tone-negative-fg);

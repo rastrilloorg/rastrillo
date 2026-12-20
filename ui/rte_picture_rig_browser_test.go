@@ -15,6 +15,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -89,11 +90,12 @@ type checkedDraft struct {
 
 type pictureRig struct {
 	*harness.Rig
-	test     *testing.T
-	uploads  chan uploadCall
-	received chan checkedDraft
-	posts    <-chan draftPost
-	stop     chan struct{}
+	test        *testing.T
+	uploads     chan uploadCall
+	received    chan checkedDraft
+	posts       <-chan draftPost
+	stop        chan struct{}
+	failPreview atomic.Bool
 }
 
 func openPictures(t *testing.T, app draftApp,
@@ -149,6 +151,11 @@ func (browser *pictureRig) checkWriter(request *http.Request) {
 func (browser *pictureRig) preview(response http.ResponseWriter,
 	request *http.Request) {
 	browser.checkWriter(request)
+	response.Header().Set("Cache-Control", "private, no-store")
+	if browser.failPreview.Swap(false) {
+		response.WriteHeader(http.StatusServiceUnavailable)
+		return
+	}
 	data, _ := base64.StdEncoding.DecodeString(tinyPicture)
 	response.Header().Set("Content-Type", "image/png")
 	response.Write(data)

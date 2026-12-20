@@ -157,7 +157,11 @@ Use an opaque `ref` of 1 to 256 ASCII letters, digits, underscores or hyphens. R
 
 The editor inserts placeholders at the caret or between blocks and uploads files one at a time in document order. Writers can keep typing. A missed drop leaves the draft open. Pasting an image URL never downloads the image.
 
-Use **Move up**, **Move down** or **Remove picture** with the keyboard or a pointer. Removing a pending picture cancels the upload. **Try again** resends a failed file and keeps the description. Pending and failed uploads block save and preview.
+Use **Move up**, **Move down** or **Remove picture** with the keyboard or a pointer. Removing a pending picture cancels the upload.
+
+**Try again** resends a failed upload and keeps the description. If only the picture preview fails, **Try again** reloads the preview. The writer can keep editing and submit the form. `Field.Read` checks the picture on the server.
+
+Pending and failed uploads block save and preview. Add `formnovalidate` to a discard button to skip the editor’s checks and discard the draft.
 
 For uploads without JavaScript, provide your own file input and handle it in your app.
 

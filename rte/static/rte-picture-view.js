@@ -36,6 +36,7 @@ export function pictureView(node, view, getPos, tools) {
   actions.className = "rte-picture-actions";
   dom.append(image, name, message, label, error, actions);
   let current = null;
+  let failedPreview = null;
 
   function button(action, run) {
     const control = make("button");
@@ -71,8 +72,13 @@ export function pictureView(node, view, getPos, tools) {
   }
 
   const retry = button("retry", () => {
-    if (!current?.job?.failed) return;
-    tools.retry(current.job);
+    if (failedPreview) {
+      failedPreview = null;
+      announce("");
+      draw(current);
+    } else if (current?.job?.failed) {
+      tools.retry(current.job);
+    } else return;
     input.focus();
   });
   const up = button("up", () => move("up"));
@@ -107,21 +113,25 @@ export function pictureView(node, view, getPos, tools) {
 
   function draw(info) {
     current = info;
-    const { state, job, picture } = info;
+    const { state, job } = info;
+    // A transient image failure belongs to this view. Only the server
+    // can decide whether the draft may still use the stored reference.
+    if (info.picture !== failedPreview) failedPreview = null;
+    const picture = failedPreview ? null : info.picture;
     const pending = state === "uploading";
     const pos = getPos();
     const alt = node.attrs.text;
     const file = job?.file.name || "";
-    dom.dataset.rtePicture = state;
+    dom.dataset.rtePicture = failedPreview ? "preview-failed" : state;
     dom.setAttribute("aria-label", file || alt || words.description);
     dom.setAttribute("aria-busy", String(pending));
     up.setAttribute("aria-disabled", String(pos === 0));
     down.setAttribute("aria-disabled", String(pos + node.nodeSize === view.state.doc.content.size));
-    retry.hidden = state !== "failed";
+    retry.hidden = !failedPreview && state !== "failed";
     name.hidden = !file;
     name.textContent = file;
     message.hidden = !!picture;
-    message.textContent = picture ? "" : words[state];
+    message.textContent = failedPreview ? words.previewFailed : picture ? "" : words[state];
     image.hidden = !picture;
     if (picture) {
       image.width = picture.width;
@@ -130,11 +140,15 @@ export function pictureView(node, view, getPos, tools) {
       const path = base + picture.preview.slice(1);
       if (image.getAttribute("src") !== path) {
         image.onerror = () => {
-          if (dom.isConnected && current.picture === picture) tools.unavailable(picture.ref);
+          if (!dom.isConnected || current.picture !== picture) return;
+          failedPreview = picture;
+          draw(current);
+          announce(words.previewFailed, { error: true, quiet: true });
         };
         image.src = path;
       }
     } else {
+      image.onerror = null;
       image.removeAttribute("src");
     }
     if (input.value !== alt) input.value = alt;

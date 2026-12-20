@@ -217,11 +217,6 @@ export function pictureTools(field, panel, clipboardHasWords) {
         job.failed = false;
         refresh(view);
       },
-      unavailable(ref) {
-        catalogue.delete(ref);
-        refresh(view);
-        announce(words.unavailable, { error: true, quiet: true });
-      },
     });
     controls.set(control.dom, control);
     return control;

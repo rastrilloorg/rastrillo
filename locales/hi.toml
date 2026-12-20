@@ -230,6 +230,7 @@ rastrillo.ui.rte_uploading = "तस्वीर अपलोड हो रह�
 rastrillo.ui.rte_upload_failed = "तस्वीर अपलोड नहीं हो सकी। फिर से कोशिश करें या तस्वीर हटाएँ।"
 rastrillo.ui.rte_upload_wait = "सेव करने या प्रीव्यू देखने से पहले तस्वीर अपलोड होने तक इंतज़ार करें।"
 rastrillo.ui.rte_unavailable = "यह तस्वीर उपलब्ध नहीं है। इसे हटाएँ या फिर से जोड़ें।"
+rastrillo.ui.rte_preview_failed = "तस्वीर का प्रीव्यू लोड नहीं हो सका। आप फिर से कोशिश कर सकते हैं या संपादन जारी रख सकते हैं।"
 rastrillo.ui.rte_retry = "फिर से कोशिश करें"
 rastrillo.ui.rte_move_up = "ऊपर ले जाएँ"
 rastrillo.ui.rte_move_down = "नीचे ले जाएँ"

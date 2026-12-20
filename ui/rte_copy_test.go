@@ -35,7 +35,7 @@ func TestRTEPictureWordsReachThePageInEveryLocale(t *testing.T) {
 				"source", "picture", "description", "description_required",
 				"uploading", "upload_failed", "upload_wait", "unavailable",
 				"retry", "move_up", "move_down", "remove", "uploaded",
-				"removed", "moved",
+				"removed", "moved", "preview_failed",
 			} {
 				key := "rastrillo.ui.rte_" + name
 				words := catalog[key]

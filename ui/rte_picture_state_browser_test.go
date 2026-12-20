@@ -4,6 +4,8 @@ package ui_test
 
 import (
 	"context"
+	"errors"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -196,4 +198,85 @@ func TestRTEPictureTypingAfterAnInitialPicture(t *testing.T) {
 	browser.Screen("form", "typing after the first picture")
 	browser.key("#save")
 	browser.confirm("/save", want)
+}
+
+func (browser *pictureRig) missPreview() {
+	browser.test.Helper()
+	browser.Allow("GET", "/team/private/coast", 503)
+	browser.failPreview.Store(true)
+}
+
+func TestRTEPicturePreviewFailureStillAllowsSaving(t *testing.T) {
+	stored := pictureTag("coast", "Harbour")
+	browser := openPictures(t, draftApp{body: stored})
+	browser.missPreview()
+	browser.visit()
+	browser.wait(`document.querySelector('[role="alert"]').textContent.trim()`)
+	if harness.Evaluate[bool](browser.Rig, `new FormData(document
+		.querySelector("form")).has("body.rte.incomplete")`) {
+		t.Fatal("a failed GET marked the saved picture as an unfinished upload")
+	}
+	checkDraft(t, browser.Rig, stored, true)
+	browser.key("#save")
+	browser.confirm("/save", stored)
+}
+
+func TestRTEPicturePreviewRetryKeepsTheReferenceAndDescription(t *testing.T) {
+	browser := openPictures(t, draftApp{})
+	browser.visit()
+	browser.missPreview()
+	browser.paste("coast.png")
+	browser.next("coast.png").reply <- knownPicture("coast")
+	browser.wait(`document.querySelector('[role="alert"]').textContent.trim()`)
+	if !harness.Evaluate[bool](browser.Rig, `(() => {
+		const block = document.querySelector("[data-rte-picture]");
+		return !block.querySelector('[data-picture-action="retry"]').hidden &&
+			block.innerText.includes(document.querySelector('[role="alert"]')
+				.textContent.trim());
+	})()`) {
+		t.Fatal("the failed preview has no visible message and retry")
+	}
+	browser.Run(chromedp.Focus(chromedp.CSS(altControl)),
+		press('a', modifier(t, browser.Rig)), typeText("Harbour"))
+	want := pictureTag("coast", "Harbour")
+	checkDraft(t, browser.Rig, want, true)
+	browser.Screen("form", "description edited while the preview is missing")
+	browser.key(retryPicture)
+	browser.wait(`document.querySelector("img").naturalWidth > 0`)
+	browser.wait(`document.activeElement.value === "Harbour" &&
+		document.querySelector("img").alt === "Harbour" &&
+		document.querySelector('[data-picture-action="retry"]').hidden &&
+		!document.querySelector('[role="alert"]').textContent`)
+	if len(browser.uploads) != 0 {
+		t.Fatal("retrying the preview sent the file again")
+	}
+	browser.key("#preview")
+	browser.confirm("/preview", want)
+}
+
+func TestRTEPicturePreviewFailureStillChecksDescriptionAndAccess(t *testing.T) {
+	var revoked atomic.Bool
+	config := draftPictures()
+	config.Resolve = func(ref string) (rte.Picture, error) {
+		if revoked.Load() {
+			return rte.Picture{}, rte.ErrPicture
+		}
+		return knownPicture(ref), nil
+	}
+	browser := openPictures(t, draftApp{
+		body: pictureTag("coast", ""), editor: rte.Field{Pictures: config},
+	})
+	browser.missPreview()
+	browser.visit()
+	browser.wait(`document.querySelector('[role="alert"]').textContent.trim()`)
+	browser.blocked(false)
+	browser.wait(`document.activeElement
+		.getAttribute("aria-invalid") === "true"`)
+	browser.Run(typeText("Harbour"))
+	revoked.Store(true)
+	browser.key("#save")
+	browser.Screen("#saved", "a reference revoked before save")
+	if got := <-browser.received; !errors.Is(got.err, rte.ErrPicture) {
+		t.Errorf("a revoked picture reached the app as %+v", got)
+	}
 }
