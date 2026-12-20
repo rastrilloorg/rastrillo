@@ -1,7 +1,7 @@
 // Picture upload state belongs to this editor and this draft. Only the
 // reference and the writer's words are part of the stored document.
 
-import { Plugin, TextSelection, closeHistory } from "./prosemirror/prosemirror.js";
+import { Plugin, Selection, TextSelection, closeHistory } from "./prosemirror/prosemirror.js";
 import { caretAfter, insertAtom, insertedAtomPos, insertionGap } from "./rte-commands.js";
 import { insertAtGap, strayDropGuard } from "./rte-drop.js";
 import { newPendingId, pendingPlugin, registerPending } from "./rte-pending.js";
@@ -26,17 +26,11 @@ function validPicture(picture) {
 // list. A caret inside the words splits the item as well.
 function insertBatch(view, nodes, { caret = null, gap = null }) {
   const state = view.state;
-  const finish = (tr, last) => {
-    tr.setSelection(caretAfter(tr.doc, last));
-    view.dispatch(closeHistory(tr).scrollIntoView());
-    view.dispatch(closeHistory(view.state.tr));
-    view.focus();
-  };
   if (caret === null && gap === null) gap = insertionGap(state);
   if (caret === null && gap !== null) {
     const tr = state.tr;
     const at = insertAtGap(tr, gap, nodes);
-    finish(tr, at + nodes.length - 1);
+    finishInsert(view, tr, at + nodes.length);
     return;
   }
   const start = caret === null ? state : state.apply(
@@ -44,8 +38,21 @@ function insertBatch(view, nodes, { caret = null, gap = null }) {
   insertAtom("picture", nodes[0].attrs)(start, (tr) => {
     const at = insertedAtomPos(tr);
     if (nodes.length > 1) tr.insert(at + 1, nodes.slice(1));
-    finish(tr, at + nodes.length - 1);
+    finishInsert(view, tr, at + nodes.length);
   });
+}
+
+// A copied picture may come with words. Leave the caret after the paste
+// so typing next cannot replace a picture at the end of it.
+function finishInsert(view, tr, end) {
+  const $end = tr.doc.resolve(end);
+  const last = $end.nodeBefore;
+  tr.setSelection(last?.isBlock && last.isAtom
+    ? caretAfter(tr.doc, end - last.nodeSize)
+    : Selection.near($end, -1));
+  view.dispatch(closeHistory(tr).scrollIntoView());
+  view.dispatch(closeHistory(view.state.tr));
+  view.focus();
 }
 
 export function pictureTools(field, panel, clipboardHasWords) {
@@ -182,6 +189,18 @@ export function pictureTools(field, panel, clipboardHasWords) {
 
   const lifecycle = new Plugin({
     props: {
+      // A copy from another editor can carry picture blocks without any
+      // files. ProseMirror would paste them over the selected picture.
+      handlePaste(view, _event, slice) {
+        const gap = insertionGap(view.state);
+        if (gap === null) return false;
+        const blocks = slice.content.content;
+        if (!blocks.some((node) => node.type === view.state.schema.nodes.picture)) return false;
+        const tr = view.state.tr.replaceRange(gap, gap, slice);
+        tr.setMeta("paste", true).setMeta("uiEvent", "paste");
+        finishInsert(view, tr, tr.mapping.map(gap));
+        return true;
+      },
       handleDOMEvents: {
         paste(view, event) {
           const files = clipboardFiles(event.clipboardData);

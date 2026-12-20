@@ -113,3 +113,41 @@ func TestRTEPictureAdditionKeepsASelectedUpload(t *testing.T) {
 	browser.confirm("/save", pictureTag("first", "Harbour")+"\n"+
 		pictureTag("second", "Sea and sky"))
 }
+
+// A copy from this editor travels as a ProseMirror slice without files.
+// Use its real clipboard format so the test follows that separate path.
+func TestRTEPicturePastingCopiedBlocksKeepsTheFirstPicture(t *testing.T) {
+	saved := pictureTag("saved", "Red sails")
+	other := pictureTag("other", "Sunset")
+	for _, test := range []struct{ name, copied string }{
+		{"picture", other},
+		{"picture then text", other + "\n<p>Words</p>"},
+		{"text then picture", "<p>Words</p>\n" + other},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			tail := "\n<p>Next</p>\n" + test.copied
+			stored := saved + tail
+			browser := openPictures(t, draftApp{body: stored})
+			browser.visit()
+			browser.selectedPicture("saved")
+			clip := harness.Evaluate[[]string](browser.Rig, `(() => {
+				const field = document.getElementById("body-editor");
+				const view = field.rteEditor.view;
+				const doc = view.state.doc;
+				const start = doc.child(0).nodeSize + doc.child(1).nodeSize;
+				const slice = doc.slice(start, doc.content.size);
+				const {dom, text} = view.serializeForClipboard(slice);
+				return [text, dom.innerHTML];
+			})()`)
+			browser.clipboard(clip[0], clip[1])
+			want := saved + "\n" + test.copied + tail
+			checkDraft(t, browser.Rig, want, true)
+			mod := modifier(t, browser.Rig)
+			browser.Run(press('z', mod))
+			checkDraft(t, browser.Rig, stored, true)
+			browser.Run(press('z', mod|chromedp.ModifierShift))
+			browser.key("#save")
+			browser.confirm("/save", want)
+		})
+	}
+}

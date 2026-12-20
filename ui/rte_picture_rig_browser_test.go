@@ -266,7 +266,7 @@ func (browser *pictureRig) clipboard(plain, markup string, names ...string) {
 		const data = new DataTransfer();
 		const bytes = Uint8Array.from(atob("`+tinyPicture+`"),
 			value => value.charCodeAt(0));
-		for (const name of `+string(list)+`) {
+		for (const name of `+string(list)+` ?? []) {
 			data.items.add(new File([bytes], name, {type:"image/png"}));
 		}
 		const [text, html] = `+string(content)+`;

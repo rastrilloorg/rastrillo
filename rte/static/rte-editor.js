@@ -215,7 +215,7 @@ export function mountEditor(field, {
       view.updateState(view.state.apply(tr));
       if (tr.docChanged) sync();
     },
-    // The one paste handler, as a direct prop so it runs before any plugin's.
+    // Handle links and foreign markup before plugins see the parsed slice.
     // An address pasted over words links them; otherwise the app's reader
     // decides what the clipboard means and the codec what it becomes, inserted
     // as one transaction so a paste is one undo step. With neither, the paste
