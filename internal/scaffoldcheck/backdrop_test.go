@@ -9,7 +9,7 @@ import (
 
 // Every new app's sign-in page had the same pattern behind it, drawn
 // from the word "rastrillo". Each now has its own, and its AGENTS.md
-// says to brand the page.
+// says to brand the page. The check it passes says so too.
 func TestSigninPageStartsAsTheAppsOwn(t *testing.T) {
 	t.Parallel()
 	signs := newApp(t, "plumbus", "--auth=signin")
@@ -25,5 +25,10 @@ func TestSigninPageStartsAsTheAppsOwn(t *testing.T) {
 		if !strings.Contains(readFile(t, path), want) {
 			t.Errorf("%s does not hold %q", path, want)
 		}
+	}
+	checked := run(t, signs, rastrilloBinary, "generate", "--check",
+		"--templates=false")
+	if !strings.Contains(checked, "stock sign-in backdrop") {
+		t.Errorf("a passing check does not name the backdrop:\n%s", checked)
 	}
 }

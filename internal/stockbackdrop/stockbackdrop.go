@@ -20,8 +20,8 @@ const warning = `warning: %s still has the stock sign-in ` +
 	`backdrop. Define "backdrop" in signin.html with something that ` +
 	`belongs to this app; skill/signin.md says how.`
 
-// Warn names each stage.html under dir that still draws
-// the generated pattern, with no page beside it that replaces it. What
+// Warn names each stage.html under dir that still draws the generated
+// pattern, with a sign-in page beside it that does not replace it. What
 // it cannot read it says nothing about: the checks before it have passed.
 func Warn(dir string, out io.Writer) {
 	_ = filepath.WalkDir(dir, func(
@@ -53,32 +53,30 @@ func Warn(dir string, out io.Writer) {
 	})
 }
 
-// drawsStock reports whether the stage layout at path has its
-// shipped backdrop and no template beside it defines another.
+// drawsStock reports whether the stage layout at path has its shipped
+// backdrop, and a sign-in page beside it that defines no other. Only
+// that page counts: it is the one rendered inside the layout.
 func drawsStock(path string) bool {
-	if !generatedOnly(backdropIn(path)) {
+	page := filepath.Join(filepath.Dir(path), "signin.html")
+	if !isFile(page) || !generatedOnly(backdropIn(path)) {
 		return false
 	}
-	folder := filepath.Dir(path)
-	pages, err := os.ReadDir(folder)
-	if err != nil {
-		return false
-	}
-	for _, page := range pages {
-		if filepath.Ext(page.Name()) != ".html" {
-			continue
-		}
-		own := backdropIn(filepath.Join(folder, page.Name()))
-		if own != nil && !generatedOnly(own) {
-			return false
-		}
-	}
-	return true
+	own := backdropIn(page)
+	return own == nil || generatedOnly(own)
+}
+
+// isFile keeps the walk from opening a named pipe, which never returns.
+func isFile(path string) bool {
+	info, err := os.Stat(path)
+	return err == nil && info.Mode().IsRegular()
 }
 
 // backdropIn is the backdrop the template file at path defines, or nil.
 // An empty one is nil too: a template set keeps the block it had.
 func backdropIn(path string) *parse.Tree {
+	if !isFile(path) {
+		return nil
+	}
 	source, err := os.ReadFile(path)
 	if err != nil {
 		return nil

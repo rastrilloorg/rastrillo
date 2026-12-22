@@ -1,10 +1,13 @@
 package stockbackdrop
 
 import (
+	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"amadan.net/rastrillo/rastrillo/ui"
 )
@@ -55,66 +58,65 @@ func TestAStockSigninBackdropIsWarnedAbout(t *testing.T) {
 	}
 }
 
-// An app that edited the block in stage.html itself, and one with no
-// sign-in, hear nothing.
-func TestAnEditedBackdropAndNoSigninAreNotWarnedAbout(t *testing.T) {
-	dir := t.TempDir()
-	mustWrite(t, filepath.Join(dir, "templates", "stage.html"),
-		`{{block "backdrop" .}}<img src="/static/pier.webp" alt="">{{end}}`)
-	mustWrite(t, filepath.Join(dir, "templates", "layout.html"),
-		`{{block "backdrop" .}}{{stageArt "x"}}{{end}}`)
-	var out strings.Builder
-	Warn(dir, &out)
-	if out.Len() > 0 {
-		t.Errorf("warned: %q", out.String())
-	}
-}
-
-// Only what the template draws counts, wherever the app keeps it, and
-// nothing in the tree can turn the warning into a failure.
-func TestTheBackdropWarningReadsTheTemplateNotItsText(t *testing.T) {
+// Only what the sign-in page draws counts, and nothing in the tree can
+// turn the warning into a failure or a wait.
+func TestTheBackdropWarningReadsTheSigninPage(t *testing.T) {
 	const shipped = `{{block "backdrop" .}}{{stageArt "x"}}{{end}}`
 	const picture = `{{define "backdrop"}}<svg></svg>{{end}}`
+	const form = `{{define "content"}}the form{{end}}`
 	for _, example := range []struct {
-		name  string
-		files map[string]string
-		warns bool
+		name          string
+		stage, signin string
+		other         string // another page in the folder
+		warns         bool
 	}{
-		{"the stock block commented out", map[string]string{
-			"templates/stage.html": "{{/* " + shipped + " */}}<svg></svg>",
-		}, false},
-		{"a comment inside the stock block", map[string]string{
-			"templates/stage.html": `{{block "backdrop" .}}` +
-				`{{/* ours */}}{{stageArt "x"}}{{end}}`,
-		}, true},
-		{"a folder with a glob in its name", map[string]string{
-			"screens[1]/stage.html":  shipped,
-			"screens[1]/signin.html": picture,
-		}, false},
-		{"a folder with half a glob in its name", map[string]string{
-			"screens[/stage.html": shipped,
-		}, true},
-		{"a folder called .html", map[string]string{
-			"templates/stage.html":          shipped,
-			"templates/archive.html/old.md": "",
-		}, true},
-		{"a page that does not parse", map[string]string{
-			"templates/stage.html": shipped,
-			"templates/odd.html":   "{{if}}",
-		}, true},
+		{"an edited block", `{{block "backdrop" .}}<img alt="">{{end}}`,
+			form, "", false},
+		{"the stock block commented out",
+			"{{/* " + shipped + " */}}<svg></svg>", form, "", false},
+		{"a comment inside the stock block", `{{block "backdrop" .}}` +
+			`{{/* ours */}}{{stageArt "x"}}{{end}}`, form, "", true},
+		{"no sign-in page", shipped, "", form, false},
+		{"a picture on another page", shipped, form, picture, true},
+		{"another page that does not parse", shipped, form, "{{if}}", true},
 	} {
 		t.Run(example.name, func(t *testing.T) {
-			dir := t.TempDir()
-			for name, body := range example.files {
-				mustWrite(t, filepath.Join(dir, name), body)
+			folder := filepath.Join(t.TempDir(), "screens[1]")
+			for name, body := range map[string]string{
+				"stage.html": example.stage, "signin.html": example.signin,
+				"index.html": example.other,
+			} {
+				if body != "" {
+					mustWrite(t, filepath.Join(folder, name), body)
+				}
 			}
 			var out strings.Builder
-			Warn(dir, &out)
+			Warn(filepath.Dir(folder), &out)
 			if warned := out.Len() > 0; warned != example.warns {
 				t.Errorf("warned %v, want %v: %q", warned, example.warns,
 					out.String())
 			}
 		})
+	}
+}
+
+// Opening a named pipe waits for a writer that never comes.
+func TestTheBackdropWarningDoesNotOpenAPipe(t *testing.T) {
+	directory := t.TempDir()
+	mustWrite(t, filepath.Join(directory, "signin.html"), "")
+	pipe := filepath.Join(directory, "stage.html")
+	if err := exec.Command("mkfifo", pipe).Run(); err != nil {
+		t.Skip("no mkfifo here: ", err)
+	}
+	done := make(chan struct{})
+	go func() {
+		Warn(directory, io.Discard)
+		close(done)
+	}()
+	select {
+	case <-done:
+	case <-time.After(10 * time.Second):
+		t.Fatal("still waiting on the pipe")
 	}
 }
 
