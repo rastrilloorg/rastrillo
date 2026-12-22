@@ -1411,12 +1411,14 @@ row, and the layout passes `Card`. See
 [Localization](/docs/localization).
 
 `stage` has no chrome. It centres one card, usually the sign-in screen,
-over a full-page backdrop drawn by `{{stageArt "rastrillo"}}` unless you
-redefine `backdrop`. `{{define "backdrop"}}{{stageArt "your-app"}}{{end}}`
-draws a pattern of your own from any word, and an `<img>` or your own
-SVG replaces it outright. Its attributes are `rst-stage`,
-`rst-stage-scene`, `rst-stage-art` and `rst-stage-foot`, and it carries
-`rst-skip` like the others.
+over a full-page backdrop. The shell draws it with
+`{{stageArt "rastrillo"}}`; an app made with `rastrillo new` has its own
+name there instead. Redefine `backdrop` to change it.
+`{{define "backdrop"}}{{stageArt "your-app"}}{{end}}` draws a pattern of
+your own from any word, and an `<img>` or your own SVG replaces it
+outright. Its attributes are `rst-stage`, `rst-stage-scene`,
+`rst-stage-art` and `rst-stage-foot`, and it carries `rst-skip` like the
+others.
 
 ### Icons and link previews
 

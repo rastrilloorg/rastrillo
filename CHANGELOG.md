@@ -18,9 +18,13 @@ backwards from commits is a guess wearing a date.
 - The template function `nameField` now belongs to Rastrillo. Rename yours if you have one.
 - No native speaker has checked the longer Chinese, Cantonese, Korean, Vietnamese and Hungarian readings yet, so they may change.
 
+## v0.63.0
+
 **Changed: the sign-in card is one centred column at every width.** This comes with Fiesta 2.4.0. An existing app gets it when it upgrades and runs `rastrillo doctor -fix`.
 
 **Changed: a new app's sign-in backdrop is drawn from its own name.** Every app used to start with the same picture. The app's `AGENTS.md` now also tells agents to brand the sign-in page before they hand the app over. Existing apps keep the backdrop in their `templates/stage.html`. To change it, define `backdrop` in `templates/signin.html`.
+
+**Added: `rastrillo generate --check` warns about a stock sign-in backdrop.** `make ci` prints the warning while an app's `templates/stage.html` still draws the generated pattern and nothing replaces it. It never fails the check. You may see it for an existing app after you upgrade.
 
 ## v0.62.1
 
