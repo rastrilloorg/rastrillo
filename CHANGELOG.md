@@ -8,7 +8,68 @@ This file starts at v0.23.0. Earlier releases are in the git history and their
 tags; nothing has been reconstructed for them, because a changelog written
 backwards from commits is a guess wearing a date.
 
-## Unreleased
+## v0.62.1
+
+**Rich-text editor fixes**
+
+- Typing immediately after pasting a picture no longer replaces it or the neighbouring picture.
+- At the start of a line after a picture, Backspace selects the picture first. On an empty line, it removes the line and leaves the picture selected. At the start of the first list item, it takes the item out of the list. Backspace then selects the picture, and another press deletes it.
+- The caret between blocks now uses the text colour, so it stays visible in dark and light mode.
+- If a draft starts with a block your app defines, the editor places the caret after it. Typing or pasting keeps the block.
+
+## v0.62.0
+
+**Upgrade: run `rastrillo doctor -fix` and `rastrillo generate` after `go get`.** In order:
+
+1. `go get amadan.net/rastrillo/rastrillo@v0.62.0`, then `go mod tidy`.
+2. Commit your work, then run `GOTOOLCHAIN=go1.27.5 go install amadan.net/rastrillo/rastrillo/cmd/rastrillo@v0.62.0` and `rastrillo doctor -fix`. Doctor copies Fiesta 2.3.0's files into `static/`, over any change of yours to those files that `vendoredIsMine` does not list, so read the diff. Until you run it, `TestVendoredAssetsMatchTheLibrary` fails in an app that has it.
+3. If your app has compiled templates, run `go tool rastrillo generate`. Until you do, `rastrillo generate --check` fails.
+
+An app made with `--scaffold bare` skips step 3. It still runs step 2 because it has Fiesta's files. If it was also made with `--design-system=false`, skip steps 2 and 3.
+
+**Upgrade: `form.Field` can no longer be compared or used as a map key.** It has a new function field, `Normalize`, so `==`, `!=` and `map[form.Field]` on it no longer compile, and `json.Marshal` refuses it. Compare or key by `Name` instead. `form.Field`, `rastrillo.Column`, `rastrillo.Field` and `mail.ListMessage` have new fields, so name the fields in any literal of theirs that lists values by position.
+
+**Changed: Rastrillo uses Fiesta 2.3.0.** An enhanced select in a modal or panel is removed from memory when the page removes it. Fiesta also adds the eight icons used by the rich-text toolbar.
+
+**Added a rich-text field with optional pictures.** Use [`rte-field`](/docs/reference/rte) to edit HTML or Markdown. Writers can format text and links. With JavaScript off, the textarea keeps the source and a saved HTML draft opens with **Use HTML source** on. A new draft starts in plain text. Pass `"HTMLSource" false` for a prefilled plain-text draft.
+
+To [enable pictures](/docs/reference/rte#pictures), set `rte.Field.Pictures` for the current writer and draft. Connect your own upload handler, reference check and renderer. Writers can choose, drop or paste files before the first save. The stored block contains only a reference and the writer’s description. Use `Field.Read` for save and preview so an unfinished upload or a missing required description stops submission.
+
+To upgrade an existing form, follow these steps.
+
+1. [Mount `rte.Assets()`](/docs/reference/rte#mounting-the-assets) and link `rte.css` and `rte-field.js` from your layout. Pass `Base` to the partial if the app runs under a path prefix.
+2. For a generated editor, change the manifest field’s `kind` to `richtext` and optionally set `format = "markdown"`. If the field is also a list column, give it the same `kind` and `format`; `rastrillo generate` refuses fields whose form and list declarations disagree. Run `rastrillo generate` and commit the generated files. If you copied the form into `templates/`, replace its `field-textarea` call with the new `rte-field` call.
+3. The database column stays the same. Before serving plain text as HTML, [convert the stored values once](/docs/reference/rte#switching-a-plain-text-column) so a literal `<` cannot hide words. Leave existing editor HTML as it is. The blog example rewrites its plain-text posts as HTML once per database at startup.
+
+For forms you write yourself, `form.Field.Normalize` rewrites `Text` or `Textarea` input before validation and display. Use `rte.Field.NormalizeFor` for a text editor and `Render` to show its content. Use `Text` for search and `rte.Atom` for custom blocks or inline content.
+
+The Go manifest API adds `rastrillo.RichText`, `rastrillo.FormatMarkdown` and `Format` on `Column` and `Field`. `ui.Pages` and `ui.Funcs` include `rteEditor`. The toolbar uses eight new icon names, `bold`, `italic`, `link`, `heading-2`, `heading-3`, `list`, `list-ordered` and `image`. The module ships a pinned copy of ProseMirror. The HTML reader uses `golang.org/x/net/html`.
+
+**Added: HTML on list mail.** Set `ListMessage.HTML` to send a `multipart/alternative` message with the text part first and the HTML part second. The message keeps the list headers, including `List-Id`, the one-click unsubscribe pair, `Message-Id` and `Reply-To`. `Body` is still required. Without `HTML`, `SendList` behaves as before. If you wrap a sender, pass the whole message through and implement `SendsListHTML`. For the header requirements and reasons `SendList` can refuse HTML, see [HTML on list mail](/docs/reference/mail#html-on-list-mail).
+
+**Added: stop background work by a deadline.** `Group.Shutdown(ctx)` stops a `background.Group` as `Stop` does, but waits only until `ctx` ends, and returns `ctx.Err()` if work is still running. Only the wait has a deadline; the work carries on until it returns or the process exits. `Group.Running()` names the work running now, so you can log what held a shutdown up. Use them when a deploy is waiting for your process to exit: `Stop` waits as long as the work takes, which kept one app's socket closed for 71 seconds. `Stop` still waits that long, and `Serve` still calls it, so an app on `Options.Background` waits as long as before; giving `Serve` a deadline is #699. One change to `Stop`: a `Loop` no longer starts another pass once its group is stopping. See [background](/docs/reference/background#stopping).
+
+**Fixed: `budget test -require` judges subtests.** `-require` only ever saw top-level tests pass, so a required subtest (`TestHeadless/4c_rebase`) always read as "did not pass in this run", even when it passed. Now any test or subtest named in full counts. A required test must pass every time it ran in the stream: one that failed or skipped in any of its runs is refused, even with a pass beside it. This changes top-level names too: under v0.61.0 one pass anywhere in the run was enough, and now a required top-level test that failed or skipped in any of its runs is refused. Require the full name, for example `TestHeadless/4c_rebase`. If that subtest skips, the requirement fails even when `TestHeadless` passes. Requiring only `TestHeadless` still checks only the parent. Timing records still cover only top-level tests.
+
+## v0.61.0
+
+**Changed: a Rastrillo upgrade makes a security review due only when the newly required release has a security advisory the reviewed version does not cover.** Before, every minor upgrade did. `rastrillo security` now names that release when it says a review is due. The other times a review is due have not changed. In an app made earlier, change "on each Rastrillo minor upgrade" to "on a Rastrillo security upgrade" in `AGENTS.md`, or in `README.md` for a bare app.
+
+## v0.60.0
+
+**Fixed: a press on a busy proof-of-work button could do nothing.** This affects forms that solve their proof before they are sent, such as the email sign-in form in apps made by `rastrillo new`. If somebody pressed the spinner on the button and it disappeared before they let go, the form was not sent and they had to press again. Upgrade and deploy; nothing else changes.
+
+**Added: your own line of help under the sign-in card's email field.** Pass `EmailHelp` to `signin` or `signin-view`, for example when some addresses sign in a different way. It shows only while the card asks for an email address. Nothing changes if you don't pass it. See [The sign-in screen](/docs/reference/ui#the-sign-in-screen).
+
+## v0.59.0
+
+**Fixed (security): the JavaScript crypto files check every public key.** Severity: medium. `seal`, `open` and `verify` from `crypto.JS()` now check that a public key is a valid point on its curve before using it, as Go already did. `keyring.JS()` and `vault.JS()` use the same file, so upgrade if you serve any of the three:
+
+1. `go get amadan.net/rastrillo/rastrillo@v0.59.0`, then `go mod tidy`.
+2. If you copied `crypto.mjs` into your own `static/`, copy it again.
+3. Deploy, so that browsers get the new file.
+
+An invalid key now throws `rastrillo/crypto: not a P-256 public key`, and `verify` returns `false`. Data you have already sealed still opens, and you do not need to encrypt it again.
 
 **Added: a field for a person's name.** `field-name` asks for a whole name in one box and shows how it was read, with the other likely reading a tap away when it was a guess. Package `names` reads the post, stores the parts and says what to call somebody. [Names](/docs/forms#names) shows how to use it.
 
@@ -48,6 +109,28 @@ Nothing changes in your pages until you run step 2.
 - An app made with `--design-system=false` gets a title, a description and an inline favicon, and no preview.
 
 **Added: `rastrillo brand` puts your logo on your app.** `rastrillo brand --logo <file>` makes every icon and the preview card from an SVG, or from a PNG or JPEG of at least 512 px on its short side. `rastrillo brand --redraw` draws them again from the app's name, after a rename or a change of theme. See [brand](/docs/reference/brand).
+
+**Added: post-quantum encryption and signatures in Go.** They are designed to hold against a quantum computer. Encrypt to somebody's public key with `crypto.SealV2` and `OpenV2`, and sign with `SignV2` and `VerifyV2`. Use them for anything new; `Seal`, `Open`, `Sign` and `Verify` still work. Sealing combines ML-KEM-1024 with P-384, so an attacker has to break both, and signing uses ML-DSA-65. They arrived in v0.56.0, whose notes left them out. The output is larger, so check your columns, headers and body limits. Sealing adds 1,683 bytes, up from 93, and a signature is 3,311 bytes, up from 64.
+
+**Added: `crypto.JSV2`, the same functions in the browser.** Serve its files, let your Content-Security-Policy run them, and import `/crypto/crypto-v2.mjs`. There is no build step. [The crypto reference](docs/site/reference/crypto.md) has the rest, and `skill/encrypt.md` covers it for coding agents.
+
+```go
+mux.Handle("GET /crypto/", http.StripPrefix("/crypto/",
+	http.FileServerFS(crypto.JSV2())))
+
+return rastrillo.Serve(rastrillo.Options{
+	Mux:      mux,
+	CSPAllow: crypto.JSV2CSPAllow(nil),
+})
+```
+
+The browser's own ML-KEM and ML-DSA are used where they exist and pass a check. Otherwise the page loads `@noble/post-quantum` 0.7.1, a JavaScript library that comes with Rastrillo and has not been independently audited. Chromium always needs it to seal and open. In Chromium 159 slowed four times to stand in for a phone, the first seal took about 60 ms and later ones about 4 ms. With the library doing all the work, as in a browser without ML-KEM, those were about 150 ms and 7 ms. We have not measured a real phone.
+
+`JSV2CSPAllow` lets the page run that one library file, by its SHA-256 hash. Three policies need more:
+
+- If yours relies on `'unsafe-inline'` for scripts, allow your inline scripts by hash too. Browsers ignore `'unsafe-inline'` beside a hash.
+- If a module worker uses these files, add `blob:` to the worker's own policy.
+- If yours has `require-trusted-types-for 'script'`, add a default Trusted Types policy whose `createScriptURL` returns the library's `blob:` URL.
 
 **Changed: `rastrillo doctor` reminds you of a drawn icon or a placeholder description.** If the app is for a real organisation or product, ask for its logo and a description. This is advice: it never changes the exit code.
 

@@ -221,13 +221,28 @@ func TestLucideNameAnswersEverySlug(t *testing.T) {
 // ── The counts written in prose ──────────────────────────────────────
 
 // numberWords is the English number words this project's prose spells
-// out. Go past twenty and prose stops spelling numbers anyway, so a
-// count that walks off the end is a failure rather than a gap: the gate
-// below says so instead of silently checking nothing.
+// out. A count that walks off the end is a failure rather than a gap:
+// the gate below says so instead of silently checking nothing.
 var numberWords = []string{
 	"zero", "one", "two", "three", "four", "five", "six", "seven",
 	"eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen",
 	"fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty",
+	"twenty-one", "twenty-two", "twenty-three", "twenty-four",
+	"twenty-five", "twenty-six", "twenty-seven", "twenty-eight",
+	"twenty-nine", "thirty",
+}
+
+// longestFirst orders the words so the pattern tries "twenty-four"
+// before "twenty": RE2 takes the first alternative that matches, and
+// "\btwenty\b" matches inside "twenty-four" because "-" is not a word
+// character, which would read every compound count as twenty.
+func longestFirst(words []string) []string {
+	out := append([]string(nil), words...)
+	sort.SliceStable(out, func(left,
+		right int) bool {
+		return len(out[left]) > len(out[right])
+	})
+	return out
 }
 
 func numberWord(n int) string {
@@ -241,7 +256,7 @@ func numberWord(n int) string {
 // countedNoun matches "<number word> slugs" — the two shapes the three
 // documents use to state how big this set is.
 var (
-	anyNumber   = `(` + strings.Join(numberWords, "|") + `)`
+	anyNumber   = `(` + strings.Join(longestFirst(numberWords), "|") + `)`
 	countPhrase = regexp.MustCompile(`\b` + anyNumber + ` of the ` + anyNumber + `\b`)
 	countedNoun = regexp.MustCompile(`\b` + anyNumber + ` slugs\b`)
 )

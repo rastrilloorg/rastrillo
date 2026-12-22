@@ -127,7 +127,14 @@ func (sender *submitSender) Delivers() bool { return true }
 func (sender *submitSender) SendList(
 	ctx context.Context, message ListMessage,
 ) error {
-	return sender.send(ctx, message, quotedText(message.Body))
+	if message.HTML == "" {
+		return sender.send(ctx, message, quotedText(message.Body))
+	}
+	body, err := listAlternative(message)
+	if err != nil {
+		return err
+	}
+	return sender.send(ctx, message, *body)
 }
 
 // send submits message's headers around body.

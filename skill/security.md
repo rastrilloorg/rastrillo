@@ -8,12 +8,12 @@ decides.
 
 ## When
 
-`rastrillo security` prints the app's status from its log: `none
-recorded, due`, or the last full review's date, version and age, its
-open findings, and `due` with the reasons. Run it at the start of a
-session (`make ci` prints it too). It exits 0 unless run with
-`-strict`, which exits 1 when a review is due; `-init` writes the log
-for an app scaffolded before it existed.
+`rastrillo security` prints the app's status from its log: the last
+full review's date, version, age and open findings, and the reasons
+when a review is due. Run it at the start of a session (`make ci`
+prints it too). It exits 0 unless run with `-strict`, which exits 1
+when a review is due; `-init` writes the log for an app scaffolded
+before it existed.
 
 A review is due:
 
@@ -21,7 +21,8 @@ A review is due:
 - after a change to sign-in, sessions, tokens, `Authorize`, OAuth or
   MCP, uploads, raw SQL, tenancy or a public form (a partial review of
   that change will do);
-- on each Rastrillo minor upgrade;
+- when the app upgrades to a Rastrillo release with a security
+  advisory the reviewed version does not cover;
 - and a full review at least every 90 days.
 
 The command sees only dates and versions; the change triggers are yours

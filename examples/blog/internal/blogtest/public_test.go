@@ -122,16 +122,21 @@ func TestPostPageRendersParagraphs(t *testing.T) {
 	wantContains(t, body, `<article class="blog-article">`)
 }
 
+// A body is HTML now, read by the editor's own rules: a script in it
+// is dropped, words and all, and text that only looks like a tag is
+// escaped on the way out.
 func TestPostPageEscapesBodyText(t *testing.T) {
 	app, db := newApp(t)
-	id := seed(t, db, "Escaping", "<script>alert(1)</script>", true)
+	id := seed(t, db, "Escaping",
+		"<p>a &lt;b&gt; tag</p><script>alert(1)</script>", true)
 
 	rec := get(t, app, fmt.Sprintf("/posts/%d", id))
 	wantStatus(t, rec, http.StatusOK)
 	body := rec.Body.String()
 
 	wantNotContains(t, body, "<script>")
-	wantContains(t, body, "&lt;script&gt;")
+	wantNotContains(t, body, "alert(1)")
+	wantContains(t, body, "<p>a &lt;b&gt; tag</p>")
 }
 
 func TestPostPage404s(t *testing.T) {

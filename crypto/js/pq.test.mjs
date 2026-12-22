@@ -15,7 +15,8 @@ import { pathToFileURL } from "node:url";
 import { BackendUnavailable, withBackends } from "./crypto-v2.mjs";
 import { kat } from "./pq-kat.mjs";
 import {
-  NOBLE_SHA256, admitDSA, admitKEM, concat, equal, selectBackends, unhex,
+  NOBLE_SHA256, admitDSA, admitKEM, concat, equal, isPoint, selectBackends,
+  unhex,
 } from "./pq.mjs";
 import { brokenNoble, fakeSubtle, onDisk } from "./v2-fakes.mjs";
 import { hex, newRun, sections } from "./v2-vectors.mjs";
@@ -36,8 +37,9 @@ const message = new TextEncoder().encode("held to its known answers");
 // for a fallback that is wrong: it is what running the file then gives.
 function browser(algorithms, faults, fallback) {
   const said = { warnings: [], loads: 0 };
+  const { points, ...fake } = fakeSubtle(noble, { algorithms, faults });
   const pq = selectBackends({
-    ...fakeSubtle(noble, { algorithms, faults }),
+    ...fake,
     warn: (warning) => said.warnings.push(warning),
     fetch: onDisk.fetch,
     run: async (content) => {
@@ -45,7 +47,7 @@ function browser(algorithms, faults, fallback) {
       return fallback ?? onDisk.run(content);
     },
   });
-  return { pq, said, api: withBackends(pq) };
+  return { pq, said, points, api: withBackends(pq) };
 }
 
 // unavailable requires an attempt to throw BackendUnavailable.
@@ -247,6 +249,90 @@ test("a browser that calls an unknown key format a syntax error is not " +
   assert.deepEqual({ mlkem, mldsa }, { mlkem: "noble", mldsa: "noble" });
   assert.ok(refused > 0, "the browser's own were asked for first");
   assert.deepEqual(warnings, []);
+});
+
+// The twin's own check comes before every backend. The first fake
+// checks nothing itself, so a point the twin missed would show.
+for (const [what, algorithms, faults, chosen] of [
+  ["that leaves points to the twin", [], { importsAnyPoint: true }, "composed"],
+  ["with the whole KEM", ["MLKEM1024-P384"], {}, "native"],
+]) {
+  test("a browser " + what + " seals, and is handed only points " +
+    "that passed", async () => {
+    const { pq, said, points, api } = browser(algorithms, faults);
+    assert.equal((await pq.report()).kem, chosen);
+    assert.deepEqual(said.warnings, []);
+    const keypair = await api.generateV2();
+    const sealed = await api.sealV2(keypair.boxPub, context, null, message);
+    points.length = 0;
+    assert.deepEqual(await api.openV2(keypair, context, null, sealed),
+      message);
+    assert.equal(points.length, 1, "an envelope's point is one it is handed");
+    const kem = await pq.kem();
+    const key = await kem.keygen(new Uint8Array(32));
+    points.length = 0;
+    // The point is the last 97 bytes of the key, and of the envelope's
+    // encapsulated key, which is 1,665 bytes after two of tag.
+    for (const [half, at] of [["x", 2 + 1568 + 1], ["y", 2 + 1664]]) {
+      const envelope = sealed.slice();
+      envelope[at] ^= 1;
+      await assert.rejects(() => api.openV2(keypair, context, null, envelope),
+        (error) => error.code === "refused", "an envelope's " + half);
+      const pub = keypair.boxPub.slice();
+      pub[at] ^= 1;
+      await assert.rejects(() => api.sealV2(pub, context, null, message),
+        (error) => error.code === "public_key", "a key's " + half);
+      // The backend by itself, with nothing of crypto-v2.mjs before it.
+      await assert.rejects(() => kem.encapsulate(pub.subarray(2)),
+        "the backend, a key's " + half);
+      await assert.rejects(
+        () => kem.decapsulate(key, envelope.subarray(2, 2 + 1665)),
+        "the backend, an enc's " + half);
+    }
+    assert.deepEqual(points, []);
+  });
+}
+
+test("isPoint takes the points of P-384 and nothing else", () => {
+  const good = unhex(golden.kem[0].public).subarray(1568);
+  assert.equal(isPoint(good), true);
+  const x = good.subarray(1, 49);
+  const p = unhex("f".repeat(63) + "effffffff" + "0".repeat(16) + "f".repeat(8));
+  const bad = {
+    "another y": concat(good.subarray(0, 96), [good[96] ^ 1]),
+    "another x": concat([4, good[1] ^ 1], good.subarray(2)),
+    "y of nought, which no point of P-384 has":
+      concat([4], x, new Uint8Array(48)),
+    "the hybrid form": concat([6 | (good[96] & 1)], good.subarray(1)),
+    "the compressed form": concat([2 | (good[96] & 1)], x),
+    "both coordinates nought": concat([4], new Uint8Array(96)),
+    "x of p": concat([4], p, good.subarray(49)),
+    "a byte short": good.subarray(0, 96),
+    "a byte long": concat(good, [0]),
+    "nothing": new Uint8Array(0),
+  };
+  assert.equal(p.length, 48);
+  for (const [what, point] of Object.entries(bad)) {
+    assert.equal(isPoint(point), false, what);
+  }
+  // The other square root is a point too, and it is p - y.
+  const minus = BigInt("0x" + hex(p)) - BigInt("0x" + hex(good.subarray(49)));
+  const other = unhex(minus.toString(16).padStart(96, "0"));
+  assert.equal(isPoint(concat([4], x, other)), true);
+  // The curve has a point at x = 0, and 48 bytes can also spell that x
+  // as p. One point has one spelling.
+  const root = unhex("c306610fb0ae5a159cf45c06069f22a6c5eb3641c602d42d" +
+    "ea2c4b4f75550793406d80d2b91ad54f9048bd487af1ade1");
+  assert.equal(isPoint(concat([4], new Uint8Array(48), root)), true);
+  assert.equal(isPoint(concat([4], p, root)), false);
+  // And a point at y = 1, which 48 bytes can also spell as p + 1.
+  const low = unhex("2261b2bf605c22f2f3aef6338719b2c486388ad5240719a5" +
+    "257315969ef01ba27f0a104c89704773a81fdabee6ab5c78");
+  const one = concat(new Uint8Array(47), [1]);
+  const above = unhex("f".repeat(63) + "effffffff" + "0".repeat(15) + "1" +
+    "0".repeat(8));
+  assert.equal(isPoint(concat([4], low, one)), true);
+  assert.equal(isPoint(concat([4], low, above)), false);
 });
 
 test("a browser with nothing native is not warned about", async () => {

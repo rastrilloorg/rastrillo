@@ -11,8 +11,9 @@
        Preview  bool, optional — gallery use only, as signin's: no
                 script, and the passkey button drawn as the enhanced
                 page draws it
-       HideBrand  bool, optional — as signin's */}}
-{{define "signin-view"}}{{$L := localizer $}}{{$v := .View}}{{$preview := opt . "Preview"}}{{$hide := opt . "HideBrand"}}{{if $v.Offer}}{{template "signin-offer" (dict "L" $L "Offer" $v.Offer "Brand" .Brand "HideBrand" $hide)}}{{else if $v.Add}}{{template "signin-add" (dict "L" $L "Add" $v.Add "Brand" .Brand "Preview" $preview "HideBrand" $hide)}}{{else if $v.Options}}{{template "signin-options" (dict "L" $L "Options" $v.Options "Brand" .Brand "HideBrand" $hide)}}{{else if $v.Signin}}{{template "signin" (dict "L" $L "State" $v.Signin "Brand" .Brand "Preview" $preview "HideBrand" $hide)}}{{end}}{{end}}
+       HideBrand  bool, optional — as signin's
+       EmailHelp  string, optional — as signin's */}}
+{{define "signin-view"}}{{$L := localizer $}}{{$v := .View}}{{$preview := opt . "Preview"}}{{$hide := opt . "HideBrand"}}{{if $v.Offer}}{{template "signin-offer" (dict "L" $L "Offer" $v.Offer "Brand" .Brand "HideBrand" $hide)}}{{else if $v.Add}}{{template "signin-add" (dict "L" $L "Add" $v.Add "Brand" .Brand "Preview" $preview "HideBrand" $hide)}}{{else if $v.Options}}{{template "signin-options" (dict "L" $L "Options" $v.Options "Brand" .Brand "HideBrand" $hide)}}{{else if $v.Signin}}{{template "signin" (dict "L" $L "State" $v.Signin "Brand" .Brand "Preview" $preview "HideBrand" $hide "EmailHelp" (opt . "EmailHelp"))}}{{end}}{{end}}
 {{/* signin-view-head — signin-head for signin-view. It loads the probe
      for the sign-in screen's door, or the passkey add page's button.
      Keys: View. */}}

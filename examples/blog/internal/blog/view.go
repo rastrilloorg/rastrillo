@@ -154,9 +154,11 @@ func NewApp(cfg locales.Config) (*App, error) {
 		Pages:   pages,
 		Locale:  cfg,
 		Catalog: genlocales.BaseCatalog,
-		Funcs:   template.FuncMap{"asset": Assets.Path},
-		Assets:  Assets,
-		Site:    site,
+		Funcs: template.FuncMap{
+			"asset": Assets.Path, "rteAsset": RTEAssets.Path,
+		},
+		Assets: Assets,
+		Site:   site,
 	})
 	if err != nil {
 		return nil, err
@@ -277,8 +279,14 @@ func Offset(page int) int { return (page - 1) * PageSize }
 // renders empty and returns no error. dict stays in the templates, where
 // it belongs — for the literal argument lists that call a partial.
 
-// Head carries what the layout's <head> needs.
-type Head struct{ Title string }
+// Head carries what the layout's <head> needs. Editor is set on the
+// screens that draw a rich-text field, and only there does the layout
+// load the editor's stylesheet and script: every other screen stays
+// free of JavaScript.
+type Head struct {
+	Title  string
+	Editor bool
+}
 
 // Row is one list-row-action's data, formatted in Go.
 type Row struct {
@@ -325,12 +333,16 @@ type HomeView struct {
 
 // PostView is GET /posts/{id}; see HomeView's doc comment on the
 // embedded ui.Localized.
+//
+// Body is the post as HTML: the post's editor Render (gen/ops/posts'
+// PostBodyEditor), which rebuilds the markup from the stored document
+// every time, so nothing stored reaches the page as it was stored.
 type PostView struct {
 	ui.Localized
-	Head       Head
-	Title      string
-	Date       string
-	Paragraphs []string
+	Head  Head
+	Title string
+	Date  string
+	Body  template.HTML
 }
 
 // AdminListView is GET /admin/posts; see HomeView's doc comment on the
@@ -458,9 +470,8 @@ func EditForm(p Post) AdminFormView {
 
 // ── Formatting, all of it in Go ────────────────────────────────────────
 //
-// The app registers no template funcs of its own: ui.Funcs() is the whole
-// FuncMap. Every date, every meta line, every page item is computed here,
-// where a test reaches it directly.
+// Format dates, meta lines and pagination here so tests can check them
+// without rendering a whole page.
 
 // FormatDate renders a timestamp the way the screens read it.
 func FormatDate(t time.Time) string { return t.Format("2 January 2006") }
@@ -510,21 +521,6 @@ func AdminRows(posts []Post) []Row {
 		rows = append(rows, row)
 	}
 	return rows
-}
-
-// Paragraphs splits a plain-text body on blank lines. Bodies are
-// author-supplied plain text and stay that way: each paragraph is
-// rendered as an ordinary {{.}} value, escaped by html/template, never
-// template.HTML.
-func Paragraphs(body string) []string {
-	body = strings.ReplaceAll(body, "\r\n", "\n")
-	var out []string
-	for _, chunk := range strings.Split(body, "\n\n") {
-		if s := strings.TrimSpace(chunk); s != "" {
-			out = append(out, s)
-		}
-	}
-	return out
 }
 
 // BuildPagination builds the page strip for a list of total items at a

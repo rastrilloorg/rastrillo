@@ -489,6 +489,11 @@
           "blurb": "Keep an instance's members in step with the root's signed snapshots."
         },
         {
+          "slug": "reference/rte",
+          "label": "rte",
+          "blurb": "A rich-text editor for form fields, storing HTML or Markdown."
+        },
+        {
           "slug": "reference/scope",
           "label": "scope",
           "blurb": "Owner-filtered GORM scopes: the one seam every owned query goes through."

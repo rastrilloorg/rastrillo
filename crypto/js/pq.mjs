@@ -292,15 +292,34 @@ function coordinate(text) {
   return out;
 }
 
-// importPoint reads an uncompressed P-384 point for ECDH. The length
-// and the 0x04 are checked here, because WebCrypto may also read the
-// compressed and hybrid forms (Chromium and OpenSSL do), and an
-// envelope must have one spelling. The import itself refuses a point
-// that is not on the curve.
+// P-384: y^2 = x^3 - 3x + b modulo p, big-endian.
+const P = 2n ** 384n - 2n ** 128n - 2n ** 96n + 2n ** 32n - 1n;
+const B = BigInt("0x" +
+  "b3312fa7e23ee7e4988e056be3f82d19181d9c6efe814112" +
+  "0314088f5013875ac656398d8a2ed19d2a85c8edd3ec2aef");
+
+function integer(value) {
+  let text = "0x";
+  for (const byte of value) text += byte.toString(16).padStart(2, "0");
+  return BigInt(text);
+}
+
+// isPoint reports whether point is a point of P-384 in the one form an
+// envelope or a key may hold: 0x04 and both coordinates. The twin asks
+// this itself, so that it refuses what Go refuses by one rule of its
+// own. WebCrypto's may be wider: Chromium's and OpenSSL's read the
+// compressed and hybrid forms too. A point here is always public, so
+// BigInt's timing tells nobody anything.
+export function isPoint(point) {
+  if (point.length !== POINT || point[0] !== 0x04) return false;
+  const x = integer(point.subarray(1, 1 + SCALAR));
+  const y = integer(point.subarray(1 + SCALAR));
+  return x < P && y < P && (y * y - (x * x - 3n) * x - B) % P === 0n;
+}
+
+// importPoint reads a P-384 point for ECDH, once isPoint has passed it.
 function importPoint(subtle, point) {
-  if (point.length !== POINT || point[0] !== 0x04) {
-    throw new Error("not an uncompressed P-384 point");
-  }
+  if (!isPoint(point)) throw new Error("not a P-384 point");
   return subtle.importKey("raw", point, ECDH, false, []);
 }
 
@@ -482,6 +501,29 @@ const nativeKEM = (subtle) => ({
     return bytes(await subtle.decapsulateBits(HYBRID, key.key, enc));
   },
 });
+
+// checked is an admitted native KEM behind the same rule: isPoint
+// passes the P-384 half of every public key and enc before it. It goes
+// on after admission, so that admission still judges the browser and
+// not this.
+const checked = (kem) => {
+  const hold = (value) => {
+    if (value.length !== KEM_ENC || !isPoint(value.subarray(MLKEM_PART))) {
+      throw new Error("not a P-384 point");
+    }
+  };
+  return {
+    ...kem,
+    async encapsulate(publicKey, randomness) {
+      hold(publicKey);
+      return kem.encapsulate(publicKey, randomness);
+    },
+    async decapsulate(key, enc) {
+      hold(enc);
+      return kem.decapsulate(key, enc);
+    },
+  };
+};
 
 // The noble path signs with hedged randomness by default.
 // `deterministic` is for tests that reproduce a vector's signature, and
@@ -896,7 +938,7 @@ export function selectBackends(options = {}) {
           "encapsulateBits"),
         () => admitKEM(kem, sha256))) {
         using.kem = "native";
-        return kem;
+        return checked(kem);
       }
     }
     let chosen = await chooseParts(useNative);

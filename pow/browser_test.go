@@ -35,6 +35,7 @@ import (
 
 	"github.com/chromedp/cdproto/cdp"
 	"github.com/chromedp/cdproto/emulation"
+	"github.com/chromedp/cdproto/input"
 	"github.com/chromedp/cdproto/page"
 	"github.com/chromedp/chromedp"
 	"github.com/chromedp/chromedp/kb"
@@ -823,6 +824,63 @@ func TestBrowserTheSubmitIsBusyWhileItSolves(t *testing.T) {
 	if got, want := harness.Evaluate[string](fr.Rig, statusJS),
 		"hidden | status | "; got != want {
 		t.Errorf("once solved the status reads %q, want %q", got, want)
+	}
+}
+
+// holdWorker keeps each proof from starting until window.__start() runs,
+// so a test decides what happens while the submit is busy.
+const holdWorker = `(() => {
+	const post = Worker.prototype.postMessage;
+	Worker.prototype.postMessage = function (message) {
+		window.__start = () => post.call(this, message);
+	};
+	document.addEventListener("pow:solved",
+		() => { window.__solved = true; }, true);
+})()`
+
+// A person holds the mouse button down for about a tenth of a second,
+// and the proof can finish in that time. The spinner lies over the
+// button's middle, where the pointer is; if the press lands on the
+// spinner, taking it away leaves the browser no element to click, and
+// the submit does nothing.
+func TestBrowserAPressOutlastsTheSpinner(t *testing.T) {
+	const style = `<style>#go { position: relative; }
+		#go > [rst-spin] { position: absolute; inset: 0; }</style>`
+	fr := newFormRig(t, rigOpts{page: powPage(false, false, style)})
+	fr.Run(chromedp.Func(func(
+		ctx context.Context, target *chromedp.Target,
+	) error {
+		_, err := cdp.Call(ctx, target, page.AddScriptToEvaluateOnNewDocument,
+			page.AddScriptToEvaluateOnNewDocumentParams{Source: holdWorker})
+		return err
+	}))
+	fr.waitReady(t)
+	at := harness.Evaluate[[]float64](fr.Rig, `(() => {
+		const box = document.getElementById("go").getBoundingClientRect();
+		return [box.x + box.width / 2, box.y + box.height / 2];
+	})()`)
+	if !harness.Evaluate[bool](fr.Rig,
+		`document.querySelector("#go > [rst-spin]") !== null`) {
+		t.Fatal("the submit is not busy, so this press proves nothing")
+	}
+	mouse := func(kind input.DispatchMouseEventType) {
+		fr.Run(chromedp.MouseEvent(kind, at[0], at[1],
+			chromedp.ButtonLeft, chromedp.ClickCount(1)))
+	}
+	mouse(input.DispatchMouseEventTypeMousePressed)
+	fr.Run(chromedp.Evaluate[chromedp.Void](`window.__start()`),
+		chromedp.Poll[chromedp.Void](`window.__solved === true &&
+			!document.querySelector("#go > [rst-spin]")`,
+			chromedp.WithPollingTimeout(20*time.Second)))
+	mouse(input.DispatchMouseEventTypeMouseReleased)
+	for end := time.Now().Add(5 * time.Second); fr.posts.Load() == 0; {
+		if time.Now().After(end) {
+			t.Fatal("the press was lost: nothing was posted")
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	if res := fr.result(t); res != "ok" {
+		t.Fatalf("submission = %s", res)
 	}
 }
 

@@ -153,8 +153,9 @@ answers a third with 429.
 func Logged(logger *slog.Logger) Sender
 ```
 
-Writes the message to the log instead of sending it, with a warning on
-every send.
+`Logged` writes a warning and logs the message instead of sending it.
+For list mail with `HTML`, it returns an error without logging the
+message.
 
 This is what [`auth`](/docs/reference/auth) falls back to when you
 configure no mailer. A magic link is a live credential: anyone who can
@@ -271,7 +272,7 @@ leave out. It cannot check the logo's shape: keep the image no wider
 than 6.25 times its height, or classic Outlook draws it past the
 column.
 
-Mail to a list stays text: `SendList` and `ListMessage` do not change.
+For newsletters, see [HTML on list mail](#html-on-list-mail).
 
 `Transactional` links Fiesta's embedded files into your program. An
 app that imports `ui` already has them: a program that imports `mail`
@@ -290,6 +291,7 @@ type ListMessage struct {
 	Unsubscribe       string // https URL
 	MessageID         string // id@example.com
 	ReplyTo           string
+	HTML              string // optional HTML version of Body
 }
 
 func SendList(ctx context.Context, s Sender, m ListMessage) error
@@ -318,11 +320,69 @@ here.
 One thing this can't check: your relay has to DKIM-sign the two
 unsubscribe headers, or providers won't honour the one-click.
 
-`SendList` takes a `Sender` and refuses if it isn't a `ListSender` —
-both senders in this package are. It won't quietly fall back to `Send`,
-because that would deliver the message stripped of the unsubscribe
-header you called it for. If you wrap a `Sender`, implement
-`SendList` to pass it through.
+`SMTP`, `Submit` and `Logged` implement `ListSender`. If you wrap a
+`Sender`, implement `SendList` and forward the whole `ListMessage`.
+If the wrapper only implements `Send`, `mail.SendList` returns an
+error because `Send` would drop the unsubscribe headers.
+
+### HTML on list mail
+
+Set `HTML` to send a formatted newsletter. `SendList` sends one
+`multipart/alternative` message with the list headers. It sends
+`Body` as `text/plain` first and `HTML` as `text/html` second.
+Both parts use quoted-printable encoding. Without `HTML`, `SendList`
+sends exactly what it sent before.
+
+Put the plain-text version in `Body` for text-only clients. Prepare
+the HTML in your app. `SendList` does not sanitise it. Use UTF-8 for
+both versions and include the unsubscribe link in each.
+
+With `HTML`, SMTP and Submit require these header values:
+
+- Use a bare ASCII address for `To`, such as `who@example.com`, with
+  no display name.
+- Use ASCII mailboxes for the sender's `From` address and for
+  `ReplyTo`. Their display names can contain Unicode.
+- Use ASCII for `ListID`, `MessageID` and the HTTPS URL in `Unsubscribe`.
+
+Without `HTML`, SMTP passes `To` unchanged to the relay, so a UTF-8
+address such as `josé@example.com` may work. With `HTML`, `To` must be
+a bare ASCII address with no display name.
+
+Non-ASCII subjects and display names use RFC 2047 encoding, folded
+into lines of 76 characters or fewer. An address after an encoded
+name stays on that line if it fits; otherwise, the whole address
+moves to the next line. You do not need to shorten an ordinary email
+address to fit beside a name.
+
+With `HTML`, `SendList` returns an error if `Body` is empty or the
+sender is not configured. This includes `Logged`.
+
+A wrapper may drop `HTML` if it rebuilds `ListMessage` using only the
+fields it knows. To preserve HTML, implement `ListHTMLSender`.
+
+```go
+type ListHTMLSender interface {
+	ListSender
+	SendsListHTML() bool
+}
+
+func SendsListHTML(s Sender) bool
+```
+
+`SMTP` and `Submit` support HTML list mail. `SendList` returns an
+error if the sender does not implement `SendsListHTML` or its method
+returns `false`. In your wrapper, have `SendsListHTML` return
+`mail.SendsListHTML` for the wrapped sender.
+
+```go
+func (ledger ledgerSender) SendsListHTML() bool {
+	return mail.SendsListHTML(ledger.inner)
+}
+```
+
+To decide whether to build HTML at all, call `SendsListHTML(sender)`
+before the mailing run.
 
 ## Before a mailing run
 
@@ -330,13 +390,9 @@ header you called it for. If you wrap a `Sender`, implement
 func IsConfigured(s Sender) bool
 ```
 
-`Logged` returns `nil` from `Send`, which is the right answer for a
-magic link on a dev box and the wrong one for a mailing. Run a list
-against it and you record several hundred deliveries that never
-happened, and write several hundred subscriber addresses into the log
-in plaintext on the way.
-
-So check before you start:
+Check `IsConfigured` before you start a mailing. For plain list mail,
+`Logged` can return `nil` and write the subscriber's address to the log
+even though the message never went out.
 
 ```go
 if !mail.IsConfigured(sender) {

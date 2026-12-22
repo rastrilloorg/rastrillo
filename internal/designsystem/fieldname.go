@@ -23,10 +23,23 @@ var (
 		"other four parts are folded away but still post."
 )
 
-// fieldNameDoc is field-name's place on the Form page: a name read with
-// a guess, one a person corrected, and the plain form for somebody
-// else's name. Empty and an error look as they do in field-text, and
-// the page's budget has no room for them twice.
+// nameFamily is the Names page. field-name is a page of its own because
+// the Form page has no room for it: with rte-field there too, Form
+// passed maxPageBytes in every language.
+func nameFamily() family {
+	return family{
+		Key:   "names",
+		Title: "Names",
+		Blurb: "field-name asks for a whole name in one box and shows " +
+			"how it was read, with the other likely reading a tap " +
+			"away when it was a guess.",
+		Partials: []partialDoc{fieldNameDoc()},
+	}
+}
+
+// fieldNameDoc is field-name in its states: empty, a name read with a
+// guess, one a person corrected, the refusal of an empty one, and the
+// plain form for somebody else's name.
 func fieldNameDoc() partialDoc {
 	// Parts goes in as the stored JSON, which the gallery's calls can
 	// spell out and sampleCodeKeys keeps as written.
@@ -42,6 +55,8 @@ func fieldNameDoc() partialDoc {
 			"and the posted form.",
 		Wrap: wrapForm,
 		States: []sample{
+			{State: "Empty", Data: map[string]any{
+				"Name": "fname_empty", "Label": "Your name"}},
 			{State: "A reading that is a guess", Note: nameGuessNote,
 				Data: map[string]any{"Name": "fname_guess",
 					"Label": "Your name", "Value": "Antonia Alzamora Silmon"}},
@@ -49,6 +64,9 @@ func fieldNameDoc() partialDoc {
 				Data: map[string]any{"Name": "fname_fixed",
 					"Label": "Your name", "Value": "Antonia Alzamora Silmon",
 					"Parts": corrected.JSON()}},
+			{State: "With an error", Data: map[string]any{
+				"Name": "fname_error", "Label": "Your name",
+				"Required": true, "Error": "Enter your name."}},
 			{State: "For someone else", Note: nameElseNote,
 				Data: map[string]any{"Name": "fname_else", "Plain": true,
 					"Value": "Ada Lovelace"}},

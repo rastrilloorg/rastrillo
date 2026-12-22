@@ -101,20 +101,22 @@ func dueReasons(
 		reasons = append(reasons, fmt.Sprintf(
 			"last full review is %d days old", age))
 	}
-	if minorMoved(status.Version, mod) {
+	if release := upgradeFixes(status.Version, mod); release != "" {
 		reasons = append(reasons, fmt.Sprintf(
-			"reviewed on %s, app requires %s", status.Version, mod.version))
+			"reviewed on %s, before %s added security fixes",
+			status.Version, release))
 	}
 	return reasons
 }
 
-// minorMoved reports whether the app now requires a different minor
-// than the review covered. A replace makes the requirement meaningless.
-func minorMoved(reviewed string, mod requirement) bool {
+// upgradeFixes is the release with security fixes that the app now
+// requires and the review predates, or "". An upgrade without them
+// needs no review; a replace makes the requirement meaningless.
+func upgradeFixes(reviewed string, mod requirement) string {
 	if mod.replaced != "" || !semver.IsValid(mod.version) {
-		return false
+		return ""
 	}
-	return semver.MajorMinor(reviewed) != semver.MajorMinor(mod.version)
+	return advisoryCrossed(reviewed, mod.version)
 }
 
 // daysBetween counts whole days from then to now, never below zero.

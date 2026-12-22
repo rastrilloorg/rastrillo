@@ -8,6 +8,7 @@ import (
 
 	"amadan.net/rastrillo/rastrillo"
 	"amadan.net/rastrillo/rastrillo/basepath"
+	"amadan.net/rastrillo/rastrillo/rte"
 	"amadan.net/rastrillo/rastrillo/ui"
 	"amadan.net/rastrillo/rastrillo/view"
 	ops_posts "blog/gen/ops/posts"
@@ -31,7 +32,7 @@ func Handle(ctx *rastrillo.Ctx, w http.ResponseWriter, r *http.Request) {
 		IsNew:     false,
 		Fields: map[string]string{
 			"Title": n.Title,
-			"Body":  n.Body,
+			"Body":  ops_posts.PostBodyEditor.Normalize(n.Body),
 		},
 		BasicsAction: basepath.Path(r, fmt.Sprintf("/admin/posts/%d/edit-basics", id)),
 	})
@@ -45,4 +46,15 @@ type formView struct {
 	ErrorArgs      map[string]map[string]any
 	BasicsAction   string
 	AdvancedAction string
+}
+
+// Editor is the rte.Field form.html hands rte-field for the richtext
+// field name: the one the operations normalise through. An unknown name
+// stops the render rather than draw an editor in a format nobody chose.
+func (formView) Editor(name string) (rte.Field, error) {
+	switch name {
+	case "Body":
+		return ops_posts.PostBodyEditor, nil
+	}
+	return rte.Field{}, fmt.Errorf("posts: %q is not a richtext field", name)
 }

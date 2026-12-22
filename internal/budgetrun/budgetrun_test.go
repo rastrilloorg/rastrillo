@@ -152,6 +152,60 @@ func TestRequire(t *testing.T) {
 	}
 }
 
+// subRun is one measured package whose TestH ran its subtest a once for
+// each of ends, and passed: a parent passes when a subtest skips.
+func subRun(pkg string, ends ...string) string {
+	stream := ev("start", pkg, "", "", 0)
+	for _, end := range ends {
+		said := "--- " + strings.ToUpper(end) + ": TestH/a\n"
+		stream += ev("run", pkg, "TestH", "", 0) +
+			ev("run", pkg, "TestH/a", "", 0) +
+			ev("output", pkg, "TestH/a", said, 0) +
+			ev(end, pkg, "TestH/a", "", 0.1) +
+			ev("pass", pkg, "TestH", "", 0.2)
+	}
+	return stream + ev("output", pkg, "", "PASS\n", 0) +
+		ev("output", pkg, "", "rastrillo-budget/v1 ran 1s\n", 0) +
+		ev("output", pkg, "", "ok  \t"+pkg+"\t0.5s\n", 0) +
+		ev("pass", pkg, "", "", 0.5)
+}
+
+// A required subtest is judged by its own result, not its parent's, and
+// must pass every time it ran in the stream.
+func TestRequireSubtest(t *testing.T) {
+	pkg := "example.com/app/x"
+	need := Options{Require: []string{"TestH/a"}}
+	verdict := judge(t, subRun(pkg, "pass"), "", need)
+	if len(verdict.Problems) != 0 {
+		t.Fatalf("passed: %+v", verdict)
+	}
+	const refused = "required test TestH/a did not pass"
+	for name, ends := range map[string][]string{
+		"skipped while its parent passed": {"skip"},
+		"failed":                          {"fail"},
+		"failed, then passed":             {"fail", "pass"},
+		"passed, then skipped":            {"pass", "skip"},
+		"skipped, then passed":            {"skip", "pass"},
+	} {
+		verdict = judge(t, subRun(pkg, ends...), "", need)
+		problems := verdict.Problems
+		if len(problems) != 1 || !strings.Contains(problems[0], refused) {
+			t.Errorf("%s: %+v", name, verdict)
+		}
+	}
+	// The parent alone is still judged as before.
+	parent := Options{Require: []string{"TestH"}}
+	verdict = judge(t, subRun(pkg, "skip"), "", parent)
+	if len(verdict.Problems) != 0 {
+		t.Fatalf("parent: %+v", verdict)
+	}
+	// Times stay one record per top-level test.
+	times := read(t, subRun(pkg, "pass")).Tests
+	if len(times) != 1 || !strings.HasSuffix(times[0].Name, " TestH") {
+		t.Fatalf("times: %+v", times)
+	}
+}
+
 func TestNoTimeTurnsJudgingOff(t *testing.T) {
 	if v := judge(t, pkgRun("example.com/app/x", "99s", false), "", Options{NoTime: true, Enforce: true}); len(v.Problems) != 0 {
 		t.Fatalf("%+v", v)

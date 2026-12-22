@@ -369,3 +369,138 @@ func TestArtifactCarriesAPIOnlyWhenSet(t *testing.T) {
 		t.Fatalf("artifact with [api] expose = true omits it:\n%s", art)
 	}
 }
+
+// richTextTOML is a resource whose Body is a rich-text field, with
+// basics swapped in by each case.
+func richTextTOML(basics string) string {
+	return `name  = "articles"
+route = "/articles"
+
+[form]
+basics = [{ name = "Title" }, ` + basics + `]
+`
+}
+
+// A richtext field's format is "markdown" or left out (HTML); it rides
+// on the field into the generator, which builds the one rte.Field from it.
+func TestLoadRichTextFormat(t *testing.T) {
+	for basics, want := range map[string]string{
+		`{ name = "Body", kind = "richtext" }`:                      "",
+		`{ name = "Body", kind = "richtext", format = "markdown" }`: "markdown",
+	} {
+		dir := t.TempDir()
+		writeFile(t, dir, "articles.toml", richTextTOML(basics))
+		rs, err := Load("", dir)
+		if err != nil {
+			t.Fatalf("%s: Load: %v", basics, err)
+		}
+		field := rs[0].Form.Basics[1]
+		if field.Kind != rastrillo.RichText || field.Format != want {
+			t.Errorf("%s: loaded %+v, want kind richtext, format %q", basics,
+				field, want)
+		}
+	}
+}
+
+// format means nothing on any other kind, so a format there is a
+// mistake (a kind left as textarea, most likely) and the error names
+// the field rather than letting the format quietly do nothing.
+func TestLoadRichTextFormatOnlyOnRichText(t *testing.T) {
+	for _, basics := range []string{
+		`{ name = "Body", kind = "textarea", format = "markdown" }`,
+		`{ name = "Body", format = "markdown" }`,
+	} {
+		dir := t.TempDir()
+		writeFile(t, dir, "articles.toml", richTextTOML(basics))
+		_, err := Load("", dir)
+		if err == nil || !strings.Contains(err.Error(), `"Body"`) ||
+			!strings.Contains(err.Error(), "format") {
+			t.Errorf("%s: Load error %v, want one naming format and \"Body\"",
+				basics, err)
+		}
+	}
+	// A list column is checked the same way.
+	dir := t.TempDir()
+	writeFile(t, dir, "articles.toml", `name  = "articles"
+route = "/articles"
+
+[list]
+columns = [{ field = "Summary", format = "markdown" }]
+`)
+	if _, err := Load("", dir); err == nil || !strings.Contains(err.Error(),
+		`"Summary"`) {
+		t.Errorf("a format on a text column: Load error %v, want one "+
+			"naming \"Summary\"", err)
+	}
+}
+
+func TestLoadRichTextUnknownFormat(t *testing.T) {
+	dir := t.TempDir()
+	writeFile(t, dir, "articles.toml",
+		richTextTOML(`{ name = "Body", kind = "richtext", format = `+
+			`"asciidoc" }`))
+	_, err := Load("", dir)
+	if err == nil || !strings.Contains(err.Error(), "asciidoc") {
+		t.Errorf("Load error %v, want one naming the unknown format", err)
+	}
+}
+
+// A field declared as a list column and as a form field is one column.
+// If only one declaration says richtext (or the two name different
+// formats), the store and the form would disagree about what it holds,
+// and the generated form would refer to an editor the operations never
+// declared.
+func TestLoadRichTextDeclaredTheSameWayTwice(t *testing.T) {
+	for _, testCase := range []struct{ column, field string }{
+		{`{ field = "Body" }`, `{ name = "Body", kind = "richtext" }`},
+		{`{ field = "Body", kind = "richtext" }`,
+			`{ name = "Body", kind = "textarea" }`},
+		{`{ field = "Body", kind = "richtext" }`,
+			`{ name = "Body", kind = "richtext", format = "markdown" }`},
+	} {
+		dir := t.TempDir()
+		writeFile(t, dir, "articles.toml", `name  = "articles"
+route = "/articles"
+
+[list]
+columns = [`+testCase.column+`]
+
+[form]
+basics = [`+testCase.field+`]
+`)
+		if _, err := Load("", dir); err == nil || !strings.Contains(err.Error(),
+			`"Body"`) {
+			t.Errorf("%s / %s: Load error %v, want one naming \"Body\"",
+				testCase.column, testCase.field, err)
+		}
+	}
+	dir := t.TempDir()
+	writeFile(t, dir, "articles.toml", `name  = "articles"
+route = "/articles"
+
+[list]
+columns = [{ field = "Body", kind = "richtext", format = "markdown" }]
+
+[form]
+basics = [{ name = "Body", kind = "richtext", format = "markdown" }]
+`)
+	if _, err := Load("", dir); err != nil {
+		t.Errorf("the same richtext declaration twice: %v", err)
+	}
+}
+
+// The artifact gains format only where one is set, so every manifest
+// without one regenerates gen/manifest.json byte for byte.
+func TestArtifactCarriesRichTextFormatOnlyWhenSet(t *testing.T) {
+	resource := fixtureResource()
+	art := string(Artifact([]rastrillo.Resource{resource}))
+	if strings.Contains(art, `"format"`) {
+		t.Fatalf("artifact without a format mentions it:\n%s", art)
+	}
+	resource.Form.Basics[1] = rastrillo.Field{Name: "Body",
+		Kind: rastrillo.RichText, Format: "markdown"}
+	art = string(Artifact([]rastrillo.Resource{resource}))
+	if !strings.Contains(art, `"format": "markdown"`) {
+		t.Fatalf("artifact with a markdown field omits its format:\n%s", art)
+	}
+}

@@ -114,6 +114,7 @@ const DefaultMount = "/components"
 //	                                      One of those sections per family
 //	                                      of components, so form.html has
 //	                                      the text fields on it,
+//	                                      names.html the name field,
 //	                                      choices-and-actions.html the
 //	                                      choosers and closing rows, and
 //	                                      display.html the display ones.
@@ -158,18 +159,7 @@ func Render(mount string) (map[string][]byte, error) {
 			return nil, fmt.Errorf("designsystem: no theme %q", theme)
 		}
 	}
-	// Every asset twice. The hashed name is the only one a page links,
-	// so a deploy can never pair new HTML with an old cached stylesheet
-	// or script: a page asks for exactly the bytes it was rendered
-	// against. The plain name is the same bytes, linked by no page, kept
-	// for what is not a page of this tree: a reader hotlinking a
-	// stylesheet as the Getting Started page invites, and the website's
-	// own checks, which look for the stylesheets by name.
-	out := map[string][]byte{}
-	for name, body := range galleryAssets() {
-		out[hashedNames()[name]] = body
-		out[name] = body
-	}
+	out := galleryAssetFiles()
 
 	for _, theme := range ui.ThemeNames() {
 		for _, locale := range rastrillo.BaseLocales() {

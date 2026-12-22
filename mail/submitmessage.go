@@ -62,12 +62,11 @@ func addrSpec(mailbox string) string {
 	return strings.TrimSuffix(strings.TrimPrefix(quoted, "<"), ">")
 }
 
-// headerAddress is an address for a header, its mailbox quoted as
-// needed. ParseAddress has already decoded any encoded words in the
-// display name, so the decoded name is what is checked, and it is
-// written out again by this package's own rule: an RFC 2047 word that
-// decodes to a line break would otherwise pass every check as ASCII.
-func headerAddress(field, value string) (string, error) {
+// Check the display name after ParseAddress decodes it, since a line
+// break inside an encoded word would pass the checks on the raw input.
+func (encoder headerEncoder) headerAddress(
+	field, value string,
+) (string, error) {
 	address, err := asciiAddress(field, value)
 	if err != nil {
 		return "", err
@@ -82,7 +81,7 @@ func headerAddress(field, value string) (string, error) {
 		return address.String(), nil
 	}
 	mailbox := (&netmail.Address{Address: address.Address}).String()
-	return encodedWords(address.Name) + foldPoint + mailbox, nil
+	return encoder.encodedWords(field, address.Name) + foldPoint + mailbox, nil
 }
 
 func ascii(value string) bool {
@@ -139,7 +138,11 @@ func mimeMessage(
 	if err := submitInputs(from, list); err != nil {
 		return nil, err
 	}
-	encoded, headerFrom, err := encodedHeaders(from, list)
+	encoder := headerEncoder{maxEncodedLine: maxHeaderLine}
+	if list.HTML != "" {
+		encoder.maxEncodedLine = maxWordLine
+	}
+	encoded, headerFrom, err := encoder.encodedHeaders(from, list)
 	if err != nil {
 		return nil, err
 	}
@@ -149,7 +152,7 @@ func mimeMessage(
 		return nil, err
 	}
 	header, _, _ := bytes.Cut(raw, []byte("\r\n\r\n"))
-	if header, err = foldHeader(header); err != nil {
+	if header, err = encoder.foldHeader(header); err != nil {
 		return nil, err
 	}
 	if err := headerControlBytes(header); err != nil {
@@ -158,34 +161,31 @@ func mimeMessage(
 	return slices.Concat(header, []byte("\r\n\r\n"), body.body), nil
 }
 
-// encodedHeaders is list with its To, Subject and Reply-To ready for a
-// MIME header, and the From: header's value. message adds no encoding,
-// and SMTP's text-only Send keeps sending what it always has. To is the
-// bare mailbox, so a comment in it never reaches a reader's display.
-func encodedHeaders(
+// Keep the bare mailbox in To so a comment in the envelope address
+// never reaches a reader's display.
+func (encoder headerEncoder) encodedHeaders(
 	from string, list ListMessage,
 ) (ListMessage, string, error) {
-	headerFrom, err := headerAddress("From", from)
+	headerFrom, err := encoder.headerAddress("From", from)
 	if err != nil {
 		return list, "", err
 	}
 	if list.To, err = envelopeRecipient(list.To); err != nil {
 		return list, "", err
 	}
-	if list.Subject, err = headerSubject(list.Subject); err != nil {
+	if list.Subject, err = encoder.headerSubject(list.Subject); err != nil {
 		return list, "", err
 	}
 	if list.ReplyTo != "" {
-		list.ReplyTo, err = headerAddress("Reply-To", list.ReplyTo)
+		list.ReplyTo, err = encoder.headerAddress("Reply-To", list.ReplyTo)
 	}
-	list.Body = ""
+	list.Body, list.HTML = "", ""
 	return list, headerFrom, err
 }
 
-// headerSubject is subject decoded, checked and encoded again. A caller
-// that hands in RFC 2047 words is decoded first, because the words are
-// ASCII and would pass the input check whatever they decode to.
-func headerSubject(subject string) (string, error) {
+// Encoded words pass the ASCII input check even when they decode to
+// a control character.
+func (encoder headerEncoder) headerSubject(subject string) (string, error) {
 	var decoder mime.WordDecoder
 	text, err := decoder.DecodeHeader(subject)
 	if err != nil {
@@ -199,7 +199,7 @@ func headerSubject(subject string) (string, error) {
 	if plainText(text) {
 		return text, nil
 	}
-	return encodedWords(text), nil
+	return encoder.encodedWords("Subject", text), nil
 }
 
 // decodedText refuses text that is not UTF-8 or holds a control

@@ -52,6 +52,60 @@ function concat(...parts) {
   return out;
 }
 
+// P-256: y^2 = x^3 - 3x + b modulo p, big-endian.
+const P = 2n ** 256n - 2n ** 224n + 2n ** 192n + 2n ** 96n - 1n;
+const B = BigInt("0x" +
+  "5ac635d8aa3a93e7b3ebbd55769886bc651d06b0cc53b0f63bce3c3e27d2604b");
+
+function integer(bytes) {
+  let s = "0x";
+  for (const byte of bytes) s += byte.toString(16).padStart(2, "0");
+  return BigInt(s);
+}
+
+// isPoint reports whether raw is 0x04 and the coordinates of a point of
+// P-256, which is what Go's crypto/ecdh asks too.
+function isPoint(raw) {
+  if (raw.length !== 65 || raw[0] !== 0x04) return false;
+  const x = integer(raw.subarray(1, 33));
+  const y = integer(raw.subarray(33));
+  return x < P && y < P && (y * y - (x * x - 3n) * x - B) % P === 0n;
+}
+
+// checkedPoint returns raw once isPoint has passed it, so the twin
+// refuses what Go refuses by a check of its own. A point here is always
+// public, so BigInt's timing tells nobody anything.
+function checkedPoint(raw) {
+  if (!isPoint(raw)) {
+    throw new Error("rastrillo/crypto: not a P-256 public key");
+  }
+  return raw;
+}
+
+// bytesHeld copies the bytes of any view or buffer. Of anything else it
+// gives none: new Uint8Array would take a plain array, and wrap each
+// number in it to a byte.
+function bytesHeld(given) {
+  let view = given;
+  if (!ArrayBuffer.isView(given)) {
+    try {
+      view = new DataView(given);
+    } catch {
+      return new Uint8Array(0);
+    }
+  }
+  return new Uint8Array(view.buffer, view.byteOffset, view.byteLength)
+    .slice();
+}
+
+// importPoint imports somebody else's public point. The copy that is
+// checked is the copy that is imported.
+async function importPoint(point, name, usages) {
+  const raw = checkedPoint(bytesHeld(point));
+  return crypto.subtle.importKey("raw", raw, { name, namedCurve: "P-256" },
+    false, usages);
+}
+
 // generate creates a fresh dual keypair (ECDSA sign + ECDH box).
 export async function generate() {
   const sign = await crypto.subtle.generateKey(
@@ -70,7 +124,10 @@ export async function generate() {
 // JSON (hex-encoded private scalars) plus the two 65-byte public points.
 // The points are required because WebCrypto cannot compute a public key
 // from a private scalar; Go callers get them from SignPub()/BoxPub().
+// It throws when either is not a point of P-256.
 export function importKeypair(marshaled, signPub, boxPub) {
+  const signPoint = checkedPoint(new Uint8Array(signPub));
+  const boxPoint = checkedPoint(new Uint8Array(boxPub));
   const kj = typeof marshaled === "string" ? JSON.parse(marshaled) : marshaled;
   const jwk = (d, pub, ops) => ({
     kty: "EC", crv: "P-256",
@@ -80,10 +137,10 @@ export function importKeypair(marshaled, signPub, boxPub) {
     ext: true, key_ops: ops,
   });
   return {
-    signPrivJwk: jwk(kj.sign_priv_d, signPub, ["sign"]),
-    boxPrivJwk: jwk(kj.box_priv_d, boxPub, ["deriveBits"]),
-    signPub: new Uint8Array(signPub),
-    boxPub: new Uint8Array(boxPub),
+    signPrivJwk: jwk(kj.sign_priv_d, signPoint, ["sign"]),
+    boxPrivJwk: jwk(kj.box_priv_d, boxPoint, ["deriveBits"]),
+    signPub: signPoint,
+    boxPub: boxPoint,
   };
 }
 
@@ -97,8 +154,7 @@ async function aesKeyFrom(shared, context, ops) {
 // seal encrypts plaintext for a recipient's 65-byte box public point,
 // domain-separated by context.
 export async function seal(recipientBoxPub, context, plaintext) {
-  const recipient = await crypto.subtle.importKey("raw", recipientBoxPub,
-    { name: "ECDH", namedCurve: "P-256" }, false, []);
+  const recipient = await importPoint(recipientBoxPub, "ECDH", []);
   const eph = await crypto.subtle.generateKey(
     { name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]);
   const shared = await crypto.subtle.deriveBits(
@@ -113,8 +169,7 @@ export async function seal(recipientBoxPub, context, plaintext) {
 // open decrypts a seal()-format blob with the keypair's box private key.
 export async function open(keypair, context, sealed) {
   if (sealed.length < 65 + 12) throw new Error("rastrillo/crypto: sealed input too short");
-  const ephPub = await crypto.subtle.importKey("raw", sealed.slice(0, 65),
-    { name: "ECDH", namedCurve: "P-256" }, false, []);
+  const ephPub = await importPoint(sealed.slice(0, 65), "ECDH", []);
   const priv = await crypto.subtle.importKey("jwk", keypair.boxPrivJwk,
     { name: "ECDH", namedCurve: "P-256" }, false, ["deriveBits"]);
   const shared = await crypto.subtle.deriveBits({ name: "ECDH", public: ephPub }, priv, 256);
@@ -139,8 +194,7 @@ export async function sign(keypair, context, msg) {
 // signing point and context.
 export async function verify(signPub, context, msg, sig) {
   try {
-    const key = await crypto.subtle.importKey("raw", signPub,
-      { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]);
+    const key = await importPoint(signPub, "ECDSA", ["verify"]);
     const data = concat(te.encode(context), new Uint8Array([0]), msg);
     return await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, key, sig, data);
   } catch {

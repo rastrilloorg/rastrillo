@@ -729,9 +729,10 @@ func TestEveryPreviewIsAFileOneFrameNames(t *testing.T) {
 }
 
 // The gallery pages load no enhancement script of their own. Every
-// control select.js, calendar.js or datetime.js boots on is inside a
-// preview document, which loads what it needs; the page loading them
-// as well cost 150,823 bytes a visit for nothing on it.
+// control select.js, calendar.js, datetime.js or rte-field.js boots on
+// is inside a preview document, which loads what it needs; the page
+// loading them as well cost 150,823 bytes a visit for nothing on it,
+// before the editor's ProseMirror bundle, which is several times that.
 func TestNoGalleryPageLoadsTheEnhancementScripts(t *testing.T) {
 	files := render(t)
 	for _, theme := range ui.ThemeNames() {
@@ -743,6 +744,13 @@ func TestNoGalleryPageLoadsTheEnhancementScripts(t *testing.T) {
 					if strings.Contains(string(files[name]), `src="`+assetHref(s)+`"`) {
 						t.Errorf("%s loads %s, which nothing on the page uses", name, s)
 					}
+				}
+				// rte's files are not hashed names, so the page is
+				// searched for its directory rather than one file's URL.
+				if strings.Contains(string(files[name]), `="`+mountPrefix+
+					rteDir()+"/") {
+					t.Errorf("%s loads a file of rte's, which nothing on "+
+						"the page uses", name)
 				}
 			}
 		}
@@ -1068,6 +1076,21 @@ func TestTreeShapeIsComplete(t *testing.T) {
 		"sample-checkout.svg", "sample-pricing.svg", "sample-logo.svg", "sample-banner.svg"} {
 		want = append(want, hashedNames()[name], name)
 	}
+	// rte's files, once each, under their one hashed directory. The
+	// entry point and the bundle are named, so a walk of rte.Assets()
+	// that came back empty fails here rather than agreeing with itself.
+	for _, name := range []string{"rte-field.js", "rte.css",
+		"prosemirror/prosemirror.js"} {
+		if _, ok := rteFiles()[name]; !ok {
+			t.Errorf("rte.Assets() has no %s", name)
+		}
+	}
+	for name := range rteFiles() {
+		want = append(want, rteDir()+"/"+name)
+	}
+	if !regexp.MustCompile(`^rte/[0-9a-f]{12}$`).MatchString(rteDir()) {
+		t.Errorf("rte's directory is %q, want rte/ and 12 hex", rteDir())
+	}
 	for _, theme := range ui.ThemeNames() {
 		want = append(want, hashedNames()["theme-"+theme+".css"], "theme-"+theme+".css")
 		for _, locale := range rastrillo.BaseLocales() {
@@ -1230,12 +1253,24 @@ func TestEnhancedControlsAreOnTheComponentPages(t *testing.T) {
 	if len(frames) == 0 {
 		t.Fatal("no preview documents on the component pages at all")
 	}
-	for _, c := range []struct{ hook, script string }{
-		{"data-rst-select", "select.js"},
-		{"data-rst-date", "datetime.js"},
-		{"data-rst-time", "datetime.js"},
-		{"data-rst-range", "datetime.js"},
-		{"rst-btn", "light.js"},
+	for _, c := range []struct{ hook, script, tag string }{
+		{"data-rst-select", "select.js", `<script defer src="` +
+			assetHref("select.js") + `">`},
+		{"data-rst-date", "datetime.js", `<script defer src="` +
+			assetHref("datetime.js") + `">`},
+		{"data-rst-time", "datetime.js", `<script defer src="` +
+			assetHref("datetime.js") + `">`},
+		{"data-rst-range", "datetime.js", `<script defer src="` +
+			assetHref("datetime.js") + `">`},
+		{"rst-btn", "light.js", `<script defer src="` + assetHref("light.js") +
+			`">`},
+		// A module, and only as one: a classic script cannot import,
+		// so the editor would never mount. Its stylesheet with it, or
+		// the toolbar it reveals is a row of unstyled buttons.
+		{"data-rst-rte", "rte-field.js", `<script type="module" src="` +
+			mountPrefix + rteDir() + `/rte-field.js">`},
+		{"data-rst-rte", "rte.css", `<link rel="stylesheet" href="` +
+			mountPrefix + rteDir() + `/rte.css">`},
 	} {
 		var found bool
 		for _, doc := range frames {
@@ -1243,8 +1278,10 @@ func TestEnhancedControlsAreOnTheComponentPages(t *testing.T) {
 				continue
 			}
 			found = true
-			if !strings.Contains(doc, assetHref(c.script)) {
-				t.Errorf("a preview carries %s and does not load %s — the enhancement has nothing to boot from", c.hook, c.script)
+			if !strings.Contains(doc, c.tag) {
+				t.Errorf("a preview carries %s and does not load %s as "+
+					"%s — the enhancement has nothing to boot from", c.hook,
+					c.script, c.tag)
 			}
 		}
 		if !found {

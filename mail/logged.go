@@ -89,6 +89,9 @@ func (sender loggedSender) SendList(_ context.Context, list ListMessage) error {
 	if _, err := message("logged@invalid", list, time.Now()); err != nil {
 		return err
 	}
+	if list.HTML != "" {
+		return errListHTMLUnconfigured
+	}
 	sender.logger.Warn(notSent, "to", list.To, "subject", list.Subject,
 		"body", shown(list.Body), "list_id", list.ListID,
 		"unsubscribe", shown(list.Unsubscribe),

@@ -8,7 +8,6 @@ import (
 	"maps"
 	"net/http"
 	"net/http/httptest"
-	"path"
 	"regexp"
 	"slices"
 	"strings"
@@ -26,16 +25,10 @@ import (
 // has them. The other locales change only the words.
 var slicedLocales = []string{"en", "ar"}
 
-// TestEveryPreviewLooksTheSameOnItsSlice is the evidence that slicing
-// the stylesheets an app slices changes nothing a reader sees. Every
-// preview document, in each theme and both schemes, is loaded once on
-// the whole files and once on the slices its hooks and its scripts'
-// hooks keep, made as an app's Assets makes them, from the minified
-// files; each element's computed style, and its ::before's and
-// ::after's, must be the same on both, property by property. What it
-// does not compare: an open listbox or calendar popup, a coarse
-// pointer, forced colours, print, and the shells, which ui's drive
-// holds in their own pages.
+// A slice that misses a hook can change an element or one of its
+// pseudo-elements. Compare computed styles with the whole files for
+// every preview, theme and scheme. This excludes open popups, a coarse
+// pointer, forced colours and print. The ui drive checks the shells.
 func TestEveryPreviewLooksTheSameOnItsSlice(t *testing.T) {
 	files, err := Render(mountPath)
 	if err != nil {
@@ -125,9 +118,14 @@ func slicedPreviews(
 	t *testing.T, files map[string][]byte, wholes map[string][]byte,
 ) previewSlices {
 	t.Helper()
+	// Editor modules keep their import names under one hashed
+	// directory. Check the full path so a stale directory fails too.
 	plainNames := map[string]string{}
-	for plain, hashed := range hashedNames() {
-		plainNames[hashed] = plain
+	for plain := range hashedNames() {
+		plainNames[assetHref(plain)] = plain
+	}
+	for plain := range rteFiles() {
+		plainNames[rteURL(mountPath, plain)] = plain
 	}
 	sliced := previewSlices{
 		documents: map[string][]byte{}, slices: map[string][]byte{},
@@ -144,8 +142,9 @@ func slicedPreviews(
 			hooks[hook] = true
 		}
 		for _, match := range scriptSrc.FindAllStringSubmatch(document, -1) {
-			plain, ok := plainNames[path.Base(match[1])]
-			if !ok {
+			plain, known := plainNames[match[1]]
+			_, shipped := files[strings.TrimPrefix(match[1], mountPrefix)]
+			if !known || !shipped {
 				t.Fatalf("%s loads %s, which names no file in the tree",
 					name, match[1])
 			}

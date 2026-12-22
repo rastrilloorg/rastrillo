@@ -40,8 +40,7 @@ basics = [{ name = "Title", required = true }, { name = "Body", kind = "textarea
 
 ## The vocabulary is honestly scoped
 
-One flat resource. Three field kinds: `text`, `textarea`, `money`. No
-relations.
+One flat resource. Four field kinds: `text`, `textarea`, `richtext`, `money`. No relations.
 
 Relations and custom flows take the code path. That boundary is where
 the generator currently stops, and reaching it is not a failure —
@@ -123,6 +122,22 @@ money fields checks only each event's version.
 Every event's payload must be a JSON object. An event you append by
 hand, of a kind the store does not know, with any other payload, makes
 reads of that stream fail.
+
+## Rich text
+
+A `richtext` field is a textarea with a formatting toolbar: headings, lists, bold, italic and links. It is stored as HTML. Add `format = "markdown"` to store Markdown instead:
+
+```toml
+basics = [{ name = "Title", required = true }, { name = "Body", kind = "richtext", format = "markdown" }]
+```
+
+Generation gives each rich-text field an `rte.Field` in the resource's operations package, named for the resource and the field, such as `PostBodyEditor`. Every save goes through it, the form draws the editor, and the list and show screens show the field's words without markup.
+
+[Mount the editor’s assets](/docs/reference/rte#mounting-the-assets) and link its stylesheet and script from your layout. To show formatted text on a page of your own, call the field’s `Render`.
+
+For [pictures](/docs/reference/rte#pictures), use a field built for the current request. Keep the writer and draft out of the generated package variable, which all requests share.
+
+Changing a `textarea` field to `richtext` needs no migration, because both are a text column. The values already stored are plain text, though, so convert them once before the app serves them; see [Switching a plain-text column](/docs/reference/rte#switching-a-plain-text-column).
 
 ## Money
 

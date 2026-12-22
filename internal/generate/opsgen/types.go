@@ -20,17 +20,7 @@ func typesGo(r resource) string {
 	b.WriteString(comment(fmt.Sprintf("Package %s holds the %s resource's operations: one function per action, called by the page door and the API door alike, so the rules are written once. A hand-written list.go, get.go, create.go, update.go or delete.go under ops/%s/ replaces the generated file of that name; this file is the contract and stays.", r.Pkg, r.Name, r.Name)))
 	fmt.Fprintf(&b, "package %s\n\n", r.Pkg)
 
-	std := []string{"context", "database/sql", "encoding/json", "errors"}
-	mod := []string{}
-	if money {
-		std = append(std, "fmt")
-		mod = append(mod, "currency")
-	}
-	if r.requiredText() {
-		std = append(std, "strings")
-	}
-	mod = append(mod, "op")
-	b.WriteString(imports(std, mod, &r))
+	b.WriteString(typeImports(r))
 
 	// The result type.
 	b.WriteString(comment(fmt.Sprintf("%s is one %s as both doors answer it. It is the API's result type and never a template's view model, so a field the manifest declares cannot go missing from one door only.", r.Singular, r.HumanOne)))
@@ -109,6 +99,7 @@ type ListArgs struct {
 	}
 	b.WriteString(")\n\n")
 
+	b.WriteString(editors(r))
 	b.WriteString(validators(r))
 	if money {
 		b.WriteString(moneyHelpers(r))
@@ -142,14 +133,17 @@ func ValidateCreate(in CreateInput) map[string]string {
 	errs := map[string]string{}
 `)
 	for _, f := range r.Fields {
-		required := fmt.Sprintf("%s is required", f.Human)
+		msg := f.Human + " is required"
 		switch {
 		case f.Optional:
 			fmt.Fprintf(&b, "if in.%[1]s.Set && !in.%[1]s.Null {\nif msg := checkMoney(in.%[1]s.Value); msg != \"\" {\nerrs[%[1]q] = msg\n}\n}\n", f.Name)
 		case f.Money:
-			fmt.Fprintf(&b, "if !in.%[1]s.Set {\nerrs[%[1]q] = %[2]q\n} else if msg := checkMoney(in.%[1]s.Value); msg != \"\" {\nerrs[%[1]q] = msg\n}\n", f.Name, required)
+			fmt.Fprintf(&b, "if !in.%[1]s.Set {\nerrs[%[1]q] = %[2]q\n"+
+				"} else if msg := checkMoney(in.%[1]s.Value); "+
+				"msg != \"\" {\nerrs[%[1]q] = msg\n}\n", f.Name, msg)
 		case f.Required:
-			fmt.Fprintf(&b, "if strings.TrimSpace(in.%[1]s.Value) == \"\" {\nerrs[%[1]q] = %[2]q\n}\n", f.Name, required)
+			fmt.Fprintf(&b, "if %s {\nerrs[%q] = %q\n}\n",
+				required(f), f.Name, msg)
 		}
 	}
 	b.WriteString("return errs\n}\n\n")
@@ -165,7 +159,8 @@ func ValidateUpdate(in UpdateInput) map[string]string {
 		case f.Money:
 			fmt.Fprintf(&b, "if in.%[1]s.Set {\nif msg := checkMoney(in.%[1]s.Value); msg != \"\" {\nerrs[%[1]q] = msg\n}\n}\n", f.Name)
 		case f.Required:
-			fmt.Fprintf(&b, "if in.%[1]s.Set && strings.TrimSpace(in.%[1]s.Value) == \"\" {\nerrs[%[1]q] = %[2]q\n}\n", f.Name, fmt.Sprintf("%s is required", f.Human))
+			fmt.Fprintf(&b, "if in.%s.Set && %s {\nerrs[%q] = %q\n}\n",
+				f.Name, required(f), f.Name, f.Human+" is required")
 		}
 	}
 	b.WriteString("return errs\n}\n\n")

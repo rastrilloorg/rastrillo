@@ -9,7 +9,7 @@ override TAG := $(value TAG)
 # silently no-op with "Nothing to be done" - exit 0, and the sweep never
 # runs. None of the four names a real file, so the pattern rule already
 # reruns unconditionally without needing .PHONY's safety here.
-.PHONY: ci suite suite-roles gofmt budget code root next-go perf staticcheck govulncheck gitleaks chromedp-graph gorm-free race generate-check scaffold-smoke browser \
+.PHONY: ci suite suite-roles gofmt budget code root next-go perf staticcheck govulncheck gitleaks chromedp-graph gorm-free race generate-check scaffold-smoke rte-vendor-check browser \
         browser-sweep mirror mirror-check release release-check money money-cldr bench locale-dates golden-v2 golden-v2-check golden-v2-selftest \
         crypto-v2-mutants crypto-v2-js-mutants noble-bundle-check
 
@@ -79,14 +79,14 @@ ci: gofmt chromedp-graph gorm-free generate-check golden-v2-check noble-bundle-c
 # by hack/gotest.sh. In a role's name a / in the path is a . so
 # internal/designsystem@6 becomes browser.internal.designsystem~1of6
 # to ~6of6.
-BROWSER_PKGS := harness webauthn ui@2 pow crypto internal/designsystem@6 internal/designsystem/sweep internal/designsystem/history auth signin internal/basepathe2e internal/scaffoldcheck
+BROWSER_PKGS := harness webauthn ui@2 pow crypto internal/designsystem@6 internal/designsystem/sweep internal/designsystem/history auth signin internal/basepathe2e internal/scaffoldcheck rte
 ROOT_SPLIT := internal/designsystem@4 cmd/rastrillo@2 cmd/dsgen internal/scaffoldcheck
 go-roles = $(foreach p,$(2),$(if $(findstring @,$(p)),$(call go-slices,$(1),$(subst /,.,$(word 1,$(subst @, ,$(p)))),$(word 2,$(subst @, ,$(p)))),$(1).$(subst /,.,$(p))))
 go-slices = $(foreach k,$(shell seq 1 $(3)),$(1).$(2)~$(k)of$(3))
 BROWSER_ROLES := $(call go-roles,browser,$(BROWSER_PKGS))
 TEST_ROLES := $(call go-roles,test,$(ROOT_SPLIT))
 SUITE := root $(TEST_ROLES) next-go staticcheck govulncheck gitleaks money bench budget code race \
-         $(addprefix example-,$(EXAMPLES)) scaffold-smoke $(BROWSER_ROLES)
+         $(addprefix example-,$(EXAMPLES)) scaffold-smoke rte-vendor-check $(BROWSER_ROLES)
 
 suite:
 	@MAKE='$(MAKE)' ./hack/suite.sh $(SUITE)
@@ -421,7 +421,7 @@ gorm-free:
 # languages at once; and tmpl, whose sets are prepared by whichever of
 # many concurrent first executions gets there first.
 race:
-	CGO_ENABLED=1 go test -race -count=1 ./jobs/ ./live/ ./sessions/ ./assertion/ ./locales/ ./provision/ ./tmpl/
+	CGO_ENABLED=1 go test -race -count=1 ./background/ ./jobs/ ./live/ ./sessions/ ./assertion/ ./locales/ ./provision/ ./tmpl/
 	CGO_ENABLED=1 go test -race -count=1 -run '^TestPages' ./ui/
 
 # The examples are separate modules with a replace back to this
@@ -469,6 +469,13 @@ generate-check: build-cli
 	# compiled templates are the other: each goes in the package that builds the
 	# set, anywhere under the example, so its pathspec is a recursive glob.
 	git diff --exit-code -- 'examples/*/gen/**' 'examples/*/api/v1.json' 'examples/*/**/rastrillo_templates_gen.go'
+
+# The bundle is generated; rebuilding it from the pinned tarballs and
+# comparing is the only way to know nobody edited it by hand. It fetches
+# from registry.npmjs.org on a cold module cache, so a runner with no route
+# there fails this role rather than skipping it.
+rte-vendor-check:
+	./rte/vendor-prosemirror.sh --check
 
 # Depends on the binary, NOT on generate-check: sharing that prerequisite
 # would make step 95 re-run step 90's work and fail for step 90's reasons,

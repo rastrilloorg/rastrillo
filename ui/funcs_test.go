@@ -852,4 +852,5 @@ var documentedFuncs = []string{
 	"needs", "neededScripts", "pageStylesheet", "pageScripts", "date",
 	"Taround", "pageComponentStylesheets", "dataTable", "chartBar",
 	"chartLine", "chartSpark", "optTime", "siteHead", "nameField",
+	"rteEditor",
 }

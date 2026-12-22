@@ -1,0 +1,75 @@
+/* The editor's box: its lines, its lists and its placeholder, and nothing an
+   app would call a look. Every value is a custom property with a fallback, so
+   an app maps its own tokens onto these names rather than overriding rules.
+
+   A line is a <p> with no margin, so one Return is one line down and an empty
+   line between two is a paragraph break — the model the stored formats use.
+   An empty <p> would collapse to nothing, so it holds one line's height. */
+
+.rte-editor {
+  background: var(--rte-background, transparent);
+  border: var(--rte-border, 1px solid currentColor);
+  border-radius: var(--rte-radius, 4px);
+  font-size: var(--rte-font-size, 16px);
+  line-height: var(--rte-line-height, 1.4);
+  min-height: var(--rte-min-height, 6rem);
+  padding: var(--rte-padding, .5rem .65rem);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.rte-editor:focus-visible {
+  outline: var(--rte-focus-outline, 2px solid Highlight);
+  outline-offset: var(--rte-focus-offset, 2px);
+}
+
+.rte-editor[data-single] {
+  min-height: 0;
+  overflow-x: auto;
+  white-space: pre;
+}
+
+.rte-editor p {
+  margin-block: 0;
+  min-height: 1lh;
+}
+
+.rte-editor h2,
+.rte-editor h3 {
+  margin-block: var(--rte-heading-margin, 0);
+}
+
+.rte-editor h2 {
+  font-size: var(--rte-heading-size, 1.2em);
+}
+
+.rte-editor h3 {
+  font-size: var(--rte-subheading-size, 1.07em);
+}
+
+/* Markers inside the box: pre-wrap does not indent, so an outside marker
+   hangs over the padding and is clipped by the border. */
+.rte-editor ol,
+.rte-editor ul {
+  margin-block: var(--rte-list-margin, .35rem);
+  padding-inline-start: var(--rte-list-indent, 1.5rem);
+}
+
+/* Zero height, so the placeholder never pushes the caret down: the first
+   character typed removes data-empty and the words stand where it stood. */
+/* The line a drag draws where the drop will land. It hangs outside the
+   editor's box, so an app sets --rte-drop-color on this class itself. */
+.rte-dropcursor {
+  position: absolute;
+  z-index: 50;
+  pointer-events: none;
+  background-color: var(--rte-drop-color, currentColor);
+}
+
+.rte-editor[data-placeholder][data-empty]::before {
+  color: var(--rte-placeholder-color, GrayText);
+  content: attr(data-placeholder);
+  display: block;
+  height: 0;
+  pointer-events: none;
+}

@@ -42,6 +42,14 @@
 <link rel="stylesheet" href="{{asset "static/theme.css"}}">
 {{range pageComponentStylesheets}}<link rel="stylesheet" href="{{.}}">
 {{end}}<link rel="stylesheet" href="{{asset "static/blog.css"}}">
+{{- /* Only a screen with a rich-text field loads the editor (Head.Editor):
+       every other screen stays free of JavaScript. Both come from the
+       app's /rte/ mount of rte.Assets, same-origin, so the default CSP
+       admits them; the module imports its siblings by relative path. */}}
+{{- if .Head.Editor}}
+<link rel="stylesheet" href="/rte{{rteAsset "rte.css"}}">
+<script type="module" src="/rte{{rteAsset "rte-field.js"}}"></script>
+{{- end}}
 </head>
 <body>
 <div rst-shell-topbar="{{or .Chrome.View "page"}}">

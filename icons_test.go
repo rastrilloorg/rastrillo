@@ -65,6 +65,10 @@ func TestExpectedIconSlugsRegistered(t *testing.T) {
 		"chevron-down", "check", "plus", "search",
 		"kebab", "x", "info", "check-circle", "alert-triangle", "x-circle", "help-circle",
 		"menu", "chevron-left", "monitor", "moon", "sun",
+		// The rte-field toolbar.
+		"bold", "italic", "link", "heading-2", "heading-3", "list",
+		"list-ordered",
+		"image",
 	}
 	for _, slug := range expected {
 		if got := Icon(slug); got == "" {

@@ -62,6 +62,39 @@ Set `Options.Background` and `Serve` calls `Stop` for you, after the
 last request finishes and before the database closes. The close function
 `Handler` returns does the same, so tests shut down in the same order.
 
+```go
+func (g *Group) Shutdown(ctx context.Context) error
+func (g *Group) Running() []string
+```
+
+`Shutdown` stops the group the same way, but waits only until `ctx`
+ends. It returns `nil` if all the work finished, or `ctx.Err()` if some
+is still running. Only the wait has a deadline: work still running
+carries on until it returns or the process exits, because nothing can
+stop a goroutine.
+
+Use it when something else is waiting on your process to exit, such as
+a deploy restarting it. Give it what is left of your shutdown budget,
+and exit when it returns. `Serve` still calls `Stop`, so this is for a
+group you stop yourself.
+
+`Running` names the work running right now: the function you gave `Go`
+or `After`, or the pass of a `Loop` that is mid-pass. A function or
+closure comes with the file and line it starts at, and a method value
+with its name alone. When `Shutdown` returns an error, log `Running` so
+you can see what held it up. It is a snapshot, and the names are a
+guide for a person: work can finish before you log them, and two
+closures made from the same code share a name.
+
+```go
+ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+defer cancel()
+if err := group.Shutdown(ctx); err != nil {
+	log.Printf("exiting with background work running: %v",
+		group.Running())
+}
+```
+
 ## Untracked
 
 ```go

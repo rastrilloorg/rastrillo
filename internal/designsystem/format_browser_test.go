@@ -373,7 +373,12 @@ func sameBoxes(a, b string) bool {
 		return false
 	}
 	var ra, rb [][]float64
-	if json.Unmarshal([]byte(a[ia+1:]), &ra) != nil || json.Unmarshal([]byte(b[ib+1:]), &rb) != nil || len(ra) != len(rb) {
+	if json.Unmarshal([]byte(a[ia+1:]), &ra) != nil ||
+		json.Unmarshal([]byte(b[ib+1:]), &rb) != nil {
+		return false
+	}
+	ra, rb = joinTouching(ra), joinTouching(rb)
+	if len(ra) != len(rb) {
 		return false
 	}
 	for i := range ra {
@@ -384,4 +389,46 @@ func sameBoxes(a, b string) bool {
 		}
 	}
 	return true
+}
+
+// joinTouching makes one rectangle of each run that touches end to end
+// on a line. Now and then Chromium keeps pieces of the layout it made
+// while the page was loading, and reports an Arabic page's date as five
+// touching boxes instead of one, drawn in the same place.
+func joinTouching(rects [][]float64) [][]float64 {
+	var out [][]float64
+	for _, rect := range rects {
+		if len(out) > 0 {
+			last := out[len(out)-1]
+			gap := rect[0] - (last[0] + last[2])
+			if rect[1] == last[1] && rect[3] == last[3] &&
+				math.Abs(gap) < 0.1 {
+				last[2] = rect[0] + rect[2] - last[0]
+				continue
+			}
+		}
+		out = append(out, rect)
+	}
+	return out
+}
+
+func TestTouchingBoxesAreOne(t *testing.T) {
+	const whole = `TIME [[405.265625,716.671875,66.84375,14]]`
+	pieces := `TIME [[405.234375,716.671875,29.28125,14],` +
+		`[434.515625,716.671875,4.15625,14],` +
+		`[438.671875,716.671875,14.640625,14],` +
+		`[453.3125,716.671875,4.15625,14],` +
+		`[457.46875,716.671875,14.640625,14]]`
+	if !sameBoxes(whole, pieces) {
+		t.Error("one date in touching pieces reads as moved")
+	}
+	for name, moved := range map[string]string{
+		"a gap":       `TIME [[405,716,29,14],[438,716,34,14]]`,
+		"a new line":  `TIME [[405,716,29,14],[434,730,38,14]]`,
+		"more length": `TIME [[405,716,29,14],[434,716,42,14]]`,
+	} {
+		if sameBoxes(`TIME [[405,716,67,14]]`, moved) {
+			t.Errorf("%s goes unseen", name)
+		}
+	}
 }

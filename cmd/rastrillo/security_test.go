@@ -86,16 +86,21 @@ func TestReadSecurityReviews(t *testing.T) {
 		{name: "only partial", log: "{5} partial v0.54.0 abcdef1 alice 0\n",
 			due: true, reason: "none recorded"},
 		{name: "minor moved", log: "{30} full v0.53.0 abcdef1 alice 0\n",
-			mod: requirement{version: "v0.54.1"}, due: true,
-			reason:   "reviewed on v0.53.0, app requires v0.54.1",
+			mod: requirement{version: "v0.54.1"}, lastFull: "{30}"},
+		{name: "upgrade across an advisory",
+			log: "{30} full v0.53.0 abcdef1 alice 0\n",
+			mod: requirement{version: "v0.56.0"}, due: true,
+			reason: "reviewed on v0.53.0, " +
+				"before v0.55.0 added security fixes",
 			lastFull: "{30}"},
 		{name: "patch moved", log: "{30} full v0.54.0 abcdef1 alice 0\n",
 			mod: requirement{version: "v0.54.2"}, lastFull: "{30}"},
 		{name: "local replace", log: "{30} full v0.53.0 abcdef1 alice 0\n",
-			mod:      requirement{version: "v0.54.1", replaced: "../rastrillo"},
+			mod: requirement{version: "v0.56.0",
+				replaced: "../rastrillo"},
 			lastFull: "{30}", unknown: "replace"},
 		{name: "versioned replace", log: "{30} full v0.53.0 abcdef1 alice 0\n",
-			mod: requirement{version: "v0.54.1",
+			mod: requirement{version: "v0.56.0",
 				replaced: "example.com/fork v1.0.0"},
 			lastFull: "{30}", unknown: "replace"},
 		{name: "replace still ages",
@@ -202,8 +207,8 @@ func TestSecurityStatusLines(t *testing.T) {
 	status = readSecurityReviews(dir, requirement{version: "v0.55.0"},
 		securityNow)
 	want = "Security review: last full 2026-11-21 on v0.54.0 " +
-		"(12 days ago), due: reviewed on v0.54.0, app requires v0.55.0, " +
-		"2 open findings"
+		"(12 days ago), due: reviewed on v0.54.0, " +
+		"before v0.55.0 added security fixes, 2 open findings"
 	if got := status.line(securityNow); got != want {
 		t.Errorf("line = %q, want %q", got, want)
 	}

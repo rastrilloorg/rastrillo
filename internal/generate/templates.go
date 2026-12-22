@@ -150,7 +150,8 @@ func resourceKey(name, suffix string) string {
 // fieldPartial names the ui partial that renders k's field: Textarea
 // gets the multi-line control, Money gets field-money (the currency
 // beside the label and the locale, currency and seed it posts back),
-// Text gets field-text. Every Kind Validate accepts has an entry;
+// RichText gets rte-field (a textarea the editor mounts over), Text
+// gets field-text. Every Kind Validate accepts has an entry;
 // an unrecognized Kind means Validate's accepted set and this emitter
 // have drifted, so it panics rather than silently guessing — the same
 // discipline store.go's kindSQLType uses for the same reason.
@@ -162,6 +163,8 @@ func fieldPartial(k rastrillo.Kind) string {
 		return "field-money"
 	case rastrillo.Textarea:
 		return "field-textarea"
+	case rastrillo.RichText:
+		return "rte-field"
 	default:
 		panic(fmt.Sprintf("generate: unknown Kind %q", k))
 	}
@@ -169,10 +172,11 @@ func fieldPartial(k rastrillo.Kind) string {
 
 // fieldMono reports whether k's value is Mono in a detail-list: Money
 // is a formatted figure, not prose, so it renders monospace like any
-// other machine-ish value. Same unrecognized-Kind panic as fieldPartial.
+// other machine-ish value; rich text is prose, shown as its words.
+// Same unrecognized-Kind panic as fieldPartial.
 func fieldMono(k rastrillo.Kind) bool {
 	switch k {
-	case rastrillo.Text, rastrillo.Textarea:
+	case rastrillo.Text, rastrillo.Textarea, rastrillo.RichText:
 		return false
 	case rastrillo.Money:
 		return true
@@ -353,56 +357,6 @@ func showHTML(r rastrillo.Resource) []byte {
 	return migrated(r.Name+"/show.html", []byte(b.String()))
 }
 
-// formField renders one field-text/field-textarea call for f, wired to
-// its Fields/Errors data keys and its resource-key label. A Required
-// field adds "Required" true to the dict — field-text.html/
-// field-textarea.html read that key for both the required attribute
-// and the visible "*" marker (see their own docs); a non-Required field
-// omits the key entirely rather than emitting "Required" false, which
-// is what keeps this call byte-identical to before Required existed
-// for every field that doesn't declare it.
-//
-// The error value goes through T on its way into the partial. form's
-// date/time/datetime parsers report a catalog key ("rastrillo.ui.
-// date_invalid") rather than a sentence, so the app's locale decides
-// the wording; the older parsers still report plain English, and T
-// hands back an unknown key verbatim, so those pass through unchanged.
-// The partials render .Error as given — wrapping here rather than in
-// field-text.html/field-textarea.html leaves a hand-written caller
-// that already passes a finished sentence exactly as it was.
-//
-// index .Errors, not .Errors.<Name>: a field with no error (and the
-// nil Errors map every non-400 render passes) makes the field lookup
-// an *invalid* reflect.Value, which text/template will hand to a
-// func(...any) like dict as a nil but refuses to hand to T, whose
-// parameter is a string ("invalid value; expected string"). index
-// yields the map element type's zero value instead, so the no-error
-// case reaches T as the empty string and the partial's {{if .Error}}
-// stays false.
-//
-// The error goes through Tf with the field's ErrorArgs, so a money
-// message with values ("Enter the amount in {currency}.") renders
-// them; a field with no arguments gets a nil map, which interpolates
-// nothing, so its message renders as T would.
-//
-// A money field's input comes from .Money, not .Fields: the action
-// draws it (seeded from the record, or the person's own text echoed
-// with the locale it was read in), and the partial posts the locale,
-// currency and seed back beside it.
-func formField(r rastrillo.Resource, f rastrillo.Field) string {
-	required := ""
-	if f.Required {
-		required = " \"Required\" true"
-	}
-	value := ".Fields." + f.Name
-	if f.Kind == rastrillo.Money {
-		m := fmt.Sprintf("(index .Money %q)", f.Name)
-		value = m + ".Value \"Locale\" " + m + ".Locale \"Currency\" " + m + ".Currency \"Seed\" " + m + ".Seed"
-	}
-	return fmt.Sprintf("{{template %q dict \"Name\" %q \"Label\" (T %q) \"Value\" %s \"Error\" (Tf (index .Errors %q) (index .ErrorArgs %q))%s}}\n",
-		fieldPartial(f.Kind), f.Name, resourceKey(r.Name, "field."+sqlName(f.Name)), value, f.Name, f.Name, required)
-}
-
 // formFoot renders one form-foot call. Cancel always targets the list
 // (r.Route) — the plan's contract for both New and Edit forms.
 func formFoot(r rastrillo.Resource) string {
@@ -432,9 +386,7 @@ func formHTML(r rastrillo.Resource) []byte {
 	b.WriteString("       Fields          map[string]string, required — current values\n")
 	b.WriteString("                       keyed by declared field name; empty strings\n")
 	b.WriteString("                       for New\n")
-	if r.HasMoney() {
-		b.WriteString(contractMoney)
-	}
+	b.WriteString(fieldContract(r))
 	b.WriteString("       Errors          map[string]string, optional: a validation\n")
 	b.WriteString("                       message or catalog key per field name, set\n")
 	b.WriteString("                       only on a 400 re-render; each is resolved\n")

@@ -1,0 +1,98 @@
+/* ProseMirror's own required rules — prosemirror-view/style/prosemirror.css
+   and prosemirror-gapcursor/style/gapcursor.css at the versions in
+   static/prosemirror/manifest.txt, properties alphabetized. Without
+   them the editor's whitespace, selection of atoms, and gap cursor misbehave.
+   Upgrading ProseMirror means re-reading both upstream files against this.
+
+   Two properties repeat with different values by design, both from
+   upstream: white-space is set twice on .ProseMirror because a browser that
+   does not understand break-spaces keeps the pre-wrap fallback instead of
+   discarding the declaration; -webkit-font-variant-ligatures sits beside the
+   unprefixed font-variant-ligatures for the same reason upstream's own
+   comment gives — the unprefixed property alone does not work in Edge. */
+
+.ProseMirror {
+  font-feature-settings: "liga" 0;
+  font-variant-ligatures: none;
+  -webkit-font-variant-ligatures: none;
+  position: relative;
+  white-space: pre-wrap;
+  white-space: break-spaces;
+  word-wrap: break-word;
+}
+
+.ProseMirror pre {
+  white-space: pre-wrap;
+}
+
+.ProseMirror li {
+  position: relative;
+}
+
+.ProseMirror-hideselection *::selection {
+  background: transparent;
+}
+
+.ProseMirror-hideselection *::-moz-selection {
+  background: transparent;
+}
+
+.ProseMirror-hideselection {
+  caret-color: transparent;
+}
+
+.ProseMirror [draggable][contenteditable=false] {
+  user-select: text;
+}
+
+.ProseMirror-selectednode {
+  outline: 2px solid #8cf;
+}
+
+li.ProseMirror-selectednode {
+  outline: none;
+}
+
+li.ProseMirror-selectednode:after {
+  border: 2px solid #8cf;
+  bottom: -2px;
+  content: "";
+  left: -32px;
+  pointer-events: none;
+  position: absolute;
+  right: -2px;
+  top: -2px;
+}
+
+img.ProseMirror-separator {
+  border: none !important;
+  display: inline !important;
+  margin: 0 !important;
+}
+
+.ProseMirror-gapcursor {
+  display: none;
+  pointer-events: none;
+  position: absolute;
+}
+
+.ProseMirror-gapcursor:after {
+  animation: ProseMirror-cursor-blink 1.1s steps(2, start) infinite;
+  /* The upstream black line disappears on a dark background. */
+  border-top: 1px solid currentColor;
+  content: "";
+  display: block;
+  position: absolute;
+  top: -2px;
+  width: 20px;
+}
+
+@keyframes ProseMirror-cursor-blink {
+  to {
+    visibility: hidden;
+  }
+}
+
+.ProseMirror-focused .ProseMirror-gapcursor {
+  display: block;
+}

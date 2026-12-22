@@ -318,8 +318,8 @@ due`, or the last full review's date, the Rastrillo version it
 reviewed, how many days ago it was and how many findings it left open.
 When a review is due, the line ends with the reasons. A review is due if
 none is recorded, the last full review was at least 90 days ago, or the
-app requires a different minor version of Rastrillo than the one
-reviewed. A log line it cannot read is printed below the status and
+app requires a Rastrillo release with a security advisory the reviewed
+version does not cover. A log line it cannot read is printed below the status and
 makes a review due. It reads only dates and versions, so a change to
 sign-in, tokens or uploads that needs a review is for you to notice.
 `skill/security.md`, in the Rastrillo module, says how to run a review
@@ -850,11 +850,16 @@ over a limit and 2 when `code.txt` cannot be read or `--init` finds one
 already there.
 
 `budget test` runs `go test -json` with your arguments (`./...` if you give
-none), and exits with `go test`'s own status. It holds each package to its
+none). It holds each package to its
 time budget using the line `budget.Main` prints, fails a package that ran
 tests without printing it, and ends with a receipt. `-no-time` turns the
 time budget off, for the perf lane. `-require` names tests that must pass
-in the run, so a lane cannot go green having run nothing.
+in the run, so a lane cannot go green having run nothing. Name a
+subtest in full (`TestA/b`). A test that failed or skipped in any of
+its runs does not count. A failed Go run fails the command. An unmet
+budget or requirement also fails it. Go rewrites subtest names (a
+space becomes `_`, and a repeat gets `#01`), so require the name as
+`go test -v` prints it; a name with a comma in it can't be required.
 
 The scaffold's `make budget`, `make test` and `make perf` call `budget size`
 and `budget test`.
