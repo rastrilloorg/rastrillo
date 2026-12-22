@@ -100,8 +100,9 @@ refusals with `app.auth.AnswerAsSent(response, request)`, never its own
 
 **Brand the sign-in screen before you hand the app over.** It is the
 first page everyone sees, and a new app's is a placeholder: a mark and
-a pattern generated from its name. This is part of building the app,
-not an extra to offer:
+a pattern generated from its name. Shipping that screen isn't finished
+work. Give it one idea of its own, drawn from what the app is for, so no
+two apps look alike:
 
 - **Pitch:** add `"Pitch"` to `brand` in `auth.go`: one line saying what
   the app does for the person signing in, in their words.
@@ -117,8 +118,11 @@ not an extra to offer:
   SVG by class from your CSS. Keep it quiet enough that the card leads.
 
 The card is one centred column at every width: never lay it out with the
-brand beside the form. Look at the page on a phone and a desktop, in
-light and dark, before you call it done.
+brand beside the form. `HideBrand` leaves the brand out, for a mark of
+your own around the card. Put the personality around the form, never in
+it: leave the controls, focus order and contrast alone. Look at the page
+at 390px and on a desktop, in light, dark, forced colours and reduced
+motion, before you call it done.
 
 **CSP:** `form-action 'self'` covers a form's whole redirect chain, so
 `Begin`'s 303 to a keymail server is refused. With `SigninScreen` on,
