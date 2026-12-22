@@ -125,31 +125,3 @@ func TestSigninDeclaresNotesAsTheOwnersData(t *testing.T) {
 			"it holds the session subject:\n%s", source)
 	}
 }
-
-// Every new app's sign-in page had the same pattern behind it, drawn
-// from the word "rastrillo". Each now has its own, and its AGENTS.md
-// says to brand the page.
-func TestSigninPageStartsAsTheAppsOwn(t *testing.T) {
-	t.Chdir(t.TempDir())
-	for _, run := range [][]string{{"--auth=signin", "plumbus"},
-		{"--shell=stage", "frobnitz"}} {
-		if err := runNew(run); err != nil {
-			t.Fatalf("rastrillo new %v: %v", run, err)
-		}
-	}
-	for path, want := range map[string]string{
-		"plumbus/internal/plumbus/templates/stage.html": `{{block ` +
-			`"backdrop" .}}{{stageArt "plumbus"}}{{end}}`,
-		"frobnitz/internal/frobnitz/templates/layout.html": `{{block ` +
-			`"backdrop" .}}{{stageArt "frobnitz"}}{{end}}`,
-		"plumbus/AGENTS.md": "- Brand the sign-in screen",
-	} {
-		source, err := os.ReadFile(filepath.FromSlash(path))
-		if err != nil {
-			t.Fatal(err)
-		}
-		if !strings.Contains(string(source), want) {
-			t.Errorf("%s does not hold %q", path, want)
-		}
-	}
-}

@@ -247,7 +247,7 @@ func (app *App) renderSignin(
 	}
 }
 
-// brand is the app's name and icon beside the sign-in card. An <img>,
+// brand is the app's name and icon on the sign-in card. An <img>,
 // because the page's CSP would drop an inline SVG's own styles.
 func brand(base string) map[string]any {
 	values := map[string]any{"Name": site.Name}

@@ -89,6 +89,11 @@ func ownBackdrop(layout []byte, name string) []byte {
 		fmt.Appendf(nil, "{{stageArt %q}}", name), 1)
 }
 
+// brandSignin is AGENTS.md's line in an app that signs people in.
+const brandSignin = "- Before you hand the app over, brand its sign-in " +
+	"screen: a backdrop of\n  its own, and a `Pitch` saying what the app " +
+	"is for (`skill/signin.md`).\n"
+
 // newLocale is --locale as the code the app starts with. Only a language
 // whose framework strings ship: any other fails generate --check on its
 // missing catalog before the author writes a line.
