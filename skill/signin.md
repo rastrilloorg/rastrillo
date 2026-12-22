@@ -98,6 +98,28 @@ app.auth.RememberJar()`. An admission check in front of `Begin` answers
 refusals with `app.auth.AnswerAsSent(response, request)`, never its own
 `?sent=1`.
 
+**Brand the sign-in screen before you hand the app over.** It is the
+first page everyone sees, and a new app's is a placeholder: a mark and
+a pattern generated from its name. This is part of building the app,
+not an extra to offer:
+
+- **Pitch:** add `"Pitch"` to `brand` in `auth.go`: one line saying what
+  the app does for the person signing in, in their words.
+- **Mark:** the app's logo (`rastrillo brand --logo`, skill/tooling.md),
+  or the generated mark until there is one.
+- **Colour:** the app's own accent, set with `--rst-*` tokens in its CSS
+  (skill/design.md) for light and for dark, not the shipped theme's.
+- **Backdrop:** in `templates/signin.html`, `{{define "backdrop"}}` with
+  a picture or an inline SVG that belongs to the app's subject. An image
+  is `<img src="{{path $ (asset "static/backdrop.webp")}}" alt="">`; it
+  fills the page behind the card. `{{stageArt "..."}}` with another word
+  is still the generic pattern. Draw it for dark too: colour an inline
+  SVG by class from your CSS. Keep it quiet enough that the card leads.
+
+The card is one centred column at every width: never lay it out with the
+brand beside the form. Look at the page on a phone and a desktop, in
+light and dark, before you call it done.
+
 **CSP:** `form-action 'self'` covers a form's whole redirect chain, so
 `Begin`'s 303 to a keymail server is refused. With `SigninScreen` on,
 keymail continues on your own page and `form-action` stays `'self'`.

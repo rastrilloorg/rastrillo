@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"cmp"
 	"fmt"
 	"slices"
@@ -70,12 +71,22 @@ func resolveChoices(options newOpts) (newChoices, error) {
 		return newChoices{}, fmt.Errorf("unknown shell %q: known shells "+
 			"are %s", options.Shell, strings.Join(ui.LayoutNames(), ", "))
 	}
+	layoutHTML = ownBackdrop(layoutHTML, options.Name)
 	code, err := newLocale(options.Locale)
 	if err != nil {
 		return newChoices{}, err
 	}
 	return newChoices{rendered, conventions, vendored, layoutHTML, code},
 		nil
+}
+
+// ownBackdrop draws the stage shell's backdrop from the app's name. The
+// shell ships one constant seed, so every new app's sign-in page had the
+// same picture behind it. Any other shell has no backdrop and is
+// returned as it is.
+func ownBackdrop(layout []byte, name string) []byte {
+	return bytes.Replace(layout, []byte(`{{stageArt "rastrillo"}}`),
+		fmt.Appendf(nil, "{{stageArt %q}}", name), 1)
 }
 
 // newLocale is --locale as the code the app starts with. Only a language

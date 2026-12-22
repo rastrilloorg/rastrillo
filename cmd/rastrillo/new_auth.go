@@ -316,7 +316,8 @@ func (edit *magicAuth) newFiles() {
 		edit.fill(scaffoldFile("auth.go.tmpl"))
 	edit.files[filepath.Join(templates, "signin.html")] =
 		scaffoldFile("signin.html")
-	edit.files[filepath.Join(templates, "stage.html")] = string(stage)
+	edit.files[filepath.Join(templates, "stage.html")] =
+		string(ownBackdrop(stage, edit.name))
 	edit.files[filepath.Join(edit.appDir, "signin_test.go")] =
 		edit.fill(scaffoldFile("signin_test.go.tmpl"))
 }
@@ -334,7 +335,14 @@ func (edit *magicAuth) agents() {
 			"  `app.owned(request)` there waits on the writer connection "+
 			"the\n  transaction holds.")
 	edit.swap(agents, "- Screens work with JavaScript disabled;",
-		"- Screens work with JavaScript disabled, except the sign-in "+
+		"- Brand the sign-in screen before you hand the app over: it is "+
+			"the\n  first page everyone sees. In auth.go's `brand`, add a "+
+			"`Pitch` that says\n  what the app is for. In "+
+			"`templates/signin.html`, `{{define \"backdrop\"}}`\n  with "+
+			"a picture or SVG that belongs to this app; the pattern there "+
+			"now\n  is a placeholder drawn from its name. "+
+			"skill/signin.md\n"+
+			"- Screens work with JavaScript disabled, except the sign-in "+
 			"screen,\n  whose proof of work needs it;")
 	edit.swap(agents, "never dependent on JavaScript to be usable.",
 		"never dependent on JavaScript to be usable,\nexcept to sign in.")
