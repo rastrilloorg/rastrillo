@@ -8,7 +8,7 @@ This file starts at v0.23.0. Earlier releases are in the git history and their
 tags; nothing has been reconstructed for them, because a changelog written
 backwards from commits is a guess wearing a date.
 
-## Unreleased
+## v0.64.0
 
 **Added: a field for a person's name.** `field-name` asks for a whole name in one box and shows how it was read, with the other likely reading a tap away when it was a guess. Package `names` reads the post, stores the parts and says what to call somebody. [Names](/docs/forms#names) shows how to use it.
 
