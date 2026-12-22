@@ -65,16 +65,17 @@ rastrillo new notes && cd notes && go mod tidy && go test ./...
 never hand-write them. The scaffolded `AGENTS.md` is the source of
 truth for that app's code; this file is the framework's.
 
-If the app is for a real organisation, product or event, ask for its
-logo and a description before it goes public (`skill/tooling.md`).
+For a real organisation, product or event, ask for its logo and a
+description before it goes public (`skill/tooling.md`). **Brand the
+sign-in screen** (`skill/signin.md`).
 
 **Strict CSP:** browsers silently drop `style` attributes,
 `<style>` blocks, inline scripts and `on*` handlers; use classes and
-files in `static/`. `make csp` finds them.
+files in `static/`.
 
 **Look before you build.** Most things an app needs already ship: a
 picture grid (`media-grid`), the API token page (`api-tokens`),
-money fields. Check the index first.
+money fields.
 
 ## App shape
 

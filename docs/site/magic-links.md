@@ -130,7 +130,7 @@ Set `Remember` to a pointer to `false` to keep the screen and stop remembering, 
 
 If you use passkeys, serve `passkey.JS()` and `passkey.ProbeJS()` beside `webauthn.JS()`, and set their addresses on the page's `Passkey` door, as above. Put `signin-head` in the page's `head-early` block, before the stylesheets. Its script shows the passkey button before the page is first drawn, so a tap does not land on a moving form. The screen loads these scripts only when it shows the door. Pass `a.RememberJar()` as `passkey.Config.Remember`: a passkey sign-in then clears an address typed earlier in the same browser, and the next visit offers the passkey first.
 
-The `stage` shell is made for this page: one card over a generated backdrop. Redefine its `backdrop` block for a pattern or a picture of your own.
+The `stage` shell is made for this page: one card over a full-page backdrop. A new app's backdrop is a pattern drawn from its name, to stand in until you add your own. Define `backdrop` in `templates/signin.html` with a picture or an SVG that belongs to your app.
 
 `Begin` and the completion handlers report outcomes by redirecting to `Config.SigninPath`. The shipped screen reads these for you; a page of your own renders them:
 

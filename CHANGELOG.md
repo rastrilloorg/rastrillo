@@ -8,6 +8,14 @@ This file starts at v0.23.0. Earlier releases are in the git history and their
 tags; nothing has been reconstructed for them, because a changelog written
 backwards from commits is a guess wearing a date.
 
+## Unreleased
+
+**Added: a field for a person's name.** `field-name` asks for a whole name in one box and shows how it was read, with the other likely reading a tap away when it was a guess. Package `names` reads the post, stores the parts and says what to call somebody. [Names](/docs/forms#names) shows how to use it.
+
+**Changed: the sign-in card is one centred column at every width.** This comes with Fiesta 2.4.0. An existing app gets it when it upgrades and runs `rastrillo doctor -fix`.
+
+**Changed: a new app's sign-in backdrop is drawn from its own name.** Every app used to start with the same picture. The app's `AGENTS.md` now also tells agents to brand the sign-in page before they hand the app over. Existing apps keep the backdrop in their `templates/stage.html`. To change it, define `backdrop` in `templates/signin.html`.
+
 ## v0.62.1
 
 **Rich-text editor fixes**
@@ -70,8 +78,6 @@ The Go manifest API adds `rastrillo.RichText`, `rastrillo.FormatMarkdown` and `F
 3. Deploy, so that browsers get the new file.
 
 An invalid key now throws `rastrillo/crypto: not a P-256 public key`, and `verify` returns `false`. Data you have already sealed still opens, and you do not need to encrypt it again.
-
-**Added: a field for a person's name.** `field-name` asks for a whole name in one box and shows how it was read, with the other likely reading a tap away when it was a guess. Package `names` reads the post, stores the parts and says what to call somebody. [Names](/docs/forms#names) shows how to use it.
 
 - `"Plain" true` draws First name and Last name boxes, for an admin typing somebody else's name.
 - `static/` has two new files, `name.css` and `name.js`. An app made before this release gets them from `rastrillo doctor -fix`. Until then the field works, without its styles or the live reading.

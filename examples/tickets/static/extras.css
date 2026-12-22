@@ -1136,36 +1136,41 @@ dialog[rst-modal-panel] { block-size: auto; color: inherit; inset: auto; margin:
 [rst-dropdown-menu] [rst-menu-row] > [rst-dropdown] > summary { font-size: 12.5px; font-weight: inherit; }
 
 /* ── rst-signin: the shipped sign-in card (partials/signin.html) ─────
-   Brand at the start and the way in at the end, side by side from 48rem
-   and stacked below it, so a phone reads the brand and then the door.
+   One centred column at every width: the brand, then the door under it,
+   so a desktop reads what a phone does (Paul, 2026-12-22; it was two
+   columns from 48rem before). The brand, the heading and the door's own
+   lines are centred; a form's labels and fields keep the start edge.
+   The auto margins centre the card wherever it sits, on the stage shell
+   or on a plain page.
    The card paints its own surface and border because it usually sits
    on the stage shell's backdrop: whatever picture an app puts there,
    the controls stay on a known ground and their contrast is the
    theme's, not the picture's. The border is --rst-line-strong because
    it is the card's only edge against that picture, and
    ui/contrast_test.go holds it to 3:1 against the default art.
-   overflow-wrap on the door is for the one long string it shows back —
+   overflow-wrap on the brand is for a name with no break in it, and on
+   the door for the one long string it shows back —
    an address, which has no spaces to break at and would otherwise push
    a 320px screen sideways. */
-[rst-signin] { background: var(--rst-surface); border: 1px solid var(--rst-line-strong); border-radius: var(--rst-radius); box-shadow: var(--rst-shadow-pop); box-sizing: border-box; display: grid; gap: var(--rst-sp-5); inline-size: 100%; max-inline-size: 56rem; padding: var(--rst-sp-5); }
+[rst-signin] { background: var(--rst-surface); border: 1px solid var(--rst-line-strong); border-radius: var(--rst-radius); box-shadow: var(--rst-shadow-pop); box-sizing: border-box; display: grid; gap: var(--rst-sp-5); inline-size: 100%; margin-inline: auto; max-inline-size: 26rem; padding: var(--rst-sp-5); }
 @media (min-width: 48rem) {
-  [rst-signin] { align-items: center; gap: var(--rst-sp-6); grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); padding: var(--rst-sp-6); }
+  [rst-signin] { align-items: center; gap: var(--rst-sp-6); grid-template-columns: minmax(0, 1fr); padding: var(--rst-sp-6); }
 }
-/* The brand column reads mark, name, pitch. The pitch is the line the
-   column is for, so it is the largest type on the card, bigger than the
+/* The brand reads mark, name, pitch. The pitch is the line the brand
+   is for, so it is the largest type on the card, bigger than the
    door's heading; the name above it is a label. A brand with no pitch
    still has its name at label size: the door's heading already says
    "Sign in to" that name. The mark takes the accent through
    currentColor, so an inline SVG drawn in currentColor follows the
    theme without colours of its own. */
-[rst-signin-brand] { display: flex; flex-direction: column; gap: var(--rst-sp-3); min-inline-size: 0; }
+[rst-signin-brand] { align-items: center; display: flex; flex-direction: column; gap: var(--rst-sp-3); min-inline-size: 0; overflow-wrap: anywhere; text-align: center; }
 [rst-signin-mark] { block-size: 3rem; color: var(--rst-accent); inline-size: 3rem; }
 [rst-signin-mark] > * { block-size: 100%; display: block; inline-size: 100%; }
 [rst-signin-name] { color: var(--rst-text-muted); font-size: var(--rst-fs-lg); font-weight: 600; margin: 0; }
-[rst-signin-pitch] { color: var(--rst-text); font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem); font-weight: 650; letter-spacing: -0.02em; line-height: 1.2; margin: 0; text-wrap: balance; }
+[rst-signin-pitch] { color: var(--rst-text); font-size: 1.5rem; font-weight: 650; letter-spacing: -0.02em; line-height: 1.2; margin: 0; text-wrap: balance; }
 [rst-signin-door] { display: flex; flex-direction: column; gap: var(--rst-sp-4); min-inline-size: 0; overflow-wrap: anywhere; }
-[rst-signin-door] h1 { color: var(--rst-text); font-size: 1.375rem; font-weight: 600; letter-spacing: -0.015em; line-height: 1.25; margin: 0; }
-[rst-signin-door] > p { margin: 0; }
+[rst-signin-door] h1 { color: var(--rst-text); font-size: 1.375rem; font-weight: 600; letter-spacing: -0.015em; line-height: 1.25; margin: 0; text-align: center; text-wrap: balance; }
+[rst-signin-door] > p { margin: 0; text-align: center; }
 /* The door spaces its children with gap; a callout's and a field's own
    block margins would double it. */
 [rst-signin-door] > [rst-callout] { margin: 0; }

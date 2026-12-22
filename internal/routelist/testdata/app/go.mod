@@ -11,7 +11,7 @@ require (
 )
 
 require (
-	amadan.net/rastrillo/fiesta/v2 v2.3.1-0.20261222133757-bf59c2e08443 // indirect
+	amadan.net/rastrillo/fiesta/v2 v2.5.0 // indirect
 	amadan.net/rastrillo/rastrillo/money v0.2.0 // indirect
 	github.com/dustin/go-humanize v1.0.1 // indirect
 	github.com/go-json-experiment/json v0.0.0-20260820222146-c27c302e5fc3 // indirect
