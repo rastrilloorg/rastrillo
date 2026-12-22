@@ -8,7 +8,7 @@ This file starts at v0.23.0. Earlier releases are in the git history and their
 tags; nothing has been reconstructed for them, because a changelog written
 backwards from commits is a guess wearing a date.
 
-## Unreleased
+## v0.63.0
 
 **Changed: the sign-in card is one centred column at every width.** This comes with Fiesta 2.4.0. An existing app gets it when it upgrades and runs `rastrillo doctor -fix`.
 
