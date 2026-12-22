@@ -1502,6 +1502,7 @@ var previewMobileHeights = map[string]int{
 	"partial-page-header":             216,
 	"partial-pagination":              176,
 	"partial-api-tokens":              2080, // the form's choice cards stack, and each list row stacks its four labelled facts under the identity
+	"partial-field-name":              570,  // its reading wraps
 	"partial-rte-field":               323,  // The toolbar wraps at 320px.
 	"screen-signin-ask":               649,
 	"screen-signin-continue":          560,
@@ -1598,6 +1599,7 @@ var previewHeights = map[string]int{
 	"partial-field-textarea":  260,
 	"partial-field-url":       210,
 	"partial-field-money":     210,
+	"partial-field-name":      310,
 	"partial-field-number":    210,
 	"partial-field-select":    300,
 	"partial-field-check":     140,

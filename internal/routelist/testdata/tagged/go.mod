@@ -5,7 +5,7 @@ go 1.27.0
 require amadan.net/rastrillo/rastrillo v0.0.0
 
 require (
-	amadan.net/rastrillo/fiesta/v2 v2.3.1-0.20261222124746-f47341a5ef7f // indirect
+	amadan.net/rastrillo/fiesta/v2 v2.3.1-0.20261222133757-bf59c2e08443 // indirect
 	amadan.net/rastrillo/rastrillo/money v0.2.0 // indirect
 	github.com/dustin/go-humanize v1.0.1 // indirect
 	github.com/go-chi/chi/v5 v5.3.2 // indirect
