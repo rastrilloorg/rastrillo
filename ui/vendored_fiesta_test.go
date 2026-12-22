@@ -37,6 +37,8 @@ func fiestaFile(name, theme string) ([]byte, bool) {
 		return fiesta.ExtrasCSS(), true
 	case "data.css":
 		return fiesta.DataCSS(), true
+	case "name.css":
+		return fiesta.NameCSS(), true
 	case "theme.css":
 		return fiesta.ThemeCSS(theme)
 	}
@@ -102,7 +104,7 @@ func TestAVendoredFileFiestaDropsIsNamed(t *testing.T) {
 func TestNoFiestaFileHasACopyInUI(t *testing.T) {
 	shipped := map[string][]byte{
 		"core.css": fiesta.CoreCSS(), "extras.css": fiesta.ExtrasCSS(),
-		"data.css": fiesta.DataCSS(),
+		"data.css": fiesta.DataCSS(), "name.css": fiesta.NameCSS(),
 	}
 	for _, kind := range fiesta.ShellNames() {
 		shipped["shell-"+kind+".css"], _ = fiesta.ShellCSS(kind)

@@ -199,6 +199,39 @@ Render the input with `field-url`, and show a stored address with
 [Templates](/docs/templates#web-address-fields). To tell whether two
 addresses are the same site, compare `form.URLKey` of each.
 
+## Names
+
+`field-name` asks for a whole name in one box. Under the box it shows how the name was read: first name, last name and any others. When the reading is a guess, the other likely one is a tap away. With scripts off, the same parts are in a disclosure under the box, filled in by the server.
+
+```html
+{{template "field-name" dict "L" $L "Name" "holder" "Label" "Your name"
+  "Value" .Name "Parts" .NameParts "Required" true}}
+```
+
+`Parts` is what you stored. Leave it out for a new name.
+
+Read it back with `names.FromValues`, after `visit.ReadForm`:
+
+```go
+name, parts := names.FromValues(visit.Request().PostForm, "holder")
+```
+
+Store two columns: `name`, as the person typed it, and `parts.JSON()`. `parts.Edited` is true when they corrected the reading. Refuse an empty name if you need one, and nothing else: people have one name, or five, in any script. Never store only a first and last name, and never split a name on spaces yourself.
+
+To greet somebody, ask for what to call them. It is the name they go by, or else their first name, or else the whole name:
+
+```go
+names.Greet(name, stored, names.PolicyFor("en"))
+```
+
+For a system that insists on two names, use `names.FirstLast`. Somebody with one name has it sent as the last name.
+
+The page's language decides which end the last name is at. It comes first in Chinese, Cantonese, Japanese, Korean, Vietnamese and Hungarian, and people have two in Spanish and Portuguese. For a name typed in another language than the page's, pass `"Locale" "vi"`.
+
+When an admin types somebody else's name, pass `"Plain" true`. That draws First name and Last name boxes, with the other parts folded away. `FromValues` writes the whole name from them, in the order it was already in.
+
+[names](/docs/reference/names) has the rest of the package.
+
 ## Money
 
 Store an amount as two plain fields: a whole number of the currency's

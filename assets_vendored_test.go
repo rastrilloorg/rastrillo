@@ -182,6 +182,7 @@ func TestEveryFiestaFileIsServedMinified(t *testing.T) {
 	files := map[string][]byte{
 		"core.css": fiesta.CoreCSS(), "extras.css": fiesta.ExtrasCSS(),
 		"theme.css": theme, "data.css": fiesta.DataCSS(),
+		"name.css": fiesta.NameCSS(),
 	}
 	for _, kind := range fiesta.ShellNames() {
 		files["shell-"+kind+".css"], _ = fiesta.ShellCSS(kind)

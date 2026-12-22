@@ -208,6 +208,7 @@ var hookScripts = map[string]string{
 	"data-rst-date":   "datetime.js",
 	"data-rst-time":   "datetime.js",
 	"data-rst-range":  "datetime.js",
+	"data-rst-name":   "name.js",
 	"rst-snippet":     "copy.js",
 }
 
@@ -228,7 +229,7 @@ func markupNeeds(text []byte, wanted map[string]bool) (polls bool) {
 // name at the end of the text is one, since an action may follow it.
 var hookAttribute = regexp.MustCompile(
 	`(?i)\s(data-rst-select|data-rst-date|data-rst-time|data-rst-range|` +
-		`rst-snippet)(?:[\s=/>]|$)`)
+		`data-rst-name|rst-snippet)(?:[\s=/>]|$)`)
 
 // snippetClass is a class attribute holding the rst-snippet token,
 // quoted or not, among other classes or alone. The token may come

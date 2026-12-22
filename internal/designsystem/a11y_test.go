@@ -357,6 +357,9 @@ func a11yTargets() []a11yTarget {
 		{"day/en list screen", page("day", "en", "list-screen"), "sixteen preview widgets, with the escaped source of a toolbar, a search form and a pagination strip beside them"},
 		{"day/en display", page("day", "en", "display"), "every display partial, the pill, the badge and the meter as one frame of all their states and the rest a widget per state: a great many radio groups and generated ids in one document"},
 		{"day/en form", page("day", "en", "form"), "the text fields, whose source blocks carry the labels, hints and error messages a reader copies out"},
+		{"day/en names", page("day", "en", "names"),
+			"the name field: its parts in a disclosure, open and shut, " +
+				"and the plain form's two boxes"},
 		{"day/en choices and actions", page("day", "en", "choices-and-actions"), "the choosers and closing rows: a select that becomes a combobox with a listbox, a checkbox skinned as a switch, radio and checkbox groups under a legend, and the busy button's aria-busy illustration: the most ARIA of any page, and the one place a role or a name lost in the skinning would show"},
 		{"day/en date and time", page("day", "en", "date-and-time"), "the heaviest page in the tree and the one nearest the byte budget: whatever is added to the gallery next is most likely to be added here"},
 		{"day/en route", page("day", "en", "route"), "the shortest of the six, and the only one whose samples are whole responses rather than pieces of one"},

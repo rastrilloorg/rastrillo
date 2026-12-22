@@ -8,13 +8,29 @@ import (
 	"amadan.net/rastrillo/rastrillo/internal/vendored"
 )
 
-func TestDataCSSIsAVendoredComponentStylesheet(t *testing.T) {
-	sheets := vendored.ComponentStylesheets()
-	if !slices.Equal(sheets, []string{"data.css"}) {
-		t.Fatalf("component stylesheets are %q, want data.css", sheets)
+func TestTheComponentStylesheetsAreVendored(t *testing.T) {
+	want := []string{"data.css", "name.css"}
+	if sheets := vendored.ComponentStylesheets(); !slices.Equal(
+		sheets, want) {
+		t.Fatalf("component stylesheets are %q, want %q", sheets, want)
 	}
-	if !slices.Contains(vendored.Names(), "data.css") {
-		t.Error("data.css is not vendored, so no app has it to link")
+	for _, sheet := range want {
+		if !slices.Contains(vendored.Names(), sheet) {
+			t.Errorf("%s is not vendored, so no app has it to link",
+				sheet)
+		}
+	}
+}
+
+// The field's markup alone asks for name.css, before any script has
+// drawn the reading, since the disclosures are there with scripts off.
+func TestTheNameFieldAsksForNameCSS(t *testing.T) {
+	for _, hook := range []string{"rst-name-parts", "rst-name-more",
+		"rst-name-reading"} {
+		if got := vendored.NeededStylesheets([]string{hook}); !slices.Equal(
+			got, []string{"name.css"}) {
+			t.Errorf("%s asks for %q, want name.css", hook, got)
+		}
 	}
 }
 

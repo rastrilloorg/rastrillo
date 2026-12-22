@@ -7137,7 +7137,6 @@ columns internal/designsystem/code_browser_test.go 299d09b79879 1
 columns internal/designsystem/code_browser_test.go 2df0662f4702 1
 columns internal/designsystem/code_browser_test.go 2ffbb7ba92fb 1
 columns internal/designsystem/code_browser_test.go 37730c45bf7e 1
-columns internal/designsystem/code_browser_test.go 394d63fa9939 1
 columns internal/designsystem/code_browser_test.go 3a920329f331 1
 columns internal/designsystem/code_browser_test.go 4f2df2fde265 1
 columns internal/designsystem/code_browser_test.go 568bc825c416 1
@@ -8214,7 +8213,6 @@ columns internal/designsystem/page.go 020a7511a3b6 1
 columns internal/designsystem/page.go 03ac001bf97b 1
 columns internal/designsystem/page.go 0795c514a31d 1
 columns internal/designsystem/page.go 0ac98ed1ad9b 1
-columns internal/designsystem/page.go 0b0ad6c3fbcb 1
 columns internal/designsystem/page.go 0b180f435ac9 1
 columns internal/designsystem/page.go 0baa2d0715d9 1
 columns internal/designsystem/page.go 0bede890d733 1 Getting started's scaffold paragraph, reworded in place (rastrillo-components Task 1, copy review); a prose key is one string the template writes whole
@@ -8372,8 +8370,8 @@ columns internal/designsystem/page.go f7414b5dbad0 1
 columns internal/designsystem/page.go fdc97acb2e04 1 the rail template line, edited in place for Fiesta's links (rastrillo-components Task 1); a template line is written whole like its neighbours
 columns internal/designsystem/page.go fe44bdea88a0 1
 columns internal/designsystem/page.go ffcdcfbc1ea4 1
-file internal/designsystem/page.go - 2914 galleryTitle, one call for the gallery's name in every document title, and the Russian topbar shell's Mobile height for its longer back-link (rastrillo-components Task 2); the five preview heights of the signin package's pages on the Screens page (default-signin Task 10); their measured Desktop, Mobile and per-language Mobile heights, with the four secret-door screens' (default-signin Task 14); raised from 2953 to 2958 by data-partials: each preview links the data.css its body shows (componentStylesheetLinks), and the four data partials' preview heights; raised from 2958 to 2959 by the app head: the shell demos' brand reads demoApp, which wraps its line
-func internal/designsystem/page.go buildFamilies 97 the stat band stays on Display as four stat calls, a sample of its own (rastrillo-components Task 1, review fix)
+file internal/designsystem/page.go - 2918 galleryTitle, one call for the gallery's name in every document title, and the Russian topbar shell's Mobile height for its longer back-link (rastrillo-components Task 2); the five preview heights of the signin package's pages on the Screens page (default-signin Task 10); their measured Desktop, Mobile and per-language Mobile heights, with the four secret-door screens' (default-signin Task 14); raised from 2953 to 2958 by data-partials: each preview links the data.css its body shows (componentStylesheetLinks), and the four data partials' preview heights; raised from 2958 to 2959 by the app head: the shell demos' brand reads demoApp, which wraps its line; raised from 2914 to 2918 by the name field: its two preview heights, and a partial lists the parts only it calls under its heading (partialView.Parts), which the rail and the coverage gates read
+func internal/designsystem/page.go buildFamilies 98 the stat band stays on Display as four stat calls, a sample of its own (rastrillo-components Task 1, review fix); raised from 97 to 98 by the name field: the line that gives a partial the parts only it calls
 func internal/designsystem/page.go previewDocStyled 43 raised from 49 by data-partials: the line that links the component stylesheets a preview shows
 func internal/designsystem/page.go renderDemo 53
 func internal/designsystem/page.go renderGallery 101
@@ -8777,8 +8775,8 @@ columns internal/designsystem/samples.go fd98e40afc7e 1
 columns internal/designsystem/samples.go feec4eaa9f02 1
 columns internal/designsystem/samples.go ff2adab2a4c3 1
 columns internal/designsystem/samples.go ff64de57216c 1
-file internal/designsystem/samples.go - 1184 the stat band stays on Display as four stat calls, a sample of its own (rastrillo-components Task 1, review fix); raised from 1195 to 1200 by data-partials: the Tables and charts page joins as one call, dataFamily() (datasamples.go), and the search terms of the data table and the three charts (graph, plot, spreadsheet)
-func internal/designsystem/samples.go families 580 field-number joins the Form family as one call, fieldNumberDoc(), its sample in fieldnumber.go; raised from 595 to 596 by data-partials: the Tables and charts page joins as one call, dataFamily() (datasamples.go)
+file internal/designsystem/samples.go - 1183 the stat band stays on Display as four stat calls, a sample of its own (rastrillo-components Task 1, review fix); raised from 1195 to 1200 by data-partials: the Tables and charts page joins as one call, dataFamily() (datasamples.go), and the search terms of the data table and the three charts (graph, plot, spreadsheet)
+func internal/designsystem/samples.go families 579 field-number joins the Form family as one call, fieldNumberDoc(), its sample in fieldnumber.go; raised from 595 to 596 by data-partials: the Tables and charts page joins as one call, dataFamily() (datasamples.go)
 names internal/designsystem/samples.go calloutStates/b 1
 names internal/designsystem/samples.go errorPageStates/s 1
 names internal/designsystem/samples.go mediaSelectable/t 1

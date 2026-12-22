@@ -21,6 +21,7 @@ import (
 	"amadan.net/rastrillo/fiesta/v2"
 	"amadan.net/rastrillo/rastrillo"
 	"amadan.net/rastrillo/rastrillo/auth"
+	"amadan.net/rastrillo/rastrillo/names"
 	"amadan.net/rastrillo/rastrillo/rte"
 )
 
@@ -1310,6 +1311,14 @@ func allPartials() []struct {
 			"Required": true, "Hint": "For example, 1200.5.",
 			"Error": "This could be 1.5 or 1500. Enter the one you mean.",
 		}},
+		{"field-name", map[string]any{
+			"Name": "holder", "Label": "Your name",
+			"Value": "Antonia Alzamora Silmon", "Locale": "es",
+			"Parts": names.Parts{Given: "Antonia", Middle: "Alzamora",
+				Family: "Silmon", Edited: true},
+			"Required": true, "Hint": "As you write it.",
+			"Error": "Enter your name.",
+		}},
 		{"signin", map[string]any{
 			"State": auth.SigninState{Step: auth.StepAsk, BeginPath: "/signin", ForgetPath: "/signin/forget", Address: "grace@example.com"},
 			"Brand": map[string]any{
@@ -1421,7 +1430,7 @@ func TestAllPartialsAreDefined(t *testing.T) {
 		"locale-menu", "scheme-menu", "error-page",
 		"field-date", "field-time", "field-datetime", "field-daterange",
 		"field-url", "signin", "signin-title", "row-menu", "field-money",
-		"field-number",
+		"field-number", "field-name",
 		"media-grid", "stat", "actor", "api-tokens",
 	}
 	for _, name := range want {
@@ -1429,8 +1438,8 @@ func TestAllPartialsAreDefined(t *testing.T) {
 			t.Errorf("partial %q is not defined", name)
 		}
 	}
-	if len(want) != 46 {
-		t.Fatalf("the shipped set is 46 partials, this list has %d", len(want))
+	if len(want) != 47 {
+		t.Fatalf("the shipped set is 47 partials, this list has %d", len(want))
 	}
 }
 

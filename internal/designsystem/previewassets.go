@@ -39,6 +39,7 @@ var previewScripts = []struct {
 	}},
 	{asset: "anchor.js", hooks: []string{"rst-dropdown"}},
 	{asset: "select.js", hooks: []string{"data-rst-select"}},
+	{asset: "name.js", hooks: []string{"data-rst-name"}},
 	// calendar.js comes FIRST, and the order is load-bearing here in a
 	// way it is not on an ordinary page. datetime.js scans the moment it
 	// runs, and loaded before calendar.js it finds no factory: every

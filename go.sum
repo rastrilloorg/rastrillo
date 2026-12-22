@@ -1,5 +1,5 @@
-amadan.net/rastrillo/fiesta/v2 v2.4.0 h1:TNYu16Z+h1ukgUYRWW022FfuLWJBELT3BNqufdOfqjc=
-amadan.net/rastrillo/fiesta/v2 v2.4.0/go.mod h1:tjd+1qZWsUNruNzcAEIaKIfmqz0Ujcs6/mSP7+eGjhM=
+amadan.net/rastrillo/fiesta/v2 v2.5.0 h1:mOFjrW/AlLde/WnJQVRzHUlUgpY0DJt1AXtqAUH6gWI=
+amadan.net/rastrillo/fiesta/v2 v2.5.0/go.mod h1:tjd+1qZWsUNruNzcAEIaKIfmqz0Ujcs6/mSP7+eGjhM=
 amadan.net/rastrillo/rastrillo/money v0.2.0 h1:ATlI+6Bjsm+fzyoF8MageKii0YdPxr73rxckdZVtJQs=
 amadan.net/rastrillo/rastrillo/money v0.2.0/go.mod h1:cmgkjBEIQh1pFSYvQk0UU6oPYS8kSDypdT9+t4Flx0U=
 github.com/BurntSushi/toml v1.6.0 h1:dRaEfpa2VI55EwlIW72hMRHdWouJeRF7TPYhI+AUQjk=

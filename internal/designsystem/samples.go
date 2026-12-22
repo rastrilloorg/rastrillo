@@ -607,14 +607,13 @@ func families() []family {
 				richTextDoc(),
 			},
 		},
+		nameFamily(),
 		{
 			// Split off Form when that page passed the gallery's 128 KiB
 			// page budget in Hindi and Bengali (143.5 KB; see
 			// maxPageBytes in designsystem_test.go). The seam is what a
 			// reader does: Form is what they type into, this page is what
-			// they pick from and how they finish. The split leaves both
-			// pages near 85 KB in the widest script, so the next field
-			// lands on either without reopening the budget.
+			// they pick from and how they finish.
 			Key:   "choices-and-actions",
 			Title: "Choices and actions",
 			Blurb: "The controls that pick from options, and the rows that end a form. Each one sits in a padded rst-box, because that is the rule these partials assume.",

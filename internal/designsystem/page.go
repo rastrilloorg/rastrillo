@@ -54,6 +54,7 @@ type partialView struct {
 	Name   string
 	ID     string
 	Marker template.HTML
+	Parts  template.HTML // the parts only it calls
 	Blurb  string
 	Wrap   wrapper
 	States []stateView
@@ -407,7 +408,7 @@ func familyNav(key string) func(mount, theme, locale string, view pageView) []na
 				continue
 			}
 			for _, p := range fam.Partials {
-				items = append(items, navItem{Label: p.Name, Href: anchorHrefIn(mount, theme, locale, file, p.ID), Code: true})
+				items = append(items, navOf(mount, theme, locale, file, p)...)
 			}
 		}
 		return items
@@ -994,8 +995,9 @@ func buildFamilies(mount string, tmpl *template.Template, theme, locale string, 
 			if tmpl.Lookup(doc.Name) == nil {
 				return nil, fmt.Errorf("samples.go documents %q, which ui does not define", doc.Name)
 			}
-			claimed[doc.Name] = true
+			claim(claimed, doc)
 			pv := partialView{Name: doc.Name, ID: anchorID("partial", doc.Name), Marker: marker("partial", doc.Name), Blurb: proseIn(locale, doc.Blurb), Wrap: doc.Wrap}
+			pv.Parts = partsHTML(doc.Name)
 			if doc.Row {
 				preview, file, err := groupedPreview(mount, theme, locale, fam.Key, tmpl, doc, pv.ID)
 				if err != nil {
@@ -1500,6 +1502,7 @@ var previewMobileHeights = map[string]int{
 	"partial-page-header":             216,
 	"partial-pagination":              176,
 	"partial-api-tokens":              2080, // the form's choice cards stack, and each list row stacks its four labelled facts under the identity
+	"partial-field-name":              570,  // its reading wraps
 	"partial-rte-field":               323,  // The toolbar wraps at 320px.
 	"screen-signin-ask":               649,
 	"screen-signin-continue":          560,
@@ -1596,6 +1599,7 @@ var previewHeights = map[string]int{
 	"partial-field-textarea":  260,
 	"partial-field-url":       210,
 	"partial-field-money":     210,
+	"partial-field-name":      310,
 	"partial-field-number":    210,
 	"partial-field-select":    300,
 	"partial-field-check":     140,
@@ -2752,7 +2756,7 @@ const familyBody = `{{define "ds-family"}}{{with .Family}}
 {{range .Family.Partials}}
 {{.Marker}}
 <article class="ds-partial" id="{{.ID}}" data-ds-anchor>
-<h2 class="ds-partial__name rst-mono">{{.Name}}</h2>
+<h2 class="ds-partial__name rst-mono">{{.Name}}</h2>{{.Parts}}
 {{if .Blurb}}<p class="ds-lead">{{.Blurb}}</p>{{end}}
 {{range .States}}
 <div class="ds-sample">

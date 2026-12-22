@@ -110,8 +110,8 @@ func WithT(t func(key string, args ...any) string) Option {
 // stageArt draws the stage shell's default backdrop from a seed, optTime
 // reads an optional date, and siteHead is what the head tags need.
 //
-// rowMenuItems and rteEditor stop rendering on invalid inputs.
-// paginationItems marks which items to show on a phone.
+// rowMenuItems and rteEditor stop rendering on invalid inputs, nameField
+// splits a name, and paginationItems marks which items a phone shows.
 //
 // displayURL and safeHref are form.DisplayURL and form.SafeHref, the
 // read side of field-url: a stored address shown without its scheme,
@@ -167,7 +167,7 @@ func Funcs(opts ...Option) template.FuncMap {
 		"opt": opt, "stageArt": stageArt,
 		"displayURL": form.DisplayURL, "safeHref": form.SafeHref,
 		"rowMenuItems": rowMenuItems, "paginationItems": paginationItems,
-		"rteEditor": rteEditor,
+		"nameField": readNameField, "rteEditor": rteEditor,
 		"localizer": localizer, "withL": withL,
 		"strong": strong, "path": pathFunc, "optTime": optTime,
 	}

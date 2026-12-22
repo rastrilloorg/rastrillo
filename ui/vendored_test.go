@@ -52,11 +52,13 @@ func TestVendoredAssetsCarryTheLibraryBytes(t *testing.T) {
 		"extras.css":        ExtrasCSS(),
 		"shell-sidebar.css": sidebar,
 		"data.css":          DataCSS(),
+		"name.css":          NameCSS(),
 		"theme.css":         plain,
 		"rastrillo.js":      ShimJS(),
 		"light.js":          LightJS(),
 		"select.js":         SelectJS(),
 		"datetime.js":       DatetimeJS(),
+		"name.js":           NameJS(),
 	} {
 		if !bytes.Equal(assets[name], want) {
 			t.Errorf("VendoredAssets[%q] is not the library copy", name)

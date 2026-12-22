@@ -843,7 +843,7 @@ func TestActorIsALocaleFunc(t *testing.T) {
 // then localizer, withL, money, actor, strong, path, needs,
 // neededScripts, pageStylesheet, pageScripts, date, Taround,
 // pageComponentStylesheets, the four data partials' readers, optTime,
-// and siteHead.
+// siteHead, and nameField.
 var documentedFuncs = []string{
 	"dict", "list", "menuGroup", "searchClear", "icon", "iconAssets",
 	"T", "Tf", "dateWords", "opt", "Tbdi", "stageArt", "displayURL",
@@ -851,5 +851,6 @@ var documentedFuncs = []string{
 	"localizer", "withL", "money", "actor", "strong", "path",
 	"needs", "neededScripts", "pageStylesheet", "pageScripts", "date",
 	"Taround", "pageComponentStylesheets", "dataTable", "chartBar",
-	"chartLine", "chartSpark", "optTime", "siteHead", "rteEditor",
+	"chartLine", "chartSpark", "optTime", "siteHead", "nameField",
+	"rteEditor",
 }

@@ -25,6 +25,9 @@ Call one as `{{template "name" dict "L" $L "Key" value ...}}`; `L` is the locali
 - **field-daterange**: A start and an end as one labelled group: a fieldset for the pair, two of the singular date partials inside a rst-field-row, and the data-rst-range marker that tells datetime.js the two inputs belong together. Keys: `End`, `Kind`, `LegendHidden`, `Legend`, `Seed`, `Start`.
 - **field-datetime**: One labelled date-and-time input. Keys: `Error`, `Hint`, `Label`, `Max`, `Min`, `Name`, `Plain`, `Required`, `Value`.
 - **field-money**: One labelled money input in one currency, with optional hint and error lines wired as field-text wires them. Keys: `Currency`, `Error`, `Hint`, `Label`, `Locale`, `Name`, `Required`, `Seed`, `Value`.
+- **field-name**: One box for a person's whole name, and how it reads; a Go helper also reads Value, Parts and Locale. Keys: `Autofocus`, `Error`, `Hint`, `Label`, `Name`, `Plain`, `Required`.
+- **field-name-more**: Part of field-name. Keys: `Field`, `Name`, `Open`.
+- **field-name-part**: Part of field-name. Keys: `Complete`, `Ending`, `Label`, `Name`, `Part`, `Value`.
 - **field-number**: One labelled number input, read in its locale. Keys: `Error`, `Hint`, `Label`, `Locale`, `Name`, `Required`, `Value`.
 - **field-select**: Field's envelope (label/hint/help/error, identical describedby wiring) around a native <select>. Keys: `Error`, `Help`, `Hint`, `ID`, `Label`, `Name`, `Options[]` (Label, Selected, Value), `Plain`, `Required`, `Short`.
 - **field-text**: One labelled text input with optional hint and error lines, wired together for assistive tech: the hint and error get ids derived from Name, aria-describedby lists exactly the ids that render, and an Error also sets aria-invalid. Keys: `Autocomplete`, `Autofocus`, `Error`, `Hint`, `Label`, `Minlength`, `Name`, `Primary`, `Required`, `Type`, `Value`.

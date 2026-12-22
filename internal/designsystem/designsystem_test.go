@@ -1072,6 +1072,7 @@ func TestTreeShapeIsComplete(t *testing.T) {
 		"shell.js", "select.js", "datetime.js", "calendar.js",
 		"gallery.js", "gallery.css",
 		"transition.js", "fiesta.js", "copy.js", "data.css",
+		"name.css", "name.js",
 		"sample-checkout.svg", "sample-pricing.svg", "sample-logo.svg", "sample-banner.svg"} {
 		want = append(want, hashedNames()[name], name)
 	}

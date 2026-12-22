@@ -50,6 +50,7 @@ func VendoredAssets(theme string) (map[string][]byte, bool) {
 		"extras.css": ExtrasCSS(),
 		"theme.css":  themeCSS,
 		"data.css":   DataCSS(),
+		"name.css":   NameCSS(),
 	}
 	for _, kind := range ShellNames() {
 		assets["shell-"+kind+".css"], _ = ShellCSS(kind)

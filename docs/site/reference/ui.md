@@ -42,7 +42,7 @@ checkbox and kebab a list row carries. See
 func Funcs(opts ...Option) template.FuncMap
 ```
 
-The function map the partials need, for an app that renders through its own template tree instead of [`ui.Pages`](#pages). It holds thirty-eight: `dict`, `list`, `menuGroup`, `searchClear`, `icon`, `iconAssets`, `opt`, `optTime`, `stageArt`, `displayURL`, `safeHref`, `rowMenuItems`, `paginationItems`, `rteEditor`, `localizer`, `withL`, `strong`, `path`, `needs`, `neededScripts`, `pageStylesheet`, `pageComponentStylesheets`, `pageScripts`, the data partials' `dataTable`, `chartBar`, `chartLine` and `chartSpark`, the head's `siteHead`, and the locale functions `T`, `Tf`, `Tbdi`, `Taround`, `number`, `displayValue`, `dateWords`, `money`, `actor` and `date`. Add your own on top; do not drop any. `rowMenuItems` checks `row-menu`'s items and stops the render on one it cannot show. `rteEditor` does the same for `rte-field`: it stops the render when `Editor` is missing, isn't an `rte.Field`, or declares an atom `Check` refuses. Outside `ui.Pages`, `pageStylesheet` links the whole `core.css` at `/static/core.css`, without a hash. `pageComponentStylesheets` links the whole `/static/extras.css` and `/static/data.css`, with no shell file. `pageScripts` gives every optional script, and `neededScripts` gives the three component scripts. Bind your own `pageStylesheet` to link the hashed file or a slice from `Assets.Stylesheet`. A topbar, sidebar or console layout rendered this way must also bind its own `pageComponentStylesheets` to link `extras.css`, `static/shell-<kind>.css` and `data.css`, in that order. Without it, the shell is unstyled.
+The function map the partials need, for an app that renders through its own template tree instead of [`ui.Pages`](#pages). It holds thirty-nine: `dict`, `list`, `menuGroup`, `searchClear`, `icon`, `iconAssets`, `opt`, `optTime`, `stageArt`, `displayURL`, `safeHref`, `rowMenuItems`, `paginationItems`, `nameField`, `rteEditor`, `localizer`, `withL`, `strong`, `path`, `needs`, `neededScripts`, `pageStylesheet`, `pageComponentStylesheets`, `pageScripts`, the data partials' `dataTable`, `chartBar`, `chartLine` and `chartSpark`, the head's `siteHead`, and the locale functions `T`, `Tf`, `Tbdi`, `Taround`, `number`, `displayValue`, `dateWords`, `money`, `actor` and `date`. Add your own on top; do not drop any. `rowMenuItems` checks `row-menu`'s items and stops the render on one it cannot show. `rteEditor` does the same for `rte-field`: it stops the render when `Editor` is missing, isn't an `rte.Field`, or declares an atom `Check` refuses. Outside `ui.Pages`, `pageStylesheet` links the whole `core.css` at `/static/core.css`, without a hash. `pageComponentStylesheets` links the whole `/static/extras.css`, `/static/data.css` and `/static/name.css`, with no shell file. `pageScripts` gives every optional script, and `neededScripts` gives the three component scripts. Bind your own `pageStylesheet` to link the hashed file or a slice from `Assets.Stylesheet`. A topbar, sidebar or console layout rendered this way must also bind its own `pageComponentStylesheets` to link `extras.css`, `static/shell-<kind>.css`, `data.css` and `name.css`, in that order. Without it, the shell is unstyled.
 
 `opt` reads an optional key off a partial's data, whether it is a map or
 a struct, and gives nil when it is missing. `optTime` reads a date the
@@ -873,6 +873,8 @@ func TransitionJS() []byte
 func ShellNames() []string
 func ShellCSS(kind string) ([]byte, bool)
 func DataCSS() []byte
+func NameCSS() []byte
+func NameJS() []byte
 ```
 
 Every file here but `rastrillo.js` and `live.js` is Fiesta's, from the
@@ -918,6 +920,8 @@ layouts link it through `pageComponentStylesheets`, only on a page that
 shows a table or a chart; see
 [Templates](/docs/templates#tables-and-charts).
 
+`NameCSS` is `name.css`, the name field's stylesheet, linked only on a page that shows one.
+
 `ComponentStylesheetsShown(layout, shared, page)` returns the component stylesheets, such as `data.css`, that a page built from those template sources would link under `ui.Pages`, read the way `ui.Pages` reads it. The app's own template functions are stood in for, so only what the templates say is read. `rastrillo doctor` uses it to find a layout that leaves a table or a chart unstyled.
 
 `AnchorJS` is `anchor.js`: in a browser without CSS anchor positioning
@@ -951,6 +955,8 @@ it; and lets a card's rim brighten near the pointer. Every property has a
 default the stylesheet carries, so an app can delete the file and its
 tag, naming it in `vendoredIsMine`. It never captures the pointer, reads
 no sensor, and does not run under reduced motion or forced colours.
+
+`NameJS` is `name.js`. It shows how the name in a `field-name` reads as it is typed, and offers the other reading. It loads only on a page that shows the field. Without it, the field shows the server's reading.
 
 `SelectJS` backs the enhanced select: it mirrors a
 `<select>` carrying `data-rst-select` as a
