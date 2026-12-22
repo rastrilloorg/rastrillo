@@ -12,6 +12,12 @@ backwards from commits is a guess wearing a date.
 
 **Added: a field for a person's name.** `field-name` asks for a whole name in one box and shows how it was read, with the other likely reading a tap away when it was a guess. Package `names` reads the post, stores the parts and says what to call somebody. [Names](/docs/forms#names) shows how to use it.
 
+- `"Plain" true` draws First name and Last name boxes, for an admin typing somebody else's name.
+- `static/` has two new files, `name.css` and `name.js`. An app made before this release gets them from `rastrillo doctor -fix`. Until then the field works, without its styles or the live reading.
+- A page loads them only when it shows the field. A live page loads every component script, so it now loads `name.js` too: 5.7 kB gzipped.
+- The template function `nameField` now belongs to Rastrillo. Rename yours if you have one.
+- No native speaker has checked the longer Chinese, Cantonese, Korean, Vietnamese and Hungarian readings yet, so they may change.
+
 **Changed: the sign-in card is one centred column at every width.** This comes with Fiesta 2.4.0. An existing app gets it when it upgrades and runs `rastrillo doctor -fix`.
 
 **Changed: a new app's sign-in backdrop is drawn from its own name.** Every app used to start with the same picture. The app's `AGENTS.md` now also tells agents to brand the sign-in page before they hand the app over. Existing apps keep the backdrop in their `templates/stage.html`. To change it, define `backdrop` in `templates/signin.html`.
@@ -78,12 +84,6 @@ The Go manifest API adds `rastrillo.RichText`, `rastrillo.FormatMarkdown` and `F
 3. Deploy, so that browsers get the new file.
 
 An invalid key now throws `rastrillo/crypto: not a P-256 public key`, and `verify` returns `false`. Data you have already sealed still opens, and you do not need to encrypt it again.
-
-- `"Plain" true` draws First name and Last name boxes, for an admin typing somebody else's name.
-- `static/` has two new files, `name.css` and `name.js`. An app made before this release gets them from `rastrillo doctor -fix`. Until then the field works, without its styles or the live reading.
-- A page loads them only when it shows the field. A live page loads every component script, so it now loads `name.js` too: 5.7 kB gzipped.
-- The template function `nameField` now belongs to Rastrillo. Rename yours if you have one.
-- No native speaker has checked the longer Chinese, Cantonese, Korean, Vietnamese and Hungarian readings yet, so they may change.
 
 **Upgrade: give an existing app the new icons and link previews.** New apps have them from the start (below). For an app made by v0.58.0 or earlier, in order:
 
