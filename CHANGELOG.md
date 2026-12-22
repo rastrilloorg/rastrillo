@@ -14,7 +14,7 @@ backwards from commits is a guess wearing a date.
 
 - `"Plain" true` draws First name and Last name boxes, for an admin typing somebody else's name.
 - `static/` has two new files, `name.css` and `name.js`. An app made before this release gets them from `rastrillo doctor -fix`. Until then the field works, without its styles or the live reading.
-- A page loads them only when it shows the field. A live page loads every component script, so it now loads `name.js` too: 5.7 kB gzipped.
+- A page loads them only when it shows the field. A live page loads every component script, so it now loads `name.js` too: 6.1 kB gzipped.
 - The template function `nameField` now belongs to Rastrillo. Rename yours if you have one.
 - No native speaker has checked the longer Chinese, Cantonese, Korean, Vietnamese and Hungarian readings yet, so they may change.
 
