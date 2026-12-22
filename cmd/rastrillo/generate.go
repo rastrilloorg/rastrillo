@@ -220,7 +220,7 @@ func runGenerate(args []string) error {
 		if err != nil {
 			return err
 		}
-		fmt.Printf(checkSummary+checked+"\n", len(actions))
+		checkPassed(dir, len(actions), checked)
 		return nil
 	}
 

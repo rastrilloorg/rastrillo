@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 
+	"amadan.net/rastrillo/rastrillo/internal/stockbackdrop"
 	"amadan.net/rastrillo/rastrillo/internal/tmplgen"
 )
 
@@ -30,6 +31,13 @@ func checkTemplates(dir string, templates bool) (string, error) {
 		return "", err
 	}
 	return ", compiled templates current", nil
+}
+
+// checkPassed prints the summary, then the one thing that is worth
+// saying about an app that passes.
+func checkPassed(dir string, routes int, templates string) {
+	fmt.Printf(checkSummary+templates+"\n", routes)
+	stockbackdrop.Warn(dir, os.Stderr)
 }
 
 // The template step's messages. A capture failure's reason reads as

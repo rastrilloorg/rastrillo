@@ -140,19 +140,24 @@ import (
 // 2,717. magicapp's sign-in page previews as the app and shows its mark,
 // in auth.go (494) and signin.html (164), and a test holds it to leaving
 // out where the visitor was going (980): 4,355.
+//
+// signinBrand is the fifteenth: every new app went out with the sign-in
+// page it was made with, because nothing in the app said to change it.
+// AGENTS.md now does, in one bullet of 145 bytes. magicapp was at both
+// its limits, so 140 went over; plainapp has no sign-in.
 var before = map[string]struct {
 	total, agents, cutPercent, migrationCheck, defaultSignin,
 	lintGate, auditCheck, headEarly, connectors, dataSheets,
 	releaseCheck, proxyHops, freshMint, adminCheck,
-	advisoryWeight, siteHead int
+	advisoryWeight, siteHead, signinBrand int
 }{
 	// plainapp was 41 bytes under its limit, so 508 of the 549 went over.
 	"plainapp": {73438, 6536, 25, 508, 0, 1244, 409, 94, 234, 85, 425, 0,
-		28, 1118, 159, 2758},
+		28, 1118, 159, 2758, 0},
 	// magicapp was already 495 bytes under its limit, so only 54 of the
 	// 549 went over.
 	"magicapp": {91400, 7360, 19, 54, 5151, 1284, 485, 202, 147, 170,
-		425, 1762, 28, 707, 151, 4448},
+		425, 1762, 28, 707, 151, 4448, 140},
 }
 
 // securityLog and securityPrompt are the eighth allowance, for the
@@ -205,7 +210,7 @@ func TestNewAppsReadInFewerBytes(t *testing.T) {
 			was.auditCheck + was.headEarly + was.connectors +
 			was.dataSheets + was.releaseCheck + was.proxyHops +
 			was.freshMint + was.adminCheck + was.advisoryWeight +
-			was.siteHead
+			was.siteHead + was.signinBrand
 		if total > limit {
 			t.Errorf("%s: %d bytes outside gen/ and static/, over %d, "+
 				"%d%% less than %d, %d for the migration check, %d "+
@@ -213,18 +218,18 @@ func TestNewAppsReadInFewerBytes(t *testing.T) {
 				"for the audit check, %d for head-early, %d for "+
 				"connectors, %d for data.css, %d for the release "+
 				"check, %d for proxy hops, %d for the fresh mint, "+
-				"%d for the admin check, %d for advisory weight and "+
-				"%d for the site head",
+				"%d for the admin check, %d for advisory weight, "+
+				"%d for the site head and %d for the sign-in brand",
 				variant.name, total, limit, was.cutPercent, was.total,
 				was.migrationCheck, was.defaultSignin, was.lintGate,
 				was.auditCheck, was.headEarly, was.connectors,
 				was.dataSheets, was.releaseCheck, was.proxyHops,
 				was.freshMint, was.adminCheck, was.advisoryWeight,
-				was.siteHead)
+				was.siteHead, was.signinBrand)
 		}
 		agents := len(readFile(t, filepath.Join(directory, "AGENTS.md")))
 		limit = was.agents + 1000 + securityPrompt + was.advisoryWeight +
-			siteHeadPrompt
+			siteHeadPrompt + was.signinBrand
 		if agents > limit {
 			t.Errorf("%s: AGENTS.md is %d bytes, over %d", variant.name,
 				agents, limit)
