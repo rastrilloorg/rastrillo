@@ -1,6 +1,6 @@
 # Rastrillo in any language: the conformance spec, the kit and a Blood port
 
-**Date:** 2026-12-23 · **Status:** draft for Paul's review
+**Date:** 2026-12-23 · **Status:** approved by Paul, 2026-12-23
 
 Facts about the Go code were read at `ecc76c14` (v0.65.0). Facts about
 Blood were read from the v0.0.19 toolchain on docs-t1. Items marked
@@ -547,8 +547,10 @@ not import Rastrillo.
   spec release never turns Go's CI red on its own.
 - `make conform` needs network namespaces on the CI runners. Check that
   first; without them the RUN rules cannot be claimed.
-- Differences the kit finds in Go are fixed on their own branches, each
-  with a failing test first, under `CONTRIBUTING.md`.
+- Bugs found in Go along the way are fixed as we go, at Paul's request,
+  whether the kit or a person reading the code finds them. Each gets its
+  own branch with a failing test first, under `CONTRIBUTING.md`. A
+  security bug follows the private route described there.
 - Existing vector files stay where they are. When a later profile covers
   them, the spec repo takes a copy and a Go test checks that the two
   match.
