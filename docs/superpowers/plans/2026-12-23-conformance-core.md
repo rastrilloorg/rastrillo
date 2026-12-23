@@ -617,7 +617,7 @@ migrations/notes/1/0001_init.sql                     the notes table
 migrations/notes/2/0002_pinned.sql                   ADD COLUMN pinned
 migrations/notes/2-edited/0001_init.sql              0001 with body renamed
 migrations/notes/2-broken/0003_broken.sql            CREATE TABLE extra, then INSERT INTO missing
-migrations/notes/2-slow/0003_slow.sql                500,000 rows from a recursive CTE
+migrations/notes/2-slow/0003_slow.sql                500,000 rows from cross joins
 ```
 
   A release applies `sessions`, then the notes files of every release up
