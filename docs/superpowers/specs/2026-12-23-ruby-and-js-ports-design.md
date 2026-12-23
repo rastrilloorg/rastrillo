@@ -137,8 +137,28 @@ each README alone. Every place where it stopped, guessed or went
 looking in the source is a fault in the interface or the README, and is
 fixed there.
 
+## Deploying
+
+Paul asked on 2026-12-23 whether these can be compiled, or are deployed
+as a root filesystem. Carloku takes both kinds, and an app keeps the kind
+of its first release.
+
+| | One file (`binary`) | Root filesystem (`rootfs`) |
+|---|---|---|
+| Runs on | Any Carloku box | Only boxes that the account owns |
+| JavaScript | Node's single executable: Node and the app in one file, about 120 MB. Needs `carlos ship --jit` | An image with Node. Also needs `--jit` |
+| Ruby | Tebako: Ruby, gems and app in one file. Unproven here, and needs a trial | An image with Ruby, as in Carloku's Rails guide |
+
+Neither single file is compiled. It is the language's runtime with the
+app packed in. Spinel does compile Ruby, but only part of the language,
+and Puma and the `sqlite3` gem are outside it.
+
+The port therefore never assumes that its files lie in a writable
+directory, or that `migrations/`, `static/` and `views/` are ordinary
+files on disk. Each README shows both ways once each has been tried on a
+real box. That is the step after `core` passes.
+
 ## Not included
 
-Bakeoff entries. Carloku takes one binary for each app, and packing
-Ruby or Node into one is its own question. The bakeoff has no plain
-Ruby or JavaScript app to compare with either.
+Bakeoff entries. They need the single files above, and the bakeoff has no
+plain Ruby or JavaScript app to compare with.
