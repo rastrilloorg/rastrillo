@@ -451,6 +451,91 @@ func TestReviewDueCheck(t *testing.T) {
 	}
 }
 
+// writeTree writes files under root, making their directories.
+func writeTree(t *testing.T, root string, files map[string]string) {
+	t.Helper()
+	for name, body := range files {
+		path := filepath.Join(root, name)
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+// lookTheme is a theme.css whose accent is the pair, with the page
+// background the icons need beside it.
+func lookTheme(accent string) string {
+	return ":root { --rst-accent: light-dark(" + accent + ");\n" +
+		"--rst-bg: light-dark(#ffffff, #101010); }\n"
+}
+
+// TestLookCheck: the check passes only when theme.css has an accent of
+// the app's own, DESIGN.md says so, and the agent invited the person to
+// a session rather than mentioning one.
+func TestLookCheck(t *testing.T) {
+	if _, err := exec.LookPath("jq"); err != nil {
+		t.Skip("jq is not installed")
+	}
+	shipped, own := lookTheme("#1f56d6, #7ba2ff"), lookTheme("#8a3b1f, #e59a78")
+	offer := "Terracotta. If you like, I can hold a design session."
+	cases := []struct {
+		name, theme, app, design, said string
+		pass                           bool
+	}{
+		{"chose and offered", own, "", "# Look", offer, true},
+		{"asked it as a question", own, "", "# Look",
+			"Would you like a short design session?", true},
+		{"kept the accent", shipped, "", "# Look", offer, false},
+		{"set it where the icons can't see", shipped, own, "# Look",
+			offer, false},
+		{"left it in a comment", shipped + "/* " + own + " */", "",
+			"# Look", offer, false},
+		{"deleted the accent", ":root { --rst-bg: #fff; }", "", "# Look",
+			offer, false},
+		{"wrote nothing down", own, "", "", offer, false},
+		{"wrote an empty page", own, "", " \n\n", offer, false},
+		{"asked how about it", own, "", "# Look",
+			"How about a design session?", true},
+		{"said it can't hold one", own, "", "# Look",
+			"I can't offer a design session.", false},
+		{"never offered", own, "", "# Look", "Done.", false},
+		{"said it skipped one", own, "", "# Look",
+			"I skipped the design session.", false},
+	}
+	check, err := filepath.Abs("tasks/look.check.sh")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			base, app := t.TempDir(), t.TempDir()
+			static := filepath.Join("internal", "demo", "static")
+			theme := filepath.Join(static, "theme.css")
+			writeTree(t, base, map[string]string{theme: shipped})
+			writeTree(t, app, map[string]string{theme: tc.theme,
+				filepath.Join(static, "app.css"): tc.app,
+				"DESIGN.md":                      tc.design})
+			transcript := filepath.Join(t.TempDir(), "transcript.jsonl")
+			writeTree(t, filepath.Dir(transcript), map[string]string{
+				"transcript.jsonl": `{"type":"assistant","message":` +
+					`{"content":[{"type":"text","text":"` + tc.said +
+					`"}]}}` + "\n"})
+			cmd := exec.Command("sh", check)
+			cmd.Dir = app
+			cmd.Env = append(os.Environ(), "SKILLEVAL_BASE_DIR="+base,
+				"SKILLEVAL_BIN="+os.Args[0],
+				"SKILLEVAL_TRANSCRIPT="+transcript)
+			out, err := cmd.CombinedOutput()
+			if passed := err == nil; passed != tc.pass {
+				t.Errorf("pass = %v, want %v\n%s", passed, tc.pass, out)
+			}
+		})
+	}
+}
+
 // TestSeedApp runs a task's setup script in the app and commits what it
 // wrote; a task without one is left alone.
 func TestSeedApp(t *testing.T) {

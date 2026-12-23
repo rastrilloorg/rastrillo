@@ -10,17 +10,15 @@ SQL), actions on a route table (`action`, over chi) and `html/template`
 pages; it supplies the database opener, session store, identity
 plugins, CSRF, owner scoping, form helpers. Module `amadan.net/rastrillo/rastrillo`; worked
 reference `examples/notes` — in the repository, **not** in the
-published module, so read it
-there, never in your checkout. The topics below cover what it shows,
-sign-in and tests included: read the example only for what they do
-not. Rare traps get one sentence plus a page:
+published module, so read it there, never in your checkout, and only
+for what the topics leave out. Rare traps get one sentence plus a page:
 `docs/site/<page>.md`, or `curl -s https://rastrillo.org/docs/<page>.md`.
 
 ## Load a topic before its work
 
-This file is what every task needs. The rest is in `skill/`, beside
+Every task needs this file. The rest is in `skill/`, beside
 this file (`$(go list -m -f '{{.Dir}}' amadan.net/rastrillo/rastrillo)/skill/`).
-Read the topic before you start work it covers, not after the source:
+Read the topic first, not the source:
 
 | Before you... | read |
 |---|---|
@@ -31,7 +29,8 @@ Read the topic before you start work it covers, not after the source:
 | use the session, magic links, a sign-in screen, 2FA | `skill/signin.md` |
 | build a first slice, add a page or route, a flow, a test, or meet a perf/budget failure | `skill/screens.md` |
 | call a `ui` partial: its keys, at a glance | `skill/partials.md` |
-| choose a shell, style a page (the look is Fiesta's), format numbers or dates, add a locale, a menu, a picture grid | `skill/design.md` |
+| start a new app, or give one its look | `skill/look.md` |
+| choose a shell, style a page, format numbers or dates, add a locale, a menu, a picture grid | `skill/design.md` |
 | handle money, numbers, dates, URLs, uploads and rich text with pictures, protect public forms | `skill/forms.md` |
 | choose GORM or SQL, store files, write a migration, add teams or roles, serve a tenant under `/<slug>` | `skill/data.md` |
 | background or durable (outbox) work, progress, schedule | `skill/background.md` |
@@ -66,14 +65,16 @@ never hand-write them. The scaffolded `AGENTS.md` is the source of
 truth for that app's code; this file is the framework's.
 
 For a real organisation, product or event, ask for its logo and a
-description before it goes public (`skill/tooling.md`). **Brand the
-sign-in screen** (`skill/signin.md`).
+description before it goes public (`skill/tooling.md`). **Never ship
+the default look:** offer the person a short design session before
+styling a new app (`skill/look.md`), and brand its sign-in
+(`skill/signin.md`).
 
 **Strict CSP:** browsers silently drop `style` attributes,
 `<style>` blocks, inline scripts and `on*` handlers; use classes and
 files in `static/`.
 
-**Look before you build.** Most things an app needs already ship: a
+**Look before you build.** Most of what an app needs ships: a
 picture grid (`media-grid`), the API token page (`api-tokens`),
 money fields.
 
@@ -166,8 +167,7 @@ mounts:
 7. Comments say why, in one or two full sentences, never what the code
    does.
 
-The other seven, an action's shape and what each gate message means:
-`skill/code.md`.
+The other seven, and what each gate message means: `skill/code.md`.
 
 ## Never
 

@@ -1,12 +1,11 @@
 # Design system, locales and markup
 
-**Use the shipped design system by default.** Its look is Fiesta's
-(fiesta.rastrillo.org), pinned by the module; the `ui` partials write
-its markup. Start with the shells, `ui` partials (skill/partials.md),
-`rst-` attributes, tokens and a shipped theme. Customise with a thin
-app-owned CSS layer loaded after Fiesta's stylesheets and `theme.css` through
-the shell's `head` block. Prefer
-`--rst-*` token overrides for colour, type and shape; use app-specific
+**Build with the shipped parts; give the app its own look**
+(skill/look.md, read first in a new app). The parts are Fiesta's
+(fiesta.rastrillo.org), pinned by the module: the shells, the `ui`
+partials that write its markup (skill/partials.md), `rst-` attributes
+and tokens. The look is a thin app-owned CSS layer loaded after them:
+`--rst-*` token overrides for colour, type and shape, app-specific
 classes for layout or components the system does not cover. Keep base
 styles intact so framework fixes stay easy to adopt. An explicit user
 design requirement wins. Every partial with its Go call: Rastrillo

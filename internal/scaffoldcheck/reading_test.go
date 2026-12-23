@@ -145,6 +145,8 @@ import (
 // page it was made with, because nothing in the app said to change it.
 // AGENTS.md now does, in one bullet of 145 bytes. magicapp was at both
 // its limits, so 140 went over; plainapp has no sign-in.
+//
+// look, the sixteenth, is one constant: lookPrompt.
 var before = map[string]struct {
 	total, agents, cutPercent, migrationCheck, defaultSignin,
 	lintGate, auditCheck, headEarly, connectors, dataSheets,
@@ -180,6 +182,12 @@ const (
 // on the name and logo is 368 bytes, and plainapp had 34 to spare.
 const siteHeadPrompt = 334
 
+// lookPrompt is the sixteenth allowance: new apps went out in the shipped
+// theme because nothing in them said to choose a look. AGENTS.md now has
+// two sentences, 145 bytes, sending the agent to skill/look.md and to the
+// app's own DESIGN.md. Both apps were at their limits.
+const lookPrompt = 145
+
 // weightGrammar is the rest of the thirteenth: .rastrillo/budgets.txt's
 // header lists the records it takes, and left out weight, the one a
 // developer opens the file to add. Both apps were at their limits.
@@ -205,7 +213,7 @@ func TestNewAppsReadInFewerBytes(t *testing.T) {
 		was := before[variant.name]
 		total := bytesToRead(t, directory)
 		limit := was.total*(100-was.cutPercent)/100 + iconGrowth +
-			securityLog + securityPrompt + weightGrammar +
+			securityLog + securityPrompt + weightGrammar + lookPrompt +
 			was.migrationCheck + was.defaultSignin + was.lintGate +
 			was.auditCheck + was.headEarly + was.connectors +
 			was.dataSheets + was.releaseCheck + was.proxyHops +
@@ -229,7 +237,7 @@ func TestNewAppsReadInFewerBytes(t *testing.T) {
 		}
 		agents := len(readFile(t, filepath.Join(directory, "AGENTS.md")))
 		limit = was.agents + 1000 + securityPrompt + was.advisoryWeight +
-			siteHeadPrompt + was.signinBrand
+			siteHeadPrompt + was.signinBrand + lookPrompt
 		if agents > limit {
 			t.Errorf("%s: AGENTS.md is %d bytes, over %d", variant.name,
 				agents, limit)
@@ -266,8 +274,8 @@ func bytesToRead(t *testing.T, root string) int {
 
 // The instructions an agent cannot work without survive the cut: where a
 // subsystem's schema goes, scoping owned rows, writing a migration, the
-// gates, raising Go for a security release, and that connectors take
-// OAuth and sign-in, never a secret in the URL.
+// gates, raising Go for a security release, that connectors take OAuth
+// and sign-in, never a secret in the URL, and where a look comes from.
 func TestAgentsMDKeepsTheEssentialInstructions(t *testing.T) {
 	t.Parallel()
 	owned := map[string]string{
@@ -290,6 +298,8 @@ func TestAgentsMDKeepsTheEssentialInstructions(t *testing.T) {
 			"Raise the Makefile's `GOTOOLCHAIN` with each Go security",
 			"Claude Code, Codex, claude.ai and ChatGPT", oauth[variant.name],
 			"Never put a secret in",
+			"Read `skill/look.md` before you style a page",
+			"If there is a `DESIGN.md`, follow it",
 		} {
 			if !strings.Contains(agents, want) {
 				t.Errorf("%s: AGENTS.md lost %q", variant.name, want)
