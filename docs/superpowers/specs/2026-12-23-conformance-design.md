@@ -275,6 +275,7 @@ not matter; `ui` covers that.
 | `GET /probe/panic` | Crashes the way a bug would in that language, with the text `probe-secret-panic` |
 | `GET /probe/fail` | Reports a handled error through the port's own failure helper, with the text `probe-secret-fail` |
 | `GET /probe/slow?ms=N` | Waits N ms, then answers `done` |
+| `POST /probe/orphan` | Inserts a `probe_children` row whose `note_id` names no note |
 | `GET /probe/header` | Sets its own `X-Frame-Options: SAMEORIGIN` |
 | `GET /static/...` | The kit's fixture files, from `shared/fixtures/static` |
 
@@ -282,7 +283,7 @@ A refused form is shown again with status 422, each message in
 `[data-error="<field>"]`, and the typed values in the inputs. The error
 page shows its reference in `[data-ref]`. Logs go to stderr.
 
-The notes table, the same in every port:
+The app's tables, the same in every port:
 
 ```sql
 CREATE TABLE notes (
@@ -291,6 +292,10 @@ CREATE TABLE notes (
   title      TEXT NOT NULL,
   body       TEXT NOT NULL DEFAULT '',
   created_at DATETIME NOT NULL
+);
+CREATE TABLE probe_children (
+  id      INTEGER PRIMARY KEY,
+  note_id INTEGER NOT NULL REFERENCES notes(id)
 );
 ```
 
@@ -575,9 +580,10 @@ passkeys and `sealed` cannot be ported yet. `core` needs none of these.
 Four throwaway spikes, in order. Each answers one question, and the
 answer is posted to a discussion.
 
-1. **The binary.** Does a static Linux arm64 build run on Carloku? The
-   TodoMVC bakeoff is building a Blood entry now and may already answer
-   this. Read its result first, and leave its files alone.
+1. **The binary.** Does a static Linux arm64 build run on Carloku?
+   **Yes.** The TodoMVC bakeoff's Blood app went live there on
+   2026-12-23, with a unix socket, a clean SIGTERM exit and WAL mode
+   working. Leave that work's files alone.
 2. **The database.** Does `bsqlite` write a WAL that stock SQLite reads
    while the app is writing, and does an answered write survive SIGKILL?
    CARLOS replicates the file from outside, so DATA-1 to DATA-4 rest on
