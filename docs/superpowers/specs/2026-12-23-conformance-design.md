@@ -598,6 +598,10 @@ answer is posted to a discussion.
 4. **Crashes.** Can a failed request answer 500 without ending the
    process?
 
+Gates 2 to 4 were run on 2026-12-23 and none passed in full (discussion
+789). Paul chose to port anyway, as an experiment beside Rust. See
+`2026-12-23-rust-and-blood-ports-design.md`.
+
 If a gate fails, stop, report what was found and ask Paul. Do not work
 around it: Blood takes no outside pull requests, so a workaround would
 be ours to carry. In particular, linking the C SQLite through Blood's
