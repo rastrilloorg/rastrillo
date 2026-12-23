@@ -671,7 +671,7 @@ migrations/notes/2-slow/0003_slow.sql                500,000 rows from a recursi
 
 **Files:**
 - Create (spec): `internal/core/form.go`, `internal/core/csrf.go`,
-  `vectors/core/form.json`, faults, rules FORM-1 to 6 and CSRF-1 to 5
+  `vectors/core/form.json`, faults, rules FORM-1 to 7 and CSRF-1 to 5
 - Modify (Go probe): `notes.go`, `routes.go`
 
 **Interfaces:**
@@ -695,6 +695,7 @@ func post(test *conform.T, client *http.Client, process *probe.Process, path str
 | FORM-4 | on edit too | the same on `POST /notes/{id}`, and the row is unchanged | 200 |
 | FORM-5 | extra fields | posting `owner=bob&id=999&created_at=2000-01-01` changes none of them, on create and on edit | binds all fields |
 | FORM-6 | see other | create, edit and delete answer 303 with a same-site `Location` | 302 |
+| FORM-7 | bad bytes | a title of the bytes `ff fe`, posted each way, gets a whole response (any status), and the next `GET /` is 200 | exits on it |
 | CSRF-1 | methods | cross-site POST to `/notes`: 403, no row; cross-site GET of `/`: 200 | GET only |
 | CSRF-2 | fetch metadata | `same-origin` and `none` pass; `cross-site`, `same-site` and `nonsense` fail even with a right `Origin` | `same-site` passes |
 | CSRF-3 | origin | exact passes; another port, another scheme, a trailing slash and `null` fail; a wrong `Origin` fails with a right `Referer` | compares hosts only |

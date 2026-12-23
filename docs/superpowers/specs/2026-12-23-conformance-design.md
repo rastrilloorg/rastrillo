@@ -190,12 +190,15 @@ rest.
 After sign-out the session's row MUST be gone, and a request with the
 old cookie MUST be treated as signed out.
 
+Level: MUST
 Why: clearing only the cookie leaves a copied one working.
 CARLOS: 5
-Test: http, database
 ```
 
-- MUST, SHOULD and MAY are used as in RFC 2119.
+- MUST and SHOULD are used as in RFC 2119. There is no MAY level, because
+  a rule nobody has to follow cannot be tested.
+- `CARLOS:` cites the CARLOS rules this one follows from. It is empty when
+  none does.
 - A rule states something observable from outside: a response, a file, a
   signal, an exit code, a row.
 - Every rule has a "Why". A rule with no reason is a habit of the Go
@@ -422,6 +425,7 @@ does not count as a change, and `a=1` to `a = 1` does.
 | FORM-4 | A refused form answers 422 and shows every typed value and one message per bad field |
 | FORM-5 | Fields the app did not declare are ignored: posting `user_id` or `id` changes no owner and no key |
 | FORM-6 | A successful write answers 303 |
+| FORM-7 | A form holding bytes that are not UTF-8 gets a whole response, and the app keeps serving. Two servers in the TodoMVC bakeoff crashed on one such byte |
 
 ### CSRF (`csrf`)
 
