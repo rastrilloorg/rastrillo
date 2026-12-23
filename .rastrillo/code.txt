@@ -24634,7 +24634,6 @@ columns ui/ui_test.go 4f3b2aa08b6f 1
 columns ui/ui_test.go 5063dd7344e3 1
 columns ui/ui_test.go 50fe04934541 1
 columns ui/ui_test.go 523f66d96824 1
-columns ui/ui_test.go 5363087170ce 1
 columns ui/ui_test.go 55ebd7148af2 1
 columns ui/ui_test.go 55ffaeffd6f6 1
 columns ui/ui_test.go 56128252efb1 4
@@ -24897,7 +24896,6 @@ columns ui/ui_test.go e4c85c01a798 1
 columns ui/ui_test.go e4ccc53bf0b8 1
 columns ui/ui_test.go e5ea113d9b6d 1
 columns ui/ui_test.go e6400963e1e6 1
-columns ui/ui_test.go e82bc80c5966 1
 columns ui/ui_test.go e85f3524c9cf 1
 columns ui/ui_test.go e8df934e2f4b 1
 columns ui/ui_test.go ec4a94dc8410 1

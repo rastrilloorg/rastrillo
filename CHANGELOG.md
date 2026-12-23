@@ -17,6 +17,11 @@ backwards from commits is a guess wearing a date.
 
 **Fixed: a JSON error is no longer cut short.** If a handler set `Content-Length` and then failed, the JSON error from `view.Fail`, `view.NotFound` or `view.Forbidden` kept that length. The handler's `Content-Length` is now removed.
 
+**Fixed: `field-textarea` keeps a line break at the start of its value.** HTML drops the first line break in a textarea, so text that began with one lost it each time the form was shown again and sent. `rte-field` already kept it.
+
+- If your app has compiled templates, run `go tool rastrillo generate` after you upgrade. Until you do, `rastrillo generate --check` fails.
+- The markup now has a line break after the opening `<textarea>` tag, which the browser drops. If a test of yours looks for the value straight after the tag, add the line break to it.
+
 ## v0.65.0
 
 **Added: agents offer you a design session.** When an agent builds you a new app, it now offers a short design session before it styles a page: a few questions, then two or three looks to choose from. If you say no, it still chooses a colour, a typeface and one idea that suit the app, and tells you what it chose. Either way, the look is written down in the app's `DESIGN.md`.

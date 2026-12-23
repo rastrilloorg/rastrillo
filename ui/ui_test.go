@@ -3032,7 +3032,9 @@ func TestFieldTextareaMaximalFixture(t *testing.T) {
 	})
 	for _, want := range []string{
 		`<label rst-field-label for="body">Body`,
-		`<textarea rst-textarea id="body" name="body" rows="18" required aria-invalid="true" aria-describedby="body-hint body-error">Hello`,
+		`<textarea rst-textarea id="body" name="body" rows="18" required ` +
+			`aria-invalid="true" aria-describedby="body-hint body-error">` +
+			"\nHello",
 		`<small rst-field-hint id="body-hint">Plain text.</small>`,
 		`<small rst-field-error id="body-error">Too long.</small>`,
 	} {
@@ -3044,7 +3046,8 @@ func TestFieldTextareaMaximalFixture(t *testing.T) {
 
 func TestFieldTextareaMinimalFixture(t *testing.T) {
 	got := render(t, "field-textarea", map[string]any{"Name": "notes", "Label": "Notes"})
-	if !strings.Contains(got, `<textarea rst-textarea id="notes" name="notes"></textarea>`) {
+	if !strings.Contains(got, `<textarea rst-textarea id="notes" `+
+		"name=\"notes\">\n</textarea>") {
 		t.Errorf("minimal textarea wrong: %s", got)
 	}
 	if strings.Contains(got, "rows=") {
