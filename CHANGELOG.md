@@ -8,6 +8,15 @@ This file starts at v0.23.0. Earlier releases are in the git history and their
 tags; nothing has been reconstructed for them, because a changelog written
 backwards from commits is a guess wearing a date.
 
+## Unreleased
+
+**Changed: a crash answers a JSON client in JSON.** When a handler panics, a client whose `Accept` header includes `application/json` now gets a 500 with `{"status":500,"ref":"k3f9tq"}`, as it already did from `view.Fail`. The `ref` is the one in the log line. Before, it got your HTML error page, or plain text if you had none.
+
+- `Options.ErrorPage` is no longer called for these clients. If yours checks `Accept` to write its own JSON after a panic, that code no longer runs, so make sure your client can read the answer above.
+- Every other client still gets your error page, or plain text if you have none.
+
+**Fixed: a JSON error is no longer cut short.** If a handler set `Content-Length` and then failed, the JSON error from `view.Fail`, `view.NotFound` or `view.Forbidden` kept that length. The handler's `Content-Length` is now removed.
+
 ## v0.65.0
 
 **Added: agents offer you a design session.** When an agent builds you a new app, it now offers a short design session before it styles a page: a few questions, then two or three looks to choose from. If you say no, it still chooses a colour, a typeface and one idea that suit the app, and tells you what it chose. Either way, the look is written down in the app's `DESIGN.md`.

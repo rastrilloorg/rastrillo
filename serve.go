@@ -31,6 +31,7 @@ import (
 	"amadan.net/rastrillo/rastrillo/basepath"
 	"amadan.net/rastrillo/rastrillo/carlos"
 	"amadan.net/rastrillo/rastrillo/internal/checkconfig"
+	"amadan.net/rastrillo/rastrillo/internal/jsonerror"
 	"amadan.net/rastrillo/rastrillo/live"
 	"amadan.net/rastrillo/rastrillo/locales"
 	"amadan.net/rastrillo/rastrillo/tmpl"
@@ -303,16 +304,15 @@ type Options struct {
 	// ErrorPage renders the app's own error page for a failure the app
 	// never saw: today, a panic that reached the framework's recovery
 	// wrapper. Nil answers a plain "Something went wrong." — correct,
-	// and ugly enough that most apps will want to set it.
+	// and ugly enough that most apps will want to set it. A client that
+	// asked for JSON gets JSON, and this is not called.
 	//
 	// It is the same function an app puts on Ctx.ErrorPage, which is
 	// what view.Fail/NotFound/Forbidden call, so a 500 from a handler
 	// and a 500 from a panic look identical to the person reading it.
 	// ui's error-page partial is the body; ref is the reference the
-	// failure was logged under.
-	//
-	// It is called only when nothing has been written yet in the
-	// common case; see recoverPanics for the mid-stream caveat.
+	// failure was logged under. See recoverPanics for a panic after the
+	// first byte.
 	ErrorPage ErrorPageFunc
 
 	// ReadHeaderTimeout bounds how long a client may take to send its
@@ -494,12 +494,11 @@ func checkStart(opts Options) (Options, locales.Config, error) {
 	return opts, cfg, err
 }
 
-// recoverPanics turns a panicking handler into a logged 500. It is the
-// outermost wrapper but Options.BasePath's: outside securityHeaders,
-// and so outside the locale middleware and Options.Wrap too, because a panic in a middleware is
-// exactly as fatal to the connection as a panic in a handler, and the
-// only wrapper that can catch one is the one above it. Headers that the
-// inner wrappers already set on the ResponseWriter are still there when
+// recoverPanics turns a panicking handler into a logged 500, answered
+// as view.Fail answers one: JSON for a client that asked for it, else
+// the app's errorPage, else plain text. It is outside every wrapper but
+// Options.BasePath's, because only a wrapper above a middleware can
+// catch its panic. Headers the inner wrappers set are still there when
 // the recovery writes, so a recovered response is a hardened one.
 //
 // http.ErrAbortHandler goes straight back up: it is net/http's own
@@ -508,13 +507,11 @@ func checkStart(opts Options) (Options, locales.Config, error) {
 // abandoned.
 //
 // There is no ResponseWriter wrapper here, and so no "did we already
-// write?" check. A panic AFTER the first byte leaves a broken page: the
-// status and headers are gone, and the error page's markup lands
-// appended to whatever was written. That is precisely what net/http
-// does today (minus the log line and the page), and the alternative —
-// wrapping every response in a recording writer — costs every request
-// to improve the rarest one. An app that streams should not panic
-// mid-stream.
+// write?" check. A panic AFTER the first byte leaves a broken response:
+// the status and headers are gone, and the error page or JSON lands
+// appended to whatever was written. The alternative, wrapping every
+// response in a recording writer, costs every request to improve the
+// rarest one. An app that streams should not panic mid-stream.
 func recoverPanics(errorPage ErrorPageFunc, logger *slog.Logger, next http.Handler) http.Handler {
 	if logger == nil {
 		logger = slog.Default()
@@ -530,11 +527,14 @@ func recoverPanics(errorPage ErrorPageFunc, logger *slog.Logger, next http.Handl
 			}
 			ref := NewRef()
 			logger.Error("panic", "ref", ref, "err", v, "stack", string(debug.Stack()))
-			if errorPage != nil {
-				errorPage(w, r, http.StatusInternalServerError, ref)
-				return
+			status := http.StatusInternalServerError
+			switch {
+			case jsonerror.Write(w, r, status, ref):
+			case errorPage != nil:
+				errorPage(w, r, status, ref)
+			default:
+				http.Error(w, "Something went wrong.", status)
 			}
-			http.Error(w, "Something went wrong.", http.StatusInternalServerError)
 		}()
 		next.ServeHTTP(w, r)
 	})

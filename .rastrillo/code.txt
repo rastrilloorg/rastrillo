@@ -17622,13 +17622,11 @@ names secondfactor/secondfactor_test.go withPending/r 1
 columns serve.go 309a8d186ced 1
 columns serve.go 4d2967491258 1
 columns serve.go 5b58809d186f 1
-columns serve.go 63263ee6dfa0 1
 columns serve.go 7083c465a970 1
 columns serve.go 72f2e5cb4ec0 1
 columns serve.go 8d078295ca02 1
 columns serve.go a32b7eb0aace 1
 columns serve.go b003745b5f0b 1
-columns serve.go cf0358a0c895 1
 columns serve.go e93098ec142f 1
 columns serve.go eeff5664a139 1
 columns serve.go fe48d8bf59b6 1
@@ -25217,9 +25215,7 @@ columns view/refuse_test.go f9fcccbcae4f 1
 names view/refuse_test.go TestRefuse/c 1
 names view/refuse_test.go TestRefuse/w 1
 columns view/view.go 4ae8c5552921 1
-columns view/view.go 6bf9ddc18237 1
 columns view/view.go b4a364243fcd 1
-columns view/view.go bdabe669194b 1
 columns view/view.go e1b6b860a966 1
 names view/view.go Fail/r 1
 names view/view.go Fail/w 1
@@ -25229,9 +25225,6 @@ names view/view.go NotFound/r 1
 names view/view.go NotFound/w 1
 names view/view.go ParseID/r 1
 names view/view.go Render/w 1
-names view/view.go wantsJSON/r 1
-names view/view.go writeJSON/r 1
-names view/view.go writeJSON/w 1
 columns view/view_test.go 0a0a3368ae0e 1
 columns view/view_test.go 184149df1627 1
 columns view/view_test.go 4cf23ed2785f 1

@@ -89,6 +89,7 @@ a4 internal/catalog
 a4 internal/cspallow
 a4 internal/cspcheck
 a4 internal/htmlctx
+a4 internal/jsonerror
 a4 internal/numeral
 a4 internal/onscreen
 a4 internal/tmplc

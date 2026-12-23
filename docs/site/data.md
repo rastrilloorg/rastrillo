@@ -75,6 +75,14 @@ without corrupting the database. Foreign keys are on. `Open` also pings eagerly 
 the file exists on disk from boot, which is what keeps hibernation
 replication happy.
 
+Foreign keys are off in a database that `Serve` opens from
+`Options.DBPath`, or that you open with `rastrillo.OpenDB`. SQLite does
+not check `REFERENCES` or run `ON DELETE CASCADE` there. This protects
+your rows: with foreign keys on, an `Options.Migrations` entry that
+drops and rebuilds a table would also delete the rows that cascade from
+it. In a new app, use `db.Open` with [`migrate`](/docs/migrations),
+which turns foreign keys off while it rebuilds a table.
+
 To help preserve commits through a power loss, pass
 `db.DurableCommits()`:
 

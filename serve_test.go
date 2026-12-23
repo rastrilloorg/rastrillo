@@ -1,7 +1,10 @@
 package rastrillo
 
 import (
+	"bytes"
 	"database/sql"
+	"encoding/json"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -171,5 +174,72 @@ func TestDurableCommitsOpensAtSynchronousFull(t *testing.T) {
 	defer closeDB()
 	if level != 2 {
 		t.Fatalf("synchronous = %d, want 2 (FULL)", level)
+	}
+}
+
+func TestAPanicAnswersAJSONClientInJSON(t *testing.T) {
+	var logged bytes.Buffer
+	logger := slog.New(slog.NewTextHandler(&logged, nil))
+	handler := recoverPanics(nil, logger, http.HandlerFunc(
+		func(http.ResponseWriter, *http.Request) { panic("secret") }))
+	request := httptest.NewRequest("GET", "/", nil)
+	request.Header.Set("Accept", "application/json")
+	recorder := httptest.NewRecorder()
+	handler.ServeHTTP(recorder, request)
+
+	var body struct {
+		Status int
+		Ref    string
+	}
+	if err := json.Unmarshal(recorder.Body.Bytes(), &body); err != nil {
+		t.Fatalf("not JSON: %q", recorder.Body)
+	}
+	if recorder.Code != 500 || body.Status != 500 || len(body.Ref) != 6 {
+		t.Errorf("got %d %+v, want 500 with a six-character ref",
+			recorder.Code, body)
+	}
+	if !strings.Contains(logged.String(), "ref="+body.Ref) {
+		t.Errorf("log lacks ref %q: %s", body.Ref, &logged)
+	}
+	if strings.Contains(recorder.Body.String(), "secret") {
+		t.Error("the response holds the panic's text")
+	}
+}
+
+// panicThroughErrorPage answers a panic for a client sending accept, in
+// an app whose ErrorPage writes "page" and the ref.
+func panicThroughErrorPage(accept string) (body, logged string) {
+	var log bytes.Buffer
+	logger := slog.New(slog.NewTextHandler(&log, nil))
+	errorPage := func(
+		response http.ResponseWriter, _ *http.Request, status int, ref string,
+	) {
+		response.WriteHeader(status)
+		response.Write([]byte("page ref=" + ref))
+	}
+	handler := recoverPanics(errorPage, logger, http.HandlerFunc(
+		func(http.ResponseWriter, *http.Request) { panic("secret") }))
+	request := httptest.NewRequest("GET", "/", nil)
+	request.Header.Set("Accept", accept)
+	recorder := httptest.NewRecorder()
+	handler.ServeHTTP(recorder, request)
+	return recorder.Body.String(), log.String()
+}
+
+func TestAPanicStillDrawsTheAppsErrorPage(t *testing.T) {
+	body, logged := panicThroughErrorPage("text/html,*/*;q=0.8")
+	ref, drawn := strings.CutPrefix(body, "page ")
+	if !drawn || len(ref) != len("ref=")+6 {
+		t.Fatalf("body = %q, want the app's page with a ref", body)
+	}
+	if !strings.Contains(logged, ref) {
+		t.Errorf("log lacks %q: %s", ref, logged)
+	}
+}
+
+func TestAPanicSkipsTheErrorPageForAJSONClient(t *testing.T) {
+	body, _ := panicThroughErrorPage("application/json")
+	if !strings.HasPrefix(body, `{"status":500,"ref":"`) {
+		t.Errorf("body = %q, want JSON and not the app's page", body)
 	}
 }

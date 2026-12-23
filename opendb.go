@@ -16,6 +16,12 @@ import (
 // file exists from boot, then migrate. Exported so tests and non-Serve
 // code need not copy the DSN by hand (the blog's F4). It always opens at
 // NORMAL; Serve's openDB honours Options.DurableCommits (#261).
+//
+// Foreign keys are off, unlike in db.Open, which new apps use. With them
+// on, DROP TABLE deletes the table's rows first, so a table rebuild in
+// Options.Migrations would fire ON DELETE CASCADE and empty the tables
+// that point at it. migrate.Apply turns them off around a rebuild;
+// Options.Migrations runs plain SQL and does not.
 func OpenDB(path string, migrations []string) (*sql.DB, error) {
 	return openDB(path, migrations, false)
 }
