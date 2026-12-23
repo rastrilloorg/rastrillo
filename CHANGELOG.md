@@ -17,10 +17,10 @@ backwards from commits is a guess wearing a date.
 
 **Fixed: a JSON error is no longer cut short.** If a handler set `Content-Length` and then failed, the JSON error from `view.Fail`, `view.NotFound` or `view.Forbidden` kept that length. The handler's `Content-Length` is now removed.
 
-**Fixed: `field-textarea` keeps a line break at the start of its value.** HTML drops the first line break in a textarea, so text that began with one lost it each time the form was shown again and sent. `rte-field` already kept it.
+**Fixed: `field-textarea` keeps a line break at the start of its value.** HTML removes the first line break inside a textarea. This made `field-textarea` lose a leading line break whenever it displayed and submitted the value. `rte-field` already kept it.
 
 - If your app has compiled templates, run `go tool rastrillo generate` after you upgrade. Until you do, `rastrillo generate --check` fails.
-- The markup now has a line break after the opening `<textarea>` tag, which the browser drops. If a test of yours looks for the value straight after the tag, add the line break to it.
+- The markup now has a line break after the opening `<textarea>` tag, which the browser drops. If a test checks the value immediately after the tag, update it to expect a line break first.
 
 ## v0.65.0
 
