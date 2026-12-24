@@ -30,7 +30,7 @@ type execer interface {
 func (store passphrases) set(
 	ctx context.Context, subject, passphrase string,
 ) error {
-	hash, err := hashFor(subject, passphrase)
+	hash, err := hashFor(ctx, subject, passphrase)
 	if err != nil {
 		return err
 	}
@@ -40,11 +40,13 @@ func (store passphrases) set(
 // hashFor is the hash to keep for subject's passphrase. The length rules
 // belong to the page that asks for it; this only refuses to key a row by
 // nothing.
-func hashFor(subject, passphrase string) (string, error) {
+func hashFor(
+	ctx context.Context, subject, passphrase string,
+) (string, error) {
 	if subject == "" {
 		return "", errors.New("rastrillo/signin: a passphrase needs a subject")
 	}
-	return password.Hash(passphrase)
+	return password.HashContext(ctx, passphrase)
 }
 
 func (store passphrases) put(
@@ -66,7 +68,7 @@ func (store passphrases) put(
 func (signins *Signins) keepPassphrase(
 	ctx context.Context, subject, passphrase string,
 ) error {
-	hash, err := hashFor(subject, passphrase)
+	hash, err := hashFor(ctx, subject, passphrase)
 	if err != nil {
 		return err
 	}
@@ -121,10 +123,10 @@ func (signins *Signins) verifyPassphrase(
 		return false, err
 	}
 	if !found {
-		password.Verify(signins.decoy, submitted)
-		return false, nil
+		_, err := password.VerifyContext(ctx, signins.decoy, submitted)
+		return false, err
 	}
-	return password.Verify(hash, submitted), nil
+	return password.VerifyContext(ctx, hash, submitted)
 }
 
 // decoyHash is a hash of random bytes nobody knows, made once per

@@ -6,6 +6,7 @@
 package password
 
 import (
+	"context"
 	"crypto/pbkdf2"
 	"crypto/rand"
 	"crypto/sha256"
@@ -22,8 +23,8 @@ import (
 // Argon2id is what Hash produces: the memory-hard function current
 // guidance (OWASP, RFC 9106) puts first, at OWASP's first recommended
 // setting — 19 MiB of memory, two passes, one lane — which lands near
-// the quarter-second a verification should cost and stays polite to a
-// small instance verifying several at once. The parameters are pinned
+// the quarter-second a verification should cost, and hashesAtOnce keeps
+// it polite to a small instance. The parameters are pinned
 // in the encoded hash itself, so they can be raised later without
 // breaking already-stored hashes: Verify reads the parameters a hash
 // was made with, not the package's current defaults.
@@ -52,12 +53,27 @@ const (
 // "argon2id$v=19$m=19456,t=2,p=1$<b64 salt>$<b64 key>" — the PHC
 // string format, base64 without padding, so any other Argon2
 // implementation reads it.
+//
+// The process works on two hashes at a time, Hash's and Verify's together,
+// so a call may wait. In a handler, use HashContext.
 func Hash(password string) (string, error) {
+	return HashContext(context.Background(), password)
+}
+
+// HashContext is Hash, but stops waiting for its turn and returns ctx's
+// error when ctx ends, as a request's does when its client leaves.
+func HashContext(ctx context.Context, password string) (string, error) {
 	salt := make([]byte, saltLen)
 	if _, err := rand.Read(salt); err != nil {
 		return "", fmt.Errorf("rastrillo/password: generate salt: %w", err)
 	}
-	key := argon2.IDKey([]byte(password), salt, argonTime, argonMemory, argonThreads, keyLen)
+	var key []byte
+	if err := inSlot(ctx, func() {
+		key = argon2.IDKey([]byte(password), salt,
+			argonTime, argonMemory, argonThreads, keyLen)
+	}); err != nil {
+		return "", err
+	}
 	return fmt.Sprintf("argon2id$v=%d$m=%d,t=%d,p=%d$%s$%s", argon2.Version, argonMemory, argonTime, argonThreads,
 		base64.RawStdEncoding.EncodeToString(salt), base64.RawStdEncoding.EncodeToString(key)), nil
 }
@@ -69,19 +85,31 @@ func Hash(password string) (string, error) {
 // unparseable parameters, invalid encoding — is treated as a
 // non-match: Verify never panics on garbage input. The key comparison
 // uses subtle.ConstantTimeCompare so a mismatch takes the same time
-// regardless of where the bytes diverge.
+// regardless of where the bytes diverge. It waits its turn as Hash does:
+// in a handler, use VerifyContext.
 func Verify(encoded, password string) bool {
+	matched, _ := VerifyContext(context.Background(), encoded, password)
+	return matched
+}
+
+// VerifyContext is Verify, but stops waiting for its turn and returns
+// ctx's error when ctx ends. With an error, the password was not checked.
+func VerifyContext(
+	ctx context.Context, encoded, password string,
+) (matched bool, err error) {
 	parts := strings.Split(encoded, "$")
 	if len(parts) != 5 {
-		return false
+		return false, nil
 	}
-	switch parts[0] {
-	case "argon2id":
-		return verifyArgon(parts, password)
-	case "pbkdf2":
-		return verifyPBKDF2(parts, password)
-	}
-	return false
+	err = inSlot(ctx, func() {
+		switch parts[0] {
+		case "argon2id":
+			matched = verifyArgon(parts, password)
+		case "pbkdf2":
+			matched = verifyPBKDF2(parts, password)
+		}
+	})
+	return matched, err
 }
 
 func verifyArgon(parts []string, password string) bool {

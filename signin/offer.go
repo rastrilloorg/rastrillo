@@ -168,7 +168,16 @@ func (signins *Signins) session(
 func (signins *Signins) broke(
 	response http.ResponseWriter, what string, err error,
 ) {
-	signins.config.Logger.Error("rastrillo/signin: "+what, "err", err)
+	signins.logBroken(what, err)
 	http.Error(response, "Something went wrong. Please try again.",
 		http.StatusInternalServerError)
+}
+
+// logBroken says nothing of a client that left while it waited, for its
+// passphrase to be hashed say: no operator can fix that.
+func (signins *Signins) logBroken(what string, err error) {
+	if errors.Is(err, context.Canceled) {
+		return
+	}
+	signins.config.Logger.Error("rastrillo/signin: "+what, "err", err)
 }

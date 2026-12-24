@@ -2,7 +2,6 @@ package password
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"log/slog"
 	"net/http"
@@ -318,23 +317,13 @@ func (h *Handlers) Signin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	id, hash, err := h.cfg.Lookup(r.Context(), email)
-	switch {
-	case errors.Is(err, sql.ErrNoRows):
-		// Unknown email: still run Verify, against the decoy hash, so
-		// this branch costs the same wall-clock as a found-but-wrong
-		// password below — no timing oracle for account enumeration.
-		Verify(decoyHash, submitted)
-		h.rerenderSignin(w, r, email, recovered)
-		return
-	case err != nil:
+	id, matched, err := h.check(r.Context(), email, submitted)
+	if err != nil {
 		h.limit.Release(held)
-		h.cfg.Logger.Error("rastrillo/password: lookup", "err", err)
-		http.Error(w, "sign-in failed", http.StatusInternalServerError)
+		h.broke(w, r, "lookup", "sign-in failed", err)
 		return
 	}
-
-	if !Verify(hash, submitted) {
+	if !matched {
 		h.rerenderSignin(w, r, email, recovered)
 		return
 	}
@@ -428,11 +417,10 @@ func (h *Handlers) Signup(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	hash, err := Hash(submitted)
+	hash, err := HashContext(r.Context(), submitted)
 	if err != nil {
 		held.release()
-		h.cfg.Logger.Error("rastrillo/password: hash", "err", err)
-		http.Error(w, "sign-up failed", http.StatusInternalServerError)
+		h.broke(w, r, "hash", "sign-up failed", err)
 		return
 	}
 

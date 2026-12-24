@@ -14950,9 +14950,9 @@ columns password/handlers.go e51df2f13ec0 1
 columns password/handlers.go eb3b602f3a3f 1
 columns password/handlers.go f57a565ce98c 1
 columns password/handlers.go fac9ede47b28 1
-file password/handlers.go - 536
-func password/handlers.go Handlers.Signin 59
-func password/handlers.go Handlers.Signup 97
+file password/handlers.go - 524
+func password/handlers.go Handlers.Signin 49
+func password/handlers.go Handlers.Signup 96
 names password/handlers.go -/d 2
 names password/handlers.go -/r 3
 names password/handlers.go -/w 3
@@ -15094,7 +15094,6 @@ names password/handlers_test.go userStore.lookup/s 1
 names password/handlers_test.go userStore.lookup/u 1
 columns password/hash.go 072f0ca17115 1
 columns password/hash.go 176283c8fbd1 1
-columns password/hash.go 6cf65e068b93 1
 columns password/hash.go 8f0a3415d156 1
 columns password/hash.go 9f28038f18f4 1
 names password/hash.go NeedsRehash/k 1
