@@ -320,7 +320,7 @@ func (h *Handlers) Signin(w http.ResponseWriter, r *http.Request) {
 	id, matched, err := h.check(r.Context(), email, submitted)
 	if err != nil {
 		h.limit.Release(held)
-		h.broke(w, "lookup", "sign-in failed", err)
+		h.broke(w, r, "lookup", "sign-in failed", err)
 		return
 	}
 	if !matched {
@@ -420,7 +420,7 @@ func (h *Handlers) Signup(w http.ResponseWriter, r *http.Request) {
 	hash, err := HashContext(r.Context(), submitted)
 	if err != nil {
 		held.release()
-		h.broke(w, "hash", "sign-up failed", err)
+		h.broke(w, r, "hash", "sign-up failed", err)
 		return
 	}
 

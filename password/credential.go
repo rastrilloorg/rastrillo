@@ -27,12 +27,14 @@ func (handlers *Handlers) check(
 }
 
 // broke answers an attempt that an error stopped before it was judged. A
-// client that has left while it waited is no failure to log, but an app's
-// own deadline is: a slow database shows up there first.
+// client that has left while it waited is no failure to log. An app's own
+// deadline is, and so is a lookup that cancelled itself: err alone cannot
+// tell that from a client that left.
 func (handlers *Handlers) broke(
-	response http.ResponseWriter, what, message string, err error,
+	response http.ResponseWriter, request *http.Request,
+	what, message string, err error,
 ) {
-	if errors.Is(err, context.Canceled) {
+	if request.Context().Err() == context.Canceled {
 		http.Error(response, message, http.StatusServiceUnavailable)
 		return
 	}
