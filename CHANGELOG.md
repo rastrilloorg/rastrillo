@@ -17,9 +17,9 @@ backwards from commits is a guess wearing a date.
 
 **Fixed: a JSON error is no longer cut short.** If a handler set `Content-Length` and then failed, the JSON error from `view.Fail`, `view.NotFound` or `view.Forbidden` kept that length. The handler's `Content-Length` is now removed.
 
-**Fixed: `csrf.Exempt` covers only the path you named.** It used to cover an encoded spelling too, such as `/%68ook` for `/hook`, which your router can send to another route. That spelling now gets the same check as any other path. An exempt path with a space or an accent still works, as `/caf%C3%A9` for `/café`.
+**Fixed: `csrf.Exempt` matches only the exact path you name.** It used to match an encoded spelling too, such as `/%68ook` for `/hook`, which your router can send to another route. Requests to that spelling now get CSRF protection. A path with a space or an accent still works, sent the way a URL has to encode it: `/caf%C3%A9` for `/café`.
 
-- If a service posts to your webhook at an encoded spelling it does not need, it now gets a 403. Give it the plain address.
+- If a service posts to your webhook at any other spelling, it now gets a 403. Give it an address that encodes only what it must, in capitals: `/hook!`, not `/hook%21`, and `/caf%C3%A9`, not `/caf%c3%a9`.
 
 **Changed: `csrf.Protect` checks every method except `GET`, `HEAD` and `OPTIONS`.** It used to check only `POST`, `PUT`, `PATCH` and `DELETE`, so any other method, such as `PROPFIND`, passed without the check.
 

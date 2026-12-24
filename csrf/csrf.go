@@ -69,11 +69,11 @@ type options struct {
 //
 // A path matches only when it equals the request's exactly: "/hook" does
 // not exempt "/hook/", "/HOOK" or "/hook/x". Exempting by prefix would
-// quietly cover routes added later under it. An encoded spelling such as
-// "/%68ook" is not exempt either, because a router that matches the path
-// as it was sent can take it to another route. Exempt panics on a path
-// that is empty or does not start with "/", because such a path can
-// never match and the mistake should stop the app at boot, not leave
+// quietly cover routes added later under it. Write the path as it reads,
+// "/café"; the request has to send it as a URL does, "/caf%C3%A9". No
+// other spelling is exempt, such as "/%68ook" for "/hook". Exempt panics
+// on a path that is empty or does not start with "/", because such a path
+// can never match and the mistake should stop the app at boot, not leave
 // the webhook answering 403 in production.
 func Exempt(paths ...string) Option {
 	for _, p := range paths {
@@ -83,19 +83,29 @@ func Exempt(paths ...string) Option {
 	}
 	return func(o *options) {
 		for _, p := range paths {
-			o.exempt[p] = true
+			o.exempt[wireSpelling(p)] = true
 		}
 	}
 }
 
-// exempts reports whether the request's path is an exempt one, spelled
-// as the app wrote it or as a URL has to encode it. Any other spelling is
-// checked, because chi routes on the path as it was sent and may give it
-// to another handler.
+// punctuation puts back what a path may carry as it is, but url.URL
+// encodes when it is given only the path as it reads.
+var punctuation = strings.NewReplacer(
+	"%21", "!", "%27", "'", "%28", "(", "%29", ")", "%2A", "*")
+
+// wireSpelling is path as a request sends it: encoded where a URL has to
+// be, and nowhere else.
+func wireSpelling(path string) string {
+	return punctuation.Replace((&url.URL{Path: path}).EscapedPath())
+}
+
+// exempts reports whether the request's path is an exempt one in its one
+// spelling, because chi routes on the path as it was sent and may give
+// another spelling to another handler. A RawPath that EscapedPath does
+// not agree with is no encoding of Path, but chi would route on it.
 func (settings options) exempts(request *http.Request) bool {
-	path, sent := request.URL.Path, request.URL.EscapedPath()
-	needed := (&url.URL{Path: path}).EscapedPath()
-	return settings.exempt[path] && (sent == path || sent == needed)
+	sent, raw := request.URL.EscapedPath(), request.URL.RawPath
+	return settings.exempt[sent] && (raw == "" || raw == sent)
 }
 
 // Protect refuses state-changing cross-origin requests: GET, HEAD and

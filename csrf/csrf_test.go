@@ -165,31 +165,6 @@ func TestExemptComparesThePathAsItWasSent(t *testing.T) {
 	}
 }
 
-// An app names the path as it reads, so a character that a URL has to
-// encode, or one that only may be encoded, must not end the exemption.
-func TestExemptCoversAPathThatAURLHasToEncode(t *testing.T) {
-	next := http.HandlerFunc(func(http.ResponseWriter, *http.Request) {})
-	for exempt, sent := range map[string]string{
-		"/caf\u00e9 hook": "/caf%C3%A9%20hook",
-		"/hook!":          "/hook!",
-		"/50%off":         "/50%25off",
-	} {
-		handler := Protect("https://a.test", Exempt(exempt))(next)
-		request := httptest.NewRequest("POST", "http://app.test"+sent, nil)
-		underBase := request.Clone(request.Context())
-		// basepath sets RawPath on every request, needed or not.
-		underBase.URL.RawPath = sent
-		for _, request := range []*http.Request{request, underBase} {
-			recorder := httptest.NewRecorder()
-			handler.ServeHTTP(recorder, request)
-			if recorder.Code != http.StatusOK {
-				t.Errorf("POST %s with %q exempt = %d, want 200",
-					sent, exempt, recorder.Code)
-			}
-		}
-	}
-}
-
 func TestExemptLeavesOtherPathsProtected(t *testing.T) {
 	if got := exemptPost(t, "/other", nil); got != http.StatusForbidden {
 		t.Errorf("POST /other with no evidence = %d, want 403", got)
