@@ -4780,7 +4780,7 @@ names currency/sqlmoney/sqlmoney_test.go legacyDB/p 1
 names currency/sqlmoney/sqlmoney_test.go mustExec/q 1
 names currency/sqlmoney/sqlmoney_test.go rows/c 1
 names currency/sqlmoney/sqlmoney_test.go rows/m 1
-func db/db.go Open 60
+func db/db.go Open 55
 names db/db.go DB.Close/d 1
 names db/db.go DB.Writer/d 1
 names db/db.go Open/g 1
@@ -9038,7 +9038,6 @@ columns internal/generate/actions.go 45366051857b 1
 columns internal/generate/actions.go 46dff1a3912d 1
 columns internal/generate/actions.go 4782cd327bb4 1
 columns internal/generate/actions.go 502ef7821730 1
-columns internal/generate/actions.go 54b25f57813a 2
 columns internal/generate/actions.go 55416ba73ea6 1
 columns internal/generate/actions.go 5547dad026ef 1
 columns internal/generate/actions.go 55aab86fa195 1
@@ -9086,7 +9085,7 @@ columns internal/generate/actions.go fe70296b5a07 2
 columns internal/generate/actions.go fe826ddcb5f2 1
 columns internal/generate/actions.go fef993fd7884 1
 columns internal/generate/actions.go ff59527a387a 1
-file internal/generate/actions.go - 1273
+file internal/generate/actions.go - 1267
 func internal/generate/actions.go actionIndexGET 170
 func internal/generate/actions.go actionIndexPOST 48
 func internal/generate/actions.go filterHelperFuncs 54
@@ -9202,6 +9201,7 @@ columns internal/generate/actions_test.go 447e060da276 1
 columns internal/generate/actions_test.go 45563433ecbb 1
 columns internal/generate/actions_test.go 4829a9b07210 1
 columns internal/generate/actions_test.go 4b9b5314f8b1 1
+columns internal/generate/actions_test.go 4d9799080026 1 the generator's own output, which the test compares whole
 columns internal/generate/actions_test.go 5175d458fcda 1
 columns internal/generate/actions_test.go 529f2df68d0d 1
 columns internal/generate/actions_test.go 538fb2684709 1
@@ -9211,6 +9211,7 @@ columns internal/generate/actions_test.go 58aa885daeac 1
 columns internal/generate/actions_test.go 5ea47c1f11dd 1
 columns internal/generate/actions_test.go 5f2e7e238da9 1
 columns internal/generate/actions_test.go 615313e8f74b 1
+columns internal/generate/actions_test.go 6239e24cb764 1 the generator's own output, which the test compares whole
 columns internal/generate/actions_test.go 64b5d9c913eb 1
 columns internal/generate/actions_test.go 6568cfaae789 1
 columns internal/generate/actions_test.go 668bcb4933a1 1
@@ -9277,6 +9278,7 @@ columns internal/generate/actions_test.go bd56962f066a 1
 columns internal/generate/actions_test.go bda0fe02e620 1
 columns internal/generate/actions_test.go be77659d765a 2
 columns internal/generate/actions_test.go bf304ad39950 1
+columns internal/generate/actions_test.go c04bf81ddb3f 2 the generator's own output, which the test compares whole
 columns internal/generate/actions_test.go c2153e387bad 1
 columns internal/generate/actions_test.go c2e7a9d88fd4 1
 columns internal/generate/actions_test.go c3b0b69b4925 1
@@ -10276,7 +10278,6 @@ columns internal/generate/money_flow_test.go 18801969065f 1
 columns internal/generate/money_flow_test.go 1d548bc9eea2 1
 columns internal/generate/money_flow_test.go 1e78abd16c48 1
 columns internal/generate/money_flow_test.go 1f13b5eded6a 1
-columns internal/generate/money_flow_test.go 25b032fc0532 1
 columns internal/generate/money_flow_test.go 3252473379c2 1
 columns internal/generate/money_flow_test.go 331bf6e15d3e 1
 columns internal/generate/money_flow_test.go 356488deeada 1
@@ -10293,7 +10294,6 @@ columns internal/generate/money_flow_test.go 5411266e0dae 1
 columns internal/generate/money_flow_test.go 5451f2280b99 2
 columns internal/generate/money_flow_test.go 59ecbbae136f 1
 columns internal/generate/money_flow_test.go 671f0edaaf62 1
-columns internal/generate/money_flow_test.go 688d6f669922 1
 columns internal/generate/money_flow_test.go 6c39cc6c7d23 1
 columns internal/generate/money_flow_test.go 73092d84134f 1
 columns internal/generate/money_flow_test.go 794926fb6f95 1
@@ -10307,7 +10307,6 @@ columns internal/generate/money_flow_test.go 913bc4c16bae 1
 columns internal/generate/money_flow_test.go 931056e273b1 1
 columns internal/generate/money_flow_test.go 9c5fe96a480a 1
 columns internal/generate/money_flow_test.go a18139f745a7 2
-columns internal/generate/money_flow_test.go a245327ea9e4 2
 columns internal/generate/money_flow_test.go a3a3909f0bf7 1
 columns internal/generate/money_flow_test.go a41e8ea7ed43 2
 columns internal/generate/money_flow_test.go a9afcafbdafc 1
@@ -10322,14 +10321,12 @@ columns internal/generate/money_flow_test.go b7e3b70468c4 1
 columns internal/generate/money_flow_test.go bae3c4a004e3 1
 columns internal/generate/money_flow_test.go beceb07d79ea 1
 columns internal/generate/money_flow_test.go c03df0191fef 1
-columns internal/generate/money_flow_test.go c6714a347585 1
 columns internal/generate/money_flow_test.go c78b3b8ea224 1
 columns internal/generate/money_flow_test.go c91c77de4d4c 1
 columns internal/generate/money_flow_test.go cb2e4885b3f8 1
 columns internal/generate/money_flow_test.go cc130b6c1547 1
 columns internal/generate/money_flow_test.go cdc112003e38 1
 columns internal/generate/money_flow_test.go ce62ea3cfd0c 1
-columns internal/generate/money_flow_test.go cff19a8a2838 1
 columns internal/generate/money_flow_test.go d6896c1bdae1 1
 columns internal/generate/money_flow_test.go de20649708f2 1
 columns internal/generate/money_flow_test.go e8166f1e85ce 1
@@ -11162,7 +11159,6 @@ columns internal/generate/templates.go 29ff45f33fd4 1
 columns internal/generate/templates.go 2bd4cb18ea93 1
 columns internal/generate/templates.go 2d2063491165 1
 columns internal/generate/templates.go 2dbd3520c371 1
-columns internal/generate/templates.go 2eaa00baff17 1
 columns internal/generate/templates.go 2f7d8be2178e 1
 columns internal/generate/templates.go 331ee39d328b 1
 columns internal/generate/templates.go 3824e1535de6 2
@@ -11313,7 +11309,6 @@ columns internal/generate/wiring_test.go 010a76a50fca 1
 columns internal/generate/wiring_test.go 01893a82995e 1
 columns internal/generate/wiring_test.go 02ba1a92fbb1 1
 columns internal/generate/wiring_test.go 08842096c593 1
-columns internal/generate/wiring_test.go 095f481184a3 2
 columns internal/generate/wiring_test.go 0b152c88b304 1
 columns internal/generate/wiring_test.go 0cd89e523834 1
 columns internal/generate/wiring_test.go 0f404b2fe71b 1
@@ -13469,23 +13464,14 @@ names migrate/adoption_packages_test.go TestWholeAppAdoptsItsComposedBootSchema/
 names migrate/adoption_packages_test.go TestWholeAppAdoptsItsComposedBootSchema/s 2
 names migrate/adoption_packages_test.go namespaced/m 1
 names migrate/adoption_packages_test.go namespaced/s 1
-columns migrate/apply.go 39461d937a85 1
 columns migrate/apply.go 5385e4e9432c 1
-columns migrate/apply.go 5c47b7b8d272 1
-columns migrate/apply.go 7208149b8912 1
-columns migrate/apply.go 7379cc86784c 1
-columns migrate/apply.go 830110972b37 1
-columns migrate/apply.go 831e0b7346e0 1
 columns migrate/apply.go 9426b69b45ea 1
-columns migrate/apply.go abd70706edb8 1
 func migrate/apply.go Apply 50
-func migrate/apply.go runOne 108
 names migrate/apply.go Apply/d 1
 names migrate/apply.go Apply/s 1
 names migrate/apply.go Pool/w 1
 names migrate/apply.go needsRebuild/u 1
 names migrate/apply.go pool.Writer/p 1
-names migrate/apply.go runOne/m 1
 columns migrate/apply_test.go 059276a987ba 1
 columns migrate/apply_test.go 095488306d47 4
 columns migrate/apply_test.go 0a4e6d8bb400 1

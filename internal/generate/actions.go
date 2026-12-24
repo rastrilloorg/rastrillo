@@ -41,7 +41,7 @@
 //	                             URL (§9; also what §8's agent consent
 //	                             gate points a human at)
 //	"<resource.Name>/form"  — new.GET and [id]/edit.GET always; also
-//	                          every 400 re-render (index.POST,
+//	                          every 422 re-render (index.POST,
 //	                          edit-basics.POST, edit-advanced.POST) —
 //	                          though a re-render only happens, and so
 //	                          only those files call Render at all, when
@@ -105,7 +105,7 @@
 //     parse failure never reaches the operation: the door merges
 //     ValidateCreate's map with its own parse errors (the parse error
 //     wins on a field, being the more specific) and re-renders
-//     "<name>/form" (IsNew: true) at 400 with every field's raw text
+//     "<name>/form" (IsNew: true) at 422 with every field's raw text
 //     preserved, so every problem shows at once and nothing is
 //     written. Create's op.Invalid re-renders the same way. Success
 //     redirects 303 to Show.
@@ -117,7 +117,7 @@
 //     inputs come from form.SeedMoney in the render locale.
 //   - [id]/edit-basics.POST / [id]/edit-advanced.POST: Get first —
 //     only when this field group has a Money field or a Required field
-//     — to source the OTHER group's current values for the 400
+//     — to source the OTHER group's current values for the 422
 //     re-render and the record's currencies, then parse and send only
 //     this field group as an UpdateInput. A money parse failure
 //     re-renders as index.POST does, merged with ValidateUpdate's map;
@@ -834,7 +834,7 @@ func actionIndexPOST(r rastrillo.Resource, module string) string {
 	if canFail {
 		b.WriteString("reshow := func(errs map[string]string) {\n")
 		b.WriteString(echoStmts(order, false))
-		fmt.Fprintf(&b, "view.Render(ctx, w, %q, http.StatusBadRequest, formView{\n", r.Name+"/form")
+		fmt.Fprintf(&b, reshowCall, r.Name+"/form")
 		b.WriteString(localizedField + "IsNew: true,\nFields: p.Echo(),\nErrors: errs,\nErrorArgs: p.ErrorArgs(),\n")
 		if r.HasMoney() {
 			b.WriteString("Money: " + moneyMapLiteral(order) + ",\n")
@@ -856,12 +856,6 @@ func actionIndexPOST(r rastrillo.Resource, module string) string {
 	b.WriteString(formViewType(r))
 	return b.String()
 }
-
-// mergeParseErrors folds the door's own parse errors over the
-// operation's map. The parse error wins on a field: it names what was
-// typed (not an amount, a stale currency), where the operation can
-// only say the field is missing.
-const mergeParseErrors = "for k, v := range p.Errors() {\nerrs[k] = v\n}\n"
 
 // ── new.GET ──────────────────────────────────────────────────────────
 
@@ -1113,7 +1107,7 @@ func updatePOST(r rastrillo.Resource, module string, group, other []rastrillo.Fi
 			}
 			b.WriteString("}\n")
 		}
-		fmt.Fprintf(&b, "view.Render(ctx, w, %q, http.StatusBadRequest, formView{\n", r.Name+"/form")
+		fmt.Fprintf(&b, reshowCall, r.Name+"/form")
 		b.WriteString(localizedField + "IsNew: false,\nFields: fields,\nErrors: errs,\nErrorArgs: p.ErrorArgs(),\n")
 		if r.HasMoney() {
 			b.WriteString("Money: " + moneyMapLiteral(formFields(r)) + ",\n")

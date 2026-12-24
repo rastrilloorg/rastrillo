@@ -40,15 +40,16 @@ func TestBookmarksRoundTrip(t *testing.T) {
 		t.Fatalf("generated list is missing the signed-in chrome; body=%s", listBody)
 	}
 
-	// Create. The required check is server-side: a blank Title 400s
+	// Create. The required check is server-side: a blank Title 422s
 	// with the field's own message and the echo of what was typed.
 	bad := alice.postForm("/bookmarks", url.Values{"Title": {""}, "Link": {"https://example.com"}})
 	badBody := body(t, bad)
-	if bad.StatusCode != http.StatusBadRequest {
-		t.Fatalf("blank Title = %d, want 400", bad.StatusCode)
+	if bad.StatusCode != http.StatusUnprocessableEntity {
+		t.Fatalf("blank Title = %d, want 422", bad.StatusCode)
 	}
 	if !strings.Contains(badBody, "Title is required") {
-		t.Fatalf("400 re-render is missing the required message; body=%s", badBody)
+		t.Fatalf("422 re-render is missing the required message; body=%s",
+			badBody)
 	}
 
 	create := alice.postForm("/bookmarks", url.Values{

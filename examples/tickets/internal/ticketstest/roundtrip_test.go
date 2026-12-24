@@ -2,7 +2,7 @@
 // of slice 1's Money Critical: a Money field's display ("$12.00", in
 // the reader's locale) and its form seed ("12.00", the text the parser
 // reads back, sent again as Price.seed) must round-trip through an
-// untouched Edit save without drifting or 400ing. Every step goes
+// untouched Edit save without drifting or 422ing. Every step goes
 // through the real generated actions; nothing here is hand-written app
 // logic to route around a gap.
 package ticketstest
@@ -63,7 +63,7 @@ func TestFourStateRoundTrip(t *testing.T) {
 	wantContains(t, editBody, fmt.Sprintf(`action="%s/edit-basics"`, loc))
 
 	// Edit-basics save UNCHANGED: resubmit exactly what the form seeded.
-	// A regressed round-trip either 400s here (the parser refusing the
+	// A regressed round-trip either 422s here (the parser refusing the
 	// seed's own text) or silently drifts the stored amount.
 	save := post(t, app, loc+"/edit-basics", url.Values{
 		"Name":           {"VIP pass"},

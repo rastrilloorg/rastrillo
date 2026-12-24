@@ -68,7 +68,7 @@ func handle(ctx *rastrillo.Ctx, w http.ResponseWriter, r *http.Request, try int)
 		if try == 2 {
 			priceInput = form.MoneyInput{Value: p.Echo()["Price"], Locale: r.PostFormValue("Price.locale"), Currency: priceCode}
 		}
-		view.Render(ctx, w, "ticket_types/form", http.StatusBadRequest, formView{
+		view.Render(ctx, w, "ticket_types/form", http.StatusUnprocessableEntity, formView{
 			Localized: ui.ForRequest(r),
 			IsNew:     false,
 			Fields:    fields,

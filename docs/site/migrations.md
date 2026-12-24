@@ -103,15 +103,31 @@ can SIGKILL a hibernating app at any moment. A wake killed
 mid-migration rolls back cleanly and the next wake retries from the same
 point. Progress survives across wakes, so a long set converges even if
 every wake is cut short. And two instances booting at once serialise
-onto the same migration: the loser blocks on the lock, re-checks the
+onto the same migration: the loser waits for the lock, re-checks the
 ledger, finds the row the winner just committed, and skips. If the
 winner ran different SQL for the same migration, the loser refuses to
 start and names the migration.
+
+The loser waits for as long as the winner keeps finishing migrations,
+and up to 30 seconds for each one. After that it stops, and its error
+says that another process holds the database's write lock. Start it
+again when that process is done. If the context you gave `Apply` ends,
+the wait ends at once.
 
 The single pinned connection is a correctness requirement rather than a
 performance choice. `PRAGMA foreign_keys` is per-connection state, and
 SQLite's twelve-step table rebuild has to toggle it outside the
 transaction.
+
+After a table rebuild, `Apply` checks the foreign keys of the whole
+database. A row that points at a missing parent row stops the start. A
+table with a key whose parent columns have no unique index is not
+checked, because SQLite cannot do that, and a broken row in it is not
+found when a later migration adds the index either.
+
+`Apply` takes back what a migration sets on the connection with
+`PRAGMA`, even if the migration fails. To change a setting for the whole
+app, run the `PRAGMA` on the writer in your own code.
 
 ### There is no Down
 

@@ -39,9 +39,17 @@ booting at once serialise, the loser re-checking the ledger and skipping
 instead of re-running or failing. If the winner ran different SQL for
 the same migration, the loser refuses to start and names the migration.
 
+The loser waits for as long as the winner keeps finishing migrations,
+and up to 30 seconds for each one. It then stops with an error that says
+another process holds the write lock. The wait ends at once when `ctx`
+does.
+
 The pinned connection is correctness, not speed. `PRAGMA foreign_keys`
 is per-connection, and SQLite's table rebuild has to toggle it outside
 the transaction.
+
+After each migration, `Apply` puts the settings of that connection back,
+so a `PRAGMA` in a migration does not change your app's.
 
 `Result` reports `Applied`, `Skipped` and `Adopted`, so your app can log
 one line at boot.

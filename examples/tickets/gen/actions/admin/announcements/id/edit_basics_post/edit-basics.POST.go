@@ -48,7 +48,7 @@ func Handle(ctx *rastrillo.Ctx, w http.ResponseWriter, r *http.Request) {
 		for k, v := range p.Echo() {
 			fields[k] = v
 		}
-		view.Render(ctx, w, "announcements/form", http.StatusBadRequest, formView{
+		view.Render(ctx, w, "announcements/form", http.StatusUnprocessableEntity, formView{
 			Localized:    ui.ForRequest(r),
 			IsNew:        false,
 			Fields:       fields,

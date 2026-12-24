@@ -56,6 +56,7 @@ a2 internal/generate/opsgen
 a2 internal/generate/shape
 a2 internal/manifest
 a2 internal/opsnames
+a2 internal/sqlitesettings
 a2 internal/zerobyte
 a2 migrate
 a2 migrate/dump

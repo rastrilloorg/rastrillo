@@ -5,6 +5,7 @@ package walopen
 import (
 	"database/sql"
 	"errors"
+	"strings"
 	"time"
 
 	"modernc.org/sqlite"
@@ -35,7 +36,7 @@ func retry(ping func() error) error {
 	deadline := time.Now().Add(patience)
 	for {
 		err := ping()
-		if !locked(err) || !time.Now().Before(deadline) {
+		if !Locked(err) || !time.Now().Before(deadline) {
 			return err
 		}
 		sleep(pause)
@@ -46,8 +47,13 @@ func retry(ping func() error) error {
 // attempts.
 var sleep = time.Sleep
 
-func locked(err error) bool {
+// Locked reports whether another connection's lock stopped a statement. It
+// looks at the text too, for an app that opens its database with another
+// driver and passes it to migrate.
+func Locked(err error) bool {
 	var failure *sqlite.Error
-	return errors.As(err, &failure) &&
-		failure.Code()&0xff == sqlite3.SQLITE_BUSY
+	if errors.As(err, &failure) {
+		return failure.Code()&0xff == sqlite3.SQLITE_BUSY
+	}
+	return err != nil && strings.Contains(err.Error(), "database is locked")
 }

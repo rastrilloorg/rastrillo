@@ -3,7 +3,7 @@
 // edit-basics actions have no server-side required-field validation at
 // all in this v1 (internal/generate/actions.go's package doc: "No
 // server-side required-field validation exists anywhere in this slice
-// — a deliberate v1 rule"). "empty title is 400" for both create and
+// — a deliberate v1 rule"). "empty title is 422" for both create and
 // update no longer holds and stays retired below with its own note,
 // per the task-10 report.
 //
@@ -89,15 +89,15 @@ func TestCreateRedirectsToTheNewPostsShowPage(t *testing.T) {
 
 // Re-establishes TestCreateWithAnEmptyTitleIs400AndCreatesNothing: now
 // that the manifest declares Title as required, the generated create action
-// validates it server-side and returns 400 with a field error.
-func TestCreateWithAnEmptyTitleIs400AgainstGeneratedValidation(t *testing.T) {
+// validates it server-side and returns 422 with a field error.
+func TestCreateWithAnEmptyTitleIs422AgainstGeneratedValidation(t *testing.T) {
 	app, db := newApp(t)
 
 	rec := post(t, app, "/admin/posts", url.Values{
 		"Title": {"   "},
 		"Body":  {"Body the writer typed."},
 	})
-	wantStatus(t, rec, http.StatusBadRequest)
+	wantStatus(t, rec, http.StatusUnprocessableEntity)
 	body := rec.Body.String()
 
 	// The error message contains "required" as specified in the manifest field validation
@@ -106,12 +106,12 @@ func TestCreateWithAnEmptyTitleIs400AgainstGeneratedValidation(t *testing.T) {
 	// costs the writer what they typed.
 	wantContains(t, body, "Body the writer typed.")
 
-	n, err := blog.Count(db, "", "")
+	count, err := blog.Count(db, "", "")
 	if err != nil {
 		t.Fatalf("count: %v", err)
 	}
-	if n != 0 {
-		t.Errorf("created %d posts, want 0", n)
+	if count != 0 {
+		t.Errorf("created %d posts, want 0", count)
 	}
 }
 
@@ -271,8 +271,8 @@ func TestUpdateChangesTheFieldsAndRedirectsBack(t *testing.T) {
 
 // Re-establishes TestUpdateWithAnEmptyTitleIs400AndChangesNothing: now
 // that the manifest declares Title as required, the generated edit-basics
-// action validates it server-side and returns 400 with a field error.
-func TestUpdateWithAnEmptyTitleIs400AgainstGeneratedValidation(t *testing.T) {
+// action validates it server-side and returns 422 with a field error.
+func TestUpdateWithAnEmptyTitleIs422AgainstGeneratedValidation(t *testing.T) {
 	app, db := newApp(t)
 	id := seed(t, db, "Before", "Old body.", false)
 
@@ -280,7 +280,7 @@ func TestUpdateWithAnEmptyTitleIs400AgainstGeneratedValidation(t *testing.T) {
 		"Title": {""},
 		"Body":  {"New body."},
 	})
-	wantStatus(t, rec, http.StatusBadRequest)
+	wantStatus(t, rec, http.StatusUnprocessableEntity)
 	body := rec.Body.String()
 
 	// The error message contains "required" as specified in the manifest field validation

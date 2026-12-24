@@ -10,6 +10,11 @@ backwards from commits is a guess wearing a date.
 
 ## Unreleased
 
+**Changed: a `PRAGMA` in a migration that `migrate.Apply` runs no longer changes your app's connection.** SQLite keeps a setting until the connection closes. So a `PRAGMA busy_timeout = 0` in one migration held for the migrations after it, and for everything your app wrote until it stopped, even when the migration failed. Now `Apply` restores the connection's settings after each migration. `Options.Migrations` and `rastrillo.OpenDB` do not change: a `PRAGMA` there still holds for your app.
+
+- If your app needs a `PRAGMA` setting, set it on the writer in your own code. A migration runs only once, so a setting it made never lasted beyond the next start.
+- If you pass `migrate.Pool` a pool with foreign keys off, they now stay off after a migration rebuilds a table. Before, the migration turned them on.
+
 **Changed: `Serve` ends stalled requests and responses after about 20 seconds.** If no part of a request body arrives for about 20 seconds, `Serve` ends the request. If the client does not read any part of the response for that long, `Serve` ends the response. Before, either could stay open for as long as the client liked. A request whose body keeps arriving still has no time limit, and neither has a handler at work, an event stream or a WebSocket.
 
 - If your app takes uploads, a client that pauses for longer gets an error and has to send the upload again. In your handler, reading the body then returns a timeout error.
@@ -73,8 +78,6 @@ backwards from commits is a guess wearing a date.
 - You see the same error if the migration's row in `rastrillo_migrations` has a blank `checksum`, even if the SQL is the same. Rastrillo never writes a blank one. Before you change the file or the row, check what that migration did to the database.
 
 **Fixed: an instance no longer refuses to start while another instance is setting up a new database.** It could stop with "this database has tables but no migration ledger". It now waits for the lock, then runs the remaining migrations.
-
-- If an instance waits longer than the busy timeout (5 seconds by default), it stops with "database is locked". Start it again.
 
 **Fixed: a migration that adds its own row to `rastrillo_migrations` now runs.** Before, its work was rolled back and it was skipped at every start, with no warning. Rastrillo now keeps the work and writes the correct row over the migration's own.
 
@@ -166,6 +169,30 @@ backwards from commits is a guess wearing a date.
 - When a signed-in person presses Back, the browser may load the page again, and text they typed but did not send may be gone. If a page has a long form, set `private, no-cache` on it.
 - If a test compares a whole response header, it may need the new line.
 - A type assertion for `http.Pusher` or `http.CloseNotifier` on the response writer now fails. Use `request.Context()` to learn that the client left, and `http.ResponseController` for what the writer can do.
+
+**Fixed: a second start waits for the first one's migrations.** An instance that started while another was running migrations stopped after 5 seconds with "database is locked". `migrate.Apply` now waits for as long as the other instance keeps finishing migrations, and up to 30 seconds for each one. After that it stops, and the error says that another process holds the database's write lock.
+
+- If one of your migrations takes longer than 30 seconds, a second instance that starts meanwhile still stops. Start it again when the first is done.
+- Migrations in `Options.Migrations` or `rastrillo.OpenDB` now wait up to 30 seconds for each lock.
+- The longer wait is for migrations only. Opening the database still waits 5 seconds for a lock, and so does what your app writes later.
+- If the context you pass to `Apply` ends, the wait ends at once. Before, it could go on for 5 seconds more.
+
+**Fixed: a foreign key without its unique index no longer stops the start.** SQLite can only check a foreign key that points at a primary key, or at columns with a unique index. If a migration rebuilt a table before another one added that index, your app stopped at every start with "foreign key mismatch". It now starts.
+
+- After a rebuild, a row in any other table that points at a missing row still stops the start. The error names the table.
+- `Apply` does not check the table that has such a key, nor the other keys of that table, even after a later migration adds the index. To check it yourself, run `PRAGMA foreign_key_check` once the index is there.
+- SQLite itself still refuses to write to such a table while foreign keys are on, until the index is there.
+
+**Changed: only the app's user can read a new database file.** `db.Open`, `rastrillo.OpenDB` and `Options.DBPath` now make a new file with mode 0600, and SQLite gives its `-wal` and `-shm` the same. Before, every user on the machine could read it if the directory's permissions and your umask allowed it. A file that is already there keeps its mode.
+
+- If a backup or another program reads the database as a different user, it cannot open a new one. Run it as the app's user, or share a group. [Hosting elsewhere](/docs/hosting-elsewhere#a-plain-server) has the steps.
+- To make an existing database private, stop the app and run `chmod 600` on the file, its `-wal` and its `-shm`. If systemd runs your app with `StateDirectory`, add `StateDirectoryMode=0700` to the service.
+
+**Changed: a generated form that is refused answers 422.** The pages that `rastrillo generate` writes from a manifest showed the form again with status 400. They now answer 422, as `action.RefusedShowing` does. A body that cannot be read still gets a 400.
+
+- Run `go tool rastrillo generate` after you upgrade. Until you do, `rastrillo generate --check` fails, and the pages answer 400.
+- If a test, or a program that posts to these pages, expects 400 for a refused field, change it to 422. `live.js` treats both alike.
+- An action you ejected and edited by hand keeps its status. The parity test accepts both 400 and 422.
 
 ## v0.65.0
 

@@ -157,6 +157,7 @@ User=myapp
 ExecStart=/usr/local/bin/myapp -addr 127.0.0.1:8080 -db myapp.db
 EnvironmentFile=/etc/myapp/env
 StateDirectory=myapp
+StateDirectoryMode=0700
 Restart=on-failure
 
 [Install]
@@ -164,8 +165,11 @@ WantedBy=multi-user.target
 ```
 
 `StateDirectory` makes `/var/lib/myapp`, and the relative `-db` puts
-the database there. `/etc/myapp/env` holds the variables above, one
-`NAME=value` a line, readable only by root.
+the database there. `StateDirectoryMode=0700` keeps the directory for
+the app's user only. Without it, every user on the server can look
+inside. Add this line to services you set up earlier too, because every
+user may be able to read their database files. `/etc/myapp/env` holds
+the variables above, one `NAME=value` a line, readable only by root.
 
 The app listens on loopback here, but it does not run under
 `rastrillo dev`, so it never writes a sign-in link to the journal.
@@ -200,6 +204,18 @@ For backups, run [Litestream](https://litestream.io) as its own service,
 replicating `/var/lib/myapp/myapp.db` to a bucket. Rastrillo opens
 SQLite in WAL mode, which Litestream needs. Its documentation covers
 the configuration and restoring.
+
+Rastrillo makes a new database file that only the app's user can read and
+write, so run the backup as that user, with `User=myapp` in its service.
+If the backup must run as another user, give both users access through a
+shared group:
+
+1. Set `Group=` to that group in both services. Set
+   `StateDirectoryMode=0770` in the app's service.
+2. Start the app once to create the database, then stop it.
+3. Run `chmod 660 /var/lib/myapp/myapp.db`, then start both services.
+
+An existing database file keeps the mode it has.
 
 ## A container image
 
@@ -258,7 +274,8 @@ StatefulSet, or a Deployment with the `Recreate` strategy.
 - A CronJob per schedule that calls the scheduled path with that token
   as the bearer.
 - Litestream as a sidecar container replicating `/data` to a bucket,
-  since a volume snapshot is not point-in-time recovery.
+  since a volume snapshot is not point-in-time recovery. Give it the
+  same `runAsUser` as the app: no other user can read a new database.
 
 A deploy restarts the one pod, so there is a short gap.
 

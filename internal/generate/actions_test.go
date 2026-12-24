@@ -409,7 +409,7 @@ func handle(ctx *rastrillo.Ctx, w http.ResponseWriter, r *http.Request, try int)
 		if try == 2 {
 			priceInput = form.MoneyInput{Value: p.Echo()["Price"], Locale: r.PostFormValue("Price.locale"), Currency: priceCode}
 		}
-		view.Render(ctx, w, "notes/form", http.StatusBadRequest, formView{
+		view.Render(ctx, w, "notes/form", http.StatusUnprocessableEntity, formView{
 			Localized: ui.ForRequest(r),
 			IsNew:     false,
 			Fields:    fields,
@@ -770,7 +770,7 @@ func Handle(ctx *rastrillo.Ctx, w http.ResponseWriter, r *http.Request) {
 		Status: present(r, "Status", p.String("Status")),
 	}
 	reshow := func(errs map[string]string) {
-		view.Render(ctx, w, "events/form", http.StatusBadRequest, formView{
+		view.Render(ctx, w, "events/form", http.StatusUnprocessableEntity, formView{
 			Localized: ui.ForRequest(r),
 			IsNew:     true,
 			Fields:    p.Echo(),
@@ -838,7 +838,7 @@ func TestEmitActionsFilteredIndexPOSTGolden(t *testing.T) {
 // filteredFixtureResource()'s [id]/edit-basics.POST: the same Required
 // Text-only shape as goldenFilteredIndexPOSTGo, but on the Get-then-
 // Update path — pins that a Required field (with no Money field in its
-// group) gets the `n, err :=` Get (its result feeds the 400 re-render's
+// group) gets the `n, err :=` Get (its result feeds the 422 re-render's
 // Fields) and the op.Invalid re-render, where an all-Text group with no
 // Required field has neither (see goldenEditBasicsPOSTGo, pinned for
 // fixtureResource()'s own Title/Body group).
@@ -892,7 +892,7 @@ func Handle(ctx *rastrillo.Ctx, w http.ResponseWriter, r *http.Request) {
 		for k, v := range p.Echo() {
 			fields[k] = v
 		}
-		view.Render(ctx, w, "events/form", http.StatusBadRequest, formView{
+		view.Render(ctx, w, "events/form", http.StatusUnprocessableEntity, formView{
 			Localized:    ui.ForRequest(r),
 			IsNew:        false,
 			Fields:       fields,
@@ -1129,7 +1129,7 @@ func Handle(ctx *rastrillo.Ctx, w http.ResponseWriter, r *http.Request) {
 		Notes: present(r, "Notes", p.String("Notes")),
 	}
 	reshow := func(errs map[string]string) {
-		view.Render(ctx, w, "bookmarks/form", http.StatusBadRequest, formView{
+		view.Render(ctx, w, "bookmarks/form", http.StatusUnprocessableEntity, formView{
 			Localized: ui.ForRequest(r),
 			IsNew:     true,
 			Fields:    p.Echo(),
@@ -2205,8 +2205,8 @@ func (q *Queries) UpdateInvoice(ctx context.Context, arg UpdateInvoiceParams) (i
 // EmitActions' REAL generated index.POST and edit-basics.POST packages
 // for requiredFixtureResource() and runs them with `go test` (a real
 // generated package, not a hand-copied stand-in that could drift). It covers every case
-// the brief calls out: blank Title -> 400 containing "required"; blank
-// Price (raw "") -> 400 containing "required"; "0" Price -> accepted
+// the brief calls out: blank Title -> 422 containing "required"; blank
+// Price (raw "") -> 422 containing "required"; "0" Price -> accepted
 // (the real store call happens, the stub returns success); a
 // present-but-invalid Price -> the parse error, never the required one.
 // The emitted check block's exact SHAPE is separately golden-pinned
@@ -2314,20 +2314,20 @@ func refuseAll(context.Context, rastrillo.Actor, rastrillo.Operation) error {
 	return op.Forbidden{Reason: "the test's policy"}
 }
 
-func TestCreateBlankTitleIs400Required(t *testing.T) {
+func TestCreateBlankTitleIs422Required(t *testing.T) {
 	w, fv := doCreate(t, url.Values{"Title": {""}, "Price": {"5.00"}, "Price.locale": {"en"}, "Price.currency": {"USD"}})
-	if w.Code != http.StatusBadRequest {
-		t.Fatalf("status = %d, want 400", w.Code)
+	if w.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("status = %d, want 422", w.Code)
 	}
 	if !strings.Contains(fv.Errors["Title"], "required") {
 		t.Errorf("Errors[Title] = %q, want it to contain \"required\"", fv.Errors["Title"])
 	}
 }
 
-func TestCreateBlankPriceIs400Required(t *testing.T) {
+func TestCreateBlankPriceIs422Required(t *testing.T) {
 	w, fv := doCreate(t, url.Values{"Title": {"A title"}, "Price": {""}, "Price.locale": {"en"}, "Price.currency": {"USD"}})
-	if w.Code != http.StatusBadRequest {
-		t.Fatalf("status = %d, want 400", w.Code)
+	if w.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("status = %d, want 422", w.Code)
 	}
 	if !strings.Contains(fv.Errors["Price"], "required") {
 		t.Errorf("Errors[Price] = %q, want it to contain \"required\"", fv.Errors["Price"])
@@ -2356,8 +2356,8 @@ func TestCreateStoresMinorUnitsAndCurrency(t *testing.T) {
 
 func TestCreateInvalidPriceIsParseErrorNotRequired(t *testing.T) {
 	w, fv := doCreate(t, url.Values{"Title": {"A title"}, "Price": {"not-a-number"}, "Price.locale": {"en"}, "Price.currency": {"USD"}})
-	if w.Code != http.StatusBadRequest {
-		t.Fatalf("status = %d, want 400", w.Code)
+	if w.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("status = %d, want 422", w.Code)
 	}
 	if strings.Contains(fv.Errors["Price"], "required") {
 		t.Errorf("Errors[Price] = %q, want the parse error, not the required one", fv.Errors["Price"])
@@ -2373,8 +2373,8 @@ func TestCreateInvalidPriceIsParseErrorNotRequired(t *testing.T) {
 // is written.
 func TestCreateInvalidPriceAndBlankTitleShowBothAndStoreNothing(t *testing.T) {
 	w, fv := doCreate(t, url.Values{"Title": {""}, "Price": {"abc"}, "Price.locale": {"en"}, "Price.currency": {"USD"}})
-	if w.Code != http.StatusBadRequest {
-		t.Fatalf("status = %d, want 400", w.Code)
+	if w.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("status = %d, want 422", w.Code)
 	}
 	if fv.Errors["Title"] != "Title is required" {
 		t.Errorf("Errors[Title] = %q, want the operation's \"Title is required\"", fv.Errors["Title"])
@@ -2457,20 +2457,20 @@ func refuseAll(context.Context, rastrillo.Actor, rastrillo.Operation) error {
 	return op.Forbidden{Reason: "the test's policy"}
 }
 
-func TestEditBasicsBlankTitleIs400Required(t *testing.T) {
+func TestEditBasicsBlankTitleIs422Required(t *testing.T) {
 	w, fv := doEditBasics(t, url.Values{"Title": {"   "}, "Price": {"5.00"}, "Price.locale": {"en"}, "Price.currency": {"USD"}})
-	if w.Code != http.StatusBadRequest {
-		t.Fatalf("status = %d, want 400", w.Code)
+	if w.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("status = %d, want 422", w.Code)
 	}
 	if !strings.Contains(fv.Errors["Title"], "required") {
 		t.Errorf("Errors[Title] = %q, want it to contain \"required\"", fv.Errors["Title"])
 	}
 }
 
-func TestEditBasicsBlankPriceIs400Required(t *testing.T) {
+func TestEditBasicsBlankPriceIs422Required(t *testing.T) {
 	w, fv := doEditBasics(t, url.Values{"Title": {"A title"}, "Price": {""}, "Price.locale": {"en"}, "Price.currency": {"USD"}})
-	if w.Code != http.StatusBadRequest {
-		t.Fatalf("status = %d, want 400", w.Code)
+	if w.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("status = %d, want 422", w.Code)
 	}
 	if !strings.Contains(fv.Errors["Price"], "required") {
 		t.Errorf("Errors[Price] = %q, want it to contain \"required\"", fv.Errors["Price"])
@@ -2499,8 +2499,8 @@ func TestEditBasicsUnchangedSeedKeepsTheAmount(t *testing.T) {
 
 func TestEditBasicsInvalidPriceIsParseErrorNotRequired(t *testing.T) {
 	w, fv := doEditBasics(t, url.Values{"Title": {"A title"}, "Price": {"12.345"}, "Price.locale": {"en"}, "Price.currency": {"USD"}})
-	if w.Code != http.StatusBadRequest {
-		t.Fatalf("status = %d, want 400", w.Code)
+	if w.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("status = %d, want 422", w.Code)
 	}
 	if strings.Contains(fv.Errors["Price"], "required") {
 		t.Errorf("Errors[Price] = %q, want the parse error, not the required one", fv.Errors["Price"])
@@ -2514,8 +2514,8 @@ func TestEditBasicsInvalidPriceIsParseErrorNotRequired(t *testing.T) {
 // errors, so both problems show at once and the record is not written.
 func TestEditBasicsInvalidPriceAndBlankTitleShowBothAndStoreNothing(t *testing.T) {
 	w, fv := doEditBasics(t, url.Values{"Title": {"  "}, "Price": {"abc"}, "Price.locale": {"en"}, "Price.currency": {"USD"}})
-	if w.Code != http.StatusBadRequest {
-		t.Fatalf("status = %d, want 400", w.Code)
+	if w.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("status = %d, want 422", w.Code)
 	}
 	if fv.Errors["Title"] != "Title is required" {
 		t.Errorf("Errors[Title] = %q, want the operation's \"Title is required\"", fv.Errors["Title"])
