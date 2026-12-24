@@ -174,7 +174,9 @@ if err != nil {
 if err := storeHash(r.Context(), id, hash); err != nil {
 	return err
 }
-_, err = sess.RevokeOthers(r, strconv.FormatInt(id, 10))
+if !sess.Signed() {
+	_, err = sess.RevokeOthers(r, strconv.FormatInt(id, 10))
+}
 return err
 ```
 
