@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -98,8 +99,13 @@ func TestAPersonKeepsAtMostAThousandNotes(t *testing.T) {
 		})
 	}
 	posts.Wait()
+	slices.Sort(statuses)
+	if want := []int{303, 422, 422, 422, 422, 422}; !slices.Equal(
+		statuses, want) {
+		t.Errorf("answers %v, want %v", statuses, want)
+	}
 	if count := countNotes(t, writer); count != 1000 {
-		t.Errorf("%d notes after answers %v, want 1000", count, statuses)
+		t.Errorf("%d notes, want 1000", count)
 	}
 	response := member.postForm("/notes", url.Values{
 		"title": {"Too many"}, "body": {"Keep this text"}})
