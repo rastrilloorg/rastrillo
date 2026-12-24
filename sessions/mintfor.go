@@ -65,12 +65,13 @@ func (store *Sessions) MintFor(
 		authTime = sess.AuthTime.UTC().Format(time.RFC3339)
 	}
 	// One statement, so the parent cannot be revoked between the check
-	// that it lives and the copy that names it.
+	// that it lives and the copy that names it. A row with no subject is
+	// signed out (lookupContext), so it is nobody's parent.
 	result, err := store.cfg.DB.Exec(`INSERT INTO sessions (token_hash,
 		subject, method, auth_time, created_at, expires_at, parent_hash)
 		SELECT ?, subject, ?, ?, ?, min(expires_at, ?), token_hash
 		FROM sessions WHERE token_hash = ? AND subject = ?
-		AND expires_at > ?`,
+		AND subject <> '' AND expires_at > ?`,
 		hash, sess.Method, authTime, now.Format(time.RFC3339),
 		now.Add(store.cfg.TTL).Format(time.RFC3339), parent, sess.Subject,
 		now.Format(time.RFC3339))

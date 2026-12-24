@@ -37,7 +37,7 @@ backwards from commits is a guess wearing a date.
 - To show a page of your own instead, call the new `sessions.TrySignOut`. It returns the error and writes nothing.
 - Code after `SignOut` still runs. If yours must not run when signing out failed, call `TrySignOut` and stop at the error.
 
-**Changed: a session needs a subject.** `sessions.SignIn` and `sessions.Mint` now return `sessions.ErrNoSubject` when `Subject` is empty, and store nothing. Before, everyone signed in that way shared one account. A stored session with an empty subject is now signed out at its next request.
+**Changed: a session needs a subject.** `sessions.SignIn` and `sessions.Mint` now return `sessions.ErrNoSubject` when `Subject` is empty, and store nothing. Before, everyone signed in that way shared one account. A stored session with an empty subject is now signed out at its next request, `List` does not show it, and `MintFor` does not copy it.
 
 - If your app has one user and signs in with an empty `Subject`, set a fixed one, such as `"owner"`. That person signs in again once after you upgrade.
 - If your app stores data under the subject, move what it stored under `""` to the new one.
