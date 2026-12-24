@@ -146,7 +146,10 @@ add_tree() {
 list_packages() {
 	local module all
 	module=$(cd "$tree" && go list -m) || return 1
-	all=$(cd "$tree" && go list -f '{{.ImportPath}}' ./...) || return 1
+	# With the browser tag, and without the examples: areas_test.go
+	# checks the same packages, so change both together.
+	all=$(cd "$tree" && go list -tags browser -f '{{.ImportPath}}' ./...) ||
+		return 1
 	awk -v module="$module" '
 		$0 == module { print "."; next }
 		index($0, module "/") == 1 { $0 = substr($0, length(module) + 2) }
@@ -231,7 +234,7 @@ set_command() {
 			-s read-only --ephemeral --skip-git-repo-check --color never
 			-C "$workdir" -o "$md" -) ;;
 	glm)
-		cmd=(commandcode -p -m zai-org/glm-5.3 --skip-onboarding
+		cmd=(commandcode -p -m zai-org/glm-5.4 --skip-onboarding
 			--no-auto-update --no-session --no-skills
 			--permission-mode plan --max-turns "$max_turns"
 			--output-format json) ;;

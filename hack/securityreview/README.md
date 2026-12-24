@@ -57,11 +57,12 @@ it. Keep the file in the embargoed directory too.
 
 ## Areas
 
-`areas.txt` places every package `go list ./...` finds (outside
+`areas.txt` places every package `go list -tags browser ./...` finds (outside
 `examples/`, `bench/`, `hack/` and testdata) in an area, or skips it
 with a reason. run.sh checks this before it starts: a new package in
 neither list stops the run with its name, so add a new package to
-`areas.txt` in the change that creates it. The prompt for an area is
+`areas.txt` in the change that creates it. `TestEveryPackageHasAnArea`
+fails until you do. The prompt for an area is
 `common.md`, then the area's brief, then the paths `areas.txt` gives it.
 
 | Area | Brief | What it covers |
@@ -82,7 +83,8 @@ anything, or keep a session:
 - fable: `claude -p --tools Read,Grep,Glob --no-session-persistence
   --strict-mcp-config`
 - astra: `codex exec -s read-only --ephemeral`
-- glm: `commandcode -p --permission-mode plan --no-session --no-skills`
+- glm: `commandcode -p --permission-mode plan --no-session --no-skills`.
+  Use commandcode 1.100.3 or later: 1.36 does not know GLM 5.4.
 
 commandcode needs two workarounds:
 
@@ -97,7 +99,7 @@ commandcode needs two workarounds:
   `--output-format json`; run.sh takes the result line's `finalText` as
   the review and counts any stop reason but `end_turn` as incomplete,
   logging it with the input of every denied tool call.
-- **Stubs.** commandcode 1.36 has no way to stop `-p --no-session`
+- **Stubs.** commandcode 1.100.3 has no way to stop `-p --no-session`
   writing a two-file stub per run under
   `~/.commandcode/projects/<working dir>/`: `<id>.meta.json`
   (`"entrypoint": "print"`) and `<id>.checkpoints.jsonl` holding the
