@@ -58,10 +58,9 @@ func loseTheRace(
 		}
 	}
 
-	writer := &runner{pool: second.Writer(), conn: conn}
-	raced, racedErr = writer.runPending(ctx, loser.All(), stale, Result{})
+	raced, racedErr = runPending(ctx, conn, loser.All(), stale, Result{})
 	// The pool has one connection, so Apply below waits until it is back.
-	if err := writer.conn.Close(); err != nil {
+	if err := conn.Close(); err != nil {
 		t.Fatal(err)
 	}
 	_, restartedErr = Apply(ctx, second, loser)

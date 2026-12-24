@@ -196,7 +196,7 @@ func TestRunOneSkipsWhenLedgerRowAppearsInsideTransaction(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	applied, err := runOne(ctx, conn, m, false)
+	applied, err := runOne(ctx, conn, m)
 	if err != nil {
 		t.Fatal(err)
 	}

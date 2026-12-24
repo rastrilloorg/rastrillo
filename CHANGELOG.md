@@ -10,10 +10,9 @@ backwards from commits is a guess wearing a date.
 
 ## Unreleased
 
-**Changed: a `PRAGMA` in a migration no longer changes your app's connection.** SQLite keeps a setting until the connection closes. So a `PRAGMA busy_timeout = 0` in one migration held for the migrations after it, and for everything your app wrote until it stopped, even when the migration failed. Now each migration starts with the settings your app had before, and so does the app. This applies to `migrate.Apply`, `Options.Migrations` and `rastrillo.OpenDB`.
+**Changed: a `PRAGMA` in a migration that `migrate.Apply` runs no longer changes your app's connection.** SQLite keeps a setting until the connection closes. So a `PRAGMA busy_timeout = 0` in one migration held for the migrations after it, and for everything your app wrote until it stopped, even when the migration failed. Now `Apply` puts the settings back after each migration. `Options.Migrations` and `rastrillo.OpenDB` do not change: a `PRAGMA` there still holds for your app.
 
-- Before you upgrade, look for a `PRAGMA` in `Options.Migrations` and in what you pass to `OpenDB`. If one is there to set up your app's connection, such as `PRAGMA foreign_keys = ON`, it no longer does. Run it on the `*sql.DB` that `Options.Router` receives or `OpenDB` returns.
-- A setting your app makes on the writer before it calls `Apply` stays. A `TEMP` table, a `TEMP` trigger or an attached database may not, because `Apply` opens a new connection after each migration. Make those after `Apply`.
+- If a migration for `Apply` has a `PRAGMA` to set up your app's connection, run it on the writer in your own code instead. A migration runs only once, so its setting was gone after the next start anyway.
 - If you pass `migrate.Pool` a pool with foreign keys off, they now stay off after a migration that rebuilds a table. Before, it turned them on.
 
 **Changed: a crash answers a JSON client in JSON.** When a handler panics, a client whose `Accept` header includes `application/json` now gets a 500 with `{"status":500,"ref":"k3f9tq"}`, as it already did from `view.Fail`. The `ref` is the one in the log line. Before, it got your HTML error page, or plain text if you had none.
@@ -126,13 +125,14 @@ backwards from commits is a guess wearing a date.
 **Fixed: a second start waits for the first one's migrations.** An instance that started while another was running migrations stopped after 5 seconds with "database is locked". `migrate.Apply` now waits for as long as the other instance keeps finishing migrations, and up to 30 seconds for each one. After that it stops, and the error says that another process holds the database's write lock.
 
 - If one of your migrations takes longer than 30 seconds, a second instance that starts meanwhile still stops. Start it again when the first is done.
-- `Options.Migrations` and `rastrillo.OpenDB` have no record of finished migrations to go by. They now wait up to 30 seconds for each lock.
+- `Options.Migrations` and `rastrillo.OpenDB` have no record of finished migrations to go by. Their migrations now wait up to 30 seconds for each lock.
+- The longer wait is for migrations only. Opening the database still waits 5 seconds for a lock, and so does what your app writes later.
 - If the context you pass to `Apply` ends, the wait ends at once. Before, it could go on for 5 seconds more.
 
 **Fixed: a foreign key without its unique index no longer stops the start.** SQLite can only check a foreign key that points at a primary key, or at columns with a unique index. If a migration rebuilt a table before another one added that index, your app stopped at every start with "foreign key mismatch". It now starts.
 
-- After a rebuild, a row that points at a missing row still stops the start, also when another key has no index yet. The error names the table.
-- If a later migration adds the index, the rows of that key are checked then. If one points at a missing row, the app does not start until you fix or delete it.
+- After a rebuild, a row in any other table that points at a missing row still stops the start. The error names the table.
+- `Apply` does not check the table with that key, also not when a later migration adds the index. To check it yourself, run `PRAGMA foreign_key_check` once the index is there.
 - SQLite itself still refuses to write to such a table while foreign keys are on, until the index is there.
 
 **Changed: only the app's user can read a new database file.** `db.Open`, `rastrillo.OpenDB` and `Options.DBPath` now make a new file with mode 0600, and SQLite gives its `-wal` and `-shm` the same. Before, every user on the machine could read it, unless the directory or your umask stopped them. A file that is already there keeps its mode.

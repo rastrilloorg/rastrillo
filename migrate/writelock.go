@@ -31,17 +31,27 @@ func waitForLock(
 	if err != nil {
 		return err
 	}
-	if err := setBusyTimeout(ctx, conn, 0); err != nil {
-		return err
-	}
+	// Before the change: a context that ends just then makes the driver
+	// report an error for a statement that has run.
 	defer func() {
 		detached := context.WithoutCancel(ctx)
 		restoreErr := setBusyTimeout(detached, conn, timeout)
-		if err == nil && restoreErr != nil {
+		if restoreErr != nil {
 			evict(conn)
-			err = restoreErr
+			if err == nil {
+				err = restoreErr
+			}
 		}
 	}()
+	if err := setBusyTimeout(ctx, conn, 0); err != nil {
+		return err
+	}
+	return keepTrying(ctx, conn, statement)
+}
+
+func keepTrying(
+	ctx context.Context, conn *sql.Conn, statement string,
+) error {
 	recorded := ledgerRows(ctx, conn)
 	deadline := time.Now().Add(patience)
 	for {

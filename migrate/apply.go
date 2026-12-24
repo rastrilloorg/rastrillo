@@ -3,11 +3,13 @@ package migrate
 import (
 	"context"
 	"database/sql"
+	"database/sql/driver"
 	"errors"
 	"fmt"
 	"strings"
 	"time"
 
+	"amadan.net/rastrillo/rastrillo/internal/sqlitesettings"
 	"amadan.net/rastrillo/rastrillo/internal/zerobyte"
 )
 
@@ -72,12 +74,11 @@ type Result struct {
 // An instance that finds the write lock taken waits for as long as the
 // other one goes on recording migrations; see waitForLock.
 //
-// Each migration runs on one pinned connection. PRAGMA foreign_keys
+// The whole run happens on one pinned connection. PRAGMA foreign_keys
 // is per-connection state and SQLite's twelve-step table rebuild
 // requires toggling it outside the transaction, so a pooled
-// connection would be a correctness bug, not just a slow path. After
-// each one the connection is replaced, so that no setting a migration
-// changed is still there for the next migration or for the app.
+// connection would be a correctness bug, not just a slow path. runOne
+// takes back what a migration sets on it.
 func Apply(
 	ctx context.Context, d WriterSource, s *Set,
 ) (res Result, err error) {
@@ -86,12 +87,12 @@ func Apply(
 			res.Problems = declarationProblems(ctx, d.Writer(), s)
 		}
 	}()
-	writer, err := newRunner(ctx, d.Writer())
+	conn, err := d.Writer().Conn(ctx)
 	if err != nil {
 		return res, err
 	}
-	defer writer.close()
-	conn := writer.conn
+	defer conn.Close()
+
 	if err := waitForLock(ctx, conn, LedgerDDL); err != nil {
 		return res, fmt.Errorf("migrate: create ledger: %w", err)
 	}
@@ -130,18 +131,15 @@ func Apply(
 		}
 	}
 
-	return writer.runPending(ctx, migrations, applied, res)
+	return runPending(ctx, conn, migrations, applied, res)
 }
 
 // runPending runs the migrations the ledger has not recorded.
-func (writer *runner) runPending(
-	ctx context.Context, migrations []Migration,
+func runPending(
+	ctx context.Context, conn *sql.Conn, migrations []Migration,
 	applied map[string]string, res Result,
 ) (Result, error) {
-	afterRebuild := false
-	for index, migration := range migrations {
-		afterRebuild = afterRebuild ||
-			index > 0 && isRebuild(migrations[index-1])
+	for _, migration := range migrations {
 		recorded, ok := applied[migration.ID]
 		if !ok {
 			// Not for one that has run: the ledger holds the checksum of
@@ -149,7 +147,7 @@ func (writer *runner) runPending(
 			if err := zerobyte.Refuse(migration.SQL); err != nil {
 				return res, fmt.Errorf("migrate: %s: %w", migration.ID, err)
 			}
-			didApply, err := writer.run(ctx, migration, afterRebuild)
+			didApply, err := runOne(ctx, conn, migration)
 			if err != nil {
 				return res, fmt.Errorf("migrate: %s: %w", migration.ID, err)
 			}
@@ -160,7 +158,7 @@ func (writer *runner) runPending(
 			// Another instance recorded it first, perhaps from different
 			// SQL. Read what it wrote, so losing the race is refused as
 			// starting second is.
-			if applied, err = readLedger(ctx, writer.conn); err != nil {
+			if applied, err = readLedger(ctx, conn); err != nil {
 				return res, err
 			}
 			recorded = applied[migration.ID]
@@ -229,6 +227,17 @@ func needsRebuild(sql string) bool {
 		strings.Contains(u, "RENAME TO")
 }
 
+// evict marks conn unusable so the pool discards it instead of
+// reusing it. It is only called when a cleanup step (a ROLLBACK, or
+// putting settings back) itself fails. Returning conn to the pool in
+// that state would hand the app's only writer connection to whatever
+// runs next with an open transaction still holding the write lock, or
+// foreign keys silently off, for the rest of the process; database/sql
+// never evicts a connection on its own just because a query on it failed.
+func evict(conn *sql.Conn) {
+	conn.Raw(func(any) error { return driver.ErrBadConn })
+}
+
 func isRecorded(
 	ctx context.Context, conn *sql.Conn, id string,
 ) (bool, error) {
@@ -264,4 +273,75 @@ func record(
 		"INSERT INTO rastrillo_migrations (id, applied_at, checksum) "+
 			"VALUES (?, ?, ?)", migration.ID, at, sum)
 	return err
+}
+
+// runOne applies one migration inside its own BEGIN IMMEDIATE
+// transaction and reports whether this call was the one that applied
+// it. false, nil means it was skipped because another instance
+// already applied it — not an error here; runPending then checks that
+// instance ran the same SQL.
+func runOne(
+	ctx context.Context, conn *sql.Conn, migration Migration,
+) (applied bool, err error) {
+	before, err := sqlitesettings.Read(ctx, conn)
+	if err != nil {
+		return false, err
+	}
+	// SQLite keeps a setting until the connection closes, and this one is
+	// the app's writer until it stops. In a defer for a Go migration that
+	// panics, and detached because ctx may be why the migration failed.
+	defer func() {
+		restoreErr := before.Restore(context.WithoutCancel(ctx), conn)
+		if restoreErr != nil {
+			evict(conn)
+			if err == nil {
+				err = restoreErr
+			}
+		}
+	}()
+	rebuild := migration.SQL != "" && needsRebuild(migration.SQL)
+	if rebuild {
+		// Per-connection, and it must be outside the transaction:
+		// SQLite silently ignores this pragma inside one.
+		_, err := conn.ExecContext(ctx, "PRAGMA foreign_keys=OFF")
+		if err != nil {
+			return false, err
+		}
+	}
+	if err := waitForLock(ctx, conn, "BEGIN IMMEDIATE"); err != nil {
+		return false, err
+	}
+	err = finish(ctx, conn, func() error {
+		// readLedger ran before any transaction, so a racing instance
+		// that applied this one and committed is invisible until now.
+		// Finding it means we lost the race, not that anything failed.
+		raced, err := isRecorded(ctx, conn, migration.ID)
+		if raced || err != nil {
+			return err
+		}
+		applied = true
+		return runAndRecord(ctx, conn, migration, rebuild)
+	})
+	return applied && err == nil, err
+}
+
+func runAndRecord(
+	ctx context.Context, conn *sql.Conn, migration Migration, rebuild bool,
+) (err error) {
+	if migration.Fn != nil {
+		// conn itself, never the app's writer pool: that pool has
+		// exactly one connection (SQLite allows one writer) and this
+		// run already holds it, so a Fn that asked the pool would
+		// deadlock until the boot deadline.
+		err = migration.Fn(ctx, conn)
+	} else {
+		_, err = conn.ExecContext(ctx, migration.SQL)
+	}
+	if err == nil && rebuild {
+		err = checkForeignKeys(ctx, conn)
+	}
+	if err != nil {
+		return err
+	}
+	return record(ctx, conn, migration)
 }

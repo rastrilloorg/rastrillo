@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"path/filepath"
+	"runtime"
 	"testing"
 )
 
@@ -94,40 +95,98 @@ func TestNoSettingThatAMigrationChangesOutlivesIt(t *testing.T) {
 }
 
 // skill/data.md says to set secure_delete on the writer, where it stays.
-// A new connection knows nothing of what the app set on the one before.
-func TestASettingTheAppMadeItselfOutlivesTheMigrations(t *testing.T) {
+func TestWhatTheAppMadeOnItsWriterOutlivesTheMigrations(t *testing.T) {
 	app := openPool(t, filepath.Join(t.TempDir(), "app.db"))
 	if _, err := app.Writer().Exec("PRAGMA secure_delete = ON; " +
-		"PRAGMA cache_size = -1234"); err != nil {
+		"PRAGMA journal_mode = TRUNCATE; CREATE TEMP TABLE mine (n)",
+	); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := Apply(t.Context(), app, set("app",
 		Migration{ID: "0001_init", SQL: raceInit})); err != nil {
 		t.Fatal(err)
 	}
-	var secure, cache int
-	if err := app.Writer().QueryRow(`SELECT secure_delete, cache_size
-		FROM pragma_secure_delete, pragma_cache_size`).
-		Scan(&secure, &cache); err != nil {
+	var secure, temporary int
+	var journal string
+	if err := app.Writer().QueryRow(`SELECT secure_delete, journal_mode,
+		(SELECT count(*) FROM temp.sqlite_schema WHERE name = 'mine')
+		FROM pragma_secure_delete, pragma_journal_mode`).
+		Scan(&secure, &journal, &temporary); err != nil {
 		t.Fatal(err)
 	}
-	if secure != 1 || cache != -1234 {
-		t.Errorf("secure_delete %d, cache_size %d; want 1 and -1234",
-			secure, cache)
+	if secure != 1 || journal != "truncate" || temporary != 1 {
+		t.Errorf("secure_delete %d, journal_mode %s and %d TEMP tables; "+
+			"want 1, truncate and 1", secure, journal, temporary)
 	}
 }
 
-func TestADatabaseInMemoryKeepsItsTables(t *testing.T) {
-	app := openPool(t, ":memory:")
+// An app that recovers from a Go migration's panic writes on through the
+// same connection.
+func TestNoSettingOutlivesAMigrationThatPanics(t *testing.T) {
+	for _, path := range []string{
+		filepath.Join(t.TempDir(), "app.db"), ":memory:",
+	} {
+		app := openPool(t, path)
+		before := settingsOf(t, app.Writer())
+		func() {
+			defer func() {
+				if got := recover(); got != "the migration's own" {
+					t.Errorf("%s: recovered %v, want the panic", path, got)
+				}
+			}()
+			_, err := Apply(t.Context(), app, set("app", Migration{
+				ID: "0001_panics", Fn: func(ctx context.Context, conn Tx,
+				) error {
+					if _, err := conn.ExecContext(ctx, changed); err != nil {
+						t.Error(err)
+					}
+					panic("the migration's own")
+				}}))
+			t.Errorf("%s: Apply returned %v", path, err)
+		}()
+		if after := settingsOf(t, app.Writer()); after != before {
+			t.Errorf("%s: the app goes on with\n%s\nwant\n%s",
+				path, after, before)
+		}
+	}
+}
+
+// Whoever waits for the writer must get it after the last migration, not
+// between two of them. There are ten, because database/sql lets chance
+// decide who is next.
+func TestApplyKeepsTheWriterUntilItIsDone(t *testing.T) {
+	const waiters = 10
+	app := openPool(t, filepath.Join(t.TempDir(), "app.db"))
+	recorded := make(chan int, waiters)
+	look := func() {
+		var count int
+		err := app.Writer().QueryRow(
+			"SELECT count(*) FROM rastrillo_migrations").Scan(&count)
+		if err != nil {
+			t.Error(err)
+		}
+		recorded <- count
+	}
+	queue := func(context.Context, Tx) error {
+		for range waiters {
+			go look()
+		}
+		for app.Writer().Stats().WaitCount < waiters {
+			runtime.Gosched()
+		}
+		return nil
+	}
 	if _, err := Apply(t.Context(), app, set("app",
-		Migration{ID: "0001_init", SQL: raceInit},
-		Migration{ID: "0002_row", SQL: "INSERT INTO notes VALUES (7);"},
+		Migration{ID: "0001_first", Fn: queue},
+		Migration{ID: "0002_next", SQL: raceInit},
+		Migration{ID: "0003_last", SQL: "CREATE TABLE more (n);"},
 	)); err != nil {
 		t.Fatal(err)
 	}
-	var id int
-	err := app.Writer().QueryRow("SELECT id FROM notes").Scan(&id)
-	if err != nil || id != 7 {
-		t.Errorf("read %d, %v; want the row", id, err)
+	for range waiters {
+		if count := <-recorded; count != 3 {
+			t.Errorf("another had the writer after %d migrations, want 3",
+				count)
+		}
 	}
 }

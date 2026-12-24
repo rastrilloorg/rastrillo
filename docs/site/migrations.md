@@ -121,15 +121,13 @@ transaction.
 
 After a table rebuild, `Apply` checks the foreign keys of the whole
 database. A row that points at a missing parent row stops the start. A
-key whose parent columns have no unique index yet does not: SQLite cannot
-check it. If a later migration adds the index, `Apply` checks the key's
-rows in that migration.
+table with a key whose parent columns have no unique index is not
+checked, because SQLite cannot do that, and a broken row in it is not
+found when a later migration adds the index either.
 
-A setting that a migration makes with `PRAGMA` ends with that migration,
-even if it fails. `Apply` opens a new connection after each one and gives
-it the settings your app had. To change a setting for the whole app, run
-the `PRAGMA` on the writer in your own code. If you need a `TEMP` table
-or an attached database there, make it after `Apply`.
+`Apply` takes back what a migration sets on the connection with
+`PRAGMA`, even if the migration fails. To change a setting for the whole
+app, run the `PRAGMA` on the writer in your own code.
 
 ### There is no Down
 
