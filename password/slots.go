@@ -2,8 +2,8 @@ package password
 
 import "context"
 
-// hashesAtOnce is how many hashes the process works on at a time. Each
-// takes 19 MiB and a core for as long as it runs, so without a limit a
+// hashesAtOnce is how many hashes the process works on at a time. A
+// new one takes 19 MiB and a core for as long as it runs, so without a limit a
 // burst of sign-ins takes the memory of a small instance.
 const hashesAtOnce = 2
 

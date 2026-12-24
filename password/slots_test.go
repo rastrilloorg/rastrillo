@@ -7,9 +7,13 @@ import (
 	"testing/synctest"
 )
 
-// busy makes slots of its own, as synctest needs, and fills them.
+// busy makes slots of its own, as synctest needs, and fills them. The
+// process's own must have room for two, whatever these have.
 func busy(t *testing.T) {
 	t.Helper()
+	if cap(slots) != 2 {
+		t.Fatalf("%d hashes may run at a time, want 2", cap(slots))
+	}
 	shared := slots
 	slots = make(chan struct{}, hashesAtOnce)
 	t.Cleanup(func() { slots = shared })

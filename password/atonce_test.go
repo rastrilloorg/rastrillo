@@ -31,7 +31,8 @@ func (gate waiter) wait() {
 	<-gate.open
 }
 
-// atOnce sends tries requests together and counts the statuses.
+// atOnce sends tries requests together and counts the statuses. An answer
+// that comes before the gate opens counts as one of them, whatever it says.
 func (gate waiter) atOnce(
 	handler http.HandlerFunc, request func() *http.Request,
 ) map[int]int {
@@ -43,18 +44,18 @@ func (gate waiter) atOnce(
 			statuses <- response.Code
 		}()
 	}
-	counted := map[int]int{}
+	counted, answered := map[int]int{}, 0
 	for range tries {
 		select {
 		case <-gate.reached:
 		case status := <-statuses:
 			counted[status]++
+			answered++
 		}
 	}
 	close(gate.open)
-	for answered := counted[http.StatusTooManyRequests]; answered < tries; {
+	for ; answered < tries; answered++ {
 		counted[<-statuses]++
-		answered++
 	}
 	return counted
 }
