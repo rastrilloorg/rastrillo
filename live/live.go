@@ -211,6 +211,15 @@ func (h *Hub) Boot() string {
 	return h.boot
 }
 
+// MaxStreams is how many streams the hub allows at once, 0 for a nil
+// hub. rastrillo.Serve allows more connections than this by default.
+func (hub *Hub) MaxStreams() int {
+	if hub == nil {
+		return 0
+	}
+	return hub.cfg.MaxStreams
+}
+
 // Notify raises the named topics' versions and wakes every open
 // stream. Call it after the write commits. It never blocks. An
 // undeclared or malformed topic is logged and skipped: a typo in one
