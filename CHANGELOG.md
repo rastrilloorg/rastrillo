@@ -129,6 +129,12 @@ backwards from commits is a guess wearing a date.
 - `Options.Migrations` and `rastrillo.OpenDB` have no record of finished migrations to go by. They now wait up to 30 seconds for each lock.
 - If the context you pass to `Apply` ends, the wait ends at once. Before, it could go on for 5 seconds more.
 
+**Fixed: a foreign key without its unique index no longer stops the start.** SQLite can only check a foreign key that points at a primary key, or at columns with a unique index. If a migration rebuilt a table before another one added that index, your app stopped at every start with "foreign key mismatch". It now starts.
+
+- After a rebuild, a row that points at a missing row still stops the start, also when another key has no index yet. The error names the table.
+- If a later migration adds the index, the rows of that key are checked then. If one points at a missing row, the app does not start until you fix or delete it.
+- SQLite itself still refuses to write to such a table while foreign keys are on, until the index is there.
+
 ## v0.65.0
 
 **Added: agents offer you a design session.** When an agent builds you a new app, it now offers a short design session before it styles a page: a few questions, then two or three looks to choose from. If you say no, it still chooses a colour, a typeface and one idea that suit the app, and tells you what it chose. Either way, the look is written down in the app's `DESIGN.md`.

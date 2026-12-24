@@ -138,7 +138,10 @@ func (writer *runner) runPending(
 	ctx context.Context, migrations []Migration,
 	applied map[string]string, res Result,
 ) (Result, error) {
-	for _, migration := range migrations {
+	afterRebuild := false
+	for index, migration := range migrations {
+		afterRebuild = afterRebuild ||
+			index > 0 && isRebuild(migrations[index-1])
 		recorded, ok := applied[migration.ID]
 		if !ok {
 			// Not for one that has run: the ledger holds the checksum of
@@ -146,7 +149,7 @@ func (writer *runner) runPending(
 			if err := zerobyte.Refuse(migration.SQL); err != nil {
 				return res, fmt.Errorf("migrate: %s: %w", migration.ID, err)
 			}
-			didApply, err := writer.run(ctx, migration)
+			didApply, err := writer.run(ctx, migration, afterRebuild)
 			if err != nil {
 				return res, fmt.Errorf("migrate: %s: %w", migration.ID, err)
 			}

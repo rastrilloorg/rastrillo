@@ -3,8 +3,6 @@ package migrate
 import (
 	"context"
 	"database/sql"
-	"errors"
-	"fmt"
 
 	"amadan.net/rastrillo/rastrillo/internal/sqlitesettings"
 )
@@ -28,13 +26,13 @@ func (writer *runner) close() { _ = writer.conn.Close() }
 // one that failed, would otherwise hold for the next migration and for all
 // that the app writes until it stops.
 func (writer *runner) run(
-	ctx context.Context, migration Migration,
+	ctx context.Context, migration Migration, afterRebuild bool,
 ) (applied bool, err error) {
 	before, err := sqlitesettings.Read(ctx, writer.conn)
 	if err != nil {
 		return false, err
 	}
-	applied, err = runOne(ctx, writer.conn, migration)
+	applied, err = runOne(ctx, writer.conn, migration, afterRebuild)
 	conn, renewErr := before.Renew(ctx, writer.pool, writer.conn)
 	writer.conn = conn
 	if err != nil {
@@ -53,6 +51,7 @@ func (writer *runner) run(
 // connection.
 func runOne(
 	ctx context.Context, conn *sql.Conn, migration Migration,
+	afterRebuild bool,
 ) (applied bool, err error) {
 	rebuild := isRebuild(migration)
 	if rebuild {
@@ -74,13 +73,18 @@ func runOne(
 		if raced || err != nil {
 			return err
 		}
+		check := checkForeignKeys
+		if !rebuild {
+			check, err = laterCheck(ctx, conn, afterRebuild)
+			if err != nil {
+				return err
+			}
+		}
 		if err := execute(ctx, conn, migration); err != nil {
 			return err
 		}
-		if rebuild {
-			if err := checkForeignKeys(ctx, conn); err != nil {
-				return err
-			}
+		if err := check(ctx, conn); err != nil {
+			return err
 		}
 		applied = true
 		return record(ctx, conn, migration)
@@ -112,25 +116,3 @@ func isRebuild(migration Migration) bool {
 // still holding the write lock, for the rest of the process; database/sql
 // never evicts a connection on its own just because a query on it failed.
 func evict(conn *sql.Conn) { sqlitesettings.Drop(conn) }
-
-// checkForeignKeys refuses a database in which a row points at a missing
-// parent row.
-func checkForeignKeys(ctx context.Context, conn *sql.Conn) error {
-	// The table's row is NULL for a WITHOUT ROWID table.
-	var row sql.NullInt64
-	var table, parent string
-	var definition int
-	err := conn.QueryRowContext(ctx, "PRAGMA foreign_key_check").
-		Scan(&table, &row, &parent, &definition)
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil
-	}
-	if err != nil {
-		return fmt.Errorf("foreign_key_check: %w", err)
-	}
-	return fmt.Errorf("foreign_key_check failed after rebuild: table %s "+
-		"row %d has a foreign key (definition #%d) referencing missing row "+
-		"in %s — this may be a pre-existing violation unrelated to this "+
-		"migration, since the pragma scans the whole database",
-		table, row.Int64, definition, parent)
-}

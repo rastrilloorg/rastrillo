@@ -119,6 +119,12 @@ performance choice. `PRAGMA foreign_keys` is per-connection state, and
 SQLite's twelve-step table rebuild has to toggle it outside the
 transaction.
 
+After a table rebuild, `Apply` checks the foreign keys of the whole
+database. A row that points at a missing parent row stops the start. A
+key whose parent columns have no unique index yet does not: SQLite cannot
+check it. If a later migration adds the index, `Apply` checks the key's
+rows in that migration.
+
 A setting that a migration makes with `PRAGMA` ends with that migration,
 even if it fails. `Apply` opens a new connection after each one and gives
 it the settings your app had. To change a setting for the whole app, run
