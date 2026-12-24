@@ -1,14 +1,12 @@
 package rastrillo
 
 import (
-	"context"
 	"database/sql"
 	"fmt"
 	"strings"
 
 	"amadan.net/rastrillo/rastrillo/internal/capturemode"
 	"amadan.net/rastrillo/rastrillo/internal/checkconfig"
-	"amadan.net/rastrillo/rastrillo/internal/sqlitesettings"
 	"amadan.net/rastrillo/rastrillo/internal/walopen"
 	"amadan.net/rastrillo/rastrillo/internal/zerobyte"
 )
@@ -29,6 +27,12 @@ import (
 func OpenDB(path string, migrations []string) (*sql.DB, error) {
 	return openDB(Options{DBPath: path, Migrations: migrations})
 }
+
+// lockWait is how long, in milliseconds, one of Options.Migrations waits
+// for a lock, where the app waits 5 seconds: another start may be in the
+// middle of a long migration. It is not a round number, so that runMigrations
+// can tell it from a busy_timeout that a migration set.
+const lockWait = 30_001
 
 // openDB opens what the options that concern the database ask for.
 func openDB(options Options) (*sql.DB, error) {
@@ -60,67 +64,48 @@ func openDB(options Options) (*sql.DB, error) {
 		return nil, fmt.Errorf("ping %s: %w", path, err)
 	}
 
-	if len(options.Migrations) > 0 {
-		err := runMigrations(context.Background(), db, options.Migrations)
-		if err != nil {
-			db.Close()
-			return nil, err
-		}
+	if err := runMigrations(db, options.Migrations); err != nil {
+		db.Close()
+		return nil, err
 	}
 	return db, nil
 }
 
-// runMigrations runs each of migrations on the one connection of pool, and
-// lets no setting that one of them changes reach the next or the app.
-func runMigrations(
-	ctx context.Context, pool *sql.DB, migrations []string,
-) error {
-	conn, err := pool.Conn(ctx)
+// runMigrations leaves what a migration sets with a PRAGMA on the app's
+// connection. These run at every start, and that is how an app turns its
+// foreign keys on.
+func runMigrations(db *sql.DB, migrations []string) error {
+	var usual, now int
+	err := db.QueryRow("PRAGMA busy_timeout").Scan(&usual)
 	if err != nil {
 		return err
 	}
-	defer func() { conn.Close() }()
-	before, err := sqlitesettings.Read(ctx, conn)
-	if err != nil {
+	if err := setBusyTimeout(db, lockWait); err != nil {
 		return err
 	}
 	for index, migration := range migrations {
-		failure := runMigration(ctx, conn, migration)
-		// SQL has no way to a setting but a PRAGMA or a pragma_ function.
-		// For the rest the connection stays: these run at every start, and
-		// closing a database's last connection empties and removes its WAL.
-		if strings.Contains(strings.ToLower(migration), "pragma") {
-			conn, err = before.Renew(ctx, pool, conn)
-		} else {
-			err = before.Restore(ctx, conn)
+		err := zerobyte.Refuse(migration)
+		if err == nil {
+			_, err = db.Exec(migration)
 		}
-		if failure != nil && !isDuplicateColumn(failure) {
-			return fmt.Errorf("migration %d: %w", index, failure)
+		if walopen.Locked(err) {
+			err = fmt.Errorf("another process holds the database's write "+
+				"lock. Wait until it is done, or stop it, and start this "+
+				"app again: %w", err)
 		}
-		if err != nil {
-			return fmt.Errorf("after migration %d: %w", index, err)
+		if err != nil && !isDuplicateColumn(err) {
+			return fmt.Errorf("migration %d: %w", index, err)
 		}
 	}
-	return nil
-}
-
-// runMigration waits up to 30 seconds for each lock it needs, not the
-// app's usual 5: another start may be in the middle of a long migration.
-func runMigration(
-	ctx context.Context, conn *sql.Conn, migration string,
-) error {
-	if err := zerobyte.Refuse(migration); err != nil {
+	err = db.QueryRow("PRAGMA busy_timeout").Scan(&now)
+	if err != nil || now != lockWait {
 		return err
 	}
-	_, err := conn.ExecContext(ctx, "PRAGMA busy_timeout = 30000")
-	if err == nil {
-		_, err = conn.ExecContext(ctx, migration)
-	}
-	if walopen.Locked(err) {
-		return fmt.Errorf("another process holds the database's write "+
-			"lock. Wait until it is done, or stop it, and start this app "+
-			"again: %w", err)
-	}
+	return setBusyTimeout(db, usual)
+}
+
+func setBusyTimeout(db *sql.DB, milliseconds int) error {
+	_, err := db.Exec(fmt.Sprintf("PRAGMA busy_timeout = %d", milliseconds))
 	return err
 }
 
