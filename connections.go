@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"time"
 
+	"amadan.net/rastrillo/rastrillo/basepath"
 	"amadan.net/rastrillo/rastrillo/internal/connlimit"
 	"amadan.net/rastrillo/rastrillo/internal/jsonerror"
 )
@@ -22,17 +23,34 @@ func limitConnections(
 	server *http.Server, listener net.Listener, opts Options,
 	logger *slog.Logger,
 ) net.Listener {
-	base := ""
-	if opts.BasePath.Enabled() {
-		base = "/" + opts.BasePath.Slug
-	}
 	return connlimit.Install(server, listener, connlimit.Config{
 		Most: connlimit.Most(
 			opts.MaxConnections, opts.Live.MaxStreams(), logger),
-		Silence:        silence,
-		AlwaysAnswered: connlimit.Probes(base),
-		Busy:           http.HandlerFunc(answerBusy),
+		Silence: silence,
+		AlwaysAnswered: func(request *http.Request) bool {
+			return connlimit.IsProbe(request, baseFor(opts, request))
+		},
+		Busy: busyHandler(opts),
 	})
+}
+
+// baseFor is the base path on the product's host. On any other, a path
+// under the base is the app's own, and the probes are at the root.
+func baseFor(opts Options, request *http.Request) string {
+	if !opts.BasePath.Enabled() ||
+		!basepath.SameHost(request.Host, opts.BasePath.Origin) {
+		return ""
+	}
+	return "/" + opts.BasePath.Slug
+}
+
+// busyHandler answers outside the app's handler, so it needs its own
+// layer of baseline headers, and the base path that one of them names.
+func busyHandler(opts Options) http.Handler {
+	// checkStart has refused a policy that does not work.
+	csp, _ := allowInCSP(opts.CSP, opts.CSPAllow)
+	return opts.BasePath.Handler(securityHeaders(
+		csp, !opts.NoSpeculationRules, http.HandlerFunc(answerBusy)))
 }
 
 func checkMaxConnections(most int) error {

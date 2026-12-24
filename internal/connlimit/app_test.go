@@ -8,12 +8,14 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
 	"time"
 
 	"amadan.net/rastrillo/rastrillo"
+	"amadan.net/rastrillo/rastrillo/basepath"
 	"amadan.net/rastrillo/rastrillo/live"
 	_ "amadan.net/rastrillo/rastrillo/locales/en"
 )
@@ -214,6 +216,64 @@ func TestABusyAppSaysSoAndStillAnswersItsPlatform(t *testing.T) {
 		return body == "page"
 	})
 	client.assertStops(t)
+}
+
+func TestABusyAnswerHasTheHeadersOfEveryOther(t *testing.T) {
+	app := newWorker()
+	client := serveApp(t, rastrillo.Options{
+		Mux: app.mux, MaxConnections: 2,
+		CSPAllow: map[string][]string{
+			"img-src": {"https://logos.example.com"},
+		},
+		BasePath: basepath.Config{Origin: "http://example.com",
+			Slug: "acme", DirectHost: basepath.ServeDirect},
+	})
+	const path = "http://example.com/acme/"
+	page, body := ask(t, client, "GET", path, "*/*")
+	if body != "page" || !strings.Contains(
+		page.Header.Get("Content-Security-Policy"), "logos") {
+		t.Fatalf("the page is %q with %v", body, page.Header)
+	}
+	app.begins(t, client)
+	for _, accept := range []string{"text/html", "application/json"} {
+		busy, _ := ask(t, client, "GET", path, accept)
+		if busy.StatusCode != 503 {
+			t.Errorf("Accept %s: %d, want 503", accept, busy.StatusCode)
+		}
+		for name, want := range page.Header {
+			switch name {
+			case "Date", "Content-Type", "Content-Length":
+				continue
+			}
+			if got := busy.Header[name]; !slices.Equal(got, want) {
+				t.Errorf("Accept %s: %s is %q, want %q",
+					accept, name, got, want)
+			}
+		}
+	}
+}
+
+// On the instance's own host there is no base, so a path under it is
+// the app's own.
+func TestAProbeIsWhereTheFrameworkAnswersIt(t *testing.T) {
+	app := newWorker()
+	client := serveApp(t, rastrillo.Options{
+		Mux: app.mux, MaxConnections: 2,
+		BasePath: basepath.Config{Origin: "http://example.com",
+			Slug: "acme", DirectHost: basepath.ServeDirect},
+	})
+	app.begins(t, client)
+	for address, want := range map[string]int{
+		"http://example.com/acme/healthz":     200,
+		"http://example.com/acme/api/version": 200,
+		"http://direct.example/healthz":       200,
+		"http://direct.example/acme/healthz":  503,
+	} {
+		response, _ := ask(t, client, "GET", address, "*/*")
+		if response.StatusCode != want {
+			t.Errorf("%s: %d, want %d", address, response.StatusCode, want)
+		}
+	}
 }
 
 func TestAFullAppStillStopsGracefully(t *testing.T) {

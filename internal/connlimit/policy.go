@@ -47,20 +47,14 @@ func mostOf(
 // seven eighths, rounded down.
 func mostWorking(most int) int { return max(1, most-1-(most-1)/8) }
 
-// Probes picks the framework's own two answers that a platform polls, at
-// the root and under base. Refused, they would have it restart an app
-// that is only busy.
-func Probes(base string) func(*http.Request) bool {
-	return func(request *http.Request) bool {
-		if request.Method != http.MethodGet &&
-			request.Method != http.MethodHead {
-			return false
-		}
-		switch request.URL.Path {
-		case "/healthz", "/api/version",
-			base + "/healthz", base + "/api/version":
-			return true
-		}
+// IsProbe picks the framework's own two answers that a platform polls,
+// under the base the request's host is served at. Refused, they would
+// have it restart an app that is only busy.
+func IsProbe(request *http.Request, base string) bool {
+	if request.Method != http.MethodGet &&
+		request.Method != http.MethodHead {
 		return false
 	}
+	return request.URL.Path == base+"/healthz" ||
+		request.URL.Path == base+"/api/version"
 }

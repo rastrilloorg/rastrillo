@@ -40,28 +40,26 @@ func TestTheNumberOfConnections(t *testing.T) {
 }
 
 func TestOnlyTheFrameworksOwnProbesAreAlwaysAnswered(t *testing.T) {
-	plain, under := Probes(""), Probes("/acme")
 	for _, test := range []struct {
-		probe        func(*http.Request) bool
-		method, path string
-		want         bool
+		base, method, path string
+		want               bool
 	}{
-		{plain, "GET", "/healthz?a=b", true},
-		{plain, "HEAD", "/api/version", true},
-		{plain, "POST", "/healthz", false},
-		{plain, "GET", "/healthz/", false},
-		{plain, "GET", "/acme/healthz", false},
-		{under, "GET", "/acme/healthz", true},
-		{under, "GET", "/api/version", true},
-		{under, "GET", "/other/healthz", false},
+		{"", "GET", "/healthz?a=b", true},
+		{"", "HEAD", "/api/version", true},
+		{"", "POST", "/healthz", false},
+		{"", "GET", "/healthz/", false},
+		{"", "GET", "/acme/healthz", false},
+		{"/acme", "GET", "/acme/healthz", true},
+		{"/acme", "GET", "/api/version", false},
+		{"/acme", "GET", "/other/healthz", false},
 	} {
 		request, err := http.NewRequest(test.method, test.path, nil)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if got := test.probe(request); got != test.want {
-			t.Errorf("%s %s: %v, want %v",
-				test.method, test.path, got, test.want)
+		if got := IsProbe(request, test.base); got != test.want {
+			t.Errorf("under %q, %s %s: %v, want %v",
+				test.base, test.method, test.path, got, test.want)
 		}
 	}
 }
