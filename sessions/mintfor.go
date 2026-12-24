@@ -10,6 +10,34 @@ import (
 // session to copy.
 var ErrNoParent = errors.New("rastrillo/sessions: no live session to copy")
 
+// ErrNoSubject answers SignIn and Mint for a Session with no Subject.
+// Everyone an app signed in without an id would share one account.
+var ErrNoSubject = errors.New(
+	"rastrillo/sessions: a session needs a subject")
+
+// Mint creates a session row and returns its token without touching
+// any cookie — for a credential that lives somewhere other than this
+// browser (the vault's copy of an instance session, say). Same TTL,
+// same table, same Sweep as every other row; only the delivery
+// differs. The token is the credential: hand it only to something the
+// subject controls.
+func (store *Sessions) Mint(sess Session) (string, error) {
+	if store.cfg.Signed != nil {
+		return "", ErrSigned
+	}
+	if sess.Subject == "" {
+		return "", ErrNoSubject
+	}
+	token, hash, err := NewToken()
+	if err != nil {
+		return "", err
+	}
+	if err := store.create(hash, sess, store.now()); err != nil {
+		return "", err
+	}
+	return token, nil
+}
+
 // MintFor is Mint for a copy of the session request carries, for a
 // credential held somewhere other than this browser (the vault's
 // Enrol). The copy expires no later than that session, and revoking or

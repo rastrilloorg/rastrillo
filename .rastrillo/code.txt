@@ -18160,7 +18160,7 @@ columns sessions/sessions.go de3f8ea45f9c 1
 columns sessions/sessions.go ef157890d65c 1
 columns sessions/sessions.go fa1ddfd40986 1
 columns sessions/sessions.go fafffb458b62 1
-file sessions/sessions.go - 607 Config.Reader, its default and a wrapped lookup query (#241)
+file sessions/sessions.go - 593 Config.Reader, its default and a wrapped lookup query (#241)
 names sessions/sessions.go Current/r 1
 names sessions/sessions.go NewToken/b 1
 names sessions/sessions.go SafeReturn/r 1
@@ -18175,7 +18175,6 @@ names sessions/sessions.go Sessions.FromContext/s 1
 names sessions/sessions.go Sessions.Middleware/r 1
 names sessions/sessions.go Sessions.Middleware/s 1
 names sessions/sessions.go Sessions.Middleware/w 1
-names sessions/sessions.go Sessions.Mint/s 1
 names sessions/sessions.go Sessions.Require/r 1
 names sessions/sessions.go Sessions.Require/s 1
 names sessions/sessions.go Sessions.Require/w 1

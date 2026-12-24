@@ -36,6 +36,11 @@ backwards from commits is a guess wearing a date.
 - To show a page of your own instead, call the new `sessions.TrySignOut`. It returns the error and writes nothing.
 - Code after `SignOut` still runs. If yours must not run when signing out failed, call `TrySignOut` and stop at the error.
 
+**Changed: a session needs a subject.** `sessions.SignIn` and `sessions.Mint` now return `sessions.ErrNoSubject` when `Subject` is empty, and store nothing. Before, everyone signed in that way shared one account. A stored session with an empty subject is now signed out at its next request.
+
+- If your app has one user and signs in with an empty `Subject`, set a fixed one, such as `"owner"`. That person signs in again once after you upgrade.
+- If your app stores data under the subject, move what it stored under `""` to the new one.
+
 **Fixed: two instances starting together with different SQL for the same migration no longer both start.** The second instance now refuses to start and names the migration, as it does when it starts later. Before, it skipped the migration and started without warning.
 
 - This can stop an instance that used to start. If you see "was applied with different SQL", restore the migration's file and put the change in a new migration.

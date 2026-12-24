@@ -255,7 +255,9 @@ func (s *Sessions) lookupContext(ctx context.Context, hash string, now time.Time
 		return Session{}, false, err
 	}
 	exp, err := time.Parse(time.RFC3339, expires)
-	if err != nil || now.After(exp) {
+	// A row with no subject names nobody. SignIn and Mint refuse one, but
+	// an older release or the app's own SQL can have left it.
+	if err != nil || now.After(exp) || sess.Subject == "" {
 		return Session{}, false, nil
 	}
 	sess.Method = method
@@ -281,8 +283,12 @@ func (s *Sessions) revoke(hash string) error {
 // request already carries a session cookie, the row for its hash is
 // revoked first — SignIn doubles as re-authentication (a privilege change, a
 // password reset survivor kicking out the old token), and rotation
-// means the old token can never be replayed after a fresh SignIn.
+// means the old token can never be replayed after a fresh SignIn. An
+// empty Subject gets ErrNoSubject and changes nothing.
 func (s *Sessions) SignIn(w http.ResponseWriter, r *http.Request, sess Session) error {
+	if sess.Subject == "" {
+		return ErrNoSubject
+	}
 	if s.cfg.Signed != nil {
 		return s.signedSignIn(w, r, sess)
 	}
@@ -304,26 +310,6 @@ func (s *Sessions) SignIn(w http.ResponseWriter, r *http.Request, sess Session) 
 	}
 	s.setCookie(w, token, int(s.cfg.TTL.Seconds()))
 	return nil
-}
-
-// Mint creates a session row and returns its token without touching
-// any cookie — for a credential that lives somewhere other than this
-// browser (the vault's copy of an instance session, say). Same TTL,
-// same table, same Sweep as every other row; only the delivery
-// differs. The token is the credential: hand it only to something the
-// subject controls.
-func (s *Sessions) Mint(sess Session) (string, error) {
-	if s.cfg.Signed != nil {
-		return "", ErrSigned
-	}
-	token, hash, err := NewToken()
-	if err != nil {
-		return "", err
-	}
-	if err := s.create(hash, sess, s.now()); err != nil {
-		return "", err
-	}
-	return token, nil
 }
 
 // Adopt verifies token against the store and, if its row is alive,

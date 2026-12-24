@@ -69,7 +69,9 @@ func (s *Sessions) TrySignOut(w http.ResponseWriter, r *http.Request) error
 ```
 
 `SignIn` mints a row and sets the cookie, rotating the token, which is
-also what makes it satisfy `RequireFresh`. `SignOut` deletes the row, so
+also what makes it satisfy `RequireFresh`. An empty `Subject` gets
+`ErrNoSubject`, from `SignIn` and from `Mint`, and a stored session with
+one is treated as signed out. `SignOut` deletes the row, so
 revocation is real: the cookie is dead even if it survives.
 
 If the database cannot delete the row, `SignOut` keeps the cookie and answers `503` with "Could not sign you out. Try again.". Anything your handler writes after it is dropped, so call `SignOut` before you write. To show a page of your own instead, call `TrySignOut`: it returns the error and writes nothing.
