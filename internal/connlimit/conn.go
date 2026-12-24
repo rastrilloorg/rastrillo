@@ -82,6 +82,15 @@ func (conn *Conn) CloseWrite() error {
 	return half.CloseWrite()
 }
 
+// CloseRead is for a handler that hijacks the connection.
+func (conn *Conn) CloseRead() error {
+	half, ok := conn.Conn.(interface{ CloseRead() error })
+	if !ok {
+		return errors.ErrUnsupported
+	}
+	return half.CloseRead()
+}
+
 // SyscallConn is for a handler that hijacks the connection and sets
 // options on its socket.
 func (conn *Conn) SyscallConn() (syscall.RawConn, error) {

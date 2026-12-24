@@ -73,3 +73,29 @@ func TestAHijackedConnectionIsAtWorkUntilItCloses(t *testing.T) {
 	second.send(get("/"))
 	takenFrom(t, taken).Close()
 }
+
+func TestAHijackedConnectionCanCloseOneSide(t *testing.T) {
+	taken := make(chan net.Conn, 1)
+	client := dial(t, serve(t, 100, time.Hour, hijacker(t, taken)))
+	client.send(get("/"))
+	conn := takenFrom(t, taken)
+
+	reads, ok := conn.(interface{ CloseRead() error })
+	if !ok {
+		t.Fatal("the connection has no CloseRead")
+	}
+	if err := reads.CloseRead(); err != nil {
+		t.Errorf("CloseRead: %v", err)
+	}
+	if _, err := conn.Read(make([]byte, 1)); err != io.EOF {
+		t.Errorf("reading afterwards: %v, want the end", err)
+	}
+	io.WriteString(conn, "last")
+	writes := conn.(interface{ CloseWrite() error })
+	if err := writes.CloseWrite(); err != nil {
+		t.Errorf("CloseWrite: %v", err)
+	}
+	if got, err := io.ReadAll(client); string(got) != "last" {
+		t.Errorf("the client got %q, %v, want last", got, err)
+	}
+}
