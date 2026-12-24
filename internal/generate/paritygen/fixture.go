@@ -86,7 +86,8 @@ func page(t *testing.T, c *http.Client, method, p string, f url.Values) string {
 		return "ok"
 	case http.StatusSeeOther:
 		return "ok " + res.Header.Get("Location")
-	case http.StatusBadRequest:
+	// 400 too, from a page written by hand after an older generated one.
+	case http.StatusUnprocessableEntity, http.StatusBadRequest:
 		return "invalid"
 	case http.StatusNotFound:
 		return "not_found"

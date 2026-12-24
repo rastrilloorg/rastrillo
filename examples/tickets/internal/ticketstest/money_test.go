@@ -41,7 +41,7 @@ func TestCreateStoresMinorUnitsAndCurrency(t *testing.T) {
 func TestCreateWithChangedCurrencyKeepsTextAndStoresNothing(t *testing.T) {
 	app, db := newApp(t)
 	rec := post(t, app, "/admin/ticket_types", moneyPost("12.50", "en", "EUR"))
-	wantStatus(t, rec, http.StatusBadRequest)
+	wantStatus(t, rec, http.StatusUnprocessableEntity)
 	body := rec.Body.String()
 	wantContains(t, body, `value="12.50"`)
 	wantContains(t, body, `name="Price.currency" value="USD"`)
@@ -72,8 +72,10 @@ func TestNormalisedInputSavesAndReseeds(t *testing.T) {
 	// A forged seed, and a seed on create, store nothing.
 	v = moneyPost("9.99", "en", "USD")
 	v.Set("Price.seed", "9.99")
-	wantStatus(t, post(t, app, "/admin/ticket_types/1/edit-basics", v), http.StatusBadRequest)
-	wantStatus(t, post(t, app, "/admin/ticket_types", v), http.StatusBadRequest)
+	wantStatus(t, post(t, app, "/admin/ticket_types/1/edit-basics", v),
+		http.StatusUnprocessableEntity)
+	wantStatus(t, post(t, app, "/admin/ticket_types", v),
+		http.StatusUnprocessableEntity)
 	db.QueryRow(`SELECT price_minor FROM ticket_types WHERE id = 1`).Scan(&minor)
 	if minor != 128450 {
 		t.Errorf("a forged seed changed the record to %d", minor)
@@ -83,7 +85,7 @@ func TestNormalisedInputSavesAndReseeds(t *testing.T) {
 	v = moneyPost("US$ 1,284.5", "en", "USD")
 	v.Set("Name", "")
 	rec := post(t, app, "/admin/ticket_types", v)
-	wantStatus(t, rec, http.StatusBadRequest)
+	wantStatus(t, rec, http.StatusUnprocessableEntity)
 	wantContains(t, rec.Body.String(), `value="US$ 1,284.5"`)
 	wantContains(t, rec.Body.String(), `name="Price.seed" value=""`) // typed text, not a verified seed
 	wantStatus(t, post(t, app, "/admin/ticket_types", moneyPost("US$ 1,284.5", "en", "USD")), http.StatusSeeOther)
@@ -100,7 +102,7 @@ func TestEditRejectedLocaleReseedsFromTheRecord(t *testing.T) {
 	v := moneyPost("99", "", "USD")
 	v.Del("Price.locale")
 	rec := post(t, app, "/admin/ticket_types/1/edit-basics", v)
-	wantStatus(t, rec, http.StatusBadRequest)
+	wantStatus(t, rec, http.StatusUnprocessableEntity)
 	wantContains(t, rec.Body.String(), `value="12.50"`) // the server's seed, not the unparseable text
 }
 
@@ -109,7 +111,9 @@ func TestEditRejectedLocaleReseedsFromTheRecord(t *testing.T) {
 func TestBlankRequiredPriceKeepsTheAmountAndItsCurrency(t *testing.T) {
 	app, db := newApp(t)
 	wantStatus(t, post(t, app, "/admin/ticket_types", moneyPost("12.50", "en", "USD")), http.StatusSeeOther)
-	wantStatus(t, post(t, app, "/admin/ticket_types/1/edit-basics", moneyPost("", "en", "USD")), http.StatusBadRequest)
+	wantStatus(t, post(t, app, "/admin/ticket_types/1/edit-basics",
+		moneyPost("", "en", "USD")),
+		http.StatusUnprocessableEntity)
 	var minor int64
 	var cur string
 	db.QueryRow(`SELECT price_minor, price_currency FROM ticket_types WHERE id = 1`).Scan(&minor, &cur)

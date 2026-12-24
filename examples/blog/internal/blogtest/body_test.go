@@ -64,13 +64,13 @@ func TestPostBodyIsNormalisedOnSave(t *testing.T) {
 	}
 }
 
-// A 400 re-render hands the editor what would have been stored, not
+// A 422 re-render hands the editor what would have been stored, not
 // what was posted.
 func TestARefusedSaveEchoesTheNormalisedBody(t *testing.T) {
 	app, _ := newApp(t)
 	rec := post(t, app, "/admin/posts", url.Values{"Title": {""},
 		"Body": {`<p onclick="x()">Kept</p>`}, "Body.rte": {"1"}})
-	wantStatus(t, rec, http.StatusBadRequest)
+	wantStatus(t, rec, http.StatusUnprocessableEntity)
 	body := rec.Body.String()
 	wantContains(t, body,
 		`&lt;p&gt;Kept&lt;/p&gt;</textarea>`)

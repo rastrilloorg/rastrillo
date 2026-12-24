@@ -214,13 +214,9 @@ func send(
 // their arguments and its hidden money inputs all have to match.
 func compareAnswers(t *testing.T, generated, proofed answered) {
 	t.Helper()
-	want := generated.status
-	if want == http.StatusBadRequest && showsForm(generated.body) {
-		want = http.StatusUnprocessableEntity
-	}
-	if proofed.status != want {
+	if proofed.status != generated.status {
 		t.Errorf("the proof answered %d, want %d:\n%s",
-			proofed.status, want, proofed.body)
+			proofed.status, generated.status, proofed.body)
 	}
 	if proofed.location != generated.location {
 		t.Errorf("the proof redirected to %q, the generated route "+
@@ -234,10 +230,6 @@ func compareAnswers(t *testing.T, generated, proofed answered) {
 		t.Errorf("the bodies differ: %s",
 			firstDifference(generated.body, proofed.body))
 	}
-}
-
-func showsForm(body string) bool {
-	return strings.Contains(body, `name="Price.currency"`)
 }
 
 // firstDifference quotes both bodies around where they part, which is

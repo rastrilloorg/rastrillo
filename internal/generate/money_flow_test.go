@@ -491,7 +491,8 @@ func TestFlows(t *testing.T) {
 	t.Run("en to de, Basics", func(t *testing.T) {
 		fee(t, db)
 		want(t, do(t, h, "GET", "/fees/1/edit", nil), 200, ` + "`" + `value="1.500"` + "`" + `, ` + "`" + `name="Price.locale" value="en"` + "`" + `)
-		want(t, do(t, h, "POST", "/de/fees/1/edit-basics", basics("", "1.500", "en", "1.500")), 400,
+		want(t, do(t, h, "POST", "/de/fees/1/edit-basics",
+			basics("", "1.500", "en", "1.500")), 422,
 			` + "`" + `value="1.500"` + "`" + `, ` + "`" + `name="Price.locale" value="en"` + "`" + `,
 			` + "`" + `value="2,500"` + "`" + `, ` + "`" + `name="Deposit.locale" value="de"` + "`" + `)
 		want(t, do(t, h, "POST", "/de/fees/1/edit-basics", basics("Fee", "1.500", "en", "1.500")), 303)
@@ -502,7 +503,8 @@ func TestFlows(t *testing.T) {
 
 	t.Run("en to de, Advanced", func(t *testing.T) {
 		fee(t, db)
-		want(t, do(t, h, "POST", "/de/fees/1/edit-advanced", advanced("", "2.500", "en", "2.500")), 400,
+		want(t, do(t, h, "POST", "/de/fees/1/edit-advanced",
+			advanced("", "2.500", "en", "2.500")), 422,
 			` + "`" + `value="2.500"` + "`" + `, ` + "`" + `name="Deposit.locale" value="en"` + "`" + `,
 			` + "`" + `value="1,500"` + "`" + `, ` + "`" + `name="Price.locale" value="de"` + "`" + `)
 		want(t, do(t, h, "POST", "/de/fees/1/edit-advanced", advanced("x", "2.500", "en", "2.500")), 303)
@@ -519,11 +521,12 @@ func TestFlows(t *testing.T) {
 			t.Errorf("an unchanged seed stored %v, want 1500", got)
 		}
 		create := url.Values{"Name": {"New"}, "Price": {"1.500"}, "Price.locale": {"en"}, "Price.currency": {"KWD"}, "Note": {"n"}, "Deposit.locale": {"en"}, "Deposit.currency": {"KWD"}}
-		want(t, do(t, h, "POST", "/fees", create), 400, "1.5 KWD", "1500 KWD")
+		want(t, do(t, h, "POST", "/fees", create), 422, "1.5 KWD", "1500 KWD")
 
 		// The record changed between the GET and the POST.
 		exec(t, db, "UPDATE fees SET price_minor = 2000 WHERE id = 1")
-		want(t, do(t, h, "POST", "/fees/1/edit-basics", basics("Fee", "1.500", "en", "1.500")), 400,
+		want(t, do(t, h, "POST", "/fees/1/edit-basics",
+			basics("Fee", "1.500", "en", "1.500")), 422,
 			` + "`" + `value="2.000"` + "`" + `, ` + "`" + `name="Price.seed" value="2.000"` + "`" + `)
 		if got := minor(t, db, "price_minor"); got.Int64 != 2000 {
 			t.Errorf("a stale seed stored %v", got)
@@ -531,16 +534,19 @@ func TestFlows(t *testing.T) {
 
 		// Two submissions around an error on another field.
 		fee(t, db)
-		want(t, do(t, h, "POST", "/fees/1/edit-basics", basics("", "1.500", "en", "1.500")), 400,
+		want(t, do(t, h, "POST", "/fees/1/edit-basics",
+			basics("", "1.500", "en", "1.500")), 422,
 			` + "`" + `value="1.500"` + "`" + `, ` + "`" + `name="Price.locale" value="en"` + "`" + `, ` + "`" + `name="Price.seed" value="1.500"` + "`" + `)
 		want(t, do(t, h, "POST", "/fees/1/edit-basics", basics("Fee", "1.500", "en", "1.500")), 303)
 		if got := minor(t, db, "price_minor"); got.Int64 != 1500 {
 			t.Errorf("the resubmitted seed stored %v, want 1500", got)
 		}
 		fee(t, db)
-		want(t, do(t, h, "POST", "/fees/1/edit-basics", basics("", "1.500", "en", "1.500")), 400)
+		want(t, do(t, h, "POST", "/fees/1/edit-basics",
+			basics("", "1.500", "en", "1.500")), 422)
 		exec(t, db, "UPDATE fees SET price_minor = 2000 WHERE id = 1")
-		want(t, do(t, h, "POST", "/fees/1/edit-basics", basics("Fee", "1.500", "en", "1.500")), 400,
+		want(t, do(t, h, "POST", "/fees/1/edit-basics",
+			basics("Fee", "1.500", "en", "1.500")), 422,
 			` + "`" + `value="2.000"` + "`" + `, ` + "`" + `name="Price.seed" value="2.000"` + "`" + `)
 		if got := minor(t, db, "price_minor"); got.Int64 != 2000 {
 			t.Errorf("a seed resubmitted after the record changed stored %v", got)

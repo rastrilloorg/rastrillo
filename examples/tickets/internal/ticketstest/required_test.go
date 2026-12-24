@@ -15,7 +15,7 @@ import (
 	ticket_typesstore "tickets/gen/store/ticket_types"
 )
 
-func TestCreateBlankNameIs400WithTheFieldErrorVisible(t *testing.T) {
+func TestCreateBlankNameIs422WithTheFieldErrorVisible(t *testing.T) {
 	app, db := newApp(t)
 
 	rec := post(t, app, "/admin/ticket_types", url.Values{
@@ -25,24 +25,25 @@ func TestCreateBlankNameIs400WithTheFieldErrorVisible(t *testing.T) {
 		"Price.currency": {"USD"},
 		"Status":         {"draft"},
 	})
-	wantStatus(t, rec, http.StatusBadRequest)
+	wantStatus(t, rec, http.StatusUnprocessableEntity)
 	body := rec.Body.String()
 	wantContains(t, body, "required")
 	wantContains(t, body, "Name is required")
-	// The 400 re-render is the form again, not a bare error page: the
+	// The 422 re-render is the form again, not a bare error page: the
 	// submitted (non-Name) values survive for correction.
 	wantContains(t, body, `value="5.00"`)
 
-	n, err := ticket_typesstore.New(db).CountTicketTypes(context.Background(), ticket_typesstore.CountTicketTypesParams{Search: "", FilterStatus: ""})
+	count, err := ticket_typesstore.New(db).CountTicketTypes(
+		context.Background(), ticket_typesstore.CountTicketTypesParams{})
 	if err != nil {
 		t.Fatalf("count: %v", err)
 	}
-	if n != 0 {
-		t.Errorf("created %d rows, want 0: a 400 must not write", n)
+	if count != 0 {
+		t.Errorf("created %d rows, want 0: a 422 must not write", count)
 	}
 }
 
-func TestCreateBlankPriceIs400WithTheFieldErrorVisible(t *testing.T) {
+func TestCreateBlankPriceIs422WithTheFieldErrorVisible(t *testing.T) {
 	app, db := newApp(t)
 
 	rec := post(t, app, "/admin/ticket_types", url.Values{
@@ -52,17 +53,18 @@ func TestCreateBlankPriceIs400WithTheFieldErrorVisible(t *testing.T) {
 		"Price.currency": {"USD"},
 		"Status":         {"draft"},
 	})
-	wantStatus(t, rec, http.StatusBadRequest)
+	wantStatus(t, rec, http.StatusUnprocessableEntity)
 	body := rec.Body.String()
 	wantContains(t, body, catalogEN("rastrillo.ui.field_required"))
 	wantContains(t, body, `value="General"`)
 
-	n, err := ticket_typesstore.New(db).CountTicketTypes(context.Background(), ticket_typesstore.CountTicketTypesParams{Search: "", FilterStatus: ""})
+	count, err := ticket_typesstore.New(db).CountTicketTypes(
+		context.Background(), ticket_typesstore.CountTicketTypesParams{})
 	if err != nil {
 		t.Fatalf("count: %v", err)
 	}
-	if n != 0 {
-		t.Errorf("created %d rows, want 0: a 400 must not write", n)
+	if count != 0 {
+		t.Errorf("created %d rows, want 0: a 422 must not write", count)
 	}
 }
 
@@ -92,7 +94,7 @@ func TestCreateZeroPriceIsAccepted(t *testing.T) {
 	}
 }
 
-func TestEditBasicsBlankNameIs400AndLeavesTheRecordUnchanged(t *testing.T) {
+func TestEditBasicsBlankNameIs422AndLeavesTheRecordUnchanged(t *testing.T) {
 	app, db := newApp(t)
 	id := seed(t, db, "General", 1500, "draft", "")
 
@@ -103,7 +105,7 @@ func TestEditBasicsBlankNameIs400AndLeavesTheRecordUnchanged(t *testing.T) {
 		"Price.currency": {"USD"},
 		"Status":         {"draft"},
 	})
-	wantStatus(t, rec, http.StatusBadRequest)
+	wantStatus(t, rec, http.StatusUnprocessableEntity)
 	wantContains(t, rec.Body.String(), "Name is required")
 
 	row, err := ticket_typesstore.New(db).GetTicketType(context.Background(), id)
@@ -111,11 +113,12 @@ func TestEditBasicsBlankNameIs400AndLeavesTheRecordUnchanged(t *testing.T) {
 		t.Fatalf("get: %v", err)
 	}
 	if row.Name != "General" {
-		t.Errorf("Name = %q after a 400, want unchanged %q", row.Name, "General")
+		t.Errorf("Name = %q after a 422, want unchanged %q",
+			row.Name, "General")
 	}
 }
 
-func TestEditBasicsBlankPriceIs400AndLeavesTheRecordUnchanged(t *testing.T) {
+func TestEditBasicsBlankPriceIs422AndLeavesTheRecordUnchanged(t *testing.T) {
 	app, db := newApp(t)
 	id := seed(t, db, "General", 1500, "draft", "")
 
@@ -126,7 +129,7 @@ func TestEditBasicsBlankPriceIs400AndLeavesTheRecordUnchanged(t *testing.T) {
 		"Price.currency": {"USD"},
 		"Status":         {"draft"},
 	})
-	wantStatus(t, rec, http.StatusBadRequest)
+	wantStatus(t, rec, http.StatusUnprocessableEntity)
 	wantContains(t, rec.Body.String(), catalogEN("rastrillo.ui.field_required"))
 
 	row, err := ticket_typesstore.New(db).GetTicketType(context.Background(), id)
@@ -134,6 +137,7 @@ func TestEditBasicsBlankPriceIs400AndLeavesTheRecordUnchanged(t *testing.T) {
 		t.Fatalf("get: %v", err)
 	}
 	if row.PriceMinor == nil || *row.PriceMinor != 1500 || row.PriceCurrency == nil || *row.PriceCurrency != "USD" {
-		t.Errorf("Price = %v %v after a 400, want unchanged 1500 USD", row.PriceMinor, row.PriceCurrency)
+		t.Errorf("Price = %v %v after a 422, want unchanged 1500 USD",
+			row.PriceMinor, row.PriceCurrency)
 	}
 }

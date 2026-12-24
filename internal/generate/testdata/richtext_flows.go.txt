@@ -45,7 +45,7 @@ func TestFlows(t *testing.T) {
 	})
 
 	t.Run("markup with no words is not a required body", func(t *testing.T) {
-		want(t, do(t, h, "POST", "/journals", url.Values{"Title": {"T"}, "Entry": {"<p></p><p> </p>"}, "Entry.rte": {"1"}}), 400, "Entry is required")
+		want(t, do(t, h, "POST", "/journals", url.Values{"Title": {"T"}, "Entry": {"<p></p><p> </p>"}, "Entry.rte": {"1"}}), 422, "Entry is required")
 	})
 
 	t.Run("operation required is what normalize stores", func(t *testing.T) {

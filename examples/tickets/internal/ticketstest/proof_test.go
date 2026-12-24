@@ -1,8 +1,6 @@
 // proof_test.go holds the action-shape proof (internal/proof) to the
 // generated edit-basics route it rewrites: the same requests on both
-// routers must answer alike, except that a field refusal is a 422 in
-// the proof where the generated route answers 400 (behaviour change 1
-// of docs/superpowers/specs/2026-10-29-readable-code-design.md).
+// routers must answer alike.
 package ticketstest
 
 import (
@@ -34,44 +32,44 @@ func TestTheProofAnswersLikeTheGeneratedEditForm(t *testing.T) {
 			status: http.StatusSeeOther},
 		{name: "blank required price",
 			form:   moneyPost("", "en", "USD"),
-			status: http.StatusBadRequest},
+			status: http.StatusUnprocessableEntity},
 		{name: "an amount that does not parse",
 			form:   moneyPost("twelve", "en", "USD"),
-			status: http.StatusBadRequest},
+			status: http.StatusUnprocessableEntity},
 		{name: "an amount in another currency (an error with args)",
 			form:   moneyPost("12.50", "en", "EUR"),
-			status: http.StatusBadRequest,
+			status: http.StatusUnprocessableEntity,
 			shows: []string{html.EscapeString(
 				catalogEN("rastrillo.ui.money_currency_changed"),
 			)}},
 		{name: "an amount in another currency's sign",
 			form:   moneyPost("€5", "en", "USD"),
-			status: http.StatusBadRequest,
+			status: http.StatusUnprocessableEntity,
 			shows: []string{html.EscapeString(strings.ReplaceAll(
 				catalogEN("rastrillo.ui.money_wrong_currency"),
 				"{currency}", "USD"))}},
 		{name: "an amount with two readings",
 			form:   moneyPost("1.500", "en", "USD"),
-			status: http.StatusBadRequest,
+			status: http.StatusUnprocessableEntity,
 			shows: []string{html.EscapeString(strings.NewReplacer(
 				"{a}", "1.5 USD", "{b}", "1500 USD",
 			).Replace(catalogEN("rastrillo.ui.money_ambiguous")))}},
 		{name: "a parse error and a validation error together",
 			form: withValues(moneyPost("twelve", "en", "USD"),
 				"Name", ""),
-			status: http.StatusBadRequest,
+			status: http.StatusUnprocessableEntity,
 			shows:  []string{"Name is required"}},
 		{name: "another field's error keeps the verified seed",
 			form: withValues(moneyPost("12.50", "en", "USD"),
 				"Price.seed", "12.50", "Name", ""),
-			status: http.StatusBadRequest,
+			status: http.StatusUnprocessableEntity,
 			shows: []string{
 				`name="Price.seed" value="12.50"`, "Name is required",
 			}},
 		{name: "a rejected locale reseeds from the record",
 			form: withoutValues(moneyPost("99", "", "USD"),
 				"Price.locale"),
-			status: http.StatusBadRequest,
+			status: http.StatusUnprocessableEntity,
 			shows:  []string{`value="12.50"`}},
 		{name: "an oversized body", body: oversized,
 			status: http.StatusBadRequest},

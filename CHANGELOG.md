@@ -140,6 +140,12 @@ backwards from commits is a guess wearing a date.
 - If a backup or another program reads the database as a different user, it cannot open a new one. Run it as the app's user, or share a group. [Hosting elsewhere](/docs/hosting-elsewhere#a-plain-server) has the steps.
 - To make an existing database private, stop the app and run `chmod 600` on the file, its `-wal` and its `-shm`. If systemd runs your app with `StateDirectory`, add `StateDirectoryMode=0700` to the service.
 
+**Changed: a generated form that is refused answers 422.** The pages that `rastrillo generate` writes from a manifest showed the form again with status 400. They now answer 422, as `action.RefusedShowing` does. A body that cannot be read still gets a 400.
+
+- Run `go tool rastrillo generate` after you upgrade. Until you do, `rastrillo generate --check` fails, and the pages answer 400.
+- If a test, or a program that posts to these pages, expects 400 for a refused field, change it to 422. `live.js` treats both alike.
+- An action you ejected and now edit by hand keeps its status. The parity test takes both.
+
 ## v0.65.0
 
 **Added: agents offer you a design session.** When an agent builds you a new app, it now offers a short design session before it styles a page: a few questions, then two or three looks to choose from. If you say no, it still chooses a colour, a typeface and one idea that suit the app, and tells you what it chose. Either way, the look is written down in the app's `DESIGN.md`.

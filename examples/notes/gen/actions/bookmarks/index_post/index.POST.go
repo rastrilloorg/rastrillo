@@ -34,7 +34,7 @@ func Handle(ctx *rastrillo.Ctx, w http.ResponseWriter, r *http.Request) {
 		Notes: present(r, "Notes", p.String("Notes")),
 	}
 	reshow := func(errs map[string]string) {
-		view.Render(ctx, w, "bookmarks/form", http.StatusBadRequest, formView{
+		view.Render(ctx, w, "bookmarks/form", http.StatusUnprocessableEntity, formView{
 			Localized: ui.ForRequest(r),
 			IsNew:     true,
 			Fields:    p.Echo(),
