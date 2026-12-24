@@ -60,8 +60,6 @@ backwards from commits is a guess wearing a date.
 
 **Fixed: an instance no longer refuses to start while another instance is setting up a new database.** It could stop with "this database has tables but no migration ledger". It now waits for the lock, then runs the remaining migrations.
 
-- If an instance waits longer than the busy timeout (5 seconds by default), it stops with "database is locked". Start it again.
-
 **Fixed: a migration that adds its own row to `rastrillo_migrations` now runs.** Before, its work was rolled back and it was skipped at every start, with no warning. Rastrillo now keeps the work and writes the correct row over the migration's own.
 
 - If your app has such a migration and your database has no record of it, it runs for the first time when you upgrade. Before you upgrade, check that its changes are still right for your database.
@@ -118,6 +116,11 @@ backwards from commits is a guess wearing a date.
 **Changed: a static file no longer answers at a path with an extra slash or dot in it.** `/static/app.css/`, `/static/%2e/app.css` and `/static/%2fapp.css` used to serve `/static/app.css` too. They now get a 404. `/static//app.css` and `/static/./app.css` still redirect to the plain path.
 
 - The links that `Assets.Path` makes for your files do not change. If you wrote a link to a static file by hand, check that it has no extra slash or dot. Check the names you pass to `Assets.Path` too: if no file has that exact name, `Assets.Path` returns `/` and the name you passed in.
+
+**Fixed: a second start waits for the first one's migrations.** An instance that started while another was running migrations stopped after 5 seconds with "database is locked". `migrate.Apply` now waits for as long as the other instance keeps finishing migrations, and up to 30 seconds for each one. After that it stops, and the error says that another process holds the database's write lock.
+
+- If one of your migrations takes longer than 30 seconds, a second instance that starts meanwhile still stops. Start it again when the first is done.
+- If the context you pass to `Apply` ends, the wait ends at once. Before, it could go on for 5 seconds more.
 
 ## v0.65.0
 

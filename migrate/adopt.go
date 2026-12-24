@@ -189,7 +189,7 @@ func stampRows(
 func underWriteLock(
 	ctx context.Context, conn *sql.Conn, work func() error,
 ) error {
-	if _, err := conn.ExecContext(ctx, "BEGIN IMMEDIATE"); err != nil {
+	if err := waitForLock(ctx, conn, "BEGIN IMMEDIATE"); err != nil {
 		return fmt.Errorf("migrate: take the write lock: %w", err)
 	}
 	committed := false

@@ -70,6 +70,9 @@ type Result struct {
 // skips instead of re-running the migration. If the winner ran different
 // SQL for that ID, the loser refuses, as it would had it started later.
 //
+// An instance that finds the write lock taken waits for as long as the
+// other one goes on recording migrations; see waitForLock.
+//
 // The whole run happens on one pinned connection. PRAGMA foreign_keys
 // is per-connection state and SQLite's twelve-step table rebuild
 // requires toggling it outside the transaction, so a pooled
@@ -88,7 +91,7 @@ func Apply(
 	}
 	defer conn.Close()
 
-	if _, err := conn.ExecContext(ctx, LedgerDDL); err != nil {
+	if err := waitForLock(ctx, conn, LedgerDDL); err != nil {
 		return res, fmt.Errorf("migrate: create ledger: %w", err)
 	}
 
@@ -306,7 +309,7 @@ func runOne(ctx context.Context, conn *sql.Conn, m Migration) (applied bool, err
 		}()
 	}
 
-	if _, err := conn.ExecContext(ctx, "BEGIN IMMEDIATE"); err != nil {
+	if err := waitForLock(ctx, conn, "BEGIN IMMEDIATE"); err != nil {
 		return false, err
 	}
 	committed := false
