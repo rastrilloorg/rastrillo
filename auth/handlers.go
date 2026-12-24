@@ -497,7 +497,7 @@ func (a *Auth) RequireSession(next http.Handler) http.Handler {
 			a.refuseSession(w, r, "")
 			return
 		}
-		r = sessions.WithSession(r, s)
+		r = a.sessions.WithSession(r, s)
 		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), identityCtxKey{}, identityFrom(s))))
 	})
 }
@@ -533,16 +533,10 @@ func (a *Auth) RequireFreshSession(maxAge time.Duration) func(http.Handler) http
 				a.refuseSession(w, r, sessions.StepUp(s))
 				return
 			}
-			r = sessions.WithSession(r, s)
+			r = a.sessions.WithSession(r, s)
 			next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), identityCtxKey{}, identityFrom(s))))
 		})
 	}
-}
-
-// From returns the identity RequireSession resolved for this request.
-func From(r *http.Request) (Identity, bool) {
-	id, ok := r.Context().Value(identityCtxKey{}).(Identity)
-	return id, ok
 }
 
 func (a *Auth) redirect(w http.ResponseWriter, r *http.Request, to string) {

@@ -152,7 +152,8 @@ func (signins *Signins) passphraseAdd(
 
 // AddPassphrase is POST AddPassphrasePath: the rules, then the hash.
 // Characters are runes, so a phrase in any script is as long as it
-// looks.
+// looks. A person who had a passphrase replaces it, which signs them out
+// everywhere but here.
 func (signins *Signins) AddPassphrase(
 	response http.ResponseWriter, request *http.Request,
 ) {
@@ -173,8 +174,7 @@ func (signins *Signins) AddPassphrase(
 			add)
 		return
 	}
-	err := signins.keepPassphrase(request.Context(), session.Subject,
-		submitted)
+	err := signins.changePassphrase(request, session.Subject, submitted)
 	if err != nil {
 		signins.broke(response, "set a passphrase", err)
 		return

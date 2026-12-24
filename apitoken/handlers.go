@@ -11,6 +11,7 @@ import (
 
 	rastrillo "amadan.net/rastrillo/rastrillo"
 	"amadan.net/rastrillo/rastrillo/sessions"
+	"amadan.net/rastrillo/rastrillo/view"
 )
 
 // HandlersConfig wires the token page. Store, Path and Render are
@@ -183,8 +184,7 @@ func (h *Handlers) Create(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if err := r.ParseForm(); err != nil {
-		http.Error(w, "bad form", http.StatusBadRequest)
+	if !view.ReadForm(w, r) {
 		return
 	}
 	// PostForm, not Form: the query string is not the form, and a
@@ -240,8 +240,7 @@ func (h *Handlers) Revoke(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if err := r.ParseForm(); err != nil {
-		http.Error(w, "bad form", http.StatusBadRequest)
+	if !view.ReadForm(w, r) {
 		return
 	}
 	err := h.cfg.Store.Revoke(r.Context(), subject, r.PostForm.Get(fieldID))
@@ -266,8 +265,7 @@ func (h *Handlers) RevokeAgent(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if err := r.ParseForm(); err != nil {
-		http.Error(w, "bad form", http.StatusBadRequest)
+	if !view.ReadForm(w, r) {
 		return
 	}
 	agent, ok := ValidAgentName(r.PostForm.Get(fieldAgent))

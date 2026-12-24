@@ -408,7 +408,7 @@ func (h *Handlers) DiscoverFinish(w http.ResponseWriter, r *http.Request) {
 	if h.pathRouted(w, r) {
 		return
 	}
-	subject, a, ok := h.assert(w, r, "", "discover")
+	subject, a, ok := h.assert(w, sessionless(r), "", "discover")
 	if !ok {
 		return
 	}
@@ -466,15 +466,6 @@ type heldResponse struct {
 
 func (h *heldResponse) WriteHeader(int)             {}
 func (h *heldResponse) Write(b []byte) (int, error) { return len(b), nil }
-
-// current resolves the calling session — valid is enough, fresh is
-// not required (a stale session is exactly who step-up serves).
-func (h *Handlers) current(r *http.Request) (sessions.Session, bool) {
-	if sess, ok := sessions.Current(r); ok {
-		return sess, true
-	}
-	return h.cfg.Sessions.From(r)
-}
 
 // begin mints, stores and returns a ceremony challenge for subject.
 func (h *Handlers) begin(w http.ResponseWriter, subject, purpose string) {
@@ -539,7 +530,7 @@ func (h *Handlers) RegisterBegin(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "method not allowed"})
 		return
 	}
-	sess, ok := h.registrant(w, r)
+	_, sess, ok := h.registrant(w, r)
 	if !ok {
 		return
 	}
@@ -553,7 +544,7 @@ func (h *Handlers) RegisterFinish(w http.ResponseWriter, r *http.Request) {
 	if h.pathRouted(w, r) {
 		return
 	}
-	sess, ok := h.registrant(w, r)
+	r, sess, ok := h.registrant(w, r)
 	if !ok {
 		return
 	}
@@ -635,7 +626,7 @@ func (h *Handlers) StepUpBegin(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "method not allowed"})
 		return
 	}
-	sess, ok := h.current(r)
+	_, sess, ok := h.current(r)
 	if !ok {
 		h.refuse(w)
 		return
@@ -661,7 +652,7 @@ func (h *Handlers) StepUpFinish(w http.ResponseWriter, r *http.Request) {
 	if h.pathRouted(w, r) {
 		return
 	}
-	sess, ok := h.current(r)
+	r, sess, ok := h.current(r)
 	if !ok {
 		h.refuse(w)
 		return
@@ -690,8 +681,8 @@ func decodeCeremony(r *http.Request, dst any, first *string, rest ...*string) ([
 	if r.Method != http.MethodPost {
 		return nil, nil, errors.New("method not allowed")
 	}
-	if err := json.NewDecoder(http.MaxBytesReader(nil, r.Body, 1<<20)).Decode(dst); err != nil {
-		return nil, nil, errors.New("unreadable request body")
+	if err := readJSON(r, dst); err != nil {
+		return nil, nil, err
 	}
 	clientDataJSON, err := base64.RawURLEncoding.DecodeString(*first)
 	if err != nil || len(clientDataJSON) == 0 {
@@ -719,6 +710,9 @@ func (h *Handlers) refuse(w http.ResponseWriter) {
 // is logged for the operator and handed to Config.Refused, never
 // enumerated to the caller.
 func (h *Handlers) badRequest(w http.ResponseWriter, r *http.Request, err error) {
+	if notGoodAgain(w, err) {
+		return
+	}
 	h.cfg.Logger.Warn("rastrillo/passkey: ceremony refused", "err", err)
 	if h.cfg.Refused != nil {
 		h.cfg.Refused(r, err)

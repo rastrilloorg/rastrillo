@@ -6,11 +6,11 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
-	"sync"
 	"time"
 
 	"amadan.net/rastrillo/rastrillo/basepath"
 	"amadan.net/rastrillo/rastrillo/crypto"
+	"amadan.net/rastrillo/rastrillo/internal/guesslimit"
 	"amadan.net/rastrillo/rastrillo/migrate"
 	"amadan.net/rastrillo/rastrillo/secondfactor"
 	"amadan.net/rastrillo/rastrillo/sessions"
@@ -68,7 +68,7 @@ type Config struct {
 // the enrolment limiter's state lives on the value.
 type Handlers struct {
 	cfg     Config
-	limit   *limiter
+	limit   *guesslimit.Limiter
 	guesses guesses
 }
 
@@ -93,7 +93,8 @@ func New(cfg Config) (*Handlers, error) {
 	if cfg.Now == nil {
 		cfg.Now = time.Now
 	}
-	return &Handlers{cfg: cfg, limit: newLimiter(),
+	return &Handlers{cfg: cfg,
+		limit:   guesslimit.New(limitFailures, limitWindow),
 		guesses: guesses{database: cfg.DB, now: cfg.Now}}, nil
 }
 
@@ -182,18 +183,19 @@ func (h *Handlers) enrolment(secret []byte, account string) (Enrolment, error) {
 // not verify (or nothing is pending confirmation, or the subject has
 // used up its budget); the page says "try again" either way.
 func (h *Handlers) Confirm(subject, submitted string) (bool, error) {
-	if h.limit.blocked(subject, time.Now()) {
+	held, ok := h.limit.Reserve(subject, time.Now())
+	if !ok {
 		return false, nil
 	}
 	step, err := h.verify(subject, submitted, false)
 	if err != nil {
+		h.limit.Release(held)
 		return false, err
 	}
 	if step < 0 {
-		h.limit.fail(subject, time.Now())
 		return false, nil
 	}
-	h.limit.clear(subject)
+	h.limit.Clear(subject)
 	_, err = h.cfg.DB.Exec(
 		`UPDATE totp_secrets SET confirmed_at = ?, last_counter = ? WHERE subject = ?`,
 		time.Now().UTC().Format(time.RFC3339), step, subject)
@@ -276,51 +278,10 @@ func (h *Handlers) fail(w http.ResponseWriter, what string, err error) {
 
 // ── the enrolment budget ────────────────────────────────────────────
 
+// The budget for Confirm, which checks a secret nobody has confirmed yet;
+// every check of a live one draws on the subject's guesses instead
+// (guesses.go).
 const (
 	limitFailures = 10
 	limitWindow   = 15 * time.Minute
 )
-
-// limiter is a per-subject sliding window of failures, in memory:
-// the password plugin's shape. It guards Confirm, which checks a
-// secret nobody has confirmed yet; every check of a live one draws on
-// the subject's guesses instead (guesses.go).
-type limiter struct {
-	mu       sync.Mutex
-	failures map[string][]time.Time
-}
-
-func newLimiter() *limiter { return &limiter{failures: map[string][]time.Time{}} }
-
-func (l *limiter) prune(key string, now time.Time) []time.Time {
-	kept := l.failures[key][:0]
-	for _, t := range l.failures[key] {
-		if now.Sub(t) < limitWindow {
-			kept = append(kept, t)
-		}
-	}
-	if len(kept) == 0 {
-		delete(l.failures, key)
-		return nil
-	}
-	l.failures[key] = kept
-	return kept
-}
-
-func (l *limiter) blocked(key string, now time.Time) bool {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	return len(l.prune(key, now)) >= limitFailures
-}
-
-func (l *limiter) fail(key string, now time.Time) {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	l.failures[key] = append(l.prune(key, now), now)
-}
-
-func (l *limiter) clear(key string) {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	delete(l.failures, key)
-}

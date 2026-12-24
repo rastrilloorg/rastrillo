@@ -87,10 +87,17 @@ message is the key `rastrillo.ui.field_required`.
 
 `Parse` reads through `r.PostFormValue`, which parses the form on first
 use and caps nothing: a multipart post of any size is spooled to disk.
-In an action, use `visit.ReadForm`, which caps the post at 1 MiB. In a
-plain handler, wrap `r.Body` in `http.MaxBytesReader` and call
-`r.ParseForm` yourself first, answering 400 if it fails, the way the
-generated actions do.
+In an action, use `visit.ReadForm`, which caps the post at 1 MiB and reads
+multipart forms too. In a plain handler, call `view.ReadForm(w, r)` first
+and return if it is false, the way the generated actions do. It sets the
+same cap and answers a body it cannot read.
+
+`view.ReadForm` is for URL-encoded forms, which is what a browser sends
+unless the form has an `enctype`. After it, every field of a
+`multipart/form-data` post reads as blank. In a plain handler for such a
+form, wrap `r.Body` in `http.MaxBytesReader`, call `r.ParseMultipartForm`,
+and then ask [`sessions.StillSignedIn`](/docs/sessions#when-a-session-ends-during-a-request)
+before you call `form.Parse`.
 
 ## Dates and times
 

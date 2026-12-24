@@ -180,10 +180,13 @@ providers included, can sign the person in again themselves.
 func Current(r *http.Request) (Session, bool)
 func UserID(r *http.Request) (int64, bool)
 func WithSession(r *http.Request, sess Session) *http.Request
+func (s *Sessions) WithSession(r *http.Request, sess Session) *http.Request
 func PageActor(r *http.Request, built rastrillo.Actor) rastrillo.Actor
 ```
 
-`Current` gives you the whole session. `UserID` parses `Subject` as an
+`Current` gives you the whole session, and none once the request's body
+has shown that the session [ended meanwhile](#sessions-that-end-meanwhile).
+`UserID` parses `Subject` as an
 `int64`, and its `ok` holds only for a plugin whose subject is a numeric
 user id — not for the magic-link plugin, whose subject is an email
 address. [Magic links](/docs/magic-links) has what follows from
@@ -192,7 +195,9 @@ assuming otherwise.
 `WithSession` stashes a session on a request's context. Plugins use it
 after verifying, and it is also what makes a session visible to code
 called outside the middleware, which is how a generated store sees the
-viewer.
+viewer. When your middleware got the session from a store, with `From`
+say, use that store's `WithSession`: it also looks the session up again
+when the body has arrived.
 
 `PageActor` is who a page request runs as, given the `Actor` your ctx
 factory built. The generated router and `action.Routes` both call it.
@@ -203,6 +208,40 @@ subject, credential or agent) never wins, so a page request is never
 the empty `Actor`, which means the app itself. It replaced `ActorFrom`:
 a `gen/router.go` that still calls that fails to build until you run
 `rastrillo generate`.
+
+## Sessions that end meanwhile
+
+```go
+var ErrEnded error // "signed out"
+
+func StillSignedIn(r *http.Request) error
+```
+
+The client decides how long a body takes, and its session can end before
+the last byte. So a store looks the session up once more at the end of the
+body. If it has ended, the read returns `ErrEnded`, `r.ParseForm` returns
+it too, and `Current` finds nobody. Answer it with 403.
+
+If the session cannot be looked up, because the database fails or does not
+answer within 3 seconds, the read returns another error, which is not
+`ErrEnded`, and `Current` finds nobody either. Answer it with 500.
+
+`StillSignedIn` returns the same errors. Call it after a reader
+that may stop before the end of the body, such as a JSON decoder or
+`r.ParseMultipartForm`, and before you write. `visit.ReadBody`,
+`view.ReadForm` and `form.Parse` ask for you.
+
+Read the body before you begin a transaction. Unless you gave the store a
+`Config.Reader`, it looks the session up through `Config.DB`, and an open
+transaction on a database with one connection keeps it waiting for those 3
+seconds.
+
+Under `Serve`, there is no second lookup for a request without a body or
+without a session. In signed mode, a cookie that ran out while the body
+arrived still counts for another `SignedLifetime`, because it cannot be
+renewed at that point.
+
+`RequireFresh` checks how recent the sign-in is only once, before the body.
 
 ## SafeReturn
 

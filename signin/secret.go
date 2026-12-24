@@ -11,6 +11,7 @@ import (
 	"amadan.net/rastrillo/rastrillo/basepath"
 	"amadan.net/rastrillo/rastrillo/clientip"
 	"amadan.net/rastrillo/rastrillo/csrf"
+	"amadan.net/rastrillo/rastrillo/internal/lookagain"
 	"amadan.net/rastrillo/rastrillo/lastsignin"
 	"amadan.net/rastrillo/rastrillo/pow"
 	"amadan.net/rastrillo/rastrillo/sessions"
@@ -95,6 +96,9 @@ func (signins *Signins) signInWithSecret(
 		return
 	}
 	problem, err := signins.matches(request, subject, address, way)
+	if err != nil || problem == "" {
+		signins.giveBack(ctx, held)
+	}
 	if signins.failed(response, err) {
 		return
 	}
@@ -102,12 +106,19 @@ func (signins *Signins) signInWithSecret(
 		signins.sendBack(response, request, way, problem, false)
 		return
 	}
-	if err := signins.limit.release(ctx, held); err != nil {
-		signins.config.Logger.Error("rastrillo/signin: release", "err", err)
-	}
 	identity := way.identity
 	identity.Address, identity.AuthTime, identity.At = address, now, now
 	signins.config.Auth.Admit(response, request, identity, subject)
+}
+
+// giveBack returns an attempt that was right, or that an error stopped
+// before it was judged. The client may have left by then, which must not
+// leave the attempt counted.
+func (signins *Signins) giveBack(ctx context.Context, held reservation) {
+	err := signins.limit.release(context.WithoutCancel(ctx), held)
+	if err != nil {
+		signins.config.Logger.Error("rastrillo/signin: release", "err", err)
+	}
 }
 
 // budgets are the ones an attempt counts against: the client's, and
@@ -150,7 +161,8 @@ const maxFormBytes = 64 << 10
 // tenant under a base path signs nobody in, a cross-site post is
 // refused, the body is bounded, and the proof is checked before any
 // field is read, as auth does, so a malformed body cannot slip past the
-// guard's bounds.
+// guard's bounds. Nobody needs a session here, so one that ends while the
+// body arrives does not stop them.
 func (signins *Signins) admitsTheRequest(
 	response http.ResponseWriter, request *http.Request, way secretWay,
 ) bool {
@@ -163,6 +175,7 @@ func (signins *Signins) admitsTheRequest(
 			http.StatusForbidden)
 		return false
 	}
+	lookagain.Quiet(request)
 	request.Body = http.MaxBytesReader(response, request.Body, maxFormBytes)
 	if signins.config.Proof == nil {
 		return true
@@ -227,7 +240,7 @@ func (signins *Signins) failed(response http.ResponseWriter, err error) bool {
 	if err == nil {
 		return false
 	}
-	signins.config.Logger.Error("rastrillo/signin: sign-in", "err", err)
+	signins.logBroken("sign-in", err)
 	http.Error(response, "sign-in failed", http.StatusInternalServerError)
 	return true
 }

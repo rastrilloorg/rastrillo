@@ -24,6 +24,7 @@ import (
 	"time"
 
 	"amadan.net/rastrillo/rastrillo/basepath"
+	"amadan.net/rastrillo/rastrillo/internal/lookagain"
 	"amadan.net/rastrillo/rastrillo/internal/returnto"
 	"amadan.net/rastrillo/rastrillo/migrate"
 )
@@ -155,7 +156,7 @@ func New(cfg Config) (*Sessions, error) {
 	if cfg.Now == nil {
 		cfg.Now = time.Now
 	}
-	return &Sessions{cfg: cfg, keys: keys}, nil
+	return named(&Sessions{cfg: cfg, keys: keys}), nil
 }
 
 func (s *Sessions) now() time.Time { return s.cfg.Now() }
@@ -397,7 +398,7 @@ func (s *Sessions) Middleware(next http.Handler) http.Handler {
 			s.clearCookie(w)
 		}
 		if ok {
-			r = r.WithContext(context.WithValue(r.Context(), ctxKey{}, sess))
+			r = s.WithSession(r, sess)
 		}
 		next.ServeHTTP(w, r)
 	})
@@ -419,7 +420,7 @@ func (s *Sessions) Require(next http.Handler) http.Handler {
 			s.refuse(w, r, "")
 			return
 		}
-		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), ctxKey{}, sess)))
+		next.ServeHTTP(w, s.carry(r, sess))
 	})
 }
 
@@ -445,7 +446,7 @@ func (s *Sessions) RequireFresh(maxAge time.Duration) func(http.Handler) http.Ha
 				s.refuse(w, r, StepUp(sess))
 				return
 			}
-			next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), ctxKey{}, sess)))
+			next.ServeHTTP(w, s.carry(r, sess))
 		})
 	}
 }
@@ -511,22 +512,14 @@ func (s *Sessions) refuse(
 	http.Error(w, "signed out", http.StatusForbidden)
 }
 
-// Current returns the Session Middleware or Require resolved for this
-// request.
+// Current returns the Session Middleware or Require resolved for this request.
+// After its body: none if the session ended or could not be looked up again.
 func Current(r *http.Request) (Session, bool) {
 	sess, ok := r.Context().Value(ctxKey{}).(Session)
-	return sess, ok
-}
-
-// WithSession returns a request whose context carries sess for
-// Current/UserID — the stash half of Middleware/Require, exported for
-// middleware OUTSIDE this package that resolves a session itself
-// (auth.RequireSession, say) and must keep sessions.Current in
-// agreement: code downstream of any session-guarding middleware —
-// generated scoped actions in particular — reads identity through
-// sessions.Current alone, whichever plugin did the guarding.
-func WithSession(r *http.Request, sess Session) *http.Request {
-	return r.WithContext(context.WithValue(r.Context(), ctxKey{}, sess))
+	if !ok || lookagain.Refused(r) {
+		return Session{}, false
+	}
+	return sess, true
 }
 
 // UserID is Current's Subject parsed as a numeric ID, for apps whose

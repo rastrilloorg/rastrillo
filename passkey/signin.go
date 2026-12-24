@@ -82,7 +82,7 @@ func (handlers *Handlers) SignInFinish(
 		handlers.badRequest(response, request, errSameFactor)
 		return
 	}
-	_, assertion, ok := handlers.assert(response, request,
+	_, assertion, ok := handlers.assert(response, sessionless(request),
 		pending.Subject, "signin")
 	if !ok {
 		return

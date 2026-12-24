@@ -136,6 +136,40 @@ backwards from commits is a guess wearing a date.
 
 - The links that `Assets.Path` makes for your files do not change. If you wrote a link to a static file by hand, check that it has no extra slash or dot. Check the names you pass to `Assets.Path` too: if no file has that exact name, `Assets.Path` returns `/` and the name you passed in.
 
+**Fixed: guesses sent at the same time are counted.** The password sign-in and sign-up counted a wrong guess after checking it, so many guesses sent at once were all checked. Each attempt now counts before the password is checked, and stops counting if it does not fail. So an address gets at most ten checks in fifteen minutes, even when the attempts arrive at the same time. `totp.Handlers.Confirm`, which turns on an authenticator app, does the same.
+
+- Sign-ups for one address sent at the same moment can now get a 429 where they got a 422. Nothing changes for a person who tries one password at a time.
+
+**Changed: at most two passwords are hashed at a time.** A new hash takes 19 MiB of memory, and checking a password takes what its stored hash asks for. Before, there was no limit on how many ran at once. Now two run and the others wait until one is done. The limit is per process and covers sign-in, sign-up and the ready-made passphrase pages.
+
+- `password.Hash` and `password.Verify` still work, and now wait too. In a handler, call the new `password.HashContext` and `password.VerifyContext` with `r.Context()`: they stop waiting when the client leaves. An error from `VerifyContext` means the password was not checked, so do not count it as a wrong one.
+- If a job hashes many passwords, sign-ins wait behind it. Run it when few people sign in.
+- When a client leaves before its password is checked, the guess is given back and nothing is logged.
+
+**Fixed: a session that ends while a form is still arriving is refused.** Rastrillo looked a session up when the headers arrived, and your action wrote when the body had. Someone who signed out in between could still save. The session is now looked up again at the end of the body. If it has ended, nothing is written. `visit.ReadBody`, `visit.ReadForm`, generated actions, and the token, passkey and authenticator pages answer 403 "signed out". The ready-made sign-in pages redirect the person to sign in.
+
+- Read the body before you begin a transaction, or give the store a `sessions.Config.Reader`. Without one it looks the session up through `Config.DB`, and `db.Open`'s writer has one connection, which your transaction holds.
+- If the database does not answer this second lookup within 3 seconds, the person gets a 500 with "Something went wrong. Please try again." The log says why.
+- `r.ParseForm` returns the new `sessions.ErrEnded` in this case, `sessions.Current` and `auth.From` find nobody, and `form.Parse` is not `OK`. A handler that checks one of these needs no change.
+- If a handler of yours reads JSON or calls `r.ParseMultipartForm`, call the new `sessions.StillSignedIn(r)` after it and before you write. These readers can stop before the end of the body. Answer `sessions.ErrEnded` with 403 and any other error with 500.
+- If your own middleware looks a session up with `sess.From` and passes it on, use the store's new method, `sess.WithSession(r, session)`, in place of `sessions.WithSession`.
+- Run `go tool rastrillo generate` after you upgrade. Generated actions now call the new `view.ReadForm`, and `rastrillo generate --check` fails until you do. Until then, an action that reads a URL-encoded form also writes nothing for an ended session, but answers 400.
+- A signed-in request with a body makes one more small read of the `sessions` table.
+- The API token page now answers "Bad request." for a form it cannot read, where it said "bad form", and takes at most 1 MiB.
+
+**Fixed: replacing a passphrase signs the person out everywhere else.** On the ready-made sign-in pages, a person's other sessions went on after they set a new passphrase, so someone who knew the old one stayed signed in. Those sessions now end. The browser that made the change stays signed in, and a first passphrase signs nobody out.
+
+- If your app has its own page to change a password, call `sess.RevokeOthers(r, subject)` after you store the new hash. `docs/site/passwords.md` shows how.
+- If your sessions are signed cookies, the other sessions do not end. To sign the person out everywhere, change the number your `Signed.Epoch` returns for them.
+
+**Changed: pages for signed-in people are not stored by the browser.** Your app now sends `Cache-Control: no-store` when the request has a session cookie or the response sets a cookie. Before, the browser could keep a page and show it after the person signed out. This covers your error pages too.
+
+- Your own `Cache-Control` wins, wherever you set it. Files from `Assets.Handler` and live updates keep theirs.
+- If you serve files with `http.FileServer`, or pages with only an `ETag`, a signed-in person's browser now downloads them every time. Set a `Cache-Control` for them, such as `private, no-cache`. To send none, set `w.Header()["Cache-Control"] = nil`.
+- When a signed-in person presses Back, the browser may load the page again, and text they typed but did not send may be gone. If a page has a long form, set `private, no-cache` on it.
+- If a test compares a whole response header, it may need the new line.
+- A type assertion for `http.Pusher` or `http.CloseNotifier` on the response writer now fails. Use `request.Context()` to learn that the client left, and `http.ResponseController` for what the writer can do.
+
 **Fixed: a second start waits for the first one's migrations.** An instance that started while another was running migrations stopped after 5 seconds with "database is locked". `migrate.Apply` now waits for as long as the other instance keeps finishing migrations, and up to 30 seconds for each one. After that it stops, and the error says that another process holds the database's write lock.
 
 - If one of your migrations takes longer than 30 seconds, a second instance that starts meanwhile still stops. Start it again when the first is done.

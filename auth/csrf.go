@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	"amadan.net/rastrillo/rastrillo/csrf"
+	"amadan.net/rastrillo/rastrillo/internal/lookagain"
 )
 
 // maxFormBytes bounds every form auth reads. An address, a token, a
@@ -21,7 +22,9 @@ func (a *Auth) sameOrigin(r *http.Request) bool {
 
 // acceptsForm is the door every form auth handles meets first: a post
 // from another origin is refused with 403, and the body of any other is
-// bounded before anything parses it. False means it has answered.
+// bounded before anything parses it. These forms sign people in or out, so
+// a session that ends meanwhile is no reason to refuse one. False means it
+// has answered.
 func (auth *Auth) acceptsForm(
 	response http.ResponseWriter, request *http.Request,
 ) bool {
@@ -30,6 +33,7 @@ func (auth *Auth) acceptsForm(
 			http.StatusForbidden)
 		return false
 	}
+	lookagain.Quiet(request)
 	request.Body = http.MaxBytesReader(response, request.Body,
 		maxFormBytes)
 	return true

@@ -144,7 +144,7 @@ fresh allowance would defeat the limit.
 
 **The refusal budget** is spent only by a `Create` policy refusal, and
 gates sign-up alone. A refusal has to cost something — `Hash` runs
-before `Create`, so an unmetered refusal path is a PBKDF2 amplifier —
+before `Create`, so an unmetered refusal path is a way to burn CPU —
 but it must not cost the shared budget. A refused address is one nobody
 has an account for yet; charging sign-in for it would let a stranger
 who merely knows an invitee's address post ten refused signups and hold
@@ -158,7 +158,9 @@ the deployment.
 
 ```go
 func Hash(password string) (string, error)
+func HashContext(ctx context.Context, password string) (string, error)
 func Verify(encoded, password string) bool
+func VerifyContext(ctx context.Context, encoded, password string) (bool, error)
 func NeedsRehash(encoded string) bool
 ```
 
@@ -166,6 +168,13 @@ func NeedsRehash(encoded string) bool
 by a test so they cannot drift quietly. `Verify` answers false for a
 garbage or truncated encoding instead of erroring, so a corrupt stored
 hash is indistinguishable from a wrong password.
+
+A new hash takes 19 MiB of memory, and checking a password takes what its
+stored hash asks for. So the process hashes or checks at most two
+passwords at a time, and the others wait until one is done.
+`HashContext` and `VerifyContext` stop waiting when `ctx` ends and return
+its error. The password was not checked then, so do not count it as a
+wrong one. In a handler, pass `r.Context()`.
 
 `NeedsRehash` tells you whether a stored hash predates the current
 parameters, so you can upgrade it transparently at the next successful

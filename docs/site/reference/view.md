@@ -74,6 +74,25 @@ Generated actions call it after every operation call that has no form
 to show a refusal on. A hand-written handler that calls an operation
 can do the same.
 
+## ReadForm
+
+```go
+func ReadForm(w http.ResponseWriter, r *http.Request) bool
+```
+
+Limits the body to 1 MiB and parses it as a URL-encoded form. When it
+returns false it has answered, so return:
+
+- 400 "Bad request." for a body it cannot read;
+- 403 "signed out" when the person's session [ended while the body
+  arrived](/docs/reference/sessions#sessions-that-end-meanwhile);
+- 500 "Something went wrong. Please try again." when the session could not
+  be looked up again.
+
+Call it before any database work. Do not use it for `multipart/form-data`:
+every field then reads as blank. [Reading a form](/docs/reference/form#parse)
+says what to call instead. In an action, use [`visit.ReadForm`](/docs/reference/action#reading-a-form).
+
 ## ParseID
 
 ```go

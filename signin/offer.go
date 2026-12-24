@@ -4,9 +4,11 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"mime"
 	"net/http"
 	"time"
 
+	"amadan.net/rastrillo/rastrillo/internal/lookagain"
 	"amadan.net/rastrillo/rastrillo/sessions"
 )
 
@@ -146,21 +148,54 @@ func orHome(to string) string {
 }
 
 // signedIn is the request's session, or a 303 to the sign-in page that
-// comes back here.
+// comes back here, or couldNotLook's 500.
 func (signins *Signins) signedIn(
 	response http.ResponseWriter, request *http.Request,
 ) (sessions.Session, bool) {
 	session, ok := signins.session(request)
-	if !ok {
+	if !ok && !couldNotLook(response, request) {
 		signins.toSignin(response, request, false, false)
 	}
 	return session, ok
 }
 
+// session looks the session up once the form has arrived, because the
+// client chooses how long that takes and the session can end meanwhile. A
+// body that is no form, a passkey's JSON, is left to its reader: the size
+// it takes and the second look are that reader's.
 func (signins *Signins) session(
 	request *http.Request,
 ) (sessions.Session, bool) {
+	if carriesForm(request) {
+		lookagain.Quiet(request)
+		_ = returnTo(request)
+		// From would ask a database that did not answer once more, and
+		// without a limit on the wait.
+		if lookagain.Look(request) != nil {
+			return sessions.Session{}, false
+		}
+	}
 	return signins.config.Sessions.From(request)
+}
+
+// couldNotLook answers 500 when session found nobody only because it could
+// not look: signing in again is no help to a person who is still signed in.
+func couldNotLook(
+	response http.ResponseWriter, request *http.Request,
+) bool {
+	refusal := lookagain.Look(request)
+	if !errors.Is(refusal, lookagain.ErrNotLooked) {
+		return false
+	}
+	status, text := lookagain.Answer(refusal)
+	http.Error(response, text, status)
+	return true
+}
+
+func carriesForm(request *http.Request) bool {
+	kind, _, _ := mime.ParseMediaType(request.Header.Get("Content-Type"))
+	return kind == "application/x-www-form-urlencoded" ||
+		kind == "multipart/form-data"
 }
 
 // broke answers an error the person cannot fix with a plain 500, and
@@ -168,7 +203,16 @@ func (signins *Signins) session(
 func (signins *Signins) broke(
 	response http.ResponseWriter, what string, err error,
 ) {
-	signins.config.Logger.Error("rastrillo/signin: "+what, "err", err)
+	signins.logBroken(what, err)
 	http.Error(response, "Something went wrong. Please try again.",
 		http.StatusInternalServerError)
+}
+
+// logBroken says nothing of a client that left while it waited, for its
+// passphrase to be hashed say: no operator can fix that.
+func (signins *Signins) logBroken(what string, err error) {
+	if errors.Is(err, context.Canceled) {
+		return
+	}
+	signins.config.Logger.Error("rastrillo/signin: "+what, "err", err)
 }

@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"amadan.net/rastrillo/rastrillo/internal/lookagain"
 	"amadan.net/rastrillo/rastrillo/sessions"
 )
 
@@ -130,7 +131,7 @@ func (g *Gate) SignInRecovery(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	failedTo := g.cfg.ConfirmPath + "?recovery=failed"
-	code := normalizeRecoveryCode(r.PostFormValue("code"))
+	code := typedCode(r)
 	if code == "" {
 		http.Redirect(w, r, failedTo, http.StatusSeeOther)
 		return
@@ -159,6 +160,13 @@ func (g *Gate) SignInRecovery(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	http.Redirect(w, r, p.ReturnTo, http.StatusSeeOther)
+}
+
+// typedCode is the recovery code in the form. The half-session is what
+// counts here, so an old session that ends meanwhile does not hide it.
+func typedCode(request *http.Request) string {
+	lookagain.Quiet(request)
+	return normalizeRecoveryCode(request.PostFormValue("code"))
 }
 
 // redeem burns subject's recovery code, false when it holds no such

@@ -11,6 +11,7 @@ import (
 
 	"amadan.net/rastrillo/rastrillo/assertion"
 	"amadan.net/rastrillo/rastrillo/basepath"
+	"amadan.net/rastrillo/rastrillo/internal/lookagain"
 	"amadan.net/rastrillo/rastrillo/sessions"
 )
 
@@ -76,6 +77,8 @@ func (handoff *Handoff) Consume(
 func (handoff *Handoff) admit(
 	response http.ResponseWriter, request *http.Request,
 ) (assertion.Claims, string, error) {
+	// The assertion signs the person in, whatever session they had.
+	lookagain.Quiet(request)
 	request.Body = http.MaxBytesReader(response, request.Body, maxFormBytes)
 	// ParseForm's errors can quote the body, so none of them is kept.
 	if request.ParseForm() != nil {

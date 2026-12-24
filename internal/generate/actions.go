@@ -821,9 +821,7 @@ func actionIndexPOST(r rastrillo.Resource, module string) string {
 
 	fmt.Fprintf(&b, "\n// Handle is POST %s.\n", r.Route)
 	b.WriteString(`func Handle(ctx *rastrillo.Ctx, w http.ResponseWriter, r *http.Request) {
-	r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
-	if err := r.ParseForm(); err != nil {
-		http.Error(w, "Bad request.", http.StatusBadRequest)
+	if !view.ReadForm(w, r) {
 		return
 	}
 
@@ -1072,9 +1070,7 @@ func updatePOST(r rastrillo.Resource, module string, group, other []rastrillo.Fi
 	} else {
 		b.WriteString("func Handle(ctx *rastrillo.Ctx, w http.ResponseWriter, r *http.Request) {\n")
 	}
-	b.WriteString(`	r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
-	if err := r.ParseForm(); err != nil {
-		http.Error(w, "Bad request.", http.StatusBadRequest)
+	b.WriteString(`	if !view.ReadForm(w, r) {
 		return
 	}
 `)

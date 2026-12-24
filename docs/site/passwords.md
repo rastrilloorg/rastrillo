@@ -121,7 +121,9 @@ image tag on any page.
 ## Rate limiting
 
 There are two per-email budgets. Each allows ten failures in fifteen
-minutes, then answers 429 until one ages out.
+minutes, then answers 429 until one ages out. An attempt counts before
+the password is checked, and stops counting if it does not fail. So
+attempts sent at the same time get no more than ten checks either.
 
 Sign-in and sign-up share the first. Wrong credentials and the
 duplicate-email answer both spend it, and either can block both doors.
@@ -147,9 +149,48 @@ is the deployment's job.
 `password.Hash` and `password.Verify` handle the encoding, and the
 parameters are pinned by a test so they cannot drift quietly.
 
+A new hash takes 19 MiB of memory, and checking a password takes what its
+stored hash asks for. So your app hashes or checks at most two passwords
+at a time, and the others wait until one is done. In a handler, call `password.HashContext` and
+`password.VerifyContext` with `r.Context()`: they stop waiting when the
+client leaves. Both then return an error, which from `VerifyContext`
+means the password was not checked.
+
 `password.NeedsRehash(encoded)` tells you whether a stored hash predates
 the current parameters, so you can upgrade it transparently at the next
 successful sign-in — the only moment you have the plaintext.
+
+## Changing a password
+
+The page that changes a password is yours. Behind `sess.Require`, check
+the current password, store the new hash, then end the person's other
+sessions:
+
+```go
+hash, err := password.HashContext(r.Context(), newPassword)
+if err != nil {
+	return err
+}
+if err := storeHash(r.Context(), id, hash); err != nil {
+	return err
+}
+if !sess.Signed() {
+	_, err = sess.RevokeOthers(r, strconv.FormatInt(id, 10))
+}
+return err
+```
+
+`RevokeOthers` signs the person out everywhere but in the browser they
+are using. Without it, someone who signed in with the old password stays
+signed in. Call it after the new hash is stored, so the old password
+cannot open another session in between.
+
+When a person replaces their passphrase on the [ready-made sign-in
+pages](/docs/signin), this happens for you. With [signed
+sessions](/docs/sessions) nobody is signed out, because `RevokeOthers` has no
+rows to end: to sign a person out everywhere, change the number your
+`Signed.Epoch` returns for them, and every session of theirs ends within 15
+minutes, this one too.
 
 ## Adding a second factor
 
