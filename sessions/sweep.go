@@ -7,7 +7,7 @@ import "time"
 // Signing out finds copies by the rows between (revokeTree), so without
 // that row a live copy would survive it. It starts from the ended rows
 // with a live copy, because there are few: starting from every live copy
-// took ten times as long on 100,000 rows.
+// took ten times as long on 100,000 rows, half of them copies.
 const sweepEnded = `WITH RECURSIVE needed(hash) AS (
 		SELECT token_hash FROM sessions AS ended
 		WHERE expires_at < ?1 AND EXISTS (SELECT 1 FROM sessions
