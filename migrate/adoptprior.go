@@ -60,7 +60,7 @@ func adoptBefore(
 	if matched == nil {
 		return 0, false, nil
 	}
-	return len(matched), true, stampOnly(ctx, conn, matched)
+	return len(matched), true, stampRows(ctx, conn, matched, "")
 }
 
 // withRan is migrations with only the post-adoption ones named in ran.

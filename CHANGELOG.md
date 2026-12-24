@@ -17,6 +17,19 @@ backwards from commits is a guess wearing a date.
 
 **Fixed: a JSON error is no longer cut short.** If a handler set `Content-Length` and then failed, the JSON error from `view.Fail`, `view.NotFound` or `view.Forbidden` kept that length. The handler's `Content-Length` is now removed.
 
+**Fixed: two instances starting together with different SQL for the same migration no longer both start.** The second instance now refuses to start and names the migration, as it does when it starts later. Before, it skipped the migration and started without warning.
+
+- This can stop an instance that used to start. If you see "was applied with different SQL", restore the migration's file and put the change in a new migration.
+- You see the same error if the migration's row in `rastrillo_migrations` has a blank `checksum`, even if the SQL is the same. Rastrillo never writes a blank one. Before you change the file or the row, check what that migration did to the database.
+
+**Fixed: an instance no longer refuses to start while another instance is setting up a new database.** It could stop with "this database has tables but no migration ledger". It now waits for the lock, then runs the remaining migrations.
+
+- If an instance waits longer than the busy timeout (5 seconds by default), it stops with "database is locked". Start it again.
+
+**Fixed: a migration that adds its own row to `rastrillo_migrations` now runs.** Before, its work was rolled back and it was skipped at every start, with no warning. Rastrillo now keeps the work and writes the correct row over the migration's own.
+
+- If your app has such a migration and your database has no record of it, it runs for the first time when you upgrade. Before you upgrade, check that its changes are still right for your database.
+
 ## v0.65.0
 
 **Added: agents offer you a design session.** When an agent builds you a new app, it now offers a short design session before it styles a page: a few questions, then two or three looks to choose from. If you say no, it still chooses a colour, a typeface and one idea that suit the app, and tells you what it chose. Either way, the look is written down in the app's `DESIGN.md`.

@@ -36,7 +36,8 @@ Three properties follow, and they matter on a platform that can SIGKILL
 a hibernating app mid-wake. A killed migration rolls back cleanly and
 the next wake retries. Progress survives across wakes. And two instances
 booting at once serialise, the loser re-checking the ledger and skipping
-instead of re-running or failing.
+instead of re-running or failing. If the winner ran different SQL for
+the same migration, the loser refuses to start and names the migration.
 
 The pinned connection is correctness, not speed. `PRAGMA foreign_keys`
 is per-connection, and SQLite's table rebuild has to toggle it outside
