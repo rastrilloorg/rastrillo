@@ -18141,7 +18141,6 @@ names sessions/refresh_test.go signedOut/c 1
 names sessions/refresh_test.go signedOut/w 1
 columns sessions/sessions.go 008239506291 1
 columns sessions/sessions.go 136f42212477 1
-columns sessions/sessions.go 25aa98d62d34 1
 columns sessions/sessions.go 2c957851faf8 1
 columns sessions/sessions.go 2fb9a57c4b64 1
 columns sessions/sessions.go 34f4e1647754 1
@@ -18160,7 +18159,7 @@ columns sessions/sessions.go de3f8ea45f9c 1
 columns sessions/sessions.go ef157890d65c 1
 columns sessions/sessions.go fa1ddfd40986 1
 columns sessions/sessions.go fafffb458b62 1
-file sessions/sessions.go - 593 Config.Reader, its default and a wrapped lookup query (#241)
+file sessions/sessions.go - 581 Config.Reader, its default and a wrapped lookup query (#241)
 names sessions/sessions.go Current/r 1
 names sessions/sessions.go NewToken/b 1
 names sessions/sessions.go SafeReturn/r 1
@@ -18186,7 +18185,6 @@ names sessions/sessions.go Sessions.SignIn/r 1
 names sessions/sessions.go Sessions.SignIn/s 1
 names sessions/sessions.go Sessions.SignIn/w 1
 names sessions/sessions.go Sessions.Signed/s 1
-names sessions/sessions.go Sessions.Sweep/s 1
 names sessions/sessions.go Sessions.admitting/r 1
 names sessions/sessions.go Sessions.admitting/s 1
 names sessions/sessions.go Sessions.admitting/w 1

@@ -41,6 +41,11 @@ backwards from commits is a guess wearing a date.
 - If your app has one user and signs in with an empty `Subject`, set a fixed one, such as `"owner"`. That person signs in again once after you upgrade.
 - If your app stores data under the subject, move what it stored under `""` to the new one.
 
+**Fixed: signing out reaches every copy of a session after a sweep.** `sessions.Sweep` deleted every ended session, even one that a live session was copied from. Signing out of the original then missed that copy. `Sweep` now keeps such a session until the copy has ended.
+
+- Copies made with `MintFor`, and so by `vault`, were never missed, because they end when their original does. This matters if your own SQL adds copies to the `sessions` table.
+- The kept row does not sign anyone in, and `List` does not show it.
+
 **Fixed: two instances starting together with different SQL for the same migration no longer both start.** The second instance now refuses to start and names the migration, as it does when it starts later. Before, it skipped the migration and started without warning.
 
 - This can stop an instance that used to start. If you see "was applied with different SQL", restore the migration's file and put the change in a new migration.

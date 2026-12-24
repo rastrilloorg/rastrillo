@@ -143,9 +143,10 @@ and LF from a URL before parsing it, so `/\t/evil.example` passes a bare
 sess.Sweep(time.Now())
 ```
 
-Deletes expired rows. Expired sessions are already refused on read, so
-this is hygiene rather than enforcement — call it from a periodic job or
-at boot.
+Deletes expired rows, except one that a live session was copied from:
+signing out needs it to find the copy. Expired sessions are already
+refused on read, so this is hygiene rather than enforcement — call it
+from a periodic job or at boot.
 
 ## Signed sessions for a hub
 
