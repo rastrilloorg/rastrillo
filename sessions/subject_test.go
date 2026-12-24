@@ -1,6 +1,7 @@
 package sessions_test
 
 import (
+	"context"
 	"database/sql"
 	"errors"
 	"net/http"
@@ -8,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"amadan.net/rastrillo/rastrillo/basepath"
 	"amadan.net/rastrillo/rastrillo/sessions"
 )
 
@@ -97,4 +99,65 @@ func TestAStoredSessionWithAnEmptySubjectIsNotCopiedOrListed(t *testing.T) {
 	if err != nil || len(listed) != 0 {
 		t.Errorf("List = %+v, %v, want none", listed, err)
 	}
+}
+
+// A store that cannot sign anyone in says that first: no subject would
+// help there.
+func TestAnEmptySubjectDoesNotHideWhyAStoreCannotSignIn(t *testing.T) {
+	rowStore, _ := newTestSessions(t, nil)
+	underBase := func(request *http.Request) (err error) {
+		config := basepath.Config{Origin: "https://a.test", Slug: "acme"}
+		config.Handler(http.HandlerFunc(
+			func(response http.ResponseWriter, request *http.Request) {
+				err = rowStore.SignIn(response, request, sessions.Session{})
+			})).ServeHTTP(httptest.NewRecorder(), request)
+		return err
+	}
+	request := httptest.NewRequest("POST", "https://a.test/acme/", nil)
+	if err := underBase(request); !errors.Is(err, sessions.ErrPathRouted) {
+		t.Errorf("under a base path: %v, want ErrPathRouted", err)
+	}
+	key, err := sessions.NewSigningKey("k1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, mode := range map[string]struct {
+		signed sessions.Signed
+		want   error
+	}{
+		"tenant": {sessions.Signed{}, sessions.ErrVerifyOnly},
+		"hub":    {sessions.Signed{Key: key}, sessions.ErrNoSubject},
+	} {
+		store := signedStore(t, key, mode.signed)
+		err := store.SignIn(httptest.NewRecorder(), request,
+			sessions.Session{})
+		if !errors.Is(err, mode.want) {
+			t.Errorf("%s: SignIn = %v, want %v", name, err, mode.want)
+		}
+		_, err = store.Mint(sessions.Session{})
+		if !errors.Is(err, sessions.ErrSigned) {
+			t.Errorf("%s: Mint = %v, want ErrSigned", name, err)
+		}
+	}
+}
+
+// signedStore is a store in signed mode that checks cookies against key.
+func signedStore(
+	t *testing.T, key *sessions.SigningKey, signed sessions.Signed,
+) *sessions.Sessions {
+	t.Helper()
+	keys, err := sessions.ParsePublicKeys(key.Public())
+	if err != nil {
+		t.Fatal(err)
+	}
+	signed.Name, signed.Keys = "app", keys
+	signed.Epoch = func(context.Context, string) (int64, error) {
+		return 0, nil
+	}
+	store, err := sessions.New(sessions.Config{
+		Origin: "https://a.test", Signed: &signed})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return store
 }

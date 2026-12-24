@@ -286,15 +286,15 @@ func (s *Sessions) revoke(hash string) error {
 // means the old token can never be replayed after a fresh SignIn. An
 // empty Subject gets ErrNoSubject and changes nothing.
 func (s *Sessions) SignIn(w http.ResponseWriter, r *http.Request, sess Session) error {
-	if sess.Subject == "" {
-		return ErrNoSubject
-	}
 	if s.cfg.Signed != nil {
 		return s.signedSignIn(w, r, sess)
 	}
 	if s.rowsOff(r) {
 		s.refusePathRouted("sign in", r)
 		return ErrPathRouted
+	}
+	if sess.Subject == "" {
+		return ErrNoSubject
 	}
 	if c, err := r.Cookie(s.CookieName()); err == nil {
 		if err := s.revoke(HashToken(c.Value)); err != nil {
