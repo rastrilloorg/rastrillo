@@ -39,4 +39,4 @@ Rastrillo is reviewed for security by three models from different providers, wit
 - Run it for every area, with all three reviewers, once a quarter. Also run it on a release that changes an A1 to A3 package (identity, authorization, API), once the last full run is a quarter old.
 - Findings stay private until they are fixed. Raw findings live in `~/.cache/rastrillo-security-review/`, never on a branch, a discussion or an issue. A confirmed critical or high fix is made in the private repository and reaches main in a release, with its advisory. Medium and low fixes are made in the open.
 - Put a summary of each review in `docs/security-reviews/`, with no detail that helps someone exploit a finding that is still open.
-- `hack/securityreview/areas.txt` must place every package. The run checks this and stops on a new package that is in no area and not skipped, so add each new package there in the change that creates it.
+- `hack/securityreview/areas.txt` must place every package. The run stops, and `make ci` fails, on a new package that is in no area and not skipped, so add each new package there in the change that creates it.
