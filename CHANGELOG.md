@@ -8,12 +8,27 @@ This file starts at v0.23.0. Earlier releases are in the git history and their
 tags; nothing has been reconstructed for them, because a changelog written
 backwards from commits is a guess wearing a date.
 
-## Unreleased
+## v0.66.0
 
-**Changed: a `PRAGMA` in a migration that `migrate.Apply` runs no longer changes your app's connection.** SQLite keeps a setting until the connection closes. So a `PRAGMA busy_timeout = 0` in one migration held for the migrations after it, and for everything your app wrote until it stopped, even when the migration failed. Now `Apply` restores the connection's settings after each migration. `Options.Migrations` and `rastrillo.OpenDB` do not change: a `PRAGMA` there still holds for your app.
+### Security advisory
 
-- If your app needs a `PRAGMA` setting, set it on the writer in your own code. A migration runs only once, so a setting it made never lasted beyond the next start.
-- If you pass `migrate.Pool` a pool with foreign keys off, they now stay off after a migration rebuilds a table. Before, the migration turned them on.
+v0.66.0 fixes three findings of medium severity and ten that are low. We found them while testing Rastrillo against its new spec and reviewing versions in other languages.
+
+- **Affected:** `amadan.net/rastrillo/rastrillo` v0.65.0 and earlier.
+- **Fixed in:** v0.66.0. Upgrade with the steps that follow.
+- **Medium:** clients that stop sending or reading, or that open many connections, could keep an app from answering.
+- **Medium:** password guesses sent at the same time could pass the limit on wrong ones.
+- **Medium:** many password sign-ins at once could use up the memory of a small server.
+
+See the full list and what each finding means for your app: [docs/security-reviews/2026-12-v0.66.0.md](https://github.com/rastrilloorg/rastrillo/blob/v0.66.0/docs/security-reviews/2026-12-v0.66.0.md).
+
+### Upgrading and what changed
+
+1. `go get amadan.net/rastrillo/rastrillo@v0.66.0`, then `go mod tidy`. Install the `rastrillo` command at the same version.
+2. Run `rastrillo generate`. Until then, `rastrillo generate --check` fails.
+3. If your app is behind a proxy, or has more than 1,000 live pages open at once, check `Options.MaxConnections`.
+4. If a backup or another program reads the database as a different user, see [the new file mode](https://rastrillo.org/docs/hosting-elsewhere#a-plain-server).
+5. Read the entries below that start with **Changed**. They can need a change in your code or your tests.
 
 **Changed: `Serve` ends stalled requests and responses after about 20 seconds.** If no part of a request body arrives for about 20 seconds, `Serve` ends the request. If the client does not read any part of the response for that long, `Serve` ends the response. Before, either could stay open for as long as the client liked. A request whose body keeps arriving still has no time limit, and neither has a handler at work, an event stream or a WebSocket.
 
@@ -29,12 +44,49 @@ backwards from commits is a guess wearing a date.
 - If a handler hijacks connections and never closes them, your app used to run out of files, and your host restarted it. Now `/healthz` still answers while other requests get a 503. Close these connections, or point your host's check at a route of your own.
 - Tests that use `rastrillo.Handler` have none of these limits, because it has no connections of its own.
 
-**Changed: a crash answers a JSON client in JSON.** When a handler panics, a client whose `Accept` header includes `application/json` now gets a 500 with `{"status":500,"ref":"k3f9tq"}`, as it already did from `view.Fail`. The `ref` is the one in the log line. Before, it got your HTML error page, or plain text if you had none.
+**Fixed: guesses sent at the same time are counted.** The password sign-in and sign-up counted a wrong guess after checking it, so many guesses sent at once were all checked. Each attempt now counts before the password is checked, and stops counting if it does not fail. So an address gets at most ten checks in fifteen minutes, even when the attempts arrive at the same time. `totp.Handlers.Confirm`, which turns on an authenticator app, does the same.
 
-- `Options.ErrorPage` is no longer called for these clients. If yours checks `Accept` to write its own JSON after a panic, that code no longer runs, so make sure your client can read the answer above.
-- Every other client still gets your error page, or plain text if you have none.
+- Sign-ups for one address sent at the same moment can now get a 429 where they got a 422. Nothing changes for a person who tries one password at a time.
 
-**Fixed: a JSON error is no longer cut short.** If a handler set `Content-Length` and then failed, the JSON error from `view.Fail`, `view.NotFound` or `view.Forbidden` kept that length. The handler's `Content-Length` is now removed.
+**Changed: at most two passwords are hashed at a time.** A new hash takes 19 MiB of memory, and checking a password takes what its stored hash asks for. Before, there was no limit on how many ran at once. Now two run and the others wait until one is done. The limit is per process and covers sign-in, sign-up and the ready-made passphrase pages.
+
+- `password.Hash` and `password.Verify` still work, and now wait too. In a handler, call the new `password.HashContext` and `password.VerifyContext` with `r.Context()`: they stop waiting when the client leaves. An error from `VerifyContext` means the password was not checked, so do not count it as a wrong one.
+- If a job hashes many passwords, sign-ins wait behind it. Run it when few people sign in.
+- When a client leaves before its password is checked, the guess is given back and nothing is logged.
+
+**Fixed: a session that ends while a form is still arriving is refused.** Rastrillo looked a session up when the headers arrived, and your action wrote when the body had. Someone who signed out in between could still save. The session is now looked up again at the end of the body. If it has ended, nothing is written. `visit.ReadBody`, `visit.ReadForm`, generated actions, and the token, passkey and authenticator pages answer 403 "signed out". The ready-made sign-in pages redirect the person to sign in.
+
+- Read the body before you begin a transaction, or give the store a `sessions.Config.Reader`. Without one it looks the session up through `Config.DB`, and `db.Open`'s writer has one connection, which your transaction holds.
+- If the database does not answer this second lookup within 3 seconds, the person gets a 500 with "Something went wrong. Please try again." The log says why.
+- `r.ParseForm` returns the new `sessions.ErrEnded` in this case, `sessions.Current` and `auth.From` find nobody, and `form.Parse` is not `OK`. A handler that checks one of these needs no change.
+- If a handler of yours reads JSON or calls `r.ParseMultipartForm`, call the new `sessions.StillSignedIn(r)` after it and before you write. These readers can stop before the end of the body. Answer `sessions.ErrEnded` with 403 and any other error with 500.
+- If your own middleware looks a session up with `sess.From` and passes it on, use the store's new method, `sess.WithSession(r, session)`, in place of `sessions.WithSession`.
+- Run `go tool rastrillo generate` after you upgrade. Generated actions now call the new `view.ReadForm`, and `rastrillo generate --check` fails until you do. Until then, an action that reads a URL-encoded form also writes nothing for an ended session, but answers 400.
+- A signed-in request with a body makes one more small read of the `sessions` table.
+- The API token page now answers "Bad request." for a form it cannot read, where it said "bad form", and takes at most 1 MiB.
+
+**Fixed: replacing a passphrase signs the person out everywhere else.** On the ready-made sign-in pages, a person's other sessions went on after they set a new passphrase, so someone who knew the old one stayed signed in. Those sessions now end. The browser that made the change stays signed in, and a first passphrase signs nobody out.
+
+- If your app has its own page to change a password, call `sess.RevokeOthers(r, subject)` after you store the new hash. `docs/site/passwords.md` shows how.
+- If your sessions are signed cookies, the other sessions do not end. To sign the person out everywhere, change the number your `Signed.Epoch` returns for them.
+
+**Changed: pages for signed-in people are not stored by the browser.** Your app now sends `Cache-Control: no-store` when the request has a session cookie or the response sets a cookie. Before, the browser could keep a page and show it after the person signed out. This covers your error pages too.
+
+- Your own `Cache-Control` wins, wherever you set it. Files from `Assets.Handler` and live updates keep theirs.
+- If you serve files with `http.FileServer`, or pages with only an `ETag`, a signed-in person's browser now downloads them every time. Set a `Cache-Control` for them, such as `private, no-cache`. To send none, set `w.Header()["Cache-Control"] = nil`.
+- When a signed-in person presses Back, the browser may load the page again, and text they typed but did not send may be gone. If a page has a long form, set `private, no-cache` on it.
+- If a test compares a whole response header, it may need the new line.
+- A type assertion for `http.Pusher` or `http.CloseNotifier` on the response writer now fails. Use `request.Context()` to learn that the client left, and `http.ResponseController` for what the writer can do.
+
+**Changed: only the app's user can read a new database file.** `db.Open`, `rastrillo.OpenDB` and `Options.DBPath` now make a new file with mode 0600, and SQLite gives its `-wal` and `-shm` the same. Before, every user on the machine could read it if the directory's permissions and your umask allowed it. A file that is already there keeps its mode.
+
+- If a backup or another program reads the database as a different user, it cannot open a new one. Run it as the app's user, or share a group. [Hosting elsewhere](/docs/hosting-elsewhere#a-plain-server) has the steps.
+- To make an existing database private, stop the app and run `chmod 600` on the file, its `-wal` and its `-shm`. If systemd runs your app with `StateDirectory`, add `StateDirectoryMode=0700` to the service.
+
+**Changed: a `PRAGMA` in a migration that `migrate.Apply` runs no longer changes your app's connection.** SQLite keeps a setting until the connection closes. So a `PRAGMA busy_timeout = 0` in one migration held for the migrations after it, and for everything your app wrote until it stopped, even when the migration failed. Now `Apply` restores the connection's settings after each migration. `Options.Migrations` and `rastrillo.OpenDB` do not change: a `PRAGMA` there still holds for your app.
+
+- If your app needs a `PRAGMA` setting, set it on the writer in your own code. A migration runs only once, so a setting it made never lasted beyond the next start.
+- If you pass `migrate.Pool` a pool with foreign keys off, they now stay off after a migration rebuilds a table. Before, the migration turned them on.
 
 **Fixed: `csrf.Exempt` matches only the exact path you name.** It used to match an encoded spelling too, such as `/%68ook` for `/hook`, which your router can send to another route. Requests to that spelling now get CSRF protection. A path with a space or an accent still works, sent the way a URL has to encode it: `/caf%C3%A9` for `/café`.
 
@@ -66,6 +118,49 @@ backwards from commits is a guess wearing a date.
 - Copies made with `MintFor`, including those `vault` makes, were never missed, because they end when their original does. This matters if your own SQL adds copies to the `sessions` table.
 - If it does, write `expires_at` in UTC, with whole seconds and ending in `Z`, such as `2026-12-24T12:00:00Z`. `Sweep` compares it as text, so it can take a live session for an ended one if its time is written another way.
 - The kept row does not sign anyone in, and `List` does not show it.
+
+**Changed: a crash answers a JSON client in JSON.** When a handler panics, a client whose `Accept` header includes `application/json` now gets a 500 with `{"status":500,"ref":"k3f9tq"}`, as it already did from `view.Fail`. The `ref` is the one in the log line. Before, it got your HTML error page, or plain text if you had none.
+
+- `Options.ErrorPage` is no longer called for these clients. If yours checks `Accept` to write its own JSON after a panic, that code no longer runs, so make sure your client can read the answer above.
+- Every other client still gets your error page, or plain text if you have none.
+
+**Fixed: a JSON error is no longer cut short.** If a handler set `Content-Length` and then failed, the JSON error from `view.Fail`, `view.NotFound` or `view.Forbidden` kept that length. The handler's `Content-Length` is now removed.
+
+**Changed: a generated form that is refused answers 422.** The pages that `rastrillo generate` writes from a manifest showed the form again with status 400. They now answer 422, as `action.RefusedShowing` does. A body that cannot be read still gets a 400.
+
+- Run `go tool rastrillo generate` after you upgrade. Until you do, `rastrillo generate --check` fails, and the pages answer 400.
+- If a test, or a program that posts to these pages, expects 400 for a refused field, change it to 422. `live.js` treats both alike.
+- An action you ejected and edited by hand keeps its status. The parity test accepts both 400 and 422.
+
+**Changed: a new migration that holds a zero byte stops the start.** SQLite skips everything after a zero byte and reports no error, so part of the file never ran, and Rastrillo recorded the whole file as done. Rastrillo now stops before it runs that file. The error names the migration and the line. Remove the byte and start again.
+
+- A database that has already run such a file still starts, as long as you leave the file as it is and the database has its row in `rastrillo_migrations`. Put the statements that were skipped in a new migration.
+- `Options.Migrations` and `rastrillo.OpenDB` run their SQL at every start, so a zero byte there now stops every start until you remove it. Do not only remove the byte: if a statement before it is an `ALTER TABLE ... ADD COLUMN` that has already run, the rest of that entry is still skipped. Put the statements that come after the byte in an entry of their own. They then run for the first time, so check them first.
+- A new database stops at that file, because it has not run it yet. `rastrillo generate`, `rastrillo migration` and `migrate.Replay` stop at it too. If you also have databases that ran it, remove the zero byte and everything after it, and put the new file's `migrate.Checksum` in the migration's row in `rastrillo_migrations` in each of them.
+
+**Changed: a `?` in the path of a new database is part of the file's name.** With `-db '/data/a?b.db'`, Rastrillo opened `/data/a`, and "database is locked" came at once instead of after 5 seconds. It now opens `/data/a?b.db`. This holds for `Options.DBPath`, `rastrillo.OpenDB` and `db.Open`. In a path that starts with `file:` or `:memory:`, what follows the `?` is still read as options.
+
+- If your data is already in the file with the cut name, `/data/a`, and no file has the full name, your app still opens `/data/a`. It logs a warning that names both. Stop the app, then rename the database file and its `-wal` file, if present, to match the full path, or change the path to the existing file.
+- If you put options in the path, such as `app.db?_pragma=cache_size(-8000)`, an existing `app.db` still opens, with the same warning. The driver's own options, such as `_pragma`, `_time_format` and `_txlock`, now all take effect. Before, the last one stopped the start or was lost. If `app.db` does not exist, Rastrillo creates a file whose name includes the options, and does not apply them. So start the app once with the plain path, `app.db`, before you add options.
+- SQLite's own options, such as `mode=ro`, do nothing in a plain path. Pass `file:app.db?mode=ro` to `rastrillo.OpenDB` or `db.Open` instead, for a database that your app has opened before. Do not use a `file:` path for `Options.DBPath` or `-db` when `$STATE_DIRECTORY` is set, because Rastrillo puts that directory in front of it.
+
+**Changed: a page from `routes.Get` answers `HEAD`.** It runs your action and answers with its status and headers, without the body. `Content-Length` can be missing. Before, it answered 405, unless your app used chi's `middleware.GetHead`.
+
+- `HEAD` runs your guards and your action in full. If a `GET` action changes something, such as using up a one-time link, `HEAD` now does it too. Move that to a `POST`, or register your own `HEAD` route for that path.
+- The request's method is still `HEAD`. If an action, a guard or middleware does something only for `GET`, check that it is right for `HEAD` too.
+- If a `Get` action streams, a `HEAD` can now hold that connection open with nothing to send. Return early for `HEAD`, or register your own `HEAD` route for that path.
+- Your own `HEAD` routes still answer, including a route that matches many paths, such as `/*`. Test it if you have a `HEAD` route for everything under a router that you mount, on the parent of that router.
+- A `GET` route from `routes.Handle` still answers 405. In a scaffolded app that includes `/signin`, `/account/signin`, the faster sign-in offer and, if you mounted it, the page for API tokens.
+- Call `action.NewRoutes` before you register a route on the router or call its `With` or `Group`, and pass it the router itself. Otherwise `HEAD` can still get a 405.
+- Put middleware that changes the path, such as chi's `StripSlashes`, on the router before you call `NewRoutes`. Otherwise `HEAD` can reach another route than `GET` does.
+- If you mount one route table inside another, each decides for itself. Where their paths overlap, `HEAD` can reach another page than `GET`.
+- The gate in `signin` now sends a `HEAD` for a page to the sign-up step that a `GET` is sent to.
+- If your app uses `middleware.GetHead`, `HEAD` already ran your `GET` routes, those from `routes.Handle` too. Two things change for it: the gate in `signin`, and the page at a `Route`'s own prefix, which got a 405.
+- If a test expects 405 for `HEAD` on a page, update it.
+
+**Changed: a static file no longer answers at a path with an extra slash or dot in it.** `/static/app.css/`, `/static/%2e/app.css` and `/static/%2fapp.css` used to serve `/static/app.css` too. They now get a 404. `/static//app.css` and `/static/./app.css` still redirect to the plain path.
+
+- The links that `Assets.Path` makes for your files do not change. If you wrote a link to a static file by hand, check that it has no extra slash or dot. Check the names you pass to `Assets.Path` too: if no file has that exact name, `Assets.Path` returns `/` and the name you passed in.
 
 **Fixed: `field-textarea` keeps a line break at the start of its value.** HTML removes the first line break inside a textarea. This made `field-textarea` lose a leading line break whenever it displayed and submitted the value. `rte-field` already kept it.
 
@@ -102,73 +197,9 @@ backwards from commits is a guess wearing a date.
 
 **Fixed: signing in sends one session cookie.** When the browser still had a cookie for a session that had ended, the answer to a sign-in held two: one that cleared the old session and one for the new. It now holds only the new one.
 
-**Changed: a new migration that holds a zero byte stops the start.** SQLite skips everything after a zero byte and reports no error, so part of the file never ran, and Rastrillo recorded the whole file as done. Rastrillo now stops before it runs that file. The error names the migration and the line. Remove the byte and start again.
-
-- A database that has already run such a file still starts, as long as you leave the file as it is and the database has its row in `rastrillo_migrations`. Put the statements that were skipped in a new migration.
-- `Options.Migrations` and `rastrillo.OpenDB` run their SQL at every start, so a zero byte there now stops every start until you remove it. Do not only remove the byte: if a statement before it is an `ALTER TABLE ... ADD COLUMN` that has already run, the rest of that entry is still skipped. Put the statements that come after the byte in an entry of their own. They then run for the first time, so check them first.
-- A new database stops at that file, because it has not run it yet. `rastrillo generate`, `rastrillo migration` and `migrate.Replay` stop at it too. If you also have databases that ran it, remove the zero byte and everything after it, and put the new file's `migrate.Checksum` in the migration's row in `rastrillo_migrations` in each of them.
-
-**Changed: a `?` in the path of a new database is part of the file's name.** With `-db '/data/a?b.db'`, Rastrillo opened `/data/a`, and "database is locked" came at once instead of after 5 seconds. It now opens `/data/a?b.db`. This holds for `Options.DBPath`, `rastrillo.OpenDB` and `db.Open`. In a path that starts with `file:` or `:memory:`, what follows the `?` is still read as options.
-
-- If your data is already in the file with the cut name, `/data/a`, and no file has the full name, your app still opens `/data/a`. It logs a warning that names both. Stop the app, then rename the database file and its `-wal` file, if present, to match the full path, or change the path to the existing file.
-- If you put options in the path, such as `app.db?_pragma=cache_size(-8000)`, an existing `app.db` still opens, with the same warning. The driver's own options, such as `_pragma`, `_time_format` and `_txlock`, now all take effect. Before, the last one stopped the start or was lost. If `app.db` does not exist, Rastrillo creates a file whose name includes the options, and does not apply them. So start the app once with the plain path, `app.db`, before you add options.
-- SQLite's own options, such as `mode=ro`, do nothing in a plain path. Pass `file:app.db?mode=ro` to `rastrillo.OpenDB` or `db.Open` instead, for a database that your app has opened before. Do not use a `file:` path for `Options.DBPath` or `-db` when `$STATE_DIRECTORY` is set, because Rastrillo puts that directory in front of it.
-
 **Fixed: an incomplete file upload is refused.** If a `multipart/form-data` body stopped between two fields, `ReadForm` and `ReadBody` took it for a whole form, and your action could save half of it. They now answer 400 "Bad request.". The check is skipped if middleware parsed the body first, or if the `Content-Type` header is written in a way that only Go's form parser accepts.
 
 - If your own program posts such a form, make sure it ends the body with the closing boundary, `--boundary--`. Browsers always do, and so does Go's `multipart.Writer` when you call `Close`.
-
-**Changed: a page from `routes.Get` answers `HEAD`.** It runs your action and answers with its status and headers, without the body. `Content-Length` can be missing. Before, it answered 405, unless your app used chi's `middleware.GetHead`.
-
-- `HEAD` runs your guards and your action in full. If a `GET` action changes something, such as using up a one-time link, `HEAD` now does it too. Move that to a `POST`, or register your own `HEAD` route for that path.
-- The request's method is still `HEAD`. If an action, a guard or middleware does something only for `GET`, check that it is right for `HEAD` too.
-- If a `Get` action streams, a `HEAD` can now hold that connection open with nothing to send. Return early for `HEAD`, or register your own `HEAD` route for that path.
-- Your own `HEAD` routes still answer, including a route that matches many paths, such as `/*`. Test it if you have a `HEAD` route for everything under a router that you mount, on the parent of that router.
-- A `GET` route from `routes.Handle` still answers 405. In a scaffolded app that includes `/signin`, `/account/signin`, the faster sign-in offer and, if you mounted it, the page for API tokens.
-- Call `action.NewRoutes` before you register a route on the router or call its `With` or `Group`, and pass it the router itself. Otherwise `HEAD` can still get a 405.
-- Put middleware that changes the path, such as chi's `StripSlashes`, on the router before you call `NewRoutes`. Otherwise `HEAD` can reach another route than `GET` does.
-- If you mount one route table inside another, each decides for itself. Where their paths overlap, `HEAD` can reach another page than `GET`.
-- The gate in `signin` now sends a `HEAD` for a page to the sign-up step that a `GET` is sent to.
-- If your app uses `middleware.GetHead`, `HEAD` already ran your `GET` routes, those from `routes.Handle` too. Two things change for it: the gate in `signin`, and the page at a `Route`'s own prefix, which got a 405.
-- If a test expects 405 for `HEAD` on a page, update it.
-
-**Changed: a static file no longer answers at a path with an extra slash or dot in it.** `/static/app.css/`, `/static/%2e/app.css` and `/static/%2fapp.css` used to serve `/static/app.css` too. They now get a 404. `/static//app.css` and `/static/./app.css` still redirect to the plain path.
-
-- The links that `Assets.Path` makes for your files do not change. If you wrote a link to a static file by hand, check that it has no extra slash or dot. Check the names you pass to `Assets.Path` too: if no file has that exact name, `Assets.Path` returns `/` and the name you passed in.
-
-**Fixed: guesses sent at the same time are counted.** The password sign-in and sign-up counted a wrong guess after checking it, so many guesses sent at once were all checked. Each attempt now counts before the password is checked, and stops counting if it does not fail. So an address gets at most ten checks in fifteen minutes, even when the attempts arrive at the same time. `totp.Handlers.Confirm`, which turns on an authenticator app, does the same.
-
-- Sign-ups for one address sent at the same moment can now get a 429 where they got a 422. Nothing changes for a person who tries one password at a time.
-
-**Changed: at most two passwords are hashed at a time.** A new hash takes 19 MiB of memory, and checking a password takes what its stored hash asks for. Before, there was no limit on how many ran at once. Now two run and the others wait until one is done. The limit is per process and covers sign-in, sign-up and the ready-made passphrase pages.
-
-- `password.Hash` and `password.Verify` still work, and now wait too. In a handler, call the new `password.HashContext` and `password.VerifyContext` with `r.Context()`: they stop waiting when the client leaves. An error from `VerifyContext` means the password was not checked, so do not count it as a wrong one.
-- If a job hashes many passwords, sign-ins wait behind it. Run it when few people sign in.
-- When a client leaves before its password is checked, the guess is given back and nothing is logged.
-
-**Fixed: a session that ends while a form is still arriving is refused.** Rastrillo looked a session up when the headers arrived, and your action wrote when the body had. Someone who signed out in between could still save. The session is now looked up again at the end of the body. If it has ended, nothing is written. `visit.ReadBody`, `visit.ReadForm`, generated actions, and the token, passkey and authenticator pages answer 403 "signed out". The ready-made sign-in pages redirect the person to sign in.
-
-- Read the body before you begin a transaction, or give the store a `sessions.Config.Reader`. Without one it looks the session up through `Config.DB`, and `db.Open`'s writer has one connection, which your transaction holds.
-- If the database does not answer this second lookup within 3 seconds, the person gets a 500 with "Something went wrong. Please try again." The log says why.
-- `r.ParseForm` returns the new `sessions.ErrEnded` in this case, `sessions.Current` and `auth.From` find nobody, and `form.Parse` is not `OK`. A handler that checks one of these needs no change.
-- If a handler of yours reads JSON or calls `r.ParseMultipartForm`, call the new `sessions.StillSignedIn(r)` after it and before you write. These readers can stop before the end of the body. Answer `sessions.ErrEnded` with 403 and any other error with 500.
-- If your own middleware looks a session up with `sess.From` and passes it on, use the store's new method, `sess.WithSession(r, session)`, in place of `sessions.WithSession`.
-- Run `go tool rastrillo generate` after you upgrade. Generated actions now call the new `view.ReadForm`, and `rastrillo generate --check` fails until you do. Until then, an action that reads a URL-encoded form also writes nothing for an ended session, but answers 400.
-- A signed-in request with a body makes one more small read of the `sessions` table.
-- The API token page now answers "Bad request." for a form it cannot read, where it said "bad form", and takes at most 1 MiB.
-
-**Fixed: replacing a passphrase signs the person out everywhere else.** On the ready-made sign-in pages, a person's other sessions went on after they set a new passphrase, so someone who knew the old one stayed signed in. Those sessions now end. The browser that made the change stays signed in, and a first passphrase signs nobody out.
-
-- If your app has its own page to change a password, call `sess.RevokeOthers(r, subject)` after you store the new hash. `docs/site/passwords.md` shows how.
-- If your sessions are signed cookies, the other sessions do not end. To sign the person out everywhere, change the number your `Signed.Epoch` returns for them.
-
-**Changed: pages for signed-in people are not stored by the browser.** Your app now sends `Cache-Control: no-store` when the request has a session cookie or the response sets a cookie. Before, the browser could keep a page and show it after the person signed out. This covers your error pages too.
-
-- Your own `Cache-Control` wins, wherever you set it. Files from `Assets.Handler` and live updates keep theirs.
-- If you serve files with `http.FileServer`, or pages with only an `ETag`, a signed-in person's browser now downloads them every time. Set a `Cache-Control` for them, such as `private, no-cache`. To send none, set `w.Header()["Cache-Control"] = nil`.
-- When a signed-in person presses Back, the browser may load the page again, and text they typed but did not send may be gone. If a page has a long form, set `private, no-cache` on it.
-- If a test compares a whole response header, it may need the new line.
-- A type assertion for `http.Pusher` or `http.CloseNotifier` on the response writer now fails. Use `request.Context()` to learn that the client left, and `http.ResponseController` for what the writer can do.
 
 **Fixed: a second start waits for the first one's migrations.** An instance that started while another was running migrations stopped after 5 seconds with "database is locked". `migrate.Apply` now waits for as long as the other instance keeps finishing migrations, and up to 30 seconds for each one. After that it stops, and the error says that another process holds the database's write lock.
 
@@ -182,17 +213,6 @@ backwards from commits is a guess wearing a date.
 - After a rebuild, a row in any other table that points at a missing row still stops the start. The error names the table.
 - `Apply` does not check the table that has such a key, nor the other keys of that table, even after a later migration adds the index. To check it yourself, run `PRAGMA foreign_key_check` once the index is there.
 - SQLite itself still refuses to write to such a table while foreign keys are on, until the index is there.
-
-**Changed: only the app's user can read a new database file.** `db.Open`, `rastrillo.OpenDB` and `Options.DBPath` now make a new file with mode 0600, and SQLite gives its `-wal` and `-shm` the same. Before, every user on the machine could read it if the directory's permissions and your umask allowed it. A file that is already there keeps its mode.
-
-- If a backup or another program reads the database as a different user, it cannot open a new one. Run it as the app's user, or share a group. [Hosting elsewhere](/docs/hosting-elsewhere#a-plain-server) has the steps.
-- To make an existing database private, stop the app and run `chmod 600` on the file, its `-wal` and its `-shm`. If systemd runs your app with `StateDirectory`, add `StateDirectoryMode=0700` to the service.
-
-**Changed: a generated form that is refused answers 422.** The pages that `rastrillo generate` writes from a manifest showed the form again with status 400. They now answer 422, as `action.RefusedShowing` does. A body that cannot be read still gets a 400.
-
-- Run `go tool rastrillo generate` after you upgrade. Until you do, `rastrillo generate --check` fails, and the pages answer 400.
-- If a test, or a program that posts to these pages, expects 400 for a refused field, change it to 422. `live.js` treats both alike.
-- An action you ejected and edited by hand keeps its status. The parity test accepts both 400 and 422.
 
 ## v0.65.0
 
