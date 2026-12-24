@@ -10,6 +10,7 @@ import (
 
 	"amadan.net/rastrillo/rastrillo/basepath"
 	"amadan.net/rastrillo/rastrillo/crypto"
+	"amadan.net/rastrillo/rastrillo/internal/lookagain"
 	"amadan.net/rastrillo/rastrillo/sessions"
 )
 
@@ -192,6 +193,8 @@ func (h Handoff) Restore(w http.ResponseWriter, r *http.Request) {
 	if signin == "" {
 		signin = "/signin"
 	}
+	// The token signs the person in, whatever session they had.
+	lookagain.Quiet(r)
 	r.Body = http.MaxBytesReader(w, r.Body, maxRestoreBytes)
 	token := r.PostFormValue("token")
 	if token == "" {

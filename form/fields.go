@@ -5,6 +5,7 @@ import (
 	"strings"
 	"time"
 
+	"amadan.net/rastrillo/rastrillo/internal/lookagain"
 	"amadan.net/rastrillo/rastrillo/number"
 )
 
@@ -184,10 +185,11 @@ type Parsed struct {
 //
 // Parse reads via r.PostFormValue (which parses the form on first
 // use); callers that want a body-size cap or a 400 on a malformed
-// body wrap r.Body and call r.ParseForm first, as the generated
-// actions do.
+// body wrap r.Body and call r.ParseForm first, as view.ReadForm and
+// the generated actions do. When the person's session ended while the
+// body arrived, Errors has "signed out" under "", the whole form's key.
 func Parse(r *http.Request, fields ...Field) *Parsed {
-	p := newParsed()
+	p := parsedOf(r)
 	for _, f := range fields {
 		raw := r.PostFormValue(f.Name)
 		switch f.Kind {
@@ -291,6 +293,18 @@ func (parsed *Parsed) parseText(field Field, value string) {
 	if value == "" {
 		parsed.errs[field.Name] = Humanize(field.Name) + " is required"
 	}
+}
+
+// parsedOf reads the body, and refuses the whole form when the person's
+// session ended meanwhile: with every value gone, a handler that goes by
+// OK would otherwise write blanks for someone who is signed out.
+func parsedOf(request *http.Request) *Parsed {
+	parsed := newParsed()
+	_ = request.PostFormValue("")
+	if err := lookagain.After(request); err != nil {
+		parsed.errs[""] = err.Error()
+	}
+	return parsed
 }
 
 // newParsed is a Parsed with every map made, so a field's result is

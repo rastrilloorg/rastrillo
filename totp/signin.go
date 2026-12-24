@@ -6,6 +6,7 @@ import (
 	"net/url"
 	"time"
 
+	"amadan.net/rastrillo/rastrillo/internal/lookagain"
 	"amadan.net/rastrillo/rastrillo/secondfactor"
 	"amadan.net/rastrillo/rastrillo/sessions"
 )
@@ -25,6 +26,7 @@ func (handlers *Handlers) SignIn(
 	if handlers.pathRouted(response, request) {
 		return
 	}
+	lookagain.Quiet(request) // the half-session is what counts here
 	pending, ok := handlers.halfSession(response, request)
 	if !ok {
 		return
@@ -119,8 +121,13 @@ func (handlers *Handlers) StepUp(
 	if !ok {
 		return
 	}
-	step, err := handlers.guess(session.Subject, session.Subject,
-		request.PostFormValue("code"))
+	request = handlers.cfg.Sessions.WithSession(request, session)
+	code := request.PostFormValue("code")
+	if ended := sessions.StillSignedIn(request); ended != nil {
+		http.Error(response, ended.Error(), http.StatusForbidden)
+		return
+	}
+	step, err := handlers.guess(session.Subject, session.Subject, code)
 	if err != nil && !errors.Is(err, ErrSlowed) {
 		handlers.fail(response, "verify", err)
 		return

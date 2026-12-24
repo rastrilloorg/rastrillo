@@ -84,6 +84,7 @@ agents    sessions/actor.go
 core      sessions/cookie.go
 go-only   sessions/declare.go    declares its table for the coming audit log
 core      sessions/fresh.go
+core      sessions/lookagain.go
 sign-in   sessions/inventory.go
 sealed    sessions/mintfor.go
 platform  sessions/refresh.go
@@ -97,6 +98,7 @@ core      sessions/sweep.go
 sign-in   auth
 sign-in   clientip
 sign-in   internal/guesslimit
+sign-in   internal/lookagain
 sign-in   internal/sealedcookie
 sign-in   internal/sqllimit
 sign-in   lastsignin
@@ -205,6 +207,7 @@ go-only   internal/appname       checks the name of a new Go app
 go-only   internal/apppackage    finds an app's Go package
 go-only   internal/budgetfile    reads the budgets of a Go app
 go-only   internal/budgetrun     times Go tests
+go-only   internal/latebody      helps Go tests
 go-only   internal/budgetsize    counts lines of Go
 go-only   internal/capturemode   writes templates out for rastrillo generate
 go-only   internal/checkconfig   answers rastrillo doctor's question to a binary

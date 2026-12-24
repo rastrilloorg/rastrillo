@@ -16,6 +16,7 @@ import (
 
 	"amadan.net/rastrillo/rastrillo/clientip"
 	"amadan.net/rastrillo/rastrillo/csrf"
+	"amadan.net/rastrillo/rastrillo/internal/lookagain"
 	"amadan.net/rastrillo/rastrillo/sessions"
 )
 
@@ -249,6 +250,7 @@ func (server *Server) deviceEnter(
 		server.errorPage(response, request, http.StatusForbidden, msgCrossSite)
 		return
 	}
+	lookagain.Quiet(request) // signedIn, below, asks.
 	request.Body = http.MaxBytesReader(response, request.Body, maxAnswer)
 	if err := request.ParseForm(); err != nil {
 		server.errorPage(response, request, http.StatusBadRequest, msgBadForm)

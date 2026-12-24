@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 
+	"amadan.net/rastrillo/rastrillo/internal/lookagain"
 	"amadan.net/rastrillo/rastrillo/sessions"
 )
 
@@ -52,4 +53,14 @@ func (auth *Auth) refuseAdmission(response http.ResponseWriter,
 	}
 	http.Error(response, "This address is verified but not admitted here.",
 		http.StatusForbidden)
+}
+
+// From returns the identity RequireSession resolved for this request, and
+// none once its body has shown that the session has ended.
+func From(request *http.Request) (Identity, bool) {
+	identity, ok := request.Context().Value(identityCtxKey{}).(Identity)
+	if !ok || lookagain.Ended(request) {
+		return Identity{}, false
+	}
+	return identity, true
 }

@@ -11,6 +11,7 @@ import (
 	"amadan.net/rastrillo/rastrillo/basepath"
 	"amadan.net/rastrillo/rastrillo/clientip"
 	"amadan.net/rastrillo/rastrillo/csrf"
+	"amadan.net/rastrillo/rastrillo/internal/lookagain"
 	"amadan.net/rastrillo/rastrillo/lastsignin"
 	"amadan.net/rastrillo/rastrillo/pow"
 	"amadan.net/rastrillo/rastrillo/sessions"
@@ -160,7 +161,8 @@ const maxFormBytes = 64 << 10
 // tenant under a base path signs nobody in, a cross-site post is
 // refused, the body is bounded, and the proof is checked before any
 // field is read, as auth does, so a malformed body cannot slip past the
-// guard's bounds.
+// guard's bounds. Nobody needs a session here, so one that ends while the
+// body arrives does not stop them.
 func (signins *Signins) admitsTheRequest(
 	response http.ResponseWriter, request *http.Request, way secretWay,
 ) bool {
@@ -173,6 +175,7 @@ func (signins *Signins) admitsTheRequest(
 			http.StatusForbidden)
 		return false
 	}
+	lookagain.Quiet(request)
 	request.Body = http.MaxBytesReader(response, request.Body, maxFormBytes)
 	if signins.config.Proof == nil {
 		return true

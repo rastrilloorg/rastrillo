@@ -13,6 +13,7 @@ import (
 
 	rastrillo "amadan.net/rastrillo/rastrillo"
 	"amadan.net/rastrillo/rastrillo/csrf"
+	"amadan.net/rastrillo/rastrillo/internal/lookagain"
 	"amadan.net/rastrillo/rastrillo/sessions"
 )
 
@@ -306,6 +307,8 @@ func (server *Server) answerForm(
 		server.errorPage(response, request, http.StatusForbidden, msgCrossSite)
 		return form, false
 	}
+	// Who is signed in is asked after this, on a page that can say so.
+	lookagain.Quiet(request)
 	request.Body = http.MaxBytesReader(response, request.Body, maxAnswer)
 	if err := request.ParseForm(); err != nil {
 		server.errorPage(response, request, http.StatusBadRequest, msgBadForm)

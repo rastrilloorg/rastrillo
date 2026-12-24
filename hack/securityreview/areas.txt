@@ -15,6 +15,7 @@ a1 crypto
 a1 flash
 a1 internal/apporigin
 a1 internal/guesslimit
+a1 internal/lookagain
 a1 internal/returnto
 a1 internal/sealedcookie
 a1 keyring
@@ -152,6 +153,7 @@ skip harness browser test rig
 skip internal/basepathe2e browser test of scaffolded apps
 skip internal/checkconfig/guardtest test of the guard
 skip internal/joinedcss tests only
+skip internal/latebody test helper
 skip internal/scaffoldcheck tests of scaffolded apps
 skip internal/tablerows test helper
 skip locales/localestest/crosspack locale fallback tests

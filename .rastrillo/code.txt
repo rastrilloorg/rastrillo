@@ -386,7 +386,7 @@ columns apitoken/handlers.go f09ef89d6f08 1
 columns apitoken/handlers.go f2badf1307a9 2
 columns apitoken/handlers.go f6fad29ef4f5 1
 columns apitoken/handlers.go fb2e7898a84f 1
-func apitoken/handlers.go Handlers.Create 51
+func apitoken/handlers.go Handlers.Create 50
 names apitoken/handlers.go -/d 1
 names apitoken/handlers.go -/r 1
 names apitoken/handlers.go -/w 1
@@ -1457,7 +1457,7 @@ columns auth/handlers.go cba9cabbe3eb 1
 columns auth/handlers.go d30af5647455 1
 columns auth/handlers.go fb732dda3cb5 1
 columns auth/handlers.go ffb560e2308f 1
-file auth/handlers.go - 550
+file auth/handlers.go - 544
 func auth/handlers.go Auth.Begin 54
 names auth/handlers.go Auth.AnswerAsSent/a 1
 names auth/handlers.go Auth.AnswerAsSent/r 1
@@ -1514,7 +1514,6 @@ names auth/handlers.go Auth.redirect/r 1
 names auth/handlers.go Auth.redirect/w 1
 names auth/handlers.go Auth.signinAgain/a 1
 names auth/handlers.go Auth.signinAgain/r 1
-names auth/handlers.go From/r 1
 names auth/handlers.go identityFrom/s 1
 names auth/handlers.go postedReturnTo/r 1
 columns auth/keymail.go 279a7e0bf9f9 1
@@ -9087,12 +9086,12 @@ columns internal/generate/actions.go fe70296b5a07 2
 columns internal/generate/actions.go fe826ddcb5f2 1
 columns internal/generate/actions.go fef993fd7884 1
 columns internal/generate/actions.go ff59527a387a 1
-file internal/generate/actions.go - 1277
+file internal/generate/actions.go - 1273
 func internal/generate/actions.go actionIndexGET 170
-func internal/generate/actions.go actionIndexPOST 50
+func internal/generate/actions.go actionIndexPOST 48
 func internal/generate/actions.go filterHelperFuncs 54
 func internal/generate/actions.go listViewTypes 48
-func internal/generate/actions.go updatePOST 134
+func internal/generate/actions.go updatePOST 132
 names internal/generate/actions.go Doors/r 1
 names internal/generate/actions.go Doors/s 1
 names internal/generate/actions.go EmitActions/r 1
@@ -14639,7 +14638,6 @@ columns passkey/passkey.go 9946517d1bc7 1
 columns passkey/passkey.go a4207faa5692 1
 columns passkey/passkey.go a648e22f471c 1
 columns passkey/passkey.go ad71d59cd288 1
-columns passkey/passkey.go af1bf8316c9e 1
 columns passkey/passkey.go afcc097bb1c3 1
 columns passkey/passkey.go b0ecb0830690 1
 columns passkey/passkey.go b43c8507033e 1
@@ -14654,7 +14652,7 @@ columns passkey/passkey.go d21909e74cdb 1
 columns passkey/passkey.go e88558e174eb 1
 columns passkey/passkey.go fdfbcd2aee00 1
 columns passkey/passkey.go ffc51503d80d 1
-file passkey/passkey.go - 738
+file passkey/passkey.go - 733
 func passkey/passkey.go Handlers.DiscoverFinish 50
 func passkey/passkey.go Handlers.RegisterFinish 72
 func passkey/passkey.go Handlers.assert 46
@@ -14696,8 +14694,6 @@ names passkey/passkey.go Handlers.badRequest/r 1
 names passkey/passkey.go Handlers.badRequest/w 1
 names passkey/passkey.go Handlers.begin/h 1
 names passkey/passkey.go Handlers.begin/w 1
-names passkey/passkey.go Handlers.current/h 1
-names passkey/passkey.go Handlers.current/r 1
 names passkey/passkey.go Handlers.fail/h 1
 names passkey/passkey.go Handlers.fail/w 1
 names passkey/passkey.go Handlers.pathRouted/h 1
@@ -18120,7 +18116,6 @@ columns sessions/sessions.go 008239506291 1
 columns sessions/sessions.go 136f42212477 1
 columns sessions/sessions.go 2c957851faf8 1
 columns sessions/sessions.go 2fb9a57c4b64 1
-columns sessions/sessions.go 34f4e1647754 1
 columns sessions/sessions.go 3b208a36a886 1
 columns sessions/sessions.go 46731f7fa869 1
 columns sessions/sessions.go 5a965c71d03c 1
@@ -18130,13 +18125,12 @@ columns sessions/sessions.go abc1907308a7 1
 columns sessions/sessions.go abf264fe5c0f 1
 columns sessions/sessions.go bc9b6114e5cf 1
 columns sessions/sessions.go c7c61bc7c5c1 1
-columns sessions/sessions.go cd80e04abdb3 1
 columns sessions/sessions.go cf41d710a66c 1
 columns sessions/sessions.go de3f8ea45f9c 1
 columns sessions/sessions.go ef157890d65c 1
 columns sessions/sessions.go fa1ddfd40986 1
 columns sessions/sessions.go fafffb458b62 1
-file sessions/sessions.go - 569 Config.Reader, its default and a wrapped lookup query (#241)
+file sessions/sessions.go - 562 Config.Reader, its default and a wrapped lookup query (#241)
 names sessions/sessions.go Current/r 1
 names sessions/sessions.go NewToken/b 1
 names sessions/sessions.go SafeReturn/r 1
@@ -18184,7 +18178,6 @@ names sessions/sessions.go Sessions.rowsOff/r 1
 names sessions/sessions.go Sessions.rowsOff/s 1
 names sessions/sessions.go Sessions.secure/s 1
 names sessions/sessions.go UserID/r 1
-names sessions/sessions.go WithSession/r 1
 columns sessions/sessions_test.go 07535026838a 1
 columns sessions/sessions_test.go 0c849a0f1b31 1
 columns sessions/sessions_test.go 10f374ee19b0 1

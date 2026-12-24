@@ -18,9 +18,7 @@ import (
 
 // Handle is POST /admin/announcements/{id}/edit-basics.
 func Handle(ctx *rastrillo.Ctx, w http.ResponseWriter, r *http.Request) {
-	r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
-	if err := r.ParseForm(); err != nil {
-		http.Error(w, "Bad request.", http.StatusBadRequest)
+	if !view.ReadForm(w, r) {
 		return
 	}
 	id, ok := view.ParseID(r)

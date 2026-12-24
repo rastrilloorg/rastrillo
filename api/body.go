@@ -10,6 +10,7 @@ import (
 	"time"
 
 	rastrillo "amadan.net/rastrillo/rastrillo"
+	"amadan.net/rastrillo/rastrillo/internal/lookagain"
 )
 
 // afterBody reads the whole body before the handler runs, then checks
@@ -28,6 +29,7 @@ func (gate Gate) afterBody(
 	if request.Body == nil || request.Body == http.NoBody {
 		return was, true
 	}
+	lookagain.Quiet(request) // identifyAgain is this door's second look
 	data, readErr := readCapped(request)
 	// Put back before the check too: a Verifier may read the body, to
 	// check a signature over it.

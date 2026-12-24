@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"time"
 
+	"amadan.net/rastrillo/rastrillo/internal/lookagain"
 	"amadan.net/rastrillo/rastrillo/sessions"
 )
 
@@ -157,9 +158,14 @@ func (signins *Signins) signedIn(
 	return session, ok
 }
 
+// session looks the session up once the form has arrived, because the
+// client chooses how long that takes and the session can end meanwhile. A
+// body that is no form is left for its reader.
 func (signins *Signins) session(
 	request *http.Request,
 ) (sessions.Session, bool) {
+	lookagain.Quiet(request)
+	_ = returnTo(request)
 	return signins.config.Sessions.From(request)
 }
 

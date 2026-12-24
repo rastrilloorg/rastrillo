@@ -6,6 +6,7 @@ import (
 
 	"amadan.net/rastrillo/rastrillo/form"
 	"amadan.net/rastrillo/rastrillo/op"
+	"amadan.net/rastrillo/rastrillo/sessions"
 )
 
 // maxBodyBytes caps a form post at 1 MiB, so one request cannot make
@@ -26,7 +27,8 @@ func (refusal BadRequest) Error() string { return refusal.Message }
 // ReadBody caps the body at 1 MiB and parses it, as a urlencoded form
 // or as multipart/form-data. An action calls it first, before any path
 // or database work, so a broken body is a 400 whatever else is wrong
-// with the request. Calling it again returns the same answer. A body that
+// with the request. It is a 403 when the person's session ended while the
+// body arrived. Calling it again returns the same answer. A body that
 // middleware has parsed already keeps that parse, and its limits.
 func (visit *Visit) ReadBody() error {
 	if visit.bodyRead {
@@ -37,7 +39,14 @@ func (visit *Visit) ReadBody() error {
 	visit.request.Body = http.MaxBytesReader(
 		visit.response, visit.request.Body, maxBodyBytes,
 	)
-	if err := visit.parseBody(multipart); err != nil {
+	err := visit.parseBody(multipart)
+	// Asked whatever the parse says: a multipart parse may stop before the
+	// end of the body, where it would have been told.
+	if ended := sessions.StillSignedIn(visit.request); ended != nil {
+		visit.bodyErr = BadRequest{
+			Status: http.StatusForbidden, Message: ended.Error(),
+		}
+	} else if err != nil {
 		visit.bodyErr = BadRequest{
 			Status: http.StatusBadRequest, Message: "Bad request.",
 		}

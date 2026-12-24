@@ -25,9 +25,7 @@ func Handle(ctx *rastrillo.Ctx, w http.ResponseWriter, r *http.Request) {
 // the record's currency changed, it runs again: once more to save, and
 // then only to show the form with that message.
 func handle(ctx *rastrillo.Ctx, w http.ResponseWriter, r *http.Request, try int) {
-	r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
-	if err := r.ParseForm(); err != nil {
-		http.Error(w, "Bad request.", http.StatusBadRequest)
+	if !view.ReadForm(w, r) {
 		return
 	}
 	id, ok := view.ParseID(r)

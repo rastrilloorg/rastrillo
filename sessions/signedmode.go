@@ -247,7 +247,7 @@ func (s *Sessions) signedMiddleware(next http.Handler) http.Handler {
 			return
 		}
 		if ok {
-			r = WithSession(r, sess)
+			r = s.carry(r, sess)
 		}
 		next.ServeHTTP(w, r)
 	})
@@ -268,7 +268,7 @@ func (s *Sessions) signedGate(next http.Handler, fresh func(Session) bool) http.
 			s.refuse(w, r, StepUp(sess))
 			return
 		}
-		next.ServeHTTP(w, WithSession(r, sess))
+		next.ServeHTTP(w, s.carry(r, sess))
 	})
 }
 
