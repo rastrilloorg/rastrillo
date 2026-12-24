@@ -135,6 +135,11 @@ backwards from commits is a guess wearing a date.
 - If a later migration adds the index, the rows of that key are checked then. If one points at a missing row, the app does not start until you fix or delete it.
 - SQLite itself still refuses to write to such a table while foreign keys are on, until the index is there.
 
+**Changed: only the app's user can read a new database file.** `db.Open`, `rastrillo.OpenDB` and `Options.DBPath` now make a new file with mode 0600, and SQLite gives its `-wal` and `-shm` the same. Before, every user on the machine could read it, unless the directory or your umask stopped them. A file that is already there keeps its mode.
+
+- If a backup or another program reads the database as a different user, it cannot open a new one. Run it as the app's user, or share a group. [Hosting elsewhere](/docs/hosting-elsewhere#a-plain-server) has the steps.
+- To make an existing database private, stop the app and run `chmod 600` on the file, its `-wal` and its `-shm`. If systemd runs your app with `StateDirectory`, add `StateDirectoryMode=0700` to the service.
+
 ## v0.65.0
 
 **Added: agents offer you a design session.** When an agent builds you a new app, it now offers a short design session before it styles a page: a few questions, then two or three looks to choose from. If you say no, it still chooses a colour, a typeface and one idea that suit the app, and tells you what it chose. Either way, the look is written down in the app's `DESIGN.md`.

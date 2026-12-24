@@ -4781,7 +4781,7 @@ names currency/sqlmoney/sqlmoney_test.go legacyDB/p 1
 names currency/sqlmoney/sqlmoney_test.go mustExec/q 1
 names currency/sqlmoney/sqlmoney_test.go rows/c 1
 names currency/sqlmoney/sqlmoney_test.go rows/m 1
-func db/db.go Open 60
+func db/db.go Open 55
 names db/db.go DB.Close/d 1
 names db/db.go DB.Writer/d 1
 names db/db.go Open/g 1

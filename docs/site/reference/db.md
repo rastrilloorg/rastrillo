@@ -31,6 +31,10 @@ What it sets for you, and why each one is there:
   turns an open `*sql.Rows` plus any second query into a silent
   deadlock.
 - **`dbresolver` routing**, so your code never picks a pool.
+- **A private file.** A new database file, its `-wal` and its `-shm` can
+  be read and written by the app's user only (mode 0600). A file that is
+  already there keeps its mode. A backup that runs as another user needs
+  [access through a group](/docs/hosting-elsewhere#a-plain-server).
 - **An eager ping** on both pools, so the file exists on disk from boot.
   That keeps hibernation replication happy.
 - **`TranslateError: true`**, so `errors.Is(err, gorm.ErrDuplicatedKey)`

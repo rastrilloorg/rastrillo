@@ -41,6 +41,9 @@ func openDB(options Options) (*sql.DB, error) {
 	dsn := walopen.DSN(path,
 		"_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)"+
 			"&_pragma=synchronous("+synchronous+")", options.Logger)
+	if err := walopen.Create(dsn); err != nil {
+		return nil, fmt.Errorf("create the database: %w", err)
+	}
 	db, err := sql.Open("sqlite", dsn)
 	if err != nil {
 		return nil, err
