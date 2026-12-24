@@ -103,7 +103,9 @@ func (signins *Signins) keepPassphrase(
 // changePassphrase keeps passphrase as subject's. Replacing one ends the
 // person's other sessions, so that whoever used the old one is signed out
 // too. That comes after the commit, or the old one could open a session in
-// between. A first passphrase ends nothing: no session came from one.
+// between. Should it fail, the page says to try again, which stores the
+// same passphrase and ends them. A first passphrase ends nothing: no
+// session came from one.
 func (signins *Signins) changePassphrase(
 	request *http.Request, subject, passphrase string,
 ) error {

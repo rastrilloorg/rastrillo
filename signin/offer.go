@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"mime"
 	"net/http"
 	"time"
 
@@ -160,13 +161,22 @@ func (signins *Signins) signedIn(
 
 // session looks the session up once the form has arrived, because the
 // client chooses how long that takes and the session can end meanwhile. A
-// body that is no form is left for its reader.
+// body that is no form, a passkey's JSON, is left to its reader: the size
+// it takes and the second look are that reader's.
 func (signins *Signins) session(
 	request *http.Request,
 ) (sessions.Session, bool) {
-	lookagain.Quiet(request)
-	_ = returnTo(request)
+	if carriesForm(request) {
+		lookagain.Quiet(request)
+		_ = returnTo(request)
+	}
 	return signins.config.Sessions.From(request)
+}
+
+func carriesForm(request *http.Request) bool {
+	kind, _, _ := mime.ParseMediaType(request.Header.Get("Content-Type"))
+	return kind == "application/x-www-form-urlencoded" ||
+		kind == "multipart/form-data"
 }
 
 // broke answers an error the person cannot fix with a plain 500, and
