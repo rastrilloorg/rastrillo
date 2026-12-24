@@ -6,6 +6,8 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"regexp"
+	"strconv"
 	"strings"
 	"sync"
 )
@@ -55,7 +57,8 @@ func Create(dsn string) error {
 
 // newFile is the file SQLite would make for dsn, or "" where it makes none:
 // for a database in memory, and for a file: URI that says so with its mode,
-// or that hands the name to something other than the file system.
+// or that names another host, or hands the name to something other than the
+// file system.
 func newFile(dsn string) string {
 	path, _, _ := strings.Cut(dsn, "?")
 	if uri, found := strings.CutPrefix(dsn, "file:"); found {
@@ -68,14 +71,30 @@ func newFile(dsn string) string {
 			return ""
 		}
 		if after, found := strings.CutPrefix(uri, "//"); found {
-			uri = strings.TrimPrefix(after, "localhost")
+			host, _, _ := strings.Cut(after, "/")
+			if host != "" && host != "localhost" {
+				return ""
+			}
+			uri = after[len(host):]
 		}
-		if path, err = url.PathUnescape(uri); err != nil {
-			return ""
-		}
+		path = decode(uri)
 	}
 	if path == ":memory:" {
 		return ""
 	}
 	return path
+}
+
+var escape = regexp.MustCompile("%[0-9A-Fa-f]{2}")
+
+// decode reads the name in a file: URI as SQLite does, which keeps a "%"
+// that begins no escape, where url.PathUnescape refuses the whole name. At
+// a zero byte the name ends.
+func decode(name string) string {
+	decoded := escape.ReplaceAllStringFunc(name, func(hex string) string {
+		code, _ := strconv.ParseUint(hex[1:], 16, 8)
+		return string([]byte{byte(code)})
+	})
+	decoded, _, _ = strings.Cut(decoded, "\x00")
+	return decoded
 }

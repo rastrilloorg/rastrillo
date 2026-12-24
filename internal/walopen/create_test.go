@@ -68,11 +68,12 @@ func TestANewDatabaseIsForItsOwnerOnly(t *testing.T) {
 	openUmask(t)
 	for name, open := range writers {
 		for form, path := range map[string]string{
-			"path":            "%/app.db",
-			"options":         "%/app.db?_pragma=cache_size(-99)",
-			"URI":             "file:%/app.db",
-			"URI with a host": "file://localhost%/a%70p.db?mode=rwc#x",
-			"link":            "%/link",
+			"path":                    "%/app.db",
+			"options":                 "%/app.db?_pragma=cache_size(-99)",
+			"URI":                     "file:%/app.db",
+			"URI with a percent sign": "file:%/100%.db",
+			"URI with a host":         "file://localhost%/a%70p.db?mode=rwc#x",
+			"link":                    "%/link",
 		} {
 			t.Run(name+"/"+form, func(t *testing.T) {
 				dir := t.TempDir()
@@ -149,5 +150,24 @@ func TestADatabaseThatIsNoNewFileMakesNone(t *testing.T) {
 				}
 			})
 		}
+	}
+}
+
+// SQLite refuses to open the database of another host. By then there must
+// be no file of that name here.
+func TestADatabaseOfAnotherHostMakesNoFile(t *testing.T) {
+	for name, open := range writers {
+		t.Run(name, func(t *testing.T) {
+			t.Chdir(t.TempDir())
+			if err := os.Mkdir("elsewhere", 0o700); err != nil {
+				t.Fatal(err)
+			}
+			if err := open(t, "file://elsewhere/app.db"); err == nil {
+				t.Error("opened, want an error")
+			}
+			if left := filesIn(t, "elsewhere"); len(left) != 0 {
+				t.Errorf("made %q, want no file", left)
+			}
+		})
 	}
 }
