@@ -72,10 +72,13 @@ go-only   migrate/adoptprior.go  takes on databases older than the ledger
 core      migrate/apply.go
 go-only   migrate/declare.go     declares tables for the coming audit log
 go-only   migrate/declcheck.go   checks those declarations in tests
+core      migrate/foreignkeys.go
 go-only   migrate/memory.go      replays a schema for the tools below
+core      migrate/runone.go
 go-only   migrate/schema.go      compares schemas for the tools below
 go-only   migrate/schemasql.go   writes migrations/schema.sql
 core      migrate/set.go
+core      migrate/writelock.go
 go-only   migrate/dump           reads GORM models for rastrillo migration
 go-only   migrate/gormfn         runs a GORM migration, and spec files are SQL
 go-only   migrate/modeldiff      writes migrations from GORM models
