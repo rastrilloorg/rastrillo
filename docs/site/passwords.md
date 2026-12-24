@@ -121,8 +121,8 @@ image tag on any page.
 ## Rate limiting
 
 There are two per-email budgets. Each allows ten failures in fifteen
-minutes, then answers 429 until one ages out. An attempt is counted
-before the password is checked and given back unless it fails, so
+minutes, then answers 429 until one ages out. An attempt counts before
+the password is checked, and stops counting if it does not fail. So
 attempts sent at the same time get no more than ten checks either.
 
 Sign-in and sign-up share the first. Wrong credentials and the
@@ -150,8 +150,8 @@ is the deployment's job.
 parameters are pinned by a test so they cannot drift quietly.
 
 A new hash takes 19 MiB of memory, and checking a password takes what its
-stored hash asks for. So your app works on two at a time and the rest wait
-their turn. In a handler, call `password.HashContext` and
+stored hash asks for. So your app hashes or checks at most two passwords
+at a time, and the others wait until one is done. In a handler, call `password.HashContext` and
 `password.VerifyContext` with `r.Context()`: they stop waiting when the
 client leaves. Both then return an error, which from `VerifyContext`
 means the password was not checked.

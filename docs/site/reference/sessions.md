@@ -236,9 +236,10 @@ Read the body before you begin a transaction. Unless you gave the store a
 transaction on a database with one connection keeps it waiting for those 3
 seconds.
 
-Under `Serve`, a request without a body is not looked up again, and nor is
-one without a session. In signed mode, a cookie that ran out while the body arrived still counts for
-another `SignedLifetime`, because it cannot be renewed at that point.
+Under `Serve`, there is no second lookup for a request without a body or
+without a session. In signed mode, a cookie that ran out while the body
+arrived still counts for another `SignedLifetime`, because it cannot be
+renewed at that point.
 
 `RequireFresh` checks how recent the sign-in is only once, before the body.
 

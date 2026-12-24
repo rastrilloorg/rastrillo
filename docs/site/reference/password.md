@@ -170,10 +170,11 @@ garbage or truncated encoding instead of erroring, so a corrupt stored
 hash is indistinguishable from a wrong password.
 
 A new hash takes 19 MiB of memory, and checking a password takes what its
-stored hash asks for. So the process works on two at a time and the rest
-wait their turn. `HashContext` and `VerifyContext` stop
-waiting when `ctx` ends and return its error. The password was not checked
-then, so do not count it as a wrong one. In a handler, pass `r.Context()`.
+stored hash asks for. So the process hashes or checks at most two
+passwords at a time, and the others wait until one is done.
+`HashContext` and `VerifyContext` stop waiting when `ctx` ends and return
+its error. The password was not checked then, so do not count it as a
+wrong one. In a handler, pass `r.Context()`.
 
 `NeedsRehash` tells you whether a stored hash predates the current
 parameters, so you can upgrade it transparently at the next successful
