@@ -37,8 +37,6 @@ names internal/notes/genrender.go app.GenRender/w 1
 names internal/notes/genrender.go genFail/w 1
 names internal/notes/genrender.go genPageFiles/f 1
 columns internal/notes/handlers.go 378a502b9306 1
-columns internal/notes/handlers.go 92e0ac5b579d 1
-columns internal/notes/handlers.go 9c99dbb17f5f 1
 columns internal/notes/handlers.go a408431a3ad4 1
 columns internal/notes/handlers.go c78ba15246b5 1
 columns internal/notes/handlers.go f831eed828ac 1

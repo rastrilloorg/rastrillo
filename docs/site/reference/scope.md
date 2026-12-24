@@ -47,8 +47,12 @@ it `user_id`, and against any owner type — a string subject as readily
 as an `int64` id.
 
 ```go
-rows := scope.OwnedBy(a.db, "author_id", subject).Find(&posts)
+rows := scope.OwnedBy(a.db, "author_id", subject).
+	Order("id desc").Limit(50).Find(&posts)
 ```
+
+Give every list a `Limit`. Without one, a page reads all the rows an
+owner has, however many that is.
 
 The column name is interpolated into the SQL rather than bound, because
 a column name cannot be a placeholder. So `OwnedBy` panics unless the
