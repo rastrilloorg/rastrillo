@@ -144,9 +144,9 @@ WantedBy=multi-user.target
 `StateDirectory` makes `/var/lib/myapp`, and the relative `-db` puts
 the database there. `StateDirectoryMode=0700` keeps the directory for
 the app's user only. Without it, every user on the server can look
-inside. A server you set up before should get that line too: its database
-file can be readable by everyone. `/etc/myapp/env` holds the variables above, one
-`NAME=value` a line, readable only by root.
+inside. Add this line to services you set up earlier too, because every
+user may be able to read their database files. `/etc/myapp/env` holds
+the variables above, one `NAME=value` a line, readable only by root.
 
 The app listens on loopback here, but it does not run under
 `rastrillo dev`, so it never writes a sign-in link to the journal.
@@ -184,11 +184,12 @@ the configuration and restoring.
 
 Rastrillo makes a new database file that only the app's user can read and
 write, so run the backup as that user, with `User=myapp` in its service.
-If it must be another user, give both a shared group:
+If the backup must run as another user, give both users access through a
+shared group:
 
-1. Set `Group=` to that group in both services, and
-   `StateDirectoryMode=0770` in the app's.
-2. Start the app once, so that the database exists, and stop it.
+1. Set `Group=` to that group in both services. Set
+   `StateDirectoryMode=0770` in the app's service.
+2. Start the app once to create the database, then stop it.
 3. Run `chmod 660 /var/lib/myapp/myapp.db`, then start both services.
 
 An existing database file keeps the mode it has.
