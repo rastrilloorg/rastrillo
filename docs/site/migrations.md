@@ -104,7 +104,9 @@ mid-migration rolls back cleanly and the next wake retries from the same
 point. Progress survives across wakes, so a long set converges even if
 every wake is cut short. And two instances booting at once serialise
 onto the same migration: the loser blocks on the lock, re-checks the
-ledger, finds the row the winner just committed, and skips.
+ledger, finds the row the winner just committed, and skips. If the
+winner ran different SQL for the same migration, the loser refuses to
+start and names the migration.
 
 The single pinned connection is a correctness requirement rather than a
 performance choice. `PRAGMA foreign_keys` is per-connection state, and
