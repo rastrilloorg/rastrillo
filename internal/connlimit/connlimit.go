@@ -70,11 +70,13 @@ func gate(room *room, config Config, next http.Handler) http.Handler {
 	) {
 		conn := request.Context().Value(connKey{}).(*Conn)
 		defer room.returned(conn)
-		if room.admits(conn, config.AlwaysAnswered(request)) {
+		hasBody := request.ContentLength != 0
+		always := config.AlwaysAnswered(request)
+		if room.admits(conn, always, hasBody) {
 			next.ServeHTTP(response, request)
 			return
 		}
-		if request.ContentLength != 0 {
+		if hasBody {
 			// Kept open, net/http would wait for the body first.
 			response.Header().Set("Connection", "close")
 		}

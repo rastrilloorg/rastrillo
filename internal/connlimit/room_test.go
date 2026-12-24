@@ -1,9 +1,11 @@
 package connlimit
 
 import (
+	"context"
 	"io"
 	"net"
 	"net/http"
+	"net/http/httptest"
 	"sync"
 	"testing"
 	"time"
@@ -95,6 +97,66 @@ func TestBodiesThatNeverComeDoNotKeepTheServerBusy(t *testing.T) {
 		t.Errorf("a visitor beside three bodies: %d, want 200", status)
 	}
 	assertOnlyTheFirstEnds(t, bodies)
+}
+
+// The first request begins to arrive before the second, and its handler
+// asks for the body after the second's does.
+func TestARequestKeepsThePlaceItArrivedAt(t *testing.T) {
+	address, room := serveRoom(t, 3, time.Hour, echo)
+	first, second := dial(t, address), dial(t, address)
+	request := post("/", "ab", "3")
+	first.send(request[:20])
+	room.until(t, "the first head", func() bool {
+		return room.waiting(false) == 1
+	})
+	second.send(request)
+	room.untilWaiting(t, 1)
+	first.send(request[20:])
+	room.untilWaiting(t, 2)
+
+	visitor := dial(t, address)
+	visitor.send(get("/"))
+	if status, _ := visitor.answer(patience); status != 200 {
+		t.Errorf("a visitor beside two bodies: %d, want 200", status)
+	}
+	assertOnlyTheFirstEnds(t, []*client{first, second})
+}
+
+func TestARequestOnAClosedConnectionEndsNoOther(t *testing.T) {
+	room := newRoom(2)
+	near, far := net.Pipe()
+	defer near.Close()
+	defer far.Close()
+	served := 0
+	handler := gate(room, Config{
+		AlwaysAnswered: func(request *http.Request) bool {
+			return request.URL.Path == "/probe"
+		},
+		Busy: http.NotFoundHandler(),
+	}, http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
+		served++
+	}))
+	waiting, closed := newConn(near, room, time.Hour),
+		newConn(near, room, time.Hour)
+	if !room.enters(waiting) || !room.enters(closed) {
+		t.Fatal("two connections did not fit")
+	}
+	begins := func(conn *Conn, path string) {
+		request := httptest.NewRequest("GET", path, nil)
+		handler.ServeHTTP(httptest.NewRecorder(), request.WithContext(
+			context.WithValue(request.Context(), connKey{}, conn)))
+	}
+	begins(waiting, "/")
+	room.waits(waiting)
+	room.leaves(closed)
+	begins(closed, "/")
+	begins(closed, "/probe")
+	if waiting.gone {
+		t.Error("it ended a connection that waits for its body")
+	}
+	if served != 1 {
+		t.Errorf("%d requests were served, want only the first", served)
+	}
 }
 
 func TestAHandlerAtWorkKeepsItsPlace(t *testing.T) {

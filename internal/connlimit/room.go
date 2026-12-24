@@ -29,9 +29,9 @@ type room struct {
 type standing struct {
 	queue *list.List
 	place *list.Element
-	// mayEnd is false while a handler is at work. A connection in
-	// arriving keeps its place there while the handler deals with one
-	// piece of the body and has not asked for the next.
+	// mayEnd is false while a handler is at work. Its connection can be
+	// in arriving all the same, to keep its place there while the handler
+	// deals with one piece of the body and has not asked for the next.
 	mayEnd bool
 	// counted is set from the start of a request to the end of its
 	// answer, or of its connection when a handler took that over.
@@ -78,23 +78,26 @@ func (room *room) enters(conn *Conn) bool {
 // once is at work. One that still waits for its body gives up its place,
 // so that bodies that never come cannot keep the app busy.
 //
-// A request that is refused, or always answered, is not counted. It
-// stays in arriving, where its connection may be closed, because a
-// client that takes none of the answer would hold it.
-func (room *room) admits(conn *Conn, always bool) bool {
+// A request that is refused, or always answered, is not counted. Its
+// connection may be closed even in the moment between the start of its
+// handler and its one small write: protected, a client that takes no
+// answers could hold a place.
+func (room *room) admits(conn *Conn, always, hasBody bool) bool {
 	room.mu.Lock()
-	var ended *Conn
+	if conn.gone {
+		// Closed to make room while its headers were read.
+		room.mu.Unlock()
+		return false
+	}
 	conn.inHandler, conn.answered = true, false
+	var ended *Conn
 	if !always && room.working >= room.mostWorking && !room.closing {
 		ended = room.longestArriving(true)
 		room.leavesLocked(ended)
 	}
-	if !always && !conn.gone && room.working < room.mostWorking {
-		room.unqueues(conn)
-		conn.counted = true
-		room.working++
-	} else {
-		room.queues(conn, room.arriving)
+	room.queues(conn, room.arriving)
+	if !always && room.working < room.mostWorking {
+		room.counts(conn, hasBody)
 	}
 	admitted := always || conn.counted
 	room.mu.Unlock()
@@ -184,8 +187,22 @@ func (room *room) leavesLocked(conn *Conn) {
 	}
 	conn.gone = true
 	room.unqueues(conn)
+	// Its handler may still run, but gets an error at its next read and
+	// ends. Counted until then, bodies that never come could keep the
+	// app busy.
 	room.uncounts(conn)
 	room.open--
+}
+
+// counts puts a request at work. One with a body keeps the place it got
+// when it began to arrive, for when its handler waits for more.
+func (room *room) counts(conn *Conn, hasBody bool) {
+	conn.counted = true
+	room.working++
+	conn.mayEnd = false
+	if !hasBody {
+		room.unqueues(conn)
+	}
 }
 
 func (room *room) uncounts(conn *Conn) {
