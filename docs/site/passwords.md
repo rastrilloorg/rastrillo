@@ -149,8 +149,9 @@ is the deployment's job.
 `password.Hash` and `password.Verify` handle the encoding, and the
 parameters are pinned by a test so they cannot drift quietly.
 
-Each hash takes 19 MiB of memory, so your app works on two at a time and
-the rest wait their turn. In a handler, call `password.HashContext` and
+A new hash takes 19 MiB of memory, and checking a password takes what its
+stored hash asks for. So your app works on two at a time and the rest wait
+their turn. In a handler, call `password.HashContext` and
 `password.VerifyContext` with `r.Context()`: they stop waiting when the
 client leaves. Both then return an error, which from `VerifyContext`
 means the password was not checked.

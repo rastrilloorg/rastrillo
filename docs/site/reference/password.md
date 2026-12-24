@@ -169,8 +169,9 @@ by a test so they cannot drift quietly. `Verify` answers false for a
 garbage or truncated encoding instead of erroring, so a corrupt stored
 hash is indistinguishable from a wrong password.
 
-Each hash takes 19 MiB of memory, so the process works on two at a time
-and the rest wait their turn. `HashContext` and `VerifyContext` stop
+A new hash takes 19 MiB of memory, and checking a password takes what its
+stored hash asks for. So the process works on two at a time and the rest
+wait their turn. `HashContext` and `VerifyContext` stop
 waiting when `ctx` ends and return its error. The password was not checked
 then, so do not count it as a wrong one. In a handler, pass `r.Context()`.
 

@@ -225,10 +225,11 @@ BasePath basepath.Config
 
 ## Pages browsers may not store
 
-`Handler` and `Serve` send `Cache-Control: no-store` with an answer when
-the request has a session cookie or the answer sets a cookie. So a browser
-does not keep a page and show it after the person signs out. Error pages
-are covered too.
+`Handler` and `Serve` send `Cache-Control: no-store` with an answer of your
+app when the request has a session cookie or the answer sets a cookie. So a
+browser does not keep a page and show it after the person signs out. Your
+error pages are covered too. The 404s and redirects that `BasePath` itself
+answers hold nothing personal and do not get the header.
 
 Your own `Cache-Control` wins, wherever you set it. To let a signed-in
 person's browser keep a page and ask your app each time if it changed, set
