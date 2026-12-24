@@ -409,10 +409,11 @@ func localePackCoverage(repo string) (map[string]string, error) {
 func TestEveryPackageHasAReferencePage(t *testing.T) {
 	const repo = "../.."
 	// bench is the agent benchmark's own module: a tool for measuring
-	// the framework, imported by no app, like hack.
+	// the framework, imported by no app, like hack. conformance is the
+	// probe, also a module of its own, and a test.
 	skip := map[string]bool{
 		"internal": true, "cmd": true, "examples": true, "hack": true,
-		"docs": true, "bench": true,
+		"docs": true, "bench": true, "conformance": true,
 	}
 
 	packs, err := localePackCoverage(repo)

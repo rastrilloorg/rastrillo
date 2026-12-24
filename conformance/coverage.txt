@@ -1,0 +1,368 @@
+# Which conformance profile covers each part of Rastrillo, one line each.
+#
+#   <profile>  <path>            a package that serves one profile
+#   <profile>  <path>/<file>.go  a file, when its package serves several
+#   go-only    <path>  <reason>  nothing for another language to match
+#
+# The profiles are core, sign-in, ui, live, agents, sealed and platform. A
+# package listed by file lists every file but its tests. "." is the root
+# package, whose files are listed by name. examples/, bench/, hack/ and
+# tour/ are outside the list.
+
+# The root package
+core      assets.go
+ui        assets_slice.go
+ui        assets_vendored.go
+ui        basecatalog.go
+agents    ctx.go
+go-only   gen.go                 runs go generate for the components gallery
+go-only   gonames.go             checks names in generated Go
+ui        icons.go
+core      listen.go
+ui        locale.go
+ui        localemw.go
+go-only   manifest.go            describes what rastrillo generate writes
+go-only   manifest_kinds.go      describes what rastrillo generate writes
+platform  nextdue.go
+core      opendb.go
+core      origin.go
+go-only   probe.go               answers rastrillo doctor's question to a binary
+core      recover.go
+core      ref.go
+ui        retag.go
+core      run.go
+ui        scheme.go
+core      securityheaders.go
+go-only   serve_capture.go       writes templates out for rastrillo generate
+core      serve_close.go
+core      serve.go
+core      serve_stop.go
+core      servertimeouts.go
+platform  sidecar.go
+ui        speculation.go
+ui        switchform.go
+
+# Requests, data and errors
+core      action
+core      csrf
+core      db
+core      flash
+core      internal/apporigin
+core      internal/cspallow
+core      internal/jsonerror
+core      internal/returnto
+core      internal/walopen
+core      internal/zerobyte
+core      scope
+core      view
+
+# form reads every field, and the typed fields write what a page shows
+ui        form/datetime.go
+core      form/errors.go
+core      form/fields.go
+ui        form/money.go
+ui        form/moneyfield.go
+ui        form/numberfield.go
+ui        form/url.go
+
+# migrate runs migrations, and also helps to write and check them
+go-only   migrate/adopt.go       takes on databases older than the ledger
+go-only   migrate/adoptprior.go  takes on databases older than the ledger
+core      migrate/apply.go
+go-only   migrate/declare.go     declares tables for the coming audit log
+go-only   migrate/declcheck.go   checks those declarations in tests
+go-only   migrate/memory.go      replays a schema for the tools below
+go-only   migrate/schema.go      compares schemas for the tools below
+go-only   migrate/schemasql.go   writes migrations/schema.sql
+core      migrate/set.go
+go-only   migrate/dump           reads GORM models for rastrillo migration
+go-only   migrate/gormfn         runs a GORM migration, and spec files are SQL
+go-only   migrate/modeldiff      writes migrations from GORM models
+
+# sessions also holds the hub's signed cookies, and copies for the vault
+agents    sessions/actor.go
+core      sessions/cookie.go
+go-only   sessions/declare.go    declares its table for the coming audit log
+core      sessions/fresh.go
+sign-in   sessions/inventory.go
+sealed    sessions/mintfor.go
+platform  sessions/refresh.go
+core      sessions/sessions.go
+platform  sessions/signed.go
+platform  sessions/signedmode.go
+core      sessions/signout.go
+core      sessions/sweep.go
+
+# Signing in
+sign-in   auth
+sign-in   clientip
+sign-in   internal/sealedcookie
+sign-in   internal/sqllimit
+sign-in   lastsignin
+sign-in   mail
+sign-in   oidc
+sign-in   passkey
+sign-in   password
+sign-in   pow
+sign-in   ratelimit
+sign-in   secondfactor
+sign-in   signin
+sign-in   totp
+sign-in   webauthn
+
+# Pages
+ui        chart
+ui        currency
+ui        currency/replay
+ui        currency/sqlmoney
+ui        dates
+ui        internal/catalog
+ui        internal/numeral
+ui        internal/onscreen
+ui        internal/seed
+ui        internal/themecolour
+ui        internal/vendored
+ui        money
+ui        names
+ui        number
+ui        rte
+ui        table
+ui        ui
+
+# Live pages
+live      live
+
+# Agents and the API
+agents    api
+agents    apitoken
+agents    internal/wirename
+agents    mcp
+agents    oauth
+agents    op
+agents    paritytest
+agents    route
+
+# blobs keeps files for an app, and can seal them first
+sealed    blobs/blobs.go
+go-only   blobs/declare.go       declares its table for the coming audit log
+platform  blobs/s3.go
+platform  blobs/s3put.go
+platform  blobs/serve.go
+platform  blobs/spool.go
+platform  blobs/upload.go
+
+# Encryption and signed events
+sealed    assertion
+sealed    crypto
+sealed    eventlog
+sealed    internal/wire
+sealed    keyring
+sealed    vault
+
+# The platform, hubs and tenants
+platform  background
+platform  basepath
+platform  carlos
+platform  granttoken
+platform  handoff
+platform  instance
+platform  internal/sigv4
+platform  jobs
+platform  objrec
+platform  outbox
+platform  provision
+platform  rootcall
+platform  roster
+
+# File formats, and features that no profile covers yet
+go-only   audit                  holds only a schema check until the log exists
+go-only   pdf                    writes a file format; a port brings its own
+go-only   privacy                holds one Go type until erasure exists
+go-only   xlsx                   writes a file format; a port brings its own
+
+# Go's own templates and database driver
+go-only   gormlite               joins GORM to a Go SQLite driver
+go-only   internal/htmlctx       is part of the fork of html/template
+go-only   internal/tmplc         compiles Go templates
+go-only   internal/tmplescape    is part of the fork of html/template
+go-only   internal/tmplgen       compiles Go templates
+go-only   internal/tmplgen/cmd/tmplgen-corpus  writes a test corpus
+go-only   internal/tmplmigrate   rewrites Go templates
+go-only   tmpl                   runs compiled Go templates
+go-only   tmpl/internal/corpus   tests compiled Go templates
+go-only   tmpl/internal/corpus/cmd/corpuscapture  writes a test corpus
+go-only   tmpl/internal/tmplhook tests compiled Go templates
+go-only   tmpl/tmplrt            runs compiled Go templates
+
+# The rastrillo command, its generators and its checks
+go-only   budget                 times Go tests
+go-only   cmd/dsgen              builds the components gallery
+go-only   cmd/rastrillo          writes and checks Go apps
+go-only   cmd/tourgen            builds the website's tour
+go-only   conformance            holds this list
+go-only   internal/appname       checks the name of a new Go app
+go-only   internal/apppackage    finds an app's Go package
+go-only   internal/budgetfile    reads the budgets of a Go app
+go-only   internal/budgetrun     times Go tests
+go-only   internal/budgetsize    counts lines of Go
+go-only   internal/capturemode   writes templates out for rastrillo generate
+go-only   internal/checkconfig   answers rastrillo doctor's question to a binary
+go-only   internal/codelimits    measures how readable Go code is
+go-only   internal/codeview      draws source in the components gallery
+go-only   internal/copyedit      edits the components gallery's source
+go-only   internal/cspcheck      finds markup in Go apps that the policy blocks
+go-only   internal/designsystem  builds the components gallery
+go-only   internal/designsystem/galleryrig  helps Go tests
+go-only   internal/designsystem/history  tests the components gallery
+go-only   internal/designsystem/sweep  tests the components gallery
+go-only   internal/devloop       restarts a Go app when a file changes
+go-only   internal/docsite       checks the Go documentation
+go-only   internal/generate      writes Go
+go-only   internal/generate/apigen  writes Go
+go-only   internal/generate/bootgen  writes Go
+go-only   internal/generate/catalogs  checks a Go app before it generates
+go-only   internal/generate/contract  writes and checks a Go app's api/v1.json
+go-only   internal/generate/handfile  checks a Go app before it generates
+go-only   internal/generate/lint  checks a Go app before it generates
+go-only   internal/generate/opsgen  writes Go
+go-only   internal/generate/packs  writes Go
+go-only   internal/generate/paritygen  writes Go
+go-only   internal/generate/prune  removes generated Go
+go-only   internal/generate/scratch  builds Go apps for tests
+go-only   internal/generate/shape  models what the generators write
+go-only   internal/iconsets      writes a Go app's icons package
+go-only   internal/localecheck   checks a Go app's locales for rastrillo doctor
+go-only   internal/manifest      reads what rastrillo generate writes from
+go-only   internal/manifesterr   holds an error for reading that
+go-only   internal/mark          draws a new app's icons
+go-only   internal/markup        rewrites old markup
+go-only   internal/opsnames      checks names in generated Go
+go-only   internal/routelist     lists the routes in a Go app's source
+go-only   internal/stockbackdrop finds an unchanged backdrop in a Go app
+go-only   perf                   measures Go handlers; a port brings its own
+go-only   vectors                writes an app's own test vectors from Go
+
+# Helpers for Go tests
+go-only   auth/blindtest         tests a Go package
+go-only   basepath/basepathtest  helps Go tests
+go-only   currency/normalizeprop tests a Go package
+go-only   dbtest                 helps Go tests
+go-only   handoff/handofftest    helps Go tests
+go-only   harness                helps Go tests
+go-only   internal/basepathe2e   tests Go apps
+go-only   internal/checkconfig/guardtest  tests a Go package
+go-only   internal/joinedcss     tests a Go package
+go-only   internal/scaffoldcheck tests new Go apps
+go-only   internal/tablerows     helps Go tests
+go-only   locales/localestest/crosspack  tests a Go package
+go-only   locales/localestest/gallery  tests a Go package
+go-only   nodetest               helps Go tests
+go-only   perf/perftest          helps Go tests
+go-only   pow/powtest            helps Go tests
+go-only   provision/provisiontest  helps Go tests
+go-only   webauthn/authtest      helps Go tests
+
+# How each language writes numbers, money and dates
+ui        locales
+ui        locales/af
+ui        locales/ak
+ui        locales/am
+ui        locales/ar
+ui        locales/as
+ui        locales/az
+ui        locales/ba
+ui        locales/be
+ui        locales/bg
+ui        locales/bn
+ui        locales/bs
+ui        locales/ca
+ui        locales/chr
+ui        locales/cs
+ui        locales/cv
+ui        locales/cy
+ui        locales/da
+ui        locales/de
+ui        locales/dsb
+ui        locales/el
+ui        locales/en
+ui        locales/es
+ui        locales/et
+ui        locales/eu
+ui        locales/fa
+ui        locales/fi
+ui        locales/fil
+ui        locales/fr
+ui        locales/ga
+ui        locales/gd
+ui        locales/gl
+ui        locales/gu
+ui        locales/ha
+ui        locales/he
+ui        locales/hi
+ui        locales/hr
+ui        locales/hsb
+ui        locales/ht
+ui        locales/hu
+ui        locales/hy
+ui        locales/id
+ui        locales/ig
+ui        locales/is
+ui        locales/it
+ui        locales/ja
+ui        locales/jv
+ui        locales/ka
+ui        locales/kk
+ui        locales/km
+ui        locales/kn
+ui        locales/ko
+ui        locales/kok
+ui        locales/ky
+ui        locales/lo
+ui        locales/lt
+ui        locales/lv
+ui        locales/mk
+ui        locales/ml
+ui        locales/mn
+ui        locales/modern
+ui        locales/mr
+ui        locales/ms
+ui        locales/my
+ui        locales/nb
+ui        locales/ne
+ui        locales/nl
+ui        locales/nn
+ui        locales/no
+ui        locales/or
+ui        locales/pa
+ui        locales/pcm
+ui        locales/pl
+ui        locales/ps
+ui        locales/pt
+ui        locales/qu
+ui        locales/rm
+ui        locales/ro
+ui        locales/ru
+ui        locales/sd
+ui        locales/shn
+ui        locales/si
+ui        locales/sk
+ui        locales/sl
+ui        locales/so
+ui        locales/sq
+ui        locales/sr
+ui        locales/sv
+ui        locales/sw
+ui        locales/ta
+ui        locales/te
+ui        locales/th
+ui        locales/ti
+ui        locales/tk
+ui        locales/tr
+ui        locales/uk
+ui        locales/ur
+ui        locales/uz
+ui        locales/vi
+ui        locales/yo
+ui        locales/yue
+ui        locales/zh
+ui        locales/zu

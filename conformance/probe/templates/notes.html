@@ -1,0 +1,9 @@
+{{define "content"}}<h1>Your notes</h1>
+<ul>
+{{range .Notes}}<li data-note="{{.ID}}">
+<a href="/notes/{{.ID}}"><span data-title>{{.Title}}</span></a>
+<div data-body>{{.Body}}</div>
+<form method="post" action="/notes/{{.ID}}/delete"><button>Delete</button></form>
+</li>
+{{end}}</ul>
+{{template "note-form" .}}{{end}}

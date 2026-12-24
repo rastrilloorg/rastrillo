@@ -1,0 +1,14 @@
+implementation = "rastrillo-go"
+version = "0.0.0-probe"
+profiles = ["core"]
+build = ["make", "probe"]
+command = ["./.build/probe"]
+vectors = ["./.build/probe", "vectors"]
+
+[[known-failure]]
+rule = "FORM-1"
+reason = "Go decodes a value marked quoted-printable, which no browser sends, and reads a part with an empty filename as a value, which apps may read today"
+
+[[known-failure]]
+rule = "ASSET-4"
+reason = "Go's ServeMux answers a path with // or /./ in it with a redirect to the plain path, where the rule asks for a 404"

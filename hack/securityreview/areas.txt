@@ -179,6 +179,7 @@ skip internal/tmplgen/cmd/tmplgen-corpus regenerates the test corpus
 skip budget test time budgets
 skip cmd/dsgen components gallery generator
 skip cmd/tourgen website tour generator
+skip conformance list of conformance profiles and its test
 skip internal/budgetfile test time budgets
 skip internal/budgetrun test time budgets
 skip internal/budgetsize line budgets

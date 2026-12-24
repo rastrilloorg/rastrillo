@@ -1,0 +1,5 @@
+{{define "note-form"}}{{$L := localizer $}}<form rst-form method="post">
+{{template "field-text" dict "L" $L "Name" "title" "Label" "Title" "Value" .Title "Required" true "Error" (marked "title" (index .Errors "title"))}}
+{{template "field-textarea" dict "L" $L "Name" "body" "Label" "Body" "Value" .Body "Error" (index .Errors "body")}}
+{{template "form-foot" dict "L" $L "Submit" "Save"}}
+</form>{{end}}

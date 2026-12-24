@@ -10,7 +10,7 @@ override TAG := $(value TAG)
 # runs. None of the four names a real file, so the pattern rule already
 # reruns unconditionally without needing .PHONY's safety here.
 .PHONY: ci suite suite-roles gofmt budget code root next-go perf staticcheck govulncheck gitleaks chromedp-graph gorm-free race generate-check scaffold-smoke rte-vendor-check browser \
-        browser-sweep mirror mirror-check release release-check money money-cldr bench locale-dates golden-v2 golden-v2-check golden-v2-selftest \
+        browser-sweep mirror mirror-check release release-check money money-cldr conform bench locale-dates golden-v2 golden-v2-check golden-v2-selftest \
         crypto-v2-mutants crypto-v2-js-mutants noble-bundle-check
 
 # The READMEs' documented sweeps all run with GOFLAGS=-mod=mod: the tests
@@ -85,7 +85,7 @@ go-roles = $(foreach p,$(2),$(if $(findstring @,$(p)),$(call go-slices,$(1),$(su
 go-slices = $(foreach k,$(shell seq 1 $(3)),$(1).$(2)~$(k)of$(3))
 BROWSER_ROLES := $(call go-roles,browser,$(BROWSER_PKGS))
 TEST_ROLES := $(call go-roles,test,$(ROOT_SPLIT))
-SUITE := root $(TEST_ROLES) next-go staticcheck govulncheck gitleaks money bench budget code race \
+SUITE := root $(TEST_ROLES) next-go staticcheck govulncheck gitleaks money conform bench budget code race \
          $(addprefix example-,$(EXAMPLES)) scaffold-smoke rte-vendor-check $(BROWSER_ROLES)
 
 suite:
@@ -129,6 +129,27 @@ code: | $(BIN)/tmp
 	go run ./cmd/rastrillo budget code money
 	@for e in $(EXAMPLES); do go run ./cmd/rastrillo budget code examples/$$e || exit 1; done
 	@for e in $(EXAMPLES); do go run ./cmd/rastrillo csp examples/$$e || exit 1; done
+
+# conform checks the Go implementation against the rules in
+# rastrillo/spec, which bind a port in any language: the probe's own tests,
+# then the kit on conformance/probe. The probe's go.mod has the version of
+# both the kit and the files that every probe shares. What Go does not
+# follow is in the probe's conform.toml, each with its reason.
+#
+# --allow-known lets every check of a rule listed there fail, so known.txt
+# has the checks themselves, as the kit prints them. A new failure in a
+# listed rule, or one that is fixed, then fails the run too.
+conform:
+	$(MAKE) -C conformance/probe test
+	cd conformance/probe && { go tool rastrillo-conform run --allow-known \
+		> $(BIN)/tmp/conform.txt; status=$$?; \
+		cat $(BIN)/tmp/conform.txt; exit $$status; }
+	@grep '^known ' $(BIN)/tmp/conform.txt | \
+		diff -u conformance/probe/known.txt - || { \
+		echo "conform: the known failures are not those in conformance/probe/known.txt."; \
+		echo "  +  fails now and is not listed: make it pass, or list it and give its reason in conform.toml."; \
+		echo "  -  no longer fails: take the line out, and its rule out of conform.toml if that was its last."; \
+		exit 1; }
 
 money:
 	cd money && go build ./... && go vet ./... && go test ./... -count=1
@@ -595,7 +616,7 @@ release: | $(BIN)/tmp
 release-check:
 	@hack/release.sh -check
 
-root staticcheck govulncheck gitleaks money chromedp-graph race build-cli: | $(BIN)/tmp
+root staticcheck govulncheck gitleaks money conform chromedp-graph race build-cli: | $(BIN)/tmp
 
 $(BIN)/tmp:
 	mkdir -p "$@"
