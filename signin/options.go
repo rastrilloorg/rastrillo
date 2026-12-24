@@ -135,7 +135,9 @@ func (signins *Signins) RemoveWay(
 ) {
 	session, ok := signins.session(request)
 	if !ok {
-		signins.toOptions(response, request, false, false)
+		if !couldNotLook(response, request) {
+			signins.toOptions(response, request, false, false)
+		}
 		return
 	}
 	way, known := wayNamed(request.PostFormValue("way"))

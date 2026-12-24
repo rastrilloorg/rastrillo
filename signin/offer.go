@@ -148,12 +148,12 @@ func orHome(to string) string {
 }
 
 // signedIn is the request's session, or a 303 to the sign-in page that
-// comes back here.
+// comes back here, or couldNotLook's 500.
 func (signins *Signins) signedIn(
 	response http.ResponseWriter, request *http.Request,
 ) (sessions.Session, bool) {
 	session, ok := signins.session(request)
-	if !ok {
+	if !ok && !couldNotLook(response, request) {
 		signins.toSignin(response, request, false, false)
 	}
 	return session, ok
@@ -169,8 +169,27 @@ func (signins *Signins) session(
 	if carriesForm(request) {
 		lookagain.Quiet(request)
 		_ = returnTo(request)
+		// From would ask a database that did not answer once more, and
+		// without a limit on the wait.
+		if lookagain.Look(request) != nil {
+			return sessions.Session{}, false
+		}
 	}
 	return signins.config.Sessions.From(request)
+}
+
+// couldNotLook answers 500 when session found nobody only because it could
+// not look: signing in again is no help to a person who is still signed in.
+func couldNotLook(
+	response http.ResponseWriter, request *http.Request,
+) bool {
+	refusal := lookagain.Look(request)
+	if !errors.Is(refusal, lookagain.ErrNotLooked) {
+		return false
+	}
+	status, text := lookagain.Answer(refusal)
+	http.Error(response, text, status)
+	return true
 }
 
 func carriesForm(request *http.Request) bool {
