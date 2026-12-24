@@ -90,12 +90,15 @@ func TestAHijackedConnectionCanCloseOneSide(t *testing.T) {
 	if _, err := conn.Read(make([]byte, 1)); err != io.EOF {
 		t.Errorf("reading afterwards: %v, want the end", err)
 	}
-	io.WriteString(conn, "last")
+	if _, err := io.WriteString(conn, "last"); err != nil {
+		t.Errorf("writing afterwards: %v", err)
+	}
 	writes := conn.(interface{ CloseWrite() error })
 	if err := writes.CloseWrite(); err != nil {
 		t.Errorf("CloseWrite: %v", err)
 	}
-	if got, err := io.ReadAll(client); string(got) != "last" {
-		t.Errorf("the client got %q, %v, want last", got, err)
+	got, err := io.ReadAll(client)
+	if err != nil || string(got) != "last" {
+		t.Errorf("the client got %q, %v, want last and the end", got, err)
 	}
 }

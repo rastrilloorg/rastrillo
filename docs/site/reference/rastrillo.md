@@ -151,9 +151,10 @@ Set a higher number in these cases:
 seconds. It ends a response if the client does not read any part of it
 for that long. A request whose body keeps arriving has no time limit,
 however slowly it arrives, and a handler can work for as long as it
-needs. If a handler sets a deadline with `http.ResponseController`, it
-still ends the request when it passes. A longer one does not keep a
-stalled request open. A connection that a handler hijacks, such as a WebSocket, has
+needs. If a handler sets a read or write deadline with
+`http.ResponseController`, reading the body or writing the response
+still fails when it passes. A longer one does not keep a stalled request
+open. A connection that a handler hijacks, such as a WebSocket, has
 only the deadlines you set on it.
 
 **`Locales`**, **`DefaultLocale`**, **`LocaleFS`** — the locale set and

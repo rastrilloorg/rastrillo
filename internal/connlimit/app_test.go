@@ -28,6 +28,8 @@ type running struct {
 	socket string
 	stop   func()
 	served <-chan error
+	// ends stops the app and waits for it. Only the first call does.
+	ends func()
 }
 
 // serveApp returns once the app answers. It is stopped when the test
@@ -41,7 +43,6 @@ func serveApp(t *testing.T, opts rastrillo.Options) running {
 	}
 	t.Cleanup(func() { os.RemoveAll(directory) })
 	ctx, stop := context.WithCancel(context.Background())
-	t.Cleanup(stop)
 	opts.Socket = filepath.Join(directory, "sock")
 	opts.Stop = ctx.Done()
 	opts.Logger = slog.New(slog.DiscardHandler)
@@ -55,10 +56,18 @@ func serveApp(t *testing.T, opts rastrillo.Options) running {
 			var dialer net.Dialer
 			return dialer.DialContext(ctx, "unix", opts.Socket)
 		}},
-	}, opts.Socket, stop, served}
+	}, opts.Socket, stop, served, nil}
+	app.ends = sync.OnceFunc(func() {
+		stop()
+		if err := arrives(t, served, "the end of Serve"); err != nil {
+			t.Errorf("Serve returned %v", err)
+		}
+	})
+	t.Cleanup(app.ends)
 	until(t, "the app's first answer", func() bool {
 		select {
 		case err := <-served:
+			served <- err
 			t.Fatalf("Serve returned before it answered: %v", err)
 		default:
 		}
@@ -92,14 +101,6 @@ func arrives[T any](t *testing.T, signals <-chan T, what string) T {
 	}
 }
 
-func (app running) assertStops(t *testing.T) {
-	t.Helper()
-	app.stop()
-	if err := arrives(t, app.served, "the end of Serve"); err != nil {
-		t.Errorf("Serve returned %v", err)
-	}
-}
-
 // worker is an app whose /work answers only when it is released.
 type worker struct {
 	mux      *http.ServeMux
@@ -130,10 +131,17 @@ func newWorker() worker {
 // channel gives what it was answered.
 func (app worker) begins(t *testing.T, client running) <-chan string {
 	t.Helper()
+	return app.beginsAt(t, client, "http://app/work")
+}
+
+func (app worker) beginsAt(
+	t *testing.T, client running, address string,
+) <-chan string {
+	t.Helper()
 	t.Cleanup(app.releases)
 	answered := make(chan string, 1)
 	go func() {
-		response, err := client.Get("http://app/work")
+		response, err := client.Get(address)
 		if err != nil {
 			answered <- err.Error()
 			return
@@ -215,7 +223,7 @@ func TestABusyAppSaysSoAndStillAnswersItsPlatform(t *testing.T) {
 		_, body := ask(t, client, "GET", "/", "*/*")
 		return body == "page"
 	})
-	client.assertStops(t)
+	client.ends()
 }
 
 func TestABusyAnswerHasTheHeadersOfEveryOther(t *testing.T) {
@@ -234,7 +242,9 @@ func TestABusyAnswerHasTheHeadersOfEveryOther(t *testing.T) {
 		page.Header.Get("Content-Security-Policy"), "logos") {
 		t.Fatalf("the page is %q with %v", body, page.Header)
 	}
-	app.begins(t, client)
+	// The same host, so the same connection. On another, the work could
+	// come before the app has counted the page as done, and get a 503.
+	app.beginsAt(t, client, path+"work")
 	for _, accept := range []string{"text/html", "application/json"} {
 		busy, _ := ask(t, client, "GET", path, accept)
 		if busy.StatusCode != 503 {
@@ -302,7 +312,7 @@ func TestAFullAppStillStopsGracefully(t *testing.T) {
 	if body := arrives(t, work, "the answer"); body != "done" {
 		t.Errorf("the request at work got %q, want done", body)
 	}
-	client.assertStops(t)
+	client.ends()
 }
 
 func TestAnOpenLiveStreamIsAtWork(t *testing.T) {
@@ -338,7 +348,7 @@ func TestAnOpenLiveStreamIsAtWork(t *testing.T) {
 		string(event) != "event: change" {
 		t.Errorf("the stream got %q, %v, want a change", event, err)
 	}
-	client.assertStops(t)
+	client.ends()
 }
 
 func TestANumberOfConnectionsThatCannotWorkIsRefused(t *testing.T) {

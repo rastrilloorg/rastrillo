@@ -362,9 +362,9 @@ type Options struct {
 // as long as they need. Options.ReadTimeout and WriteTimeout would cut
 // those off, so they are for apps with only short requests.
 //
-// A deadline a handler sets still ends the request when it passes; a
-// longer one does not keep a silent client. A hijacked connection has
-// only the deadlines its handler sets.
+// A read or write deadline a handler sets still applies to its reads or
+// writes; a longer one does not keep a stalled request open. A hijacked
+// connection has only the deadlines its handler sets.
 //
 // Set a deadline on the side that can actually block. A handler copying
 // from a subprocess pipe blocks on the READ of that pipe, not on the
