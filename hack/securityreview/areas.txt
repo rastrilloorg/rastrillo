@@ -94,6 +94,8 @@ a4 internal/htmlctx
 a4 internal/jsonerror
 a4 internal/numeral
 a4 internal/onscreen
+a4 internal/seed
+a4 internal/themecolour
 a4 internal/tmplc
 a4 internal/tmplescape
 a4 internal/tmplgen
@@ -129,7 +131,9 @@ a5 internal/devloop
 a5 internal/generate/prune
 a5 internal/iconsets
 a5 internal/localecheck
+a5 internal/mark
 a5 internal/routelist
+a5 internal/stockbackdrop
 a5 internal/tmplmigrate
 a5 internal/walopen
 a5 jobs
@@ -148,6 +152,9 @@ skip basepath/basepathtest test helper
 skip dbtest test helper
 skip handoff/handofftest test helper
 skip harness browser test rig
+skip internal/designsystem/galleryrig browser test rig
+skip internal/designsystem/history browser test rig
+skip internal/designsystem/sweep browser test rig
 skip internal/basepathe2e browser test of scaffolded apps
 skip internal/checkconfig/guardtest test of the guard
 skip internal/joinedcss tests only
