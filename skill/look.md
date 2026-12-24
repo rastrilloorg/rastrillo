@@ -79,6 +79,16 @@ through every upgrade.
 
 Before you call it done, look at the main screens at 390px and on a
 desktop, in light, dark and forced colours, and with reduced motion.
+At 390px, with real content in, read where every line breaks:
+
+- No number parted from its noun. No stylesheet can fix this one: join
+  the pair with a no-break space (`{{.N}}&nbsp;people`; `\u00a0` in Go),
+  and join nothing longer.
+- No word alone on a last line. Headings take `text-wrap-style: balance`
+  and prose `pretty`; do the same for the app's own text elements.
+- No hole at the end of a grid, and no border that stops short: an odd
+  last cell of two columns spans both (`grid-column: 1 / -1`).
+
 Text needs 4.5:1 against what is behind it, and a control's border 3:1.
 
 ## When there is no session

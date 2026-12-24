@@ -43,7 +43,7 @@ fiesta.rastrillo.org/design-system. docs/site/templates.md
   rest); `fiesta.js` closes any on outside click or Escape;
   `MenuGroup` names another group, and a nested `rst-menu-group` MUST
   name a different one or it closes its parent.
-- On a phone prefer `list-row-action` rows to a table for linked
+- On a phone, check wrapping (skill/look.md). Prefer `list-row-action` rows to a table for linked
   records; a list with checkboxes stays an `rst-lrow` grid, which there
   has room for two cells and the kebab; mark the rest, headings too,
   `rst-m-hide`, or they take the kebab's place.
