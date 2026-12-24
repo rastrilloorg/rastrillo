@@ -76,7 +76,9 @@ that cannot sign anyone in returns its own error first, `ErrVerifyOnly`,
 `ErrPathRouted` or, from `Mint`, `ErrSigned`. `SignOut` deletes the row, so
 revocation is real: the cookie is dead even if it survives.
 
-If the database cannot delete the row, `SignOut` keeps the cookie and answers `503` with "Could not sign you out. Try again.". Anything your handler writes after it is dropped, so call `SignOut` before you write. To show a page of your own instead, call `TrySignOut`: it returns the error and writes nothing.
+If the database cannot delete the row, `SignOut` returns `503` with "Could not sign you out. Try again.". The browser keeps the cookie, and the session still works.
+
+If your handler writes a response or changes cookies after signing out, call `TrySignOut` and stop at the error. It returns the error and writes nothing. After `SignOut`, your handler goes on, and middleware that compresses or buffers the response can still send what it writes.
 
 ```go
 if err := app.sessions.TrySignOut(w, r); err != nil {

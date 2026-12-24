@@ -31,11 +31,10 @@ backwards from commits is a guess wearing a date.
 - If your origin is `https://` but you open the app over plain http, notices no longer show there. Signing in did not work there either.
 - If a test uses an `https://` origin with a plain http server and a cookie jar, the jar no longer sends the notice back. Use an `http://` origin in that test.
 
-**Fixed: signing out says so when it fails.** If the database could not delete the session, `sessions.SignOut` still cleared the cookie, and the app went on as if the person was signed out. A copy of the cookie kept working. Now the cookie is kept, and the person sees "Could not sign you out. Try again." with status 503. The sign-out routes of `auth` and `password` do the same.
+**Fixed: sign out now reports when it fails.** If the database could not delete the session, `sessions.SignOut` still cleared the cookie, and the app went on as if the person was signed out. A copy of the cookie kept working. Now the response shows "Could not sign you out. Try again." with status 503. The browser keeps the cookie, and the session still works. The `auth` and `password` sign-out routes now respond the same way.
 
-- You change no code. When `sessions.SignOut` fails, whatever your handler writes after it, such as a redirect, is dropped, and Go logs "superfluous response.WriteHeader call".
-- To show a page of your own instead, call the new `sessions.TrySignOut`. It returns the error and writes nothing.
-- Code after `SignOut` still runs. If yours must not run when signing out failed, call `TrySignOut` and stop at the error.
+- If your handler calls `sessions.SignOut` and then writes a response, redirects or changes cookies, call the new `sessions.TrySignOut` instead and stop at the error. It returns the error and writes nothing.
+- Until you do, code after `SignOut` still runs when signing out fails. What it writes is usually dropped, and Go logs "superfluous response.WriteHeader call", but middleware that compresses or buffers the response can still send it.
 
 **Changed: a session needs a subject.** `sessions.SignIn` and `sessions.Mint` now return `sessions.ErrNoSubject` when `Subject` is empty, and store nothing. Before, everyone signed in that way shared one account. A stored session with an empty subject is now signed out at its next request, `List` does not show it, and `MintFor` does not copy it.
 

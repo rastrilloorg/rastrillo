@@ -12,11 +12,10 @@ const signOutFailed = "Could not sign you out. Try again.\n"
 // cleared leaves a copied token working.
 //
 // When the row cannot be deleted, SignOut logs why, keeps the cookie and
-// answers 503 with a plain "Could not sign you out. Try again.". Whatever
-// the caller writes afterwards, a redirect or a page, is dropped. So an
-// app that does not know about the failure cannot tell someone that they
-// are signed out while the session still works. An app with an answer of
-// its own calls TrySignOut.
+// answers 503 with a plain "Could not sign you out. Try again.", so that
+// nobody is told they are signed out while the session still works. It
+// cannot stop its caller, though: a caller that then writes an answer or
+// changes cookies should call TrySignOut and stop at the error.
 func (store *Sessions) SignOut(
 	response http.ResponseWriter, request *http.Request,
 ) {
@@ -27,7 +26,9 @@ func (store *Sessions) SignOut(
 	store.cfg.Logger.Error("rastrillo/sessions: sign out", "err", err)
 	header := response.Header()
 	header.Set("Content-Type", "text/plain; charset=utf-8")
-	// The length makes the server drop a page the caller goes on to write.
+	// The length makes net/http drop a page the caller goes on to write.
+	// That is a second line only: a writer that compresses or buffers the
+	// answer can still send the page.
 	header.Set("Content-Length", strconv.Itoa(len(signOutFailed)))
 	response.WriteHeader(http.StatusServiceUnavailable)
 	_, _ = response.Write([]byte(signOutFailed))

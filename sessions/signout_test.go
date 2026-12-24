@@ -7,6 +7,8 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"github.com/go-chi/chi/v5/middleware"
 )
 
 // keepRows makes the database refuse every delete of a session.
@@ -52,6 +54,32 @@ func TestASignOutThatEndsNothingIsNotReportedAsDone(t *testing.T) {
 	}
 	if _, ok := store.From(withSession(session)); !ok {
 		t.Error("the session is gone, so nothing failed here")
+	}
+}
+
+// Compression takes away the length that drops the caller's own answer,
+// so here it follows the failure. This is why SignOut tells a caller that
+// answers afterwards to use TrySignOut.
+func TestACompressedSignOutFailureIsFollowedByTheCallersPage(t *testing.T) {
+	store, database := newTestSessions(t, nil)
+	session := signedIn(t, store)
+	keepRows(t, database)
+	signOut := http.HandlerFunc(
+		func(response http.ResponseWriter, request *http.Request) {
+			store.SignOut(response, request)
+			http.SetCookie(response, &http.Cookie{Name: "seen", Value: "1"})
+			_, _ = response.Write([]byte("You are signed out."))
+		})
+	status, header, body := post(t, session,
+		middleware.Compress(5)(signOut).ServeHTTP)
+	if status != http.StatusServiceUnavailable ||
+		header.Get("Set-Cookie") != "" {
+		t.Errorf("got %d %v, want a 503 that keeps the cookie",
+			status, header)
+	}
+	if want := "Could not sign you out. Try again.\n" +
+		"You are signed out."; body != want {
+		t.Errorf("body = %q, want %q", body, want)
 	}
 }
 
