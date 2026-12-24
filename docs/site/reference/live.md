@@ -76,6 +76,19 @@ visitor would share the proxy's address: set
 `Viewer: live.ViewerByAddress(1)`, one for each proxy you run, or
 return the signed-in person's subject.
 
+```go
+func (hub *Hub) MaxStreams() int
+```
+
+`MaxStreams` is the number in force, and 0 for a nil hub. With the hub
+in `Options.Live`, [`Serve`](/docs/reference/rastrillo#options) allows
+4,096 connections, or twice `MaxStreams` when that is more. Your own
+`Options.MaxConnections` replaces that number. It is never more than
+seven eighths of the open file limit. Each open stream takes one
+connection. If you mount the hub without setting `Options.Live`, set
+`Options.MaxConnections` to at least twice `MaxStreams` when you raise
+`MaxStreams` above 1,000.
+
 `Lifetime` is how a revoked session loses its stream. The connection
 ends cleanly, the page reconnects, and your auth runs again. Keep it
 short enough that you can live with the gap. On CARLOS, keep it at 30

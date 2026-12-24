@@ -10,6 +10,20 @@ backwards from commits is a guess wearing a date.
 
 ## Unreleased
 
+**Changed: `Serve` ends stalled requests and responses after about 20 seconds.** If no part of a request body arrives for about 20 seconds, `Serve` ends the request. If the client does not read any part of the response for that long, `Serve` ends the response. Before, either could stay open for as long as the client liked. A request whose body keeps arriving still has no time limit, and neither has a handler at work, an event stream or a WebSocket.
+
+- If your app takes uploads, a client that pauses for longer gets an error and has to send the upload again. In your handler, reading the body then returns a timeout error.
+- If a handler sets a read or write deadline with `http.ResponseController`, reading the body or writing the response still fails when it passes. A longer one does not keep a stalled request open.
+- If a handler hijacks a connection, `Hijack` no longer returns a `*net.TCPConn` or `*net.UnixConn`. Reading, writing, deadlines, `CloseRead`, `CloseWrite` and `SyscallConn` work as before. Change code that asserts the type.
+
+**Changed: an app has a limit on open connections.** `Serve` allows 4,096 at once, or twice your live hub's `MaxStreams` when that is more. Set the new `Options.MaxConnections` to replace that number. It is never more than seven eighths of the open file limit. Before, an app with too many connections stopped answering, `/healthz` included. Now it closes the connection that has been idle longest. If none is idle, it closes the connection whose request has been arriving longest. A handler is at work until it waits for more of the body, unless it has begun to answer. `Serve` never closes a connection whose handler is at work.
+
+- At most seven eighths of the connections can have a request at work. If another request arrives, `Serve` can close a connection whose request body is still arriving to make room. If there is none, the new request gets a 503 with `Retry-After` and "This app is busy. Try again in a moment.", or `{"status":503}` for a JSON client. `/healthz` and `/api/version` are answered even when the app is busy.
+- An open live stream is a request at work. If you raised `live.Config.MaxStreams`, check that the hub is in `Options.Live`, so that the limit follows. If not, set `Options.MaxConnections` to at least twice `MaxStreams`.
+- If a proxy opens more than 4,096 connections to your app, set `Options.MaxConnections` higher than that number.
+- If a handler hijacks connections and never closes them, your app used to run out of files, and your host restarted it. Now `/healthz` still answers while other requests get a 503. Close these connections, or point your host's check at a route of your own.
+- Tests that use `rastrillo.Handler` have none of these limits, because it has no connections of its own.
+
 **Changed: a crash answers a JSON client in JSON.** When a handler panics, a client whose `Accept` header includes `application/json` now gets a 500 with `{"status":500,"ref":"k3f9tq"}`, as it already did from `view.Fail`. The `ref` is the one in the log line. Before, it got your HTML error page, or plain text if you had none.
 
 - `Options.ErrorPage` is no longer called for these clients. If yours checks `Accept` to write its own JSON after a panic, that code no longer runs, so make sure your client can read the answer above.

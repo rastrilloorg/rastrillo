@@ -47,6 +47,7 @@ a2 db
 a2 gormlite
 a2 handoff
 a2 instance
+a2 internal/connlimit
 a2 internal/generate
 a2 internal/generate/bootgen
 a2 internal/generate/handfile
