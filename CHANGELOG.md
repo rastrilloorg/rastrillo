@@ -119,6 +119,36 @@ backwards from commits is a guess wearing a date.
 
 - The links that `Assets.Path` makes for your files do not change. If you wrote a link to a static file by hand, check that it has no extra slash or dot. Check the names you pass to `Assets.Path` too: if no file has that exact name, `Assets.Path` returns `/` and the name you passed in.
 
+**Fixed: guesses sent at the same time are counted.** The password sign-in and sign-up counted a wrong guess after checking it, so many guesses sent at once were all checked. They now count each one first and give it back unless it fails, so an address gets ten checks in fifteen minutes however they arrive. `totp.Handlers.Confirm`, which turns on an authenticator app, does the same.
+
+- Sign-ups for one address sent at the same moment can now get a 429 where they got a 422. Nothing changes for a person who tries one password at a time.
+
+**Changed: at most two passwords are hashed at a time.** Each hash takes 19 MiB of memory, and there was no limit on how many ran at once. The rest now wait their turn. The limit is per process and covers sign-in, sign-up and the ready-made passphrase pages.
+
+- `password.Hash` and `password.Verify` still work, and now wait too. In a handler, call the new `password.HashContext` and `password.VerifyContext` with `r.Context()`: they stop waiting when the client leaves. An error from `VerifyContext` means the password was not checked, so do not count it as a wrong one.
+- If a job hashes many passwords, sign-ins wait behind it. Run it when few people sign in.
+- When a client leaves before its password is checked, the guess is given back and nothing is logged.
+
+**Fixed: a session that ends while a form is still arriving is refused.** Rastrillo looked a session up when the headers arrived, and your action wrote when the body had. Someone who signed out in between could still save. The session is now looked up again at the end of the body. If it has ended, `visit.ReadBody`, `visit.ReadForm`, generated actions, and the token, passkey and authenticator pages answer 403 "signed out" and write nothing.
+
+- `r.ParseForm` returns the new `sessions.ErrEnded` in this case, `sessions.Current` and `auth.From` find nobody, and `form.Parse` is not `OK`. A handler that checks one of these needs no change.
+- If a handler of yours reads JSON or calls `r.ParseMultipartForm`, call the new `sessions.StillSignedIn(r)` after it and before you write. These readers can stop before the end of the body.
+- If your own middleware looks a session up with `sess.From` and passes it on, use the store's new method, `sess.WithSession(r, session)`, in place of `sessions.WithSession`.
+- Run `go tool rastrillo generate` after you upgrade. Generated actions now call the new `view.ReadForm`, and `rastrillo generate --check` fails until you do. Actions you have not regenerated also write nothing for an ended session, but answer 400.
+- A signed-in request with a body makes one more small read of the `sessions` table. A request without a body does not.
+- The API token page now answers "Bad request." for a form it cannot read, where it said "bad form", and takes at most 1 MiB.
+
+**Fixed: replacing a passphrase signs the person out everywhere else.** On the ready-made sign-in pages, a person's other sessions went on after they set a new passphrase, so someone who knew the old one stayed signed in. Those sessions now end. The browser that made the change stays signed in, and a first passphrase signs nobody out.
+
+- If your app has its own page to change a password, call `sess.RevokeOthers(r, subject)` after you store the new hash. `docs/site/passwords.md` shows how.
+
+**Changed: pages for signed-in people are not stored by the browser.** An answer now has `Cache-Control: no-store` when the request has a session cookie or the answer sets a cookie. Before, the browser could keep a page and show it after the person signed out. This covers error pages too.
+
+- Your own `Cache-Control` wins, wherever you set it. Files from `Assets.Handler` and live updates keep theirs.
+- If you serve files with `http.FileServer`, or pages with only an `ETag`, a signed-in person's browser now downloads them every time. Set a `Cache-Control` for them, such as `private, no-cache`. To send none, set `w.Header()["Cache-Control"] = nil`.
+- When a signed-in person presses Back, the browser may load the page again, and text they typed but did not send may be gone. If a page has a long form, set `private, no-cache` on it.
+- If a test compares a whole response header, it may need the new line.
+
 ## v0.65.0
 
 **Added: agents offer you a design session.** When an agent builds you a new app, it now offers a short design session before it styles a page: a few questions, then two or three looks to choose from. If you say no, it still chooses a colour, a typeface and one idea that suit the app, and tells you what it chose. Either way, the look is written down in the app's `DESIGN.md`.
