@@ -129,20 +129,21 @@ backwards from commits is a guess wearing a date.
 - If a job hashes many passwords, sign-ins wait behind it. Run it when few people sign in.
 - When a client leaves before its password is checked, the guess is given back and nothing is logged.
 
-**Fixed: a session that ends while a form is still arriving is refused.** Rastrillo looked a session up when the headers arrived, and your action wrote when the body had. Someone who signed out in between could still save. The session is now looked up again at the end of the body. If it has ended, `visit.ReadBody`, `visit.ReadForm`, generated actions, and the token, passkey and authenticator pages answer 403 "signed out" and write nothing.
+**Fixed: a session that ends while a form is still arriving is refused.** Rastrillo looked a session up when the headers arrived, and your action wrote when the body had. Someone who signed out in between could still save. The session is now looked up again at the end of the body. If it has ended, nothing is written. `visit.ReadBody`, `visit.ReadForm`, generated actions, and the token, passkey and authenticator pages answer 403 "signed out". The ready-made sign-in pages send the person to sign in.
 
-- Read the body before you begin a transaction. A store looks a session up through your `sessions.Config.DB` unless you gave it a `Reader`, and `db.Open`'s writer has one connection. If a transaction holds it while you read the form, the form is refused with a 500 after 3 seconds, and the log says why.
-- If the session cannot be looked up again, the person gets a 500, "Something went wrong. Please try again.", and not "signed out".
+- Read the body before you begin a transaction, or give the store a `sessions.Config.Reader`. Without one it looks the session up through `Config.DB`, and `db.Open`'s writer has one connection, which your transaction holds.
+- If the database does not answer this second lookup within 3 seconds, the person gets a 500, "Something went wrong. Please try again.", and not "signed out". The log says why.
 - `r.ParseForm` returns the new `sessions.ErrEnded` in this case, `sessions.Current` and `auth.From` find nobody, and `form.Parse` is not `OK`. A handler that checks one of these needs no change.
 - If a handler of yours reads JSON or calls `r.ParseMultipartForm`, call the new `sessions.StillSignedIn(r)` after it and before you write. These readers can stop before the end of the body. Answer `sessions.ErrEnded` with 403 and any other error with 500.
 - If your own middleware looks a session up with `sess.From` and passes it on, use the store's new method, `sess.WithSession(r, session)`, in place of `sessions.WithSession`.
-- Run `go tool rastrillo generate` after you upgrade. Generated actions now call the new `view.ReadForm`, and `rastrillo generate --check` fails until you do. Actions you have not regenerated also write nothing for an ended session, but answer 400.
+- Run `go tool rastrillo generate` after you upgrade. Generated actions now call the new `view.ReadForm`, and `rastrillo generate --check` fails until you do. Until then, an action that reads a URL-encoded form also writes nothing for an ended session, but answers 400.
 - A signed-in request with a body makes one more small read of the `sessions` table.
 - The API token page now answers "Bad request." for a form it cannot read, where it said "bad form", and takes at most 1 MiB.
 
 **Fixed: replacing a passphrase signs the person out everywhere else.** On the ready-made sign-in pages, a person's other sessions went on after they set a new passphrase, so someone who knew the old one stayed signed in. Those sessions now end. The browser that made the change stays signed in, and a first passphrase signs nobody out.
 
 - If your app has its own page to change a password, call `sess.RevokeOthers(r, subject)` after you store the new hash. `docs/site/passwords.md` shows how.
+- If your sessions are signed cookies, the other sessions do not end. To sign the person out everywhere, change the number your `Signed.Epoch` returns for them.
 
 **Changed: pages for signed-in people are not stored by the browser.** An answer of your app now has `Cache-Control: no-store` when the request has a session cookie or the answer sets a cookie. Before, the browser could keep a page and show it after the person signed out. This covers your error pages too.
 

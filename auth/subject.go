@@ -55,8 +55,9 @@ func (auth *Auth) refuseAdmission(response http.ResponseWriter,
 		http.StatusForbidden)
 }
 
-// From returns the identity RequireSession resolved for this request, and
-// none once its body has shown that the session has ended.
+// From returns the identity RequireSession resolved for this request. After
+// its body it finds none if the session has ended or could not be looked up
+// again.
 func From(request *http.Request) (Identity, bool) {
 	identity, ok := request.Context().Value(identityCtxKey{}).(Identity)
 	if !ok || lookagain.Refused(request) {

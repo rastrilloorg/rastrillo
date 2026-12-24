@@ -512,8 +512,8 @@ func (s *Sessions) refuse(
 	http.Error(w, "signed out", http.StatusForbidden)
 }
 
-// Current returns the Session Middleware or Require resolved for this
-// request, and none once its body has shown that the session has ended.
+// Current returns the Session Middleware or Require resolved for this request.
+// After its body: none if the session ended or could not be looked up again.
 func Current(r *http.Request) (Session, bool) {
 	sess, ok := r.Context().Value(ctxKey{}).(Session)
 	if !ok || lookagain.Refused(r) {
