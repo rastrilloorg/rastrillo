@@ -12,7 +12,9 @@ type side struct {
 	mu    sync.Mutex
 	set   func(time.Time) error
 	asked time.Time
-	limit time.Duration
+	// ours is fixed when a call begins, so that a handler that sets its
+	// own meanwhile does not give a silent client more time.
+	ours time.Time
 }
 
 func (side *side) asks(deadline time.Time) error {
@@ -22,24 +24,27 @@ func (side *side) asks(deadline time.Time) error {
 	return side.apply()
 }
 
-// limits starts a call that may take limit from now, and with 0 ends it.
-func (side *side) limits(limit time.Duration) {
+// begins starts a call that may take limit from now.
+func (side *side) begins(limit time.Duration) {
+	side.limits(time.Now().Add(limit))
+}
+
+func (side *side) ends() { side.limits(time.Time{}) }
+
+func (side *side) limits(ours time.Time) {
 	side.mu.Lock()
 	defer side.mu.Unlock()
-	side.limit = limit
+	side.ours = ours
 	// An error means the connection is closed. The call itself says so.
 	_ = side.apply()
 }
 
 func (side *side) apply() error {
-	if side.limit == 0 {
+	if side.ours.IsZero() ||
+		!side.asked.IsZero() && side.asked.Before(side.ours) {
 		return side.set(side.asked)
 	}
-	ours := time.Now().Add(side.limit)
-	if !side.asked.IsZero() && side.asked.Before(ours) {
-		return side.set(side.asked)
-	}
-	return side.set(ours)
+	return side.set(side.ours)
 }
 
 // passed reports whether the deadline that was asked for is over, so

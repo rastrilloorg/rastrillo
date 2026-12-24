@@ -169,7 +169,7 @@ func TestAHandlerThatHasBegunToAnswerIsAtWork(t *testing.T) {
 func reading(conn *Conn) bool {
 	conn.reads.mu.Lock()
 	defer conn.reads.mu.Unlock()
-	return conn.reads.limit != 0
+	return !conn.reads.ours.IsZero()
 }
 
 // 100 Continue is not the answer yet.

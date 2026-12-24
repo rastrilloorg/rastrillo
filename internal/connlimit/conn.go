@@ -125,8 +125,8 @@ func (conn *Conn) readBody(into []byte) (int, error) {
 	}
 	conn.room.waits(conn)
 	defer conn.room.received(conn)
-	conn.reads.limits(conn.silence)
-	defer conn.reads.limits(0)
+	conn.reads.begins(conn.silence)
+	defer conn.reads.ends()
 	count, err := conn.Conn.Read(into)
 	conn.stalled = errors.Is(err, os.ErrDeadlineExceeded) &&
 		!conn.reads.passed()
@@ -160,10 +160,10 @@ func (conn *Conn) Write(answer []byte) (int, error) {
 // for more only once a good part of its buffer is empty, which can take
 // far longer than the silence, but it takes more as soon as any is.
 func (conn *Conn) whileMoving(send func() (int64, error)) error {
-	defer conn.writes.limits(0)
+	defer conn.writes.ends()
 	moved := time.Now()
 	for {
-		conn.writes.limits(conn.silence / looks)
+		conn.writes.begins(conn.silence / looks)
 		sent, err := send()
 		switch {
 		case !errors.Is(err, os.ErrDeadlineExceeded),

@@ -166,3 +166,34 @@ func TestABodyIsWaitedForOnce(t *testing.T) {
 		t.Error("the second read did not fail")
 	}
 }
+
+// Each change of the handler's deadline comes long before the silence is
+// over, and none of them starts it again.
+func TestAHandlersDeadlineGivesASilentClientNoMoreTime(t *testing.T) {
+	const silence = 300 * time.Millisecond
+	near, far := net.Pipe()
+	defer far.Close()
+	conn := newConn(near, newRoom(2), silence)
+	conn.serving.Store(true)
+	ended := make(chan error, 1)
+	go func() {
+		_, err := conn.Read(make([]byte, 4096))
+		ended <- err
+	}()
+	changes := time.NewTicker(silence / 30)
+	defer changes.Stop()
+	for deadline := time.Now().Add(patience); ; {
+		select {
+		case err := <-ended:
+			if err == nil {
+				t.Error("a silent body was read")
+			}
+			return
+		case now := <-changes.C:
+			if now.After(deadline) {
+				t.Fatalf("still waiting for the body after %v", patience)
+			}
+			conn.SetReadDeadline(now.Add(time.Hour))
+		}
+	}
+}
