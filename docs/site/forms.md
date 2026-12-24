@@ -88,9 +88,9 @@ message is the key `rastrillo.ui.field_required`.
 `Parse` reads through `r.PostFormValue`, which parses the form on first
 use and caps nothing: a multipart post of any size is spooled to disk.
 In an action, use `visit.ReadForm`, which caps the post at 1 MiB. In a
-plain handler, wrap `r.Body` in `http.MaxBytesReader` and call
-`r.ParseForm` yourself first, answering 400 if it fails, the way the
-generated actions do.
+plain handler, call `view.ReadForm(w, r)` first and return if it is false,
+the way the generated actions do. It sets the same cap and answers a body
+it cannot read.
 
 ## Dates and times
 

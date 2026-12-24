@@ -104,6 +104,26 @@ time either.
 `sessions.Fresh(sess, maxAge, now)` answers the same question directly,
 if you want to step up in a handler rather than per route.
 
+### When a session ends during a request
+
+A slow upload can still be arriving when the person signs out. So a
+request with a body has its session looked up twice: when the headers
+arrive, and again when the body has. If the session ended in between,
+reading the body returns `sessions.ErrEnded` and `sessions.Current` finds
+nobody. `visit.ReadForm` and the generated actions then answer 403
+"signed out", as `Require` does.
+
+In a handler of your own, `view.ReadForm(w, r)` does the same. If you read
+JSON, or call `r.ParseMultipartForm`, ask before you write, because these
+can stop before the end of the body:
+
+```go
+if err := sessions.StillSignedIn(r); err != nil {
+	http.Error(w, err.Error(), http.StatusForbidden)
+	return
+}
+```
+
 ## Reading the viewer
 
 ```go

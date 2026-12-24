@@ -307,7 +307,10 @@ func (visit *Visit) ReadForm(fields ...form.Field) (*form.Parsed, error)
 `ReadBody` limits the body to 1 MiB and parses it. An error is a
 `BadRequest`. Calling it again returns the same answer. `ReadForm` reads
 the body and then your fields. Call it before any path or database work,
-so a broken body is a 400 whatever else is wrong with the request.
+so a broken body is a 400 whatever else is wrong with the request. If the
+person's session [ended while the body
+arrived](/docs/reference/sessions#sessions-that-end-meanwhile), it is a
+403.
 
 If middleware has already parsed the body, for example with
 `request.FormValue`, your action gets that result. The 1 MiB limit and
@@ -327,7 +330,7 @@ type BadRequest struct {
 
 `BadRequest` is the refusal for a body that could not be read. It answers
 `Message` at `Status` and shows no form. `ReadBody` returns it with 400
-and `Bad request.`. `BadRequest.Error` returns the message.
+and `Bad request.`, or with 403 and `signed out`. `BadRequest.Error` returns the message.
 
 ## Answering a refusal
 
