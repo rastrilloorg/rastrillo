@@ -128,6 +128,12 @@ func TestNewAppliesDefaults(t *testing.T) {
 	if h2.cfg.MaxStreams != 3 || h2.cfg.Lifetime != time.Second {
 		t.Fatalf("explicit values overwritten: %+v", h2.cfg)
 	}
+	var none *Hub
+	if h.MaxStreams() != 1000 || h2.MaxStreams() != 3 ||
+		none.MaxStreams() != 0 {
+		t.Errorf("MaxStreams: %d, %d and %d, want 1000, 3 and 0",
+			h.MaxStreams(), h2.MaxStreams(), none.MaxStreams())
+	}
 }
 
 func TestNewDoesNotAliasTheTopicsMap(t *testing.T) {

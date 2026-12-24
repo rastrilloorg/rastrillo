@@ -14,6 +14,7 @@ core      assets.go
 ui        assets_slice.go
 ui        assets_vendored.go
 ui        basecatalog.go
+core      connections.go
 agents    ctx.go
 go-only   gen.go                 runs go generate for the components gallery
 go-only   gonames.go             checks names in generated Go
@@ -48,6 +49,7 @@ core      csrf
 core      db
 core      flash
 core      internal/apporigin
+core      internal/connlimit
 core      internal/cspallow
 core      internal/jsonerror
 core      internal/returnto

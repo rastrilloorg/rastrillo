@@ -313,6 +313,12 @@ type Options struct {
 	// first byte.
 	ErrorPage ErrorPageFunc
 
+	// MaxConnections is how many connections may be open at once. Zero
+	// uses 4,096, or twice Live's MaxStreams when that is more; your own
+	// number replaces it. Never more than 7/8 of the open file limit.
+	// See docs/site/reference/rastrillo.md. Handler has no such limit.
+	MaxConnections int
+
 	// ReadHeaderTimeout bounds how long a client may take to send its
 	// request headers. Zero uses defaultReadHeaderTimeout. This is the
 	// slowloris bound: it costs a legitimate client nothing, because
@@ -333,11 +339,8 @@ type Options struct {
 	// mid-flight by a total deadline no matter how healthy the peer is.
 	//
 	// Set these only for an app whose every request is known to be short
-	// (a JSON API with small bodies, say). To bound a STALLED peer on a
-	// long-lived request without capping a slow-but-healthy one, the tool
-	// is a per-handler idle deadline via http.ResponseController's
-	// SetReadDeadline/SetWriteDeadline, re-armed as bytes move — not
-	// these fields. See the package docs on Serve.
+	// (a JSON API with small bodies, say). A STALLED peer is ended
+	// without them; see the package docs on Serve.
 	ReadTimeout  time.Duration
 	WriteTimeout time.Duration
 }
@@ -350,28 +353,22 @@ type Options struct {
 //
 // # Timeouts
 //
-// The server bounds two things for every app: how long a client may take
-// to send its request headers (Options.ReadHeaderTimeout) and how long an
-// idle keep-alive connection is kept open (Options.IdleTimeout). Neither
-// can interrupt an in-flight request, which is what makes them safe as
-// defaults.
+// The server bounds how long a client may take to send its headers
+// (Options.ReadHeaderTimeout), how long an idle connection is kept
+// (Options.IdleTimeout), and how long a request may stall: about 20
+// seconds in which no part of its body arrives, or the client reads no
+// part of the response. Nothing bounds a body that keeps arriving, or a
+// handler at work: a large upload, a git pack and an SSE feed may take
+// as long as they need. Options.ReadTimeout and WriteTimeout would cut
+// those off, so they are for apps with only short requests.
 //
-// Nothing here bounds a peer that stalls PART-WAY through a request body
-// or a response. That is deliberate: net/http's ReadTimeout and
-// WriteTimeout are total deadlines, so using them for that would cut off
-// slow-but-healthy clients — a large upload, a git pack, an SSE feed, a
-// WebSocket — along with the stalled ones. They are available on Options
-// for apps that genuinely have only short requests, and off otherwise.
+// A read or write deadline a handler sets still applies to its reads or
+// writes; a longer one does not keep a stalled request open. A hijacked
+// connection has only the deadlines its handler sets.
 //
-// An app that streams must therefore bound its own streaming span, with
-// an idle deadline re-armed as bytes move:
-//
-//	rc := http.NewResponseController(w)
-//	rc.SetWriteDeadline(time.Now().Add(idle)) // before each write
-//
-// Set it on the side that can actually block. A handler copying from a
-// subprocess pipe blocks on the READ of that pipe, not on the write to
-// the client, and a write deadline never fires there — the pipe needs its
+// Set a deadline on the side that can actually block. A handler copying
+// from a subprocess pipe blocks on the READ of that pipe, not on the
+// write to the client, and no limit here fires there — the pipe needs its
 // own deadline (os.File supports one) and the child needs a process-group
 // kill to reap grandchildren still holding it open. This is not
 // hypothetical: it wedged a production app for 158 minutes on 2026-08-19.
@@ -409,10 +406,10 @@ func Serve(opts Options) error {
 // returned close func closes Options.Live, stops Options.Background and then releases the
 // database handle (each a no-op without one).
 //
-// It refuses a locale configuration locales.CheckConfig rejects, a
-// BasePath basepath's Validate rejects and a CSPAllow allowInCSP
-// rejects, before opening anything, and installs the accepted locales
-// for request-time formatting.
+// Before opening anything, it refuses a locale configuration
+// locales.CheckConfig rejects, a BasePath its Validate rejects, a
+// MaxConnections of 1 or below 0 and a CSPAllow allowInCSP rejects. It
+// installs the accepted locales for request-time formatting.
 //
 // Exported for test harnesses: before this seam, every app's harness
 // hand-duplicated /healthz, /api/version and the DSN pragma ordering
@@ -474,9 +471,9 @@ func openHandler(opts Options) (http.Handler, opened, error) {
 // opens, so a misconfigured deploy changes nothing: a locale set,
 // checked in the serving binary because only it knows which packs are
 // linked; a base path that would serve at the wrong path or answer
-// every request with 404; NextDueChanged without NextDue; and
-// Options.CSPAllow. It returns opts with CSP set to the policy in force,
-// and the locale config to install.
+// every request with 404; NextDueChanged without NextDue;
+// Options.MaxConnections; and Options.CSPAllow. It returns opts with CSP
+// set to the policy in force, and the locale config to install.
 func checkStart(opts Options) (Options, locales.Config, error) {
 	cfg, err := locales.CheckConfig(opts.DefaultLocale, opts.Locales)
 	if err != nil {
@@ -486,6 +483,9 @@ func checkStart(opts Options) (Options, locales.Config, error) {
 		return opts, cfg, errChangedWithoutNextDue
 	}
 	if err := opts.BasePath.Validate(); err != nil {
+		return opts, cfg, err
+	}
+	if err := checkMaxConnections(opts.MaxConnections); err != nil {
 		return opts, cfg, err
 	}
 	opts.CSP, err = allowInCSP(opts.CSP, opts.CSPAllow)
