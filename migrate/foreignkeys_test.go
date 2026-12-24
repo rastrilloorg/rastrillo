@@ -56,19 +56,22 @@ func TestAForeignKeyWithoutItsIndexDoesNotStopTheStart(t *testing.T) {
 }
 
 // A table SQLite cannot check must not hide a broken row in another, and
-// neither must a temporary table of the same name.
+// neither must a temporary table of the same name, nor a name that reads
+// like SQLite's error.
 func TestABrokenRowStopsEveryStartBesideAKeyWithoutItsIndex(t *testing.T) {
-	const ghost = "CREATE TABLE ghost (id INTEGER PRIMARY KEY," +
-		" owner REFERENCES parent (id)); "
-	const want = "table ghost row 5 has a foreign key (definition #0) " +
-		"referencing missing row in parent"
-	for name, hides := range map[string]string{
-		"plain": "", "hidden": "CREATE TEMP TABLE ghost (n); ",
+	for name, test := range map[string]struct{ table, hides string }{
+		"plain":  {"ghost", ""},
+		"hidden": {"ghost", "CREATE TEMP TABLE ghost (n); "},
+		"named":  {"foreign key mismatch", ""},
 	} {
+		ghost := `CREATE TABLE "` + test.table + `" (id INTEGER PRIMARY ` +
+			"KEY, owner REFERENCES parent (id)); "
+		want := "table " + test.table + " row 5 has a foreign key " +
+			"(definition #0) referencing missing row in parent"
 		t.Run(name, func(t *testing.T) {
 			first, second := start(t, tables+child+ghost,
-				keysOff+"INSERT INTO ghost VALUES (5, 9);",
-				hides+rebuildOther)
+				keysOff+`INSERT INTO "`+test.table+`" VALUES (5, 9);`,
+				test.hides+rebuildOther)
 			for when, err := range map[string]error{
 				"first": first, "second": second,
 			} {

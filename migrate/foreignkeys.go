@@ -19,10 +19,7 @@ func checkForeignKeys(ctx context.Context, conn *sql.Conn) error {
 		return fmt.Errorf("foreign_key_check: %w", err)
 	}
 	for _, table := range tables {
-		err := checkTable(ctx, conn, table)
-		// SQLite has no code of its own for this error.
-		if err != nil &&
-			!strings.Contains(err.Error(), "foreign key mismatch") {
+		if err := checkTable(ctx, conn, table); err != nil {
 			return err
 		}
 	}
@@ -60,6 +57,10 @@ func checkTable(
 		FROM pragma_foreign_key_check(?, 'main')`, table).
 		Scan(&row, &parent, &definition)
 	if errors.Is(err, sql.ErrNoRows) {
+		return nil
+	}
+	// The key without its index. SQLite has no code of its own for it.
+	if err != nil && strings.Contains(err.Error(), "foreign key mismatch") {
 		return nil
 	}
 	if err != nil {
