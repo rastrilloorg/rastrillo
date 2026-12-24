@@ -132,7 +132,7 @@ backwards from commits is a guess wearing a date.
 **Fixed: a foreign key without its unique index no longer stops the start.** SQLite can only check a foreign key that points at a primary key, or at columns with a unique index. If a migration rebuilt a table before another one added that index, your app stopped at every start with "foreign key mismatch". It now starts.
 
 - After a rebuild, a row in any other table that points at a missing row still stops the start. The error names the table.
-- `Apply` does not check the table with that key, also not when a later migration adds the index. To check it yourself, run `PRAGMA foreign_key_check` once the index is there.
+- `Apply` does not check the table with that key, nor the other keys of that table, also not when a later migration adds the index. To check it yourself, run `PRAGMA foreign_key_check` once the index is there.
 - SQLite itself still refuses to write to such a table while foreign keys are on, until the index is there.
 
 **Changed: only the app's user can read a new database file.** `db.Open`, `rastrillo.OpenDB` and `Options.DBPath` now make a new file with mode 0600, and SQLite gives its `-wal` and `-shm` the same. Before, every user on the machine could read it, unless the directory or your umask stopped them. A file that is already there keeps its mode.

@@ -98,8 +98,11 @@ func runMigrations(db *sql.DB, migrations []string) error {
 		}
 	}
 	err = db.QueryRow("PRAGMA busy_timeout").Scan(&now)
-	if err != nil || now != lockWait {
+	if err != nil {
 		return err
+	}
+	if now != lockWait {
+		return nil // a migration chose its own, and that stays
 	}
 	return setBusyTimeout(db, usual)
 }
