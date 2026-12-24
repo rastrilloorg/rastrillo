@@ -314,10 +314,9 @@ type Options struct {
 	ErrorPage ErrorPageFunc
 
 	// MaxConnections is how many connections may be open at once. Zero
-	// uses 4,096, or twice Live's MaxStreams when that is more. Never
-	// more than seven eighths of the open file limit. A full app, live
-	// pages and proxies: docs/site/reference/rastrillo.md. Handler has
-	// no connections, so none of this applies to it.
+	// uses 4,096, or twice Live's MaxStreams when that is more; your own
+	// number replaces it. Never more than 7/8 of the open file limit.
+	// See docs/site/reference/rastrillo.md. Handler has no such limit.
 	MaxConnections int
 
 	// ReadHeaderTimeout bounds how long a client may take to send its
@@ -356,15 +355,16 @@ type Options struct {
 //
 // The server bounds how long a client may take to send its headers
 // (Options.ReadHeaderTimeout), how long an idle connection is kept
-// (Options.IdleTimeout), and how long a request may stand still: 20
-// seconds in which nothing of its body arrives, or in which the client
-// takes nothing of the answer. Nothing bounds a request that moves, or a
+// (Options.IdleTimeout), and how long a request may stand still: about
+// 20 seconds in which nothing of its body arrives, or the client takes
+// nothing of the answer. Nothing bounds a request that moves, or a
 // handler at work: a large upload, a git pack and an SSE feed may take
 // as long as they need. Options.ReadTimeout and WriteTimeout would cut
 // those off, so they are for apps with only short requests.
 //
-// A handler's own shorter deadline, set with http.ResponseController, is
-// kept. A hijacked connection has only the deadlines its handler sets.
+// A deadline a handler sets still ends the request when it passes; a
+// longer one does not keep a silent client. A hijacked connection has
+// only the deadlines its handler sets.
 //
 // Set a deadline on the side that can actually block. A handler copying
 // from a subprocess pipe blocks on the READ of that pipe, not on the
@@ -406,10 +406,10 @@ func Serve(opts Options) error {
 // returned close func closes Options.Live, stops Options.Background and then releases the
 // database handle (each a no-op without one).
 //
-// It refuses a locale configuration locales.CheckConfig rejects, a
-// BasePath basepath's Validate rejects and a CSPAllow allowInCSP
-// rejects, before opening anything, and installs the accepted locales
-// for request-time formatting.
+// Before opening anything, it refuses a locale configuration
+// locales.CheckConfig rejects, a BasePath its Validate rejects, a
+// MaxConnections of 1 or below 0 and a CSPAllow allowInCSP rejects. It
+// installs the accepted locales for request-time formatting.
 //
 // Exported for test harnesses: before this seam, every app's harness
 // hand-duplicated /healthz, /api/version and the DSN pragma ordering

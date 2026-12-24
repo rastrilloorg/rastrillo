@@ -212,7 +212,8 @@ func (h *Hub) Boot() string {
 }
 
 // MaxStreams is how many streams the hub allows at once, 0 for a nil
-// hub. rastrillo.Serve allows more connections than this by default.
+// hub. rastrillo.Serve allows twice as many connections by default, or
+// 4,096 when that is more, within the open file limit.
 func (hub *Hub) MaxStreams() int {
 	if hub == nil {
 		return 0

@@ -10,17 +10,18 @@ backwards from commits is a guess wearing a date.
 
 ## Unreleased
 
-**Changed: a request that stands still ends after 20 seconds.** `Serve` now ends a request when nothing of its body arrives for 20 seconds, and an answer when the client takes nothing of it for 20 seconds. Before, either could stay open for as long as the client liked. A request that moves still has no time limit, and neither has a handler at work, an event stream or a WebSocket.
+**Changed: a request that stands still ends after about 20 seconds.** `Serve` now ends a request when nothing of its body arrives for about 20 seconds, and an answer when the client takes nothing of it for that long. Before, either could stay open for as long as the client liked. A request that moves still has no time limit, and neither has a handler at work, an event stream or a WebSocket.
 
-- If your app takes uploads, a client that pauses for over 20 seconds gets an error and has to send the upload again. In your handler, reading the body then returns a timeout error.
-- If a handler sets a shorter deadline with `http.ResponseController`, that one still counts. A longer one no longer does.
-- If a handler hijacks a connection, `Hijack` no longer returns a `*net.TCPConn` or `*net.UnixConn`. Reading, writing, deadlines, `CloseWrite` and `SyscallConn` work as before. Change code that asserts the type.
+- If your app takes uploads, a client that pauses for longer gets an error and has to send the upload again. In your handler, reading the body then returns a timeout error.
+- If a handler sets a deadline with `http.ResponseController`, it still ends the request when it passes. A longer one does not keep a client that stands still.
+- If a handler hijacks a connection, `Hijack` no longer returns a `*net.TCPConn` or `*net.UnixConn`. Reading, writing, deadlines, `CloseRead`, `CloseWrite` and `SyscallConn` work as before. Change code that asserts the type.
 
-**Changed: an app has a limit on open connections.** `Serve` allows 4,096 at once, or twice your live hub's `MaxStreams` when that is more, and never more than seven eighths of the files the process may open. Before, an app with too many connections stopped answering, `/healthz` included. Now it closes the connection idle longest, or else the one whose request has been arriving longest. It never closes one whose handler is at work.
+**Changed: an app has a limit on open connections.** `Serve` allows 4,096 at once, or twice your live hub's `MaxStreams` when that is more. Set the new `Options.MaxConnections` to replace that number. It is never more than seven eighths of the open file limit. Before, an app with too many connections stopped answering, `/healthz` included. Now it closes the connection idle longest, or else the one whose request has been arriving longest. A handler is at work until it waits for more of the body, unless it has begun to answer. `Serve` never closes a connection whose handler is at work.
 
-- At most seven eighths of the connections can have a request at work. One more gets a 503 with `Retry-After` and "This app is busy. Try again in a moment.", or `{"status":503}` for a JSON client. `/healthz` and `/api/version` are still answered.
-- An open live stream is a request at work. If you raised `live.Config.MaxStreams`, check that the hub is in `Options.Live`, so that the limit follows. If not, set the new `Options.MaxConnections` to at least twice `MaxStreams`.
+- At most seven eighths of the connections can have a request at work. One more gets a 503 with `Retry-After` and "This app is busy. Try again in a moment.", or `{"status":503}` for a JSON client. `/healthz` and `/api/version` are answered even when the app is busy.
+- An open live stream is a request at work. If you raised `live.Config.MaxStreams`, check that the hub is in `Options.Live`, so that the limit follows. If not, set `Options.MaxConnections` to at least twice `MaxStreams`.
 - If a proxy opens more than 4,096 connections to your app, set `Options.MaxConnections` higher than that number.
+- If a handler hijacks connections and never closes them, your app used to run out of files, and your host restarted it. Now `/healthz` still answers while other requests get a 503. Close these connections, or point your host's check at a route of your own.
 - Tests that use `rastrillo.Handler` have none of these limits, because it has no connections of its own.
 
 **Changed: a crash answers a JSON client in JSON.** When a handler panics, a client whose `Accept` header includes `application/json` now gets a 500 with `{"status":500,"ref":"k3f9tq"}`, as it already did from `view.Fail`. The `ref` is the one in the log line. Before, it got your HTML error page, or plain text if you had none.

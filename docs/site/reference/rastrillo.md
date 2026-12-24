@@ -117,24 +117,24 @@ a channel twice panics. If `Stop` is nil, only SIGTERM and SIGINT stop
 
 **`MaxConnections`**: how many connections may be open at once. Leave it
 at 0 for 4,096, or twice your live hub's `MaxStreams` when that is more.
-It is never more than seven eighths of the files the process may open
-(`ulimit -n`). If you set a higher number, `Serve` logs a warning and
+Your own number replaces that. It is never more than seven eighths of
+the open file limit (`ulimit -n`). If you set a higher number, `Serve` logs a warning and
 uses the most it can. `Serve` and `Handler` refuse 1 and negative
 numbers.
 
-When every connection is taken and a new one comes in, `Serve` closes
+A handler is at work until it waits for more of the body, unless it has
+begun to answer. `Serve` never closes a connection whose handler is at
+work. When every connection is taken and a new one comes in, it closes
 the one that has been idle longest. If none is idle, it closes the one
-whose request has been arriving longest. It never closes one whose
-handler is at work. A handler that waits for more of the body is not at
-work, unless it has begun to answer.
+whose request has been arriving longest.
 
 At most seven eighths of the connections can have a request at work. If
 one more comes in, a body that is still arriving makes room for it. If
 there is none, it gets a 503 with `Retry-After` and "This app is busy.
 Try again in a moment.", or `{"status":503}` for a client whose `Accept`
 header includes `application/json`. `GET` and `HEAD` for `/healthz` and
-`/api/version` are always answered, so your host does not restart an app
-that is only busy.
+`/api/version` are answered even when the app is busy, so your host does
+not restart an app that is only busy.
 
 Set a higher number in these cases:
 
@@ -147,12 +147,13 @@ Set a higher number in these cases:
   the idle ones it keeps included.
 
 `Serve` also ends a request that stands still: when nothing of its body
-arrives for 20 seconds, or when the client takes nothing of the answer
-for 20 seconds. A request that moves has no time limit, however slow it
-is, and a handler can work for as long as it needs. If a handler sets a
-shorter deadline with `http.ResponseController`, that one counts. A
-connection that a handler hijacks, such as a WebSocket, has only the
-deadlines you set on it.
+arrives for about 20 seconds, or when the client takes nothing of the
+answer for that long. A request that moves has no time limit, however
+slow it is, and a handler can work for as long as it needs. If a handler
+sets a deadline with `http.ResponseController`, it still ends the
+request when it passes. A longer one does not keep a client that stands
+still. A connection that a handler hijacks, such as a WebSocket, has
+only the deadlines you set on it.
 
 **`Locales`**, **`DefaultLocale`**, **`LocaleFS`** — the locale set and
 its catalogs.
