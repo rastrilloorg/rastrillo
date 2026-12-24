@@ -73,13 +73,18 @@ func stepsAt(first, second *needs) []Step {
 func TestGateSendsToTheFirstNeededStep(t *testing.T) {
 	first, second := &needs{done: true}, &needs{}
 	test, cookie := gateRig(t, stepsAt(first, second)...)
-	response, reached := reaches(test, page("/reports?year=2026", cookie))
-	if reached || response.Code != http.StatusSeeOther {
-		t.Fatalf("got %d, reached %v; want 303", response.Code, reached)
-	}
-	want := "/welcome/company?return_to=%2Freports%3Fyear%3D2026"
-	if got := response.Header().Get("Location"); got != want {
-		t.Fatalf("Location = %q, want %q", got, want)
+	const want = "/welcome/company?return_to=%2Freports%3Fyear%3D2026"
+	for _, method := range []string{http.MethodGet, http.MethodHead} {
+		request := page("/reports?year=2026", cookie)
+		request.Method = method
+		response, reached := reaches(test, request)
+		if reached || response.Code != http.StatusSeeOther {
+			t.Errorf("%s got %d, reached %v; want 303", method,
+				response.Code, reached)
+		}
+		if got := response.Header().Get("Location"); got != want {
+			t.Errorf("%s: Location = %q, want %q", method, got, want)
+		}
 	}
 }
 

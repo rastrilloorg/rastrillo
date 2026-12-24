@@ -231,18 +231,21 @@ func (assets *Assets) serveHashed(
 	return false
 }
 
-// assetName is the FS name a request path asks for. A ".." element is
-// refused rather than cleaned away: an escaped slash ("..%2f") reaches
-// here past the router's own cleaning, and resolving it would serve
-// the files an app embeds beside static/, such as its templates.
+// assetName is the FS name a request path asks for. A path with an empty
+// or a dot element in it names no file: tidied up, it would be one more
+// address for the file, cached apart. A ".." is refused after a backslash as
+// well, because an escaped one gets past the router's own cleaning, and
+// resolving it would serve what an app embeds beside static/, such as its
+// templates.
 func assetName(urlPath string) (string, bool) {
 	elements := strings.FieldsFunc(urlPath, func(char rune) bool {
 		return char == '/' || char == '\\'
 	})
-	if slices.Contains(elements, "..") {
+	plain := path.Clean(urlPath) == urlPath
+	if !plain || slices.Contains(elements, "..") {
 		return "", false
 	}
-	return strings.TrimPrefix(path.Clean(urlPath), "/"), true
+	return strings.TrimPrefix(urlPath, "/"), true
 }
 
 // serveFile writes name's content, reporting whether name resolved to a

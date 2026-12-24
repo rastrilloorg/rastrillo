@@ -101,6 +101,24 @@ backwards from commits is a guess wearing a date.
 
 - If your own program posts such a form, make sure it ends the body with the closing boundary, `--boundary--`. Browsers always do, and so does Go's `multipart.Writer` when you call `Close`.
 
+**Changed: a page from `routes.Get` answers `HEAD`.** It runs your action and answers with its status and headers, without the body. `Content-Length` can be missing. Before, it answered 405, unless your app used chi's `middleware.GetHead`.
+
+- `HEAD` runs your guards and your action in full. If a `GET` action changes something, such as using up a one-time link, `HEAD` now does it too. Move that to a `POST`, or register your own `HEAD` route for that path.
+- The request's method is still `HEAD`. If an action, a guard or middleware does something only for `GET`, check that it is right for `HEAD` too.
+- If a `Get` action streams, a `HEAD` can now hold that connection open with nothing to send. Return early for `HEAD`, or register your own `HEAD` route for that path.
+- Your own `HEAD` routes still answer, including a route that matches many paths, such as `/*`. Test it if you have a `HEAD` route for everything under a router that you mount, on the parent of that router.
+- A `GET` route from `routes.Handle` still answers 405. In a scaffolded app that includes `/signin`, `/account/signin`, the faster sign-in offer and, if you mounted it, the page for API tokens.
+- Call `action.NewRoutes` before you register a route on the router or call its `With` or `Group`, and pass it the router itself. Otherwise `HEAD` can still get a 405.
+- Put middleware that changes the path, such as chi's `StripSlashes`, on the router before you call `NewRoutes`. Otherwise `HEAD` can reach another route than `GET` does.
+- If you mount one route table inside another, each decides for itself. Where their paths overlap, `HEAD` can reach another page than `GET`.
+- The gate in `signin` now sends a `HEAD` for a page to the sign-up step that a `GET` is sent to.
+- If your app uses `middleware.GetHead`, `HEAD` already ran your `GET` routes, those from `routes.Handle` too. Two things change for it: the gate in `signin`, and the page at a `Route`'s own prefix, which got a 405.
+- If a test expects 405 for `HEAD` on a page, update it.
+
+**Changed: a static file no longer answers at a path with an extra slash or dot in it.** `/static/app.css/`, `/static/%2e/app.css` and `/static/%2fapp.css` used to serve `/static/app.css` too. They now get a 404. `/static//app.css` and `/static/./app.css` still redirect to the plain path.
+
+- The links that `Assets.Path` makes for your files do not change. If you wrote a link to a static file by hand, check that it has no extra slash or dot. Check the names you pass to `Assets.Path` too: if no file has that exact name, `Assets.Path` returns `/` and the name you passed in.
+
 ## v0.65.0
 
 **Added: agents offer you a design session.** When an agent builds you a new app, it now offers a short design session before it styles a page: a few questions, then two or three looks to choose from. If you say no, it still chooses a colour, a typeface and one idea that suit the app, and tells you what it chose. Either way, the look is written down in the app's `DESIGN.md`.

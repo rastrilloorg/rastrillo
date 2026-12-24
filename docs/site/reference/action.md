@@ -72,6 +72,18 @@ register a route, so you can register every route before the app's
 stores exist. If `ctxFor` returns an error, the request answers a logged
 500 and your action does not run.
 
+For your pages to answer `HEAD`, call `NewRoutes` before you register a
+route on `router` or call its `With` or `Group`, and pass it the router
+itself, not one that those return. Otherwise your app starts, but
+`HEAD` can still get a 405.
+
+Put middleware that changes the path, such as chi's `StripSlashes`, on
+`router` before you call `NewRoutes`. Otherwise `HEAD` can reach another
+route than `GET` does.
+
+If you mount one route table inside another, each decides for itself.
+Where their paths overlap, `HEAD` can reach another page than `GET`.
+
 The request's actor goes on a copy of what `ctxFor` returns. It is the
 actor on the request's context if there is one, and otherwise the
 signed-in session's, when the `Ctx` carries none. Your `ctxFor` can hand
@@ -91,6 +103,14 @@ your API, to its own handler. `Handle` and `Mount` take a `name`, because
 a handler of that kind has no function name worth showing in the list.
 Every path is the full path from the root. A quoted string such as
 `"/tags/{id}"` works where a `Path` is asked for.
+
+A route registered with `routes.Get` also answers `HEAD`. It runs your
+action and answers with its status and headers, without the body.
+`Content-Length` can be missing. Your guards and your action run in full,
+and the request's method is `HEAD`. To handle `HEAD` yourself, register
+`routes.Handle("HEAD", path, handler, name)` at the same path. If the
+action streams, do that or return early for `HEAD`. A `GET` route from
+`Handle` does not answer `HEAD`.
 
 `Get`, `Post` and `Handle` take at most one mark from the
 [route](/docs/reference/route) package, and more than one panics.

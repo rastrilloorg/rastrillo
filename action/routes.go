@@ -84,17 +84,32 @@ type Routes struct {
 	// included: each method and pattern chi has, as refuseTwice keys
 	// it, and the path it was first written as.
 	registered map[string]string
+
+	// pages has registered's keys, and is shared as it is: true for a
+	// route of Get or Post, which HEAD may be sent to, and for HEAD at a
+	// prefix where chi has only a Route's mount.
+	pages map[string]bool
 }
 
 // NewRoutes mounts on router. ctxFor runs once per request, never at
 // registration.
+//
+// For pages to answer HEAD, call it before router has a route and before
+// router's With or Group, and not on a router that those return. HEAD can
+// still get a 405 otherwise. Give router any middleware that changes the
+// path, such as chi's StripSlashes, before that, or HEAD can reach another
+// route than GET does. If you mount one table inside another, each decides
+// for itself. Where their paths overlap, HEAD can reach another page.
 func NewRoutes(router chi.Router, ctxFor CtxFor) *Routes {
-	return &Routes{
+	routes := &Routes{
 		router:     router,
 		ctxFor:     ctxFor,
 		recorded:   &[]Route{},
 		registered: map[string]string{},
+		pages:      map[string]bool{},
 	}
+	routes.answerHead()
+	return routes
 }
 
 // NewRecorder is a route table that records every registration and
@@ -111,12 +126,14 @@ func NewRecorder() *Routes {
 		recorded:   &[]Route{},
 		recording:  true,
 		registered: map[string]string{},
+		pages:      map[string]bool{},
 	}
 }
 
-// Get mounts an action for GET at path, the full path from the root.
-// A mark, route.Operation or route.PageOnly, says what the route is
-// for, so rastrillo routes --check and paritytest can read it.
+// Get mounts an action for GET at path, the full path from the root. It
+// answers HEAD too, without the body, unless the app has a HEAD route for
+// that path. A mark, route.Operation or route.PageOnly, says what the
+// route is for, so rastrillo routes --check and paritytest can read it.
 func (routes *Routes) Get(
 	path Path, handler Handler, marks ...route.Mark,
 ) {
@@ -147,6 +164,7 @@ func (routes *Routes) action(
 	})
 	routes.router.Method(method, inner, routes.serve(handler))
 	routes.refuseTwice(method, string(path), inner)
+	routes.pages[routeKey(method, routes.prefix+inner)] = true
 }
 
 // Handle mounts an existing net/http handler. It has no function name
@@ -168,6 +186,7 @@ func (routes *Routes) Handle(
 	})
 	routes.router.Method(method, inner, routes.standIn(handler))
 	routes.refuseTwice(method, string(path), inner)
+	routes.pages[routeKey(method, routes.prefix+inner)] = false
 }
 
 // Mount hands a whole subtree, such as the API, to its own handler. It
@@ -218,6 +237,7 @@ func (routes *Routes) Route(prefix Path, mount func(routes *Routes)) {
 	routes.router.Route(inner, func(router chi.Router) {
 		mount(routes.child(router, full))
 	})
+	routes.notePrefix(full)
 }
 
 // List is every route mounted so far, in the order it was mounted. Each
@@ -277,27 +297,8 @@ func (routes *Routes) child(inner chi.Router, prefix string) *Routes {
 		recorded:   routes.recorded,
 		recording:  routes.recording,
 		registered: routes.registered,
+		pages:      routes.pages,
 	}
-}
-
-// refuseTwice panics on a method and pattern this table has already
-// given chi. chi keeps the later handler without a word, so the earlier
-// action would be listed, pass --check, and never run. It runs after
-// chi has the route, so a pattern chi cannot parse gets chi's message.
-// The key is what chi serves: the prefix joined to what chi was given,
-// so a Route's "/admin" and "/admin/" are one, and parameter names are
-// left out, because chi matches /tags/{id} and /tags/{name} alike.
-func (routes *Routes) refuseTwice(method, path, inner string) {
-	key := method + " " + Path(routes.prefix+inner).shape()
-	earlier, found := routes.registered[key]
-	if !found {
-		routes.registered[key] = path
-		return
-	}
-	panic(fmt.Sprintf("action: %s %q is registered twice; it was "+
-		"registered before as %q. chi serves only the later one, so "+
-		"the first would never run. Register each method and path once.",
-		method, path, earlier))
 }
 
 // onlyMark is the one mark a route was given, or the zero Mark, which
