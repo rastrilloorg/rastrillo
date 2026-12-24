@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -66,6 +67,41 @@ func TestOneSessionIsLookedUpOnce(t *testing.T) {
 	}
 	if looks != 1 {
 		t.Errorf("looked %d times, want once", looks)
+	}
+}
+
+// A form is asked about more than once on its way to an action. A multipart
+// reader stops at its last boundary, so the end of the body has not been the
+// one to look.
+func TestASecondAfterLooksAgainOnlyOnceMoreWasRead(t *testing.T) {
+	looks := 0
+	form := "--edge\r\nContent-Disposition: form-data; name=\"title\"\r\n" +
+		"\r\nhello\r\n--edge--\r\n"
+	request := lookagain.Watch(post(io.MultiReader(strings.NewReader(form),
+		strings.NewReader("after the form"))), 1,
+		func() (bool, error) { looks++; return true, nil })
+	_, err := multipart.NewReader(request.Body, "edge").ReadForm(1 << 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if looks != 0 {
+		t.Fatal("looked before the end; this test needs a reader that stops")
+	}
+	for range 2 {
+		if err := lookagain.After(request); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if looks != 1 {
+		t.Errorf("asked twice after one form, looked %d times, want once",
+			looks)
+	}
+	if _, err := io.ReadAll(request.Body); err != nil {
+		t.Fatal(err)
+	}
+	if err := lookagain.After(request); err != nil || looks != 2 {
+		t.Errorf("After = %v and %d looks once the rest was read, want 2",
+			err, looks)
 	}
 }
 

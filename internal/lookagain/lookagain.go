@@ -49,8 +49,9 @@ type body struct {
 	look    func() (bool, error)
 
 	mutex sync.Mutex
-	// looked is set once the whole body was read, and look was asked.
-	looked, quiet bool
+	// looked is set when look was asked and nothing has been read since:
+	// what arrived later may have taken long enough for the session to end.
+	looked, ended, quiet bool
 	// refusal is ErrEnded or ErrNotLooked once look has not said yes.
 	refusal error
 }
@@ -83,26 +84,28 @@ func from(request *http.Request) *body {
 // that has all it needs before the end, as a JSON decoder does.
 func (watched *body) Read(into []byte) (int, error) {
 	count, err := watched.ReadCloser.Read(into)
+	watched.mutex.Lock()
+	defer watched.mutex.Unlock()
+	if !watched.ended {
+		watched.looked = false
+	}
 	if err != io.EOF {
 		return count, err
 	}
-	watched.mutex.Lock()
-	defer watched.mutex.Unlock()
-	if !watched.looked {
-		watched.looked = true
-		watched.ask()
-	}
+	watched.ended = true
+	watched.ask()
 	if watched.refusal != nil && !watched.quiet {
 		return 0, watched.refusal
 	}
 	return count, err
 }
 
-// ask looks, unless an earlier look has refused already.
+// ask looks, unless an earlier look still holds or has refused already.
 func (watched *body) ask() {
-	if watched.refusal != nil {
+	if watched.looked || watched.refusal != nil {
 		return
 	}
+	watched.looked = true
 	good, err := watched.look()
 	switch {
 	case err != nil:
@@ -121,14 +124,25 @@ func After(request *http.Request) error {
 	if watched == nil {
 		return nil
 	}
+	refusal := Look(request)
 	watched.mutex.Lock()
 	defer watched.mutex.Unlock()
-	if !watched.looked {
-		watched.ask()
-	}
 	if watched.quiet {
 		return nil
 	}
+	return refusal
+}
+
+// Look is After for a handler that is Quiet and still has to tell a session
+// that ended from one that nobody could look up.
+func Look(request *http.Request) error {
+	watched := from(request)
+	if watched == nil {
+		return nil
+	}
+	watched.mutex.Lock()
+	defer watched.mutex.Unlock()
+	watched.ask()
 	return watched.refusal
 }
 
