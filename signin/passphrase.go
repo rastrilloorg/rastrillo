@@ -105,13 +105,14 @@ func (signins *Signins) keepPassphrase(
 // too. That comes after the commit, or the old one could open a session in
 // between. Should it fail, the page says to try again, which stores the
 // same passphrase and ends them. A first passphrase ends nothing: no
-// session came from one.
+// session came from one. Signed cookies keep no rows to end, so there the
+// others go on until the app moves the person's epoch.
 func (signins *Signins) changePassphrase(
 	request *http.Request, subject, passphrase string,
 ) error {
 	replaced, err := signins.keepPassphrase(
 		request.Context(), subject, passphrase)
-	if err != nil || !replaced {
+	if err != nil || !replaced || signins.config.Sessions.Signed() {
 		return err
 	}
 	_, err = signins.config.Sessions.RevokeOthers(request, subject)

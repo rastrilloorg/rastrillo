@@ -184,7 +184,11 @@ signed in. Call it after the new hash is stored, so the old password
 cannot open another session in between.
 
 When a person replaces their passphrase on the [ready-made sign-in
-pages](/docs/signin), this happens for you.
+pages](/docs/signin), this happens for you. With [signed
+sessions](/docs/sessions) nobody is signed out, because `RevokeOthers` has no
+rows to end: to sign a person out everywhere, change the number your
+`Signed.Epoch` returns for them, and every session of theirs ends within 15
+minutes, this one too.
 
 ## Adding a second factor
 
