@@ -5,6 +5,8 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+
+	"amadan.net/rastrillo/rastrillo/internal/apporigin"
 )
 
 // SameOrigin reports whether a state-changing request came from this
@@ -124,6 +126,7 @@ func Protect(origin string, opts ...Option) func(http.Handler) http.Handler {
 					return
 				}
 			}
+			apporigin.Remember(r, origin)
 			next.ServeHTTP(w, r)
 		})
 	}

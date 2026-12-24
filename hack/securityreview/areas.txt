@@ -13,6 +13,7 @@ a1 auth
 a1 clientip
 a1 crypto
 a1 flash
+a1 internal/apporigin
 a1 internal/returnto
 a1 internal/sealedcookie
 a1 keyring

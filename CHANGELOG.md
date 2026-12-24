@@ -25,6 +25,11 @@ backwards from commits is a guess wearing a date.
 
 - If a program that is not a browser calls your app with another method, inside the `csrf.Protect` group, it now gets a 403. Name the path with `csrf.Exempt` and check the caller's own credential there.
 
+**Changed: the flash cookie is `Secure` when your app is served over https.** The browser then neither sends the notice over plain http nor takes one from there. You change no code: `flash.Set` and `flash.Take` read the origin you gave `csrf.Protect`.
+
+- If your origin is `https://` but you open the app over plain http, notices no longer show there. Signing in did not work there either.
+- If a test uses an `https://` origin with a plain http server and a cookie jar, the jar no longer sends the notice back. Use an `http://` origin in that test.
+
 **Fixed: two instances starting together with different SQL for the same migration no longer both start.** The second instance now refuses to start and names the migration, as it does when it starts later. Before, it skipped the migration and started without warning.
 
 - This can stop an instance that used to start. If you see "was applied with different SQL", restore the migration's file and put the change in a new migration.
