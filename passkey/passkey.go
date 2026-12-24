@@ -530,7 +530,7 @@ func (h *Handlers) RegisterBegin(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "method not allowed"})
 		return
 	}
-	r, sess, ok := h.registrant(w, r)
+	_, sess, ok := h.registrant(w, r)
 	if !ok {
 		return
 	}
@@ -626,7 +626,7 @@ func (h *Handlers) StepUpBegin(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "method not allowed"})
 		return
 	}
-	r, sess, ok := h.current(r)
+	_, sess, ok := h.current(r)
 	if !ok {
 		h.refuse(w)
 		return
