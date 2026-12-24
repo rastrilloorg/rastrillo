@@ -94,7 +94,9 @@ that opens its own handle passes
 
 **`Migrations`** — applied in order at boot, idempotently. This is the
 older additive-only mechanism. In a new app use
-[`migrate`](/docs/reference/migrate) instead.
+[`migrate`](/docs/reference/migrate) instead. A `PRAGMA` in one of them
+ends with it: to set up your app's connection, run it in `Router`, on the
+`*sql.DB` you are given.
 
 **`Socket`** and **`Addr`** — the platform's activation contract. A
 systemd-activated listener (`LISTEN_FDS`) wins over both, and can be used

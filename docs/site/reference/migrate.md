@@ -48,6 +48,11 @@ The pinned connection is correctness, not speed. `PRAGMA foreign_keys`
 is per-connection, and SQLite's table rebuild has to toggle it outside
 the transaction.
 
+After each migration, `Apply` replaces that connection and gives the new
+one the settings the first one had, so a `PRAGMA` in a migration ends
+with it. A database in memory keeps its connection, and gets its settings
+put back.
+
 `Result` reports `Applied`, `Skipped` and `Adopted`, so your app can log
 one line at boot.
 

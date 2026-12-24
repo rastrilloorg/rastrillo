@@ -119,6 +119,12 @@ performance choice. `PRAGMA foreign_keys` is per-connection state, and
 SQLite's twelve-step table rebuild has to toggle it outside the
 transaction.
 
+A setting that a migration makes with `PRAGMA` ends with that migration,
+even if it fails. `Apply` opens a new connection after each one and gives
+it the settings your app had. To change a setting for the whole app, run
+the `PRAGMA` on the writer in your own code. If you need a `TEMP` table
+or an attached database there, make it after `Apply`.
+
 ### There is no Down
 
 Migrations are forward-only. Production rollback for a CARLOS app is a

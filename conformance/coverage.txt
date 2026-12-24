@@ -51,6 +51,7 @@ core      internal/apporigin
 core      internal/cspallow
 core      internal/jsonerror
 core      internal/returnto
+core      internal/sqlitesettings
 core      internal/walopen
 core      internal/zerobyte
 core      scope

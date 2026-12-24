@@ -1,12 +1,14 @@
 package rastrillo
 
 import (
+	"context"
 	"database/sql"
 	"fmt"
 	"strings"
 
 	"amadan.net/rastrillo/rastrillo/internal/capturemode"
 	"amadan.net/rastrillo/rastrillo/internal/checkconfig"
+	"amadan.net/rastrillo/rastrillo/internal/sqlitesettings"
 	"amadan.net/rastrillo/rastrillo/internal/walopen"
 	"amadan.net/rastrillo/rastrillo/internal/zerobyte"
 )
@@ -36,9 +38,10 @@ func openDB(options Options) (*sql.DB, error) {
 		synchronous = "FULL"
 	}
 	path := capturemode.DBPath(options.DBPath)
-	db, err := sql.Open("sqlite", walopen.DSN(path,
+	dsn := walopen.DSN(path,
 		"_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)"+
-			"&_pragma=synchronous("+synchronous+")", options.Logger))
+			"&_pragma=synchronous("+synchronous+")", options.Logger)
+	db, err := sql.Open("sqlite", dsn)
 	if err != nil {
 		return nil, err
 	}
@@ -54,20 +57,68 @@ func openDB(options Options) (*sql.DB, error) {
 		return nil, fmt.Errorf("ping %s: %w", path, err)
 	}
 
-	for index, migration := range options.Migrations {
-		err := zerobyte.Refuse(migration)
-		if err == nil {
-			_, err = db.Exec(migration)
-		}
+	if len(options.Migrations) > 0 {
+		err := runMigrations(context.Background(), db, options.Migrations)
 		if err != nil {
-			if isDuplicateColumn(err) {
-				continue
-			}
 			db.Close()
-			return nil, fmt.Errorf("migration %d: %w", index, err)
+			return nil, err
 		}
 	}
 	return db, nil
+}
+
+// runMigrations runs each of migrations on the one connection of pool, and
+// lets no setting that one of them changes reach the next or the app.
+func runMigrations(
+	ctx context.Context, pool *sql.DB, migrations []string,
+) error {
+	conn, err := pool.Conn(ctx)
+	if err != nil {
+		return err
+	}
+	defer func() { conn.Close() }()
+	before, err := sqlitesettings.Read(ctx, conn)
+	if err != nil {
+		return err
+	}
+	for index, migration := range migrations {
+		failure := runMigration(ctx, conn, migration)
+		// SQL has no way to a setting but a PRAGMA or a pragma_ function.
+		// For the rest the connection stays: these run at every start, and
+		// closing a database's last connection empties and removes its WAL.
+		if strings.Contains(strings.ToLower(migration), "pragma") {
+			conn, err = before.Renew(ctx, pool, conn)
+		} else {
+			err = before.Restore(ctx, conn)
+		}
+		if failure != nil && !isDuplicateColumn(failure) {
+			return fmt.Errorf("migration %d: %w", index, failure)
+		}
+		if err != nil {
+			return fmt.Errorf("after migration %d: %w", index, err)
+		}
+	}
+	return nil
+}
+
+// runMigration waits up to 30 seconds for each lock it needs, not the
+// app's usual 5: another start may be in the middle of a long migration.
+func runMigration(
+	ctx context.Context, conn *sql.Conn, migration string,
+) error {
+	if err := zerobyte.Refuse(migration); err != nil {
+		return err
+	}
+	_, err := conn.ExecContext(ctx, "PRAGMA busy_timeout = 30000")
+	if err == nil {
+		_, err = conn.ExecContext(ctx, migration)
+	}
+	if walopen.Locked(err) {
+		return fmt.Errorf("another process holds the database's write "+
+			"lock. Wait until it is done, or stop it, and start this app "+
+			"again: %w", err)
+	}
+	return err
 }
 
 // isDuplicateColumn matches the one class of migration error the family

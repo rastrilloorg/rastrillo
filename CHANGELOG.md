@@ -10,6 +10,12 @@ backwards from commits is a guess wearing a date.
 
 ## Unreleased
 
+**Changed: a `PRAGMA` in a migration no longer changes your app's connection.** SQLite keeps a setting until the connection closes. So a `PRAGMA busy_timeout = 0` in one migration held for the migrations after it, and for everything your app wrote until it stopped, even when the migration failed. Now each migration starts with the settings your app had before, and so does the app. This applies to `migrate.Apply`, `Options.Migrations` and `rastrillo.OpenDB`.
+
+- Before you upgrade, look for a `PRAGMA` in `Options.Migrations` and in what you pass to `OpenDB`. If one is there to set up your app's connection, such as `PRAGMA foreign_keys = ON`, it no longer does. Run it on the `*sql.DB` that `Options.Router` receives or `OpenDB` returns.
+- A setting your app makes on the writer before it calls `Apply` stays. A `TEMP` table, a `TEMP` trigger or an attached database may not, because `Apply` opens a new connection after each migration. Make those after `Apply`.
+- If you pass `migrate.Pool` a pool with foreign keys off, they now stay off after a migration that rebuilds a table. Before, it turned them on.
+
 **Changed: a crash answers a JSON client in JSON.** When a handler panics, a client whose `Accept` header includes `application/json` now gets a 500 with `{"status":500,"ref":"k3f9tq"}`, as it already did from `view.Fail`. The `ref` is the one in the log line. Before, it got your HTML error page, or plain text if you had none.
 
 - `Options.ErrorPage` is no longer called for these clients. If yours checks `Accept` to write its own JSON after a panic, that code no longer runs, so make sure your client can read the answer above.
@@ -120,6 +126,7 @@ backwards from commits is a guess wearing a date.
 **Fixed: a second start waits for the first one's migrations.** An instance that started while another was running migrations stopped after 5 seconds with "database is locked". `migrate.Apply` now waits for as long as the other instance keeps finishing migrations, and up to 30 seconds for each one. After that it stops, and the error says that another process holds the database's write lock.
 
 - If one of your migrations takes longer than 30 seconds, a second instance that starts meanwhile still stops. Start it again when the first is done.
+- `Options.Migrations` and `rastrillo.OpenDB` have no record of finished migrations to go by. They now wait up to 30 seconds for each lock.
 - If the context you pass to `Apply` ends, the wait ends at once. Before, it could go on for 5 seconds more.
 
 ## v0.65.0
