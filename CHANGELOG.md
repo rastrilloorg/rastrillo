@@ -30,6 +30,12 @@ backwards from commits is a guess wearing a date.
 - If your origin is `https://` but you open the app over plain http, notices no longer show there. Signing in did not work there either.
 - If a test uses an `https://` origin with a plain http server and a cookie jar, the jar no longer sends the notice back. Use an `http://` origin in that test.
 
+**Fixed: signing out says so when it fails.** If the database could not delete the session, `sessions.SignOut` still cleared the cookie, and the app went on as if the person was signed out. A copy of the cookie kept working. Now the cookie is kept, and the person sees "Could not sign you out. Try again." with status 503. The sign-out routes of `auth` and `password` do the same.
+
+- You change no code. When `sessions.SignOut` fails, whatever your handler writes after it, such as a redirect, is dropped, and Go logs "superfluous response.WriteHeader call".
+- To show a page of your own instead, call the new `sessions.TrySignOut`. It returns the error and writes nothing.
+- Code after `SignOut` still runs. If yours must not run when signing out failed, call `TrySignOut` and stop at the error.
+
 **Fixed: two instances starting together with different SQL for the same migration no longer both start.** The second instance now refuses to start and names the migration, as it does when it starts later. Before, it skipped the migration and started without warning.
 
 - This can stop an instance that used to start. If you see "was applied with different SQL", restore the migration's file and put the change in a new migration.

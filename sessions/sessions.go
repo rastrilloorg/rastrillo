@@ -352,32 +352,6 @@ func (s *Sessions) Adopt(w http.ResponseWriter, r *http.Request, token string) (
 	return sess, true
 }
 
-// SignOut revokes the presented session's row (real revocation — the
-// cookie alone dying would leave the token valid) and clears the
-// cookie. A revoke failure is logged, not returned: sign-out from the
-// browser's point of view must succeed even if the row couldn't be
-// deleted right now (the expiry check in From still keeps it usable
-// only until it lapses).
-func (s *Sessions) SignOut(w http.ResponseWriter, r *http.Request) {
-	if s.cfg.Signed != nil {
-		// No row to revoke: a copy of this cookie stays refreshable
-		// until the subject's epoch moves or the session life ends.
-		s.clearCookie(w)
-		return
-	}
-	if s.rowsOff(r) {
-		// Nothing here was minted by this store, so there is nothing of
-		// its own to revoke or clear (see rowsOff).
-		return
-	}
-	if c, err := r.Cookie(s.CookieName()); err == nil {
-		if err := s.revoke(HashToken(c.Value)); err != nil {
-			s.cfg.Logger.Error("rastrillo/sessions: sign out", "err", err)
-		}
-	}
-	s.clearCookie(w)
-}
-
 // From resolves the request's session cookie to its Session — the
 // direct lookup, for handlers outside Require that want to know who
 // (a public page with a signed-in header, say).

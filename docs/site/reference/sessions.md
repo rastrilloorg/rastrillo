@@ -65,12 +65,24 @@ that reports no `auth_time`). `At` is when this row was created.
 ```go
 func (s *Sessions) SignIn(w http.ResponseWriter, r *http.Request, sess Session) error
 func (s *Sessions) SignOut(w http.ResponseWriter, r *http.Request)
+func (s *Sessions) TrySignOut(w http.ResponseWriter, r *http.Request) error
 ```
 
 `SignIn` mints a row and sets the cookie, rotating the token, which is
 also what makes it satisfy `RequireFresh`. `SignOut` deletes the row, so
 revocation is real: the cookie is dead even if it survives.
-Under a base path, neither touches a row or a cookie; see [Under a base path](#under-a-base-path).
+
+If the database cannot delete the row, `SignOut` keeps the cookie and answers `503` with "Could not sign you out. Try again.". Anything your handler writes after it is dropped, so call `SignOut` before you write. To show a page of your own instead, call `TrySignOut`: it returns the error and writes nothing.
+
+```go
+if err := app.sessions.TrySignOut(w, r); err != nil {
+	app.showSignOutFailed(w, r)
+	return
+}
+http.Redirect(w, r, "/", http.StatusSeeOther)
+```
+
+Under a base path, none of them touches a row or a cookie; see [Under a base path](#under-a-base-path).
 
 `Sessions.CookieName` reports the cookie's name, which varies with the
 origin's scheme because of the `__Host-` prefix. `Sessions.Signed`
@@ -323,7 +335,7 @@ A cookie expires 15 minutes after it was signed, or at the end of the session's 
 | Call | Hub (`Key` set) | App (`Keys` only) |
 |---|---|---|
 | `SignIn` | reads `Epoch`, then sets a new cookie with `Max-Age` = `TTL` | `ErrVerifyOnly` |
-| `SignOut` | clears this browser's cookie. A copy of it can still be refreshed until the epoch changes or the session ends | same |
+| `SignOut`, `TrySignOut` | clears this browser's cookie. A copy of it can still be refreshed until the epoch changes or the session ends | same |
 | `From`, `FromContext` | valid cookies only | same |
 | `Middleware` | valid: stash it. Expired: `RefreshIfExpired`. Otherwise pass through. Never clears the cookie | same |
 | `Require`, `RequireFresh` | as `Middleware`, then send a page request to `Origin + SigninPath + "?return_to="` and the full request path; on the direct host, to `basepath.ProductURL` | same |
@@ -358,7 +370,7 @@ A cookie signed with a key in `Keys` comes back signed with `Key`. That is how a
 var ErrPathRouted = errors.New("rastrillo/sessions: no row-backed sessions under a base path; sign in at the hub")
 ```
 
-Under a [`basepath`](/docs/reference/basepath), and on the app's direct host, the row-backed store stands aside. Every app on the origin shares one `__Host-` cookie, so signing in to one would sign the reader out of the others. There `SignIn` returns `ErrPathRouted` and `Adopt` returns `(Session{}, false)`, each logging an error and setting no cookie. `From`, `Middleware` and `Require` read no session and never clear the cookie, which may be the hub's. `SignOut` does nothing. `Hash` returns `("", false)` and `RevokeOthers` returns `ErrPathRouted`, revoking nothing, because there is no session of this store's own to keep. Sessions come from the hub: use signed mode.
+Under a [`basepath`](/docs/reference/basepath), and on the app's direct host, the row-backed store stands aside. Every app on the origin shares one `__Host-` cookie, so signing in to one would sign the reader out of the others. There `SignIn` returns `ErrPathRouted` and `Adopt` returns `(Session{}, false)`, each logging an error and setting no cookie. `From`, `Middleware` and `Require` read no session and never clear the cookie, which may be the hub's. `SignOut` and `TrySignOut` do nothing. `Hash` returns `("", false)` and `RevokeOthers` returns `ErrPathRouted`, revoking nothing, because there is no session of this store's own to keep. Sessions come from the hub: use signed mode.
 
 In signed mode an app verifies the hub's cookie under its base path as usual, and reads no cookie on the direct host.
 

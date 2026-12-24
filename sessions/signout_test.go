@@ -1,0 +1,106 @@
+package sessions_test
+
+import (
+	"database/sql"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+)
+
+// keepRows makes the database refuse every delete of a session.
+func keepRows(t *testing.T, database *sql.DB) {
+	t.Helper()
+	_, err := database.Exec(`CREATE TRIGGER keep BEFORE DELETE ON sessions
+		BEGIN SELECT RAISE(ABORT, 'not now'); END`)
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+// Served for real, because the app goes on to its own answer after
+// SignOut and only the wire shows which of the two the browser gets.
+func TestASignOutThatEndsNothingIsNotReportedAsDone(t *testing.T) {
+	store, database := newTestSessions(t, nil)
+	session := signedIn(t, store)
+	keepRows(t, database)
+	for name, answer := range map[string]http.HandlerFunc{
+		"redirects": func(
+			response http.ResponseWriter, request *http.Request,
+		) {
+			http.Redirect(response, request, "/signin", http.StatusSeeOther)
+		},
+		"writes a page": func(response http.ResponseWriter, _ *http.Request) {
+			_, _ = response.Write([]byte("You are signed out."))
+		},
+	} {
+		status, header, body := post(t, session,
+			func(response http.ResponseWriter, request *http.Request) {
+				store.SignOut(response, request)
+				answer(response, request)
+			})
+		if status != http.StatusServiceUnavailable ||
+			body != "Could not sign you out. Try again.\n" {
+			t.Errorf("an app that %s: got %d %q, want a 503 that says so",
+				name, status, body)
+		}
+		if header.Get("Set-Cookie") != "" || header.Get("Location") != "" {
+			t.Errorf("an app that %s: the answer carries %v; want the "+
+				"cookie kept and no redirect", name, header)
+		}
+	}
+	if _, ok := store.From(withSession(session)); !ok {
+		t.Error("the session is gone, so nothing failed here")
+	}
+}
+
+func post(
+	t *testing.T, cookie *http.Cookie, handler http.HandlerFunc,
+) (int, http.Header, string) {
+	t.Helper()
+	server := httptest.NewServer(handler)
+	defer server.Close()
+	request, err := http.NewRequest("POST", server.URL, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	request.AddCookie(cookie)
+	response, err := http.DefaultTransport.RoundTrip(request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer response.Body.Close()
+	var body strings.Builder
+	if _, err := io.Copy(&body, response.Body); err != nil {
+		t.Fatal(err)
+	}
+	return response.StatusCode, response.Header, body.String()
+}
+
+// TrySignOut leaves the answer to its caller, for an app with an error
+// page of its own.
+func TestTrySignOutReportsTheFailureAndWritesNothing(t *testing.T) {
+	store, database := newTestSessions(t, nil)
+	session := signedIn(t, store)
+	keepRows(t, database)
+	recorder := httptest.NewRecorder()
+	if err := store.TrySignOut(recorder, withSession(session)); err == nil {
+		t.Error("TrySignOut = nil when the session could not be ended")
+	}
+	if len(recorder.Header()) != 0 || recorder.Body.Len() != 0 {
+		t.Errorf("TrySignOut wrote %v %q", recorder.Header(), recorder.Body)
+	}
+	if _, err := database.Exec("DROP TRIGGER keep"); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.TrySignOut(recorder, withSession(session)); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := store.From(withSession(session)); ok {
+		t.Error("the session still signs in")
+	}
+	if cookieFrom(t, recorder, store.CookieName()).MaxAge >= 0 {
+		t.Error("the cookie was not cleared")
+	}
+}

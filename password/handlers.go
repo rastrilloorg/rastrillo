@@ -528,23 +528,6 @@ func (h *Handlers) signInAndRedirect(w http.ResponseWriter, r *http.Request, id 
 	http.Redirect(w, r, sessions.SafeReturn(r, h.cfg.SignedInPath), http.StatusSeeOther)
 }
 
-// Signout is POST /signout: revoke the session and clear the cookie.
-// CSRF is not this package's job — csrf.Protect is mounted app-wide,
-// but it lets GET, HEAD and OPTIONS through, so a GET-mounted Signout
-// would escape it entirely; POST only, enforced here rather than by
-// mount-pattern convention.
-func (h *Handlers) Signout(w http.ResponseWriter, r *http.Request) {
-	if h.pathRouted(w, r) {
-		return
-	}
-	if r.Method != http.MethodPost {
-		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
-		return
-	}
-	h.cfg.Sessions.SignOut(w, r)
-	http.Redirect(w, r, "/", http.StatusSeeOther)
-}
-
 // normalizeEmail is the canonical form Lookup and Create are always
 // called with: lowercased, whitespace-trimmed, so "User@Example.com "
 // and "user@example.com" resolve to the same row.
