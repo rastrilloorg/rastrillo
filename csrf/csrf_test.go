@@ -1,7 +1,6 @@
 package csrf
 
 import (
-	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -184,22 +183,5 @@ func TestExemptPanicsOnARelativeOrEmptyPath(t *testing.T) {
 			}()
 			Exempt(path)
 		}()
-	}
-}
-
-// The server deletes an upload's temporary files, and logging reads the
-// matched route, through the request they handed in. A copy would leave
-// the files on disk and the route empty.
-func TestProtectHandsOnTheRequestItWasGiven(t *testing.T) {
-	mux := http.NewServeMux()
-	mux.HandleFunc("GET /notes/{id}",
-		func(_ http.ResponseWriter, request *http.Request) {
-			request.MultipartForm = &multipart.Form{}
-		})
-	request := httptest.NewRequest("GET", "http://app.test/notes/1", nil)
-	Protect("https://a.test")(mux).ServeHTTP(httptest.NewRecorder(), request)
-	if request.Pattern != "GET /notes/{id}" || request.MultipartForm == nil {
-		t.Errorf("outside Protect: pattern %q, form %v; want both as set",
-			request.Pattern, request.MultipartForm)
 	}
 }

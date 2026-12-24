@@ -136,8 +136,7 @@ func Protect(origin string, opts ...Option) func(http.Handler) http.Handler {
 					return
 				}
 			}
-			apporigin.Remember(r, origin)
-			next.ServeHTTP(w, r)
+			apporigin.Serve(next, origin, w, r)
 		})
 	}
 }
