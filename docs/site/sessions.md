@@ -111,15 +111,28 @@ request with a body has its session looked up twice: when the headers
 arrive, and again when the body has. If the session ended in between,
 reading the body returns `sessions.ErrEnded` and `sessions.Current` finds
 nobody. `visit.ReadForm` and the generated actions then answer 403
-"signed out", as `Require` does.
+"signed out", as `Require` does. If the database does not answer the second
+time, they answer 500 and ask the person to try again.
 
-In a handler of your own, `view.ReadForm(w, r)` does the same. If you read
+Read the body before you begin a transaction. By default a store reads
+through the connection that writes, and there is one. A transaction that is
+open while you read the form holds it, so the session cannot be looked up:
+after 3 seconds the form is refused with a 500.
+
+In a handler of your own, `view.ReadForm(w, r)` does the same for a
+URL-encoded form. If you read
 JSON, or call `r.ParseMultipartForm`, ask before you write, because these
 can stop before the end of the body:
 
 ```go
-if err := sessions.StillSignedIn(r); err != nil {
-	http.Error(w, err.Error(), http.StatusForbidden)
+err := sessions.StillSignedIn(r)
+if errors.Is(err, sessions.ErrEnded) {
+	http.Error(w, "signed out", http.StatusForbidden)
+	return
+}
+if err != nil {
+	http.Error(w, "Something went wrong. Please try again.",
+		http.StatusInternalServerError)
 	return
 }
 ```
@@ -145,7 +158,7 @@ otherwise.
 
 ## Pages stay out of the browser's cache
 
-Every answer to a request with a session cookie goes out with
+Every answer of your app to a request with a session cookie goes out with
 `Cache-Control: no-store`, unless you set a `Cache-Control` yourself. See
 [rastrillo](/docs/reference/rastrillo#pages-browsers-may-not-store).
 

@@ -710,8 +710,7 @@ func (h *Handlers) refuse(w http.ResponseWriter) {
 // is logged for the operator and handed to Config.Refused, never
 // enumerated to the caller.
 func (h *Handlers) badRequest(w http.ResponseWriter, r *http.Request, err error) {
-	if errors.Is(err, sessions.ErrEnded) {
-		h.refuse(w)
+	if notGoodAgain(w, err) {
 		return
 	}
 	h.cfg.Logger.Warn("rastrillo/passkey: ceremony refused", "err", err)

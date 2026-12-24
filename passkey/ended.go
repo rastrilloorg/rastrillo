@@ -11,7 +11,7 @@ import (
 
 // current resolves the calling session: valid is enough, fresh is not
 // required, since a stale session is exactly who step-up serves. The
-// request it returns has its body watched, so that readJSON can tell a
+// request it returns has its body watched, so that readJSON can refuse a
 // session that ended while the body arrived.
 func (handlers *Handlers) current(
 	request *http.Request,
@@ -39,11 +39,22 @@ func sessionless(request *http.Request) *http.Request {
 func readJSON(request *http.Request, into any) error {
 	err := json.NewDecoder(
 		http.MaxBytesReader(nil, request.Body, 1<<20)).Decode(into)
-	if ended := sessions.StillSignedIn(request); ended != nil {
-		return ended
+	if refusal := lookagain.After(request); refusal != nil {
+		return refusal
 	}
 	if err != nil {
 		return errors.New("unreadable request body")
 	}
 	return nil
+}
+
+// notGoodAgain answers err and reports true when it is the second look's
+// refusal, which is no failed ceremony and none for Config.Refused.
+func notGoodAgain(response http.ResponseWriter, err error) bool {
+	status, text := lookagain.Answer(err)
+	if status == 0 {
+		return false
+	}
+	writeJSON(response, status, map[string]string{"error": text})
+	return true
 }

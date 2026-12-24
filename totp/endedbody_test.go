@@ -30,3 +30,16 @@ func TestStepUpRefusesASessionThatEndedMeanwhile(t *testing.T) {
 			response.Code, revived)
 	}
 }
+
+// When nobody could look, the person has not signed out.
+func TestStepUpDoesNotSaySignedOutWhenNobodyCouldLook(t *testing.T) {
+	env := newEnv(t)
+	enrol(t, env, "42")
+	response := httptest.NewRecorder()
+	env.h.StepUp(response, latebody.PostUntil(
+		signIn(t, env, "42", time.Now().Add(-time.Hour)), latebody.Form,
+		"code=000000", func() { env.db.Close() }))
+	if response.Code != http.StatusInternalServerError {
+		t.Errorf("answered %d %q, want 500", response.Code, response.Body)
+	}
+}

@@ -4,6 +4,7 @@ package latebody
 
 import (
 	"context"
+	"database/sql"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -51,6 +52,13 @@ func (late *body) Close() error { return nil }
 // Store is a session store on a database of its own.
 func Store(t testing.TB) *sessions.Sessions {
 	t.Helper()
+	store, _ := Open(t)
+	return store
+}
+
+// Open is Store with its database, for a test that breaks it.
+func Open(t testing.TB) (*sessions.Sessions, *sql.DB) {
+	t.Helper()
 	file, err := db.Open(filepath.Join(t.TempDir(), "sessions.db"), nil)
 	if err != nil {
 		t.Fatal(err)
@@ -65,7 +73,7 @@ func Store(t testing.TB) *sessions.Sessions {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return store
+	return store, file.Writer()
 }
 
 // SignIn is the cookie of a new session.
@@ -93,12 +101,22 @@ func Post(
 	if !ok {
 		t.Fatal("the cookie is not signed in to begin with")
 	}
-	request.Header.Set("Content-Type", contentType)
-	request.ContentLength = int64(len(text))
-	request.Body = New(text, func() {
+	return PostUntil(cookie, contentType, text, func() {
 		if _, err := store.RevokeAll(session.Subject); err != nil {
 			t.Error(err)
 		}
 	})
+}
+
+// PostUntil is a request with cookie that calls end just before the last
+// byte of text arrives.
+func PostUntil(
+	cookie *http.Cookie, contentType, text string, end func(),
+) *http.Request {
+	request := httptest.NewRequest(http.MethodPost, Origin+"/", nil)
+	request.AddCookie(cookie)
+	request.Header.Set("Content-Type", contentType)
+	request.ContentLength = int64(len(text))
+	request.Body = New(text, end)
 	return request
 }

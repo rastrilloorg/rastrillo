@@ -187,7 +187,8 @@ type Parsed struct {
 // use); callers that want a body-size cap or a 400 on a malformed
 // body wrap r.Body and call r.ParseForm first, as view.ReadForm and
 // the generated actions do. When the person's session ended while the
-// body arrived, Errors has "signed out" under "", the whole form's key.
+// body arrived, Errors has "signed out" under "", the whole form's key;
+// when that could not be looked up, it has a request to try again.
 func Parse(r *http.Request, fields ...Field) *Parsed {
 	p := parsedOf(r)
 	for _, f := range fields {
@@ -296,13 +297,13 @@ func (parsed *Parsed) parseText(field Field, value string) {
 }
 
 // parsedOf reads the body, and refuses the whole form when the person's
-// session ended meanwhile: with every value gone, a handler that goes by
-// OK would otherwise write blanks for someone who is signed out.
+// session was not found good again: with every value gone, a handler that
+// goes by OK would otherwise write blanks for someone who may be signed out.
 func parsedOf(request *http.Request) *Parsed {
 	parsed := newParsed()
 	_ = request.PostFormValue("")
 	if err := lookagain.After(request); err != nil {
-		parsed.errs[""] = err.Error()
+		_, parsed.errs[""] = lookagain.Answer(err)
 	}
 	return parsed
 }

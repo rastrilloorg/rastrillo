@@ -40,3 +40,24 @@ func TestReadFormRefusesASessionThatEndedMeanwhile(t *testing.T) {
 		}
 	}
 }
+
+// Someone who is still signed in must not be told otherwise because the
+// second look could not be had: here the database went away.
+func TestReadFormSaysTryAgainWhenItCouldNotLook(t *testing.T) {
+	store, database := latebody.Open(t)
+	request := latebody.PostUntil(latebody.SignIn(t, store, "ana"),
+		latebody.Form, "Name=Ada", func() { database.Close() })
+	response := httptest.NewRecorder()
+	store.Require(http.HandlerFunc(func(
+		response http.ResponseWriter, request *http.Request,
+	) {
+		visit := action.NewVisit(response, request, &rastrillo.Ctx{})
+		visit.Refused(visit.ReadBody())
+	})).ServeHTTP(response, request)
+	want := "Something went wrong. Please try again.\n"
+	if response.Code != http.StatusInternalServerError ||
+		response.Body.String() != want {
+		t.Errorf("answered %d %q, want 500 %q", response.Code,
+			response.Body, want)
+	}
+}

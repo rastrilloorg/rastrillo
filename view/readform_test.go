@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"amadan.net/rastrillo/rastrillo/internal/latebody"
+	"amadan.net/rastrillo/rastrillo/sessions"
 	"amadan.net/rastrillo/rastrillo/view"
 )
 
@@ -44,15 +45,34 @@ func TestReadForm(t *testing.T) {
 
 func TestReadFormRefusesASessionThatEndedMeanwhile(t *testing.T) {
 	store := latebody.Store(t)
-	request := latebody.Post(t, store, latebody.SignIn(t, store, "ana"),
-		latebody.Form, "title=hello")
+	readLate(t, store, latebody.Post(t, store,
+		latebody.SignIn(t, store, "ana"), latebody.Form, "title=hello"),
+		http.StatusForbidden, "signed out")
+}
+
+// Someone who is still signed in must not be told otherwise because the
+// second look could not be had: here the database went away.
+func TestReadFormDoesNotSaySignedOutWhenItCouldNotLook(t *testing.T) {
+	store, database := latebody.Open(t)
+	request := latebody.PostUntil(latebody.SignIn(t, store, "ana"),
+		latebody.Form, "title=hello", func() { database.Close() })
+	readLate(t, store, request,
+		http.StatusInternalServerError,
+		"Something went wrong. Please try again.")
+}
+
+func readLate(
+	t *testing.T, store *sessions.Sessions, request *http.Request,
+	wantStatus int, wantSays string,
+) {
+	t.Helper()
 	store.Require(http.HandlerFunc(func(
 		_ http.ResponseWriter, request *http.Request,
 	) {
 		_ = request.PostFormValue("title") // as a middleware may
 		status, says := read(t, request)
-		if status != http.StatusForbidden || says != "signed out" {
-			t.Errorf(`%d %q, want 403 "signed out"`, status, says)
+		if status != wantStatus || says != wantSays {
+			t.Errorf("%d %q, want %d %q", status, says, wantStatus, wantSays)
 		}
 	})).ServeHTTP(httptest.NewRecorder(), request)
 }

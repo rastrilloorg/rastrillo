@@ -3,6 +3,7 @@ package sessions
 import (
 	"context"
 	"net/http"
+	"time"
 
 	"amadan.net/rastrillo/rastrillo/internal/lookagain"
 )
@@ -13,11 +14,11 @@ import (
 var ErrEnded = lookagain.ErrEnded
 
 // StillSignedIn is ErrEnded when the request's session ended while its
-// body arrived. The end of the body checks it by itself, so
-// request.ParseForm already returns ErrEnded. Call StillSignedIn after a
-// reader that may stop before the end, a JSON decoder or
-// ParseMultipartForm, and before you write. It costs nothing on a request
-// without a body or a session.
+// body arrived, and another error when the store could not find out, which
+// is a 500. The end of the body checks it by itself, so request.ParseForm
+// already returns the same error. Call StillSignedIn after a reader that
+// may stop before the end, a JSON decoder or ParseMultipartForm, and before
+// you write. It costs nothing on a request without a body or a session.
 func StillSignedIn(request *http.Request) error {
 	return lookagain.After(request)
 }
@@ -66,24 +67,38 @@ func (store *Sessions) watch(request *http.Request) *http.Request {
 		return request
 	}
 	return lookagain.Watch(request, cookieHeld{store, cookie.Value},
-		func() bool { return store.stillGood(request) })
+		func() (bool, error) { return store.stillGood(request, cookie.Value) })
 }
 
-// stillGood is resolve once more, with some patience for a signed cookie
-// that ran out while the body arrived. At the headers it would have been
-// refreshed, which cannot be done once the body is read, and refusing it
-// would lose what the person typed. One more lifetime bounds how long a
-// slow body can use a session that was signed out everywhere.
-func (store *Sessions) stillGood(request *http.Request) bool {
-	_, ok, _ := store.resolve(request)
-	if ok || store.cfg.Signed == nil {
-		return ok
+// lookWithin bounds the second look. A handler that began a transaction on
+// the database's only connection before it read the body would otherwise
+// wait for itself.
+var lookWithin = 3 * time.Second
+
+func (store *Sessions) stillGood(
+	request *http.Request, cookie string,
+) (bool, error) {
+	if store.cfg.Signed != nil {
+		return store.signedStillGood(cookie), nil
 	}
-	cookie, err := request.Cookie(store.CookieName())
-	if err != nil {
-		return false
+	ctx, done := context.WithTimeout(request.Context(), lookWithin)
+	defer done()
+	_, good, err := store.lookupContext(ctx, HashToken(cookie), store.now())
+	if err != nil && request.Context().Err() == nil {
+		store.cfg.Logger.Error("rastrillo/sessions: look a session up "+
+			"again after the body (read the body before you begin a "+
+			"transaction)", "err", err)
 	}
-	claims, state := verifyCookie(store.keys, cookie.Value, store.now())
-	return state == cookieExpired &&
+	return good, err
+}
+
+// signedStillGood has some patience for a signed cookie that ran out while
+// the body arrived. At the headers it would have been refreshed, which
+// cannot be done once the body is read, and refusing it would lose what the
+// person typed. One more lifetime bounds how long a slow body can use a
+// session that was signed out everywhere.
+func (store *Sessions) signedStillGood(cookie string) bool {
+	claims, state := verifyCookie(store.keys, cookie, store.now())
+	return state == cookieValid || state == cookieExpired &&
 		store.now().Unix() < claims.EXP+int64(SignedLifetime.Seconds())
 }

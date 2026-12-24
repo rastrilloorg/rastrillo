@@ -59,7 +59,7 @@ func (auth *Auth) refuseAdmission(response http.ResponseWriter,
 // none once its body has shown that the session has ended.
 func From(request *http.Request) (Identity, bool) {
 	identity, ok := request.Context().Value(identityCtxKey{}).(Identity)
-	if !ok || lookagain.Ended(request) {
+	if !ok || lookagain.Refused(request) {
 		return Identity{}, false
 	}
 	return identity, true

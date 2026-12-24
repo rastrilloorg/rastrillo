@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"amadan.net/rastrillo/rastrillo/internal/latebody"
@@ -80,5 +81,19 @@ func TestAnEndedSessionIsNotSteppedUp(t *testing.T) {
 		})
 	if status != http.StatusForbidden {
 		t.Errorf("answered %d, want 403", status)
+	}
+}
+
+// When nobody could look, the person has not signed out, and the ceremony
+// did not fail either.
+func TestAPasskeyIsNotRefusedAsSignedOutWhenNobodyCouldLook(t *testing.T) {
+	env := newEnv(t)
+	response := httptest.NewRecorder()
+	env.h.StepUpFinish(response, latebody.PostUntil(env.signIn(t, "alice"),
+		"application/json", `{"id":"a"}`, func() { env.db.Close() }))
+	if response.Code != http.StatusInternalServerError ||
+		strings.Contains(response.Body.String(), "signed out") {
+		t.Errorf("answered %d %s, want 500 and no word of signing out",
+			response.Code, response.Body)
 	}
 }

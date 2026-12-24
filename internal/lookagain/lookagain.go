@@ -10,6 +10,7 @@ package lookagain
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"sync"
@@ -18,6 +19,23 @@ import (
 // ErrEnded is what reading a body returns when the session has ended. Its
 // text is what a signed-out person is shown by sessions.Require.
 var ErrEnded = errors.New("signed out")
+
+// ErrNotLooked is what it returns when nobody could say, as with a database
+// that does not answer. The request is refused too, but the person is not
+// told that they signed out.
+var ErrNotLooked = errors.New("could not look the session up again")
+
+// Answer is the status and the text for either error, and 0 for any other.
+func Answer(err error) (status int, text string) {
+	switch {
+	case errors.Is(err, ErrEnded):
+		return http.StatusForbidden, ErrEnded.Error()
+	case errors.Is(err, ErrNotLooked):
+		return http.StatusInternalServerError,
+			"Something went wrong. Please try again."
+	}
+	return 0, ""
+}
 
 type bodyKey struct{}
 
@@ -28,17 +46,19 @@ type body struct {
 	// session names what look looks up, so that two middlewares which
 	// found the same one look once.
 	session any
-	look    func() bool
+	look    func() (bool, error)
 
 	mutex sync.Mutex
 	// looked is set once the whole body was read, and look was asked.
-	looked, ended, quiet bool
+	looked, quiet bool
+	// refusal is ErrEnded or ErrNotLooked once look has not said yes.
+	refusal error
 }
 
 // Watch returns request with look asked at the end of its body. A request
 // without a body is returned as it came: it waited for nothing.
 func Watch(
-	request *http.Request, session any, look func() bool,
+	request *http.Request, session any, look func() (bool, error),
 ) *http.Request {
 	if request.Body == nil || request.Body == http.NoBody {
 		return request
@@ -70,17 +90,32 @@ func (watched *body) Read(into []byte) (int, error) {
 	defer watched.mutex.Unlock()
 	if !watched.looked {
 		watched.looked = true
-		watched.ended = watched.ended || !watched.look()
+		watched.ask()
 	}
-	if watched.ended && !watched.quiet {
-		return 0, ErrEnded
+	if watched.refusal != nil && !watched.quiet {
+		return 0, watched.refusal
 	}
 	return count, err
 }
 
-// After is ErrEnded when the session ended while the body arrived. Call it
-// once the body is read: a reader that stops short of the end, as a
-// multipart one may, has not made the body look.
+// ask looks, unless an earlier look has refused already.
+func (watched *body) ask() {
+	if watched.refusal != nil {
+		return
+	}
+	good, err := watched.look()
+	switch {
+	case err != nil:
+		watched.refusal = fmt.Errorf("%w: %w", ErrNotLooked, err)
+	case !good:
+		watched.refusal = ErrEnded
+	}
+}
+
+// After is ErrEnded when the session ended while the body arrived, and
+// ErrNotLooked when that could not be found out. Call it once the body is
+// read: a reader that stops short of the end, as a multipart one may, has not
+// made the body look.
 func After(request *http.Request) error {
 	watched := from(request)
 	if watched == nil {
@@ -88,29 +123,29 @@ func After(request *http.Request) error {
 	}
 	watched.mutex.Lock()
 	defer watched.mutex.Unlock()
-	if !watched.looked && !watched.ended {
-		watched.ended = !watched.look()
+	if !watched.looked {
+		watched.ask()
 	}
-	if watched.ended && !watched.quiet {
-		return ErrEnded
+	if watched.quiet {
+		return nil
 	}
-	return nil
+	return watched.refusal
 }
 
-// Ended reports what was already learned, without looking.
-func Ended(request *http.Request) bool {
+// Refused is whether a look has already failed to find the session good.
+func Refused(request *http.Request) bool {
 	watched := from(request)
 	if watched == nil {
 		return false
 	}
 	watched.mutex.Lock()
 	defer watched.mutex.Unlock()
-	return watched.ended
+	return watched.refusal != nil
 }
 
 // Quiet keeps Read and After from refusing though the session has ended,
 // for a handler that needs no session, as sign-in does, or that asks who
-// is signed in after it has read the body. Ended still tells.
+// is signed in after it has read the body. Refused still tells.
 func Quiet(request *http.Request) {
 	if watched := from(request); watched != nil {
 		watched.mutex.Lock()

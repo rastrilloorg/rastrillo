@@ -222,13 +222,22 @@ the last byte. So a store looks the session up once more at the end of the
 body. If it has ended, the read returns `ErrEnded`, `r.ParseForm` returns
 it too, and `Current` finds nobody. Answer it with 403.
 
-`StillSignedIn` returns `ErrEnded` in the same case. Call it after a reader
+If the session cannot be looked up, because the database fails or does not
+answer within 3 seconds, the read returns another error, which is not
+`ErrEnded`, and `Current` finds nobody either. Answer it with 500.
+
+`StillSignedIn` returns the same errors. Call it after a reader
 that may stop before the end of the body, such as a JSON decoder or
 `r.ParseMultipartForm`, and before you write. `visit.ReadBody`,
-`view.ReadForm` and `form.Parse` call it for you.
+`view.ReadForm` and `form.Parse` ask for you.
 
-A request without a body, or without a session, is not looked up again. In
-signed mode, a cookie that ran out while the body arrived still counts for
+Read the body before you begin a transaction. Unless you gave the store a
+`Config.Reader`, it looks the session up through `Config.DB`, and an open
+transaction on a database with one connection keeps it waiting for those 3
+seconds.
+
+Under `Serve`, a request without a body is not looked up again, and nor is
+one without a session. In signed mode, a cookie that ran out while the body arrived still counts for
 another `SignedLifetime`, because it cannot be renewed at that point.
 
 `RequireFresh` checks how recent the sign-in is only once, before the body.

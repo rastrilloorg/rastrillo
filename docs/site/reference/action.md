@@ -310,7 +310,7 @@ the body and then your fields. Call it before any path or database work,
 so a broken body is a 400 whatever else is wrong with the request. If the
 person's session [ended while the body
 arrived](/docs/reference/sessions#sessions-that-end-meanwhile), it is a
-403.
+403, and if that could not be looked up, a 500.
 
 If middleware has already parsed the body, for example with
 `request.FormValue`, your action gets that result. The 1 MiB limit and
@@ -330,7 +330,8 @@ type BadRequest struct {
 
 `BadRequest` is the refusal for a body that could not be read. It answers
 `Message` at `Status` and shows no form. `ReadBody` returns it with 400
-and `Bad request.`, or with 403 and `signed out`. `BadRequest.Error` returns the message.
+and `Bad request.`, with 403 and `signed out`, or with 500 and
+`Something went wrong. Please try again.`. `BadRequest.Error` returns the message.
 
 ## Answering a refusal
 

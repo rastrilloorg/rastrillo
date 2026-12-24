@@ -516,7 +516,7 @@ func (s *Sessions) refuse(
 // request, and none once its body has shown that the session has ended.
 func Current(r *http.Request) (Session, bool) {
 	sess, ok := r.Context().Value(ctxKey{}).(Session)
-	if !ok || lookagain.Ended(r) {
+	if !ok || lookagain.Refused(r) {
 		return Session{}, false
 	}
 	return sess, true

@@ -123,8 +123,9 @@ func (handlers *Handlers) StepUp(
 	}
 	request = handlers.cfg.Sessions.WithSession(request, session)
 	code := request.PostFormValue("code")
-	if ended := sessions.StillSignedIn(request); ended != nil {
-		http.Error(response, ended.Error(), http.StatusForbidden)
+	refusal := lookagain.After(request)
+	if status, text := lookagain.Answer(refusal); status != 0 {
+		http.Error(response, text, status)
 		return
 	}
 	step, err := handlers.guess(session.Subject, session.Subject, code)

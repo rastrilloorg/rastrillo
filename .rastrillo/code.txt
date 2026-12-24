@@ -14652,7 +14652,7 @@ columns passkey/passkey.go d21909e74cdb 1
 columns passkey/passkey.go e88558e174eb 1
 columns passkey/passkey.go fdfbcd2aee00 1
 columns passkey/passkey.go ffc51503d80d 1
-file passkey/passkey.go - 733
+file passkey/passkey.go - 732
 func passkey/passkey.go Handlers.DiscoverFinish 50
 func passkey/passkey.go Handlers.RegisterFinish 72
 func passkey/passkey.go Handlers.assert 46
