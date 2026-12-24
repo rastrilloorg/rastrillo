@@ -102,3 +102,51 @@ func TestSettleFrameDoesNotReloadARefusedStylesheet(t *testing.T) {
 			" the 404 named after 1", err, served.Load())
 	}
 }
+
+// A preview frame whose load hangs, with no request reported as failed, is
+// loaded once more too. A busy runner did this to one frame or another
+// (#799).
+func TestSettleFrameLoadsAStuckFrameOnceMore(t *testing.T) {
+	var served, held atomic.Int32
+	rig := harness.New(t, func(string) http.Handler {
+		return http.HandlerFunc(func(
+			response http.ResponseWriter, request *http.Request,
+		) {
+			response.Header().Set("Content-Type", "text/html; charset=utf-8")
+			switch request.URL.Path {
+			case "/page":
+				_, _ = response.Write([]byte(`<!doctype html>` +
+					`<iframe id="sample" src="/frame"></iframe>`))
+			case "/frame":
+				page := `<title>sample</title><p>here`
+				if served.Add(1) == 1 {
+					page = `<title>stuck</title><img src="/held.svg">`
+				}
+				_, _ = response.Write([]byte(`<!doctype html>` + page))
+			case "/held.svg":
+				held.Add(1)
+				<-request.Context().Done()
+			default:
+				http.NotFound(response, request)
+			}
+		})
+	})
+	ctx, cancel := context.WithTimeout(rig.Context(), 60*time.Second)
+	defer cancel()
+	failed, stop := watchFailures(rig, ctx)
+	defer stop()
+	// Not Navigate, which waits for a load event that does not come.
+	if err := chromedp.Do(ctx, chromedp.Evaluate[chromedp.Void](
+		`void (location.href = `+mustJSON(rig.Origin+"/page")+`)`),
+		chromedp.WaitReady("#sample")); err != nil {
+		t.Fatal(err)
+	}
+	title, err := settleFrameErr(t, ctx, failed,
+		previewFrame{Sel: "#sample", Of: "the sample"})
+	if err != nil || title != `"sample"` ||
+		served.Load() != 2 || held.Load() != 1 {
+		t.Errorf("settled on %s, %v after %d answers, %d held; want "+
+			"\"sample\" after 2 and 1", title, err, served.Load(),
+			held.Load())
+	}
+}

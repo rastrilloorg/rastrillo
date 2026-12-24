@@ -1110,9 +1110,11 @@ func (seen *failures) of(doc string) (dropped, refused []string) {
 // the tree did not refuse: on the fleet one preview frame of a hundred
 // did not settle in ten seconds (rastrillo#427), the frame-sized case
 // of the page loads and stylesheets Chrome drops under load, which
-// galleryrig.LoadStyled tries once more. A frame that does not settle
-// with nothing reported failing, or with a request the tree refused,
-// is not that, and fails at once, saying what it holds.
+// galleryrig.LoadStyled tries once more. So is a frame whose own
+// document stays at "interactive", because a load it waits for hangs
+// and Chrome reports nothing (#799). Any other frame that does not
+// settle, one with a request the tree refused for one, fails at once,
+// saying what it holds.
 func settleFrame(
 	t *testing.T, ctx context.Context, failed *failures, frame previewFrame,
 ) string {
@@ -1144,13 +1146,15 @@ func settleFrameErr(
 		return "", fmt.Errorf("preview frame %s %s: the tree refused %s",
 			frame.Sel, state, strings.Join(refused, "; "))
 	}
-	if len(dropped) == 0 {
-		return "", fmt.Errorf("preview frame %s %s, and Chrome reported"+
-			" no request of it failing", frame.Sel, state)
+	why := "Chrome reported no request of it failing"
+	if len(dropped) > 0 {
+		why = "Chrome dropped " + strings.Join(dropped, "; ")
+	} else if !strings.Contains(state, `"hangs":true`) {
+		return "", fmt.Errorf("preview frame %s %s, and %s",
+			frame.Sel, state, why)
 	}
-	t.Logf("%s: preview frame %s %s; Chrome dropped %s; loading the"+
-		" frame once more", frame.Of, frame.Sel, state,
-		strings.Join(dropped, "; "))
+	t.Logf("%s: preview frame %s %s; %s; loading the frame once more",
+		frame.Of, frame.Sel, state, why)
 	if err := chromedp.Do(ctx, chromedp.Evaluate[chromedp.Void](
 		fmt.Sprintf(`(f => { f.src = f.src; })(`+
 			`document.querySelector(%q))`, frame.Sel))); err != nil {
@@ -1160,8 +1164,8 @@ func settleFrameErr(
 		return "", err
 	}
 	if !strings.HasPrefix(state, "ok") {
-		return "", fmt.Errorf("preview frame %s %s again, after Chrome"+
-			" dropped %s", frame.Sel, state, strings.Join(dropped, "; "))
+		return "", fmt.Errorf("preview frame %s %s again; the first time"+
+			" %s", frame.Sel, state, why)
 	}
 	return strings.TrimPrefix(state, "ok "), nil
 }
@@ -1191,7 +1195,8 @@ func frameState(ctx context.Context, frame previewFrame) (string, error) {
 	  }
 	  const d = f.contentDocument;
 	  return "never settled: " + JSON.stringify(
-	    {src: f.src, holds: d && d.URL, ready: d && d.readyState});
+	    {src: f.src, holds: d && d.URL, ready: d && d.readyState,
+	     hangs: !!d && d.URL === f.src && d.readyState === "interactive"});
 	})()`, frame.Sel)
 	state, err := chromedp.Run(ctx, chromedp.Evaluate[string](ready,
 		chromedp.EvalAwaitPromise))
