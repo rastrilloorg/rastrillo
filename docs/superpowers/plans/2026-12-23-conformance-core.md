@@ -26,9 +26,8 @@ This plan covers the kit, all of `core`, Go's conformance and the Blood
 gates. **The Blood port gets its own plan** after Task 13, because its
 shape depends on what the gates find.
 
-The TodoMVC bakeoff finished a Blood app on 2026-12-23. Its `STATUS.md`
-(`app` worktree under
-`~/amadan.net/carlos/todomvc-bakeoff-add-blood/.worktrees/blood/apps/blood/`)
+The TodoMVC bakeoff finished a Blood app on 2026-12-23. Its record
+(`apps/blood/STATUS.md` in `carlos/todomvc-bakeoff`, commit `fcece17`)
 settles part of section 11: a static arm64 binary runs on Carloku (gate
 1), and a unix socket, a clean SIGTERM exit and WAL mode work. Still open:
 file descriptor 3, draining open requests, SIGKILL, outside readers and

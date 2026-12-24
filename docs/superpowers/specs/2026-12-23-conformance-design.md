@@ -2,6 +2,27 @@
 
 **Date:** 2026-12-23 · **Status:** approved by Paul, 2026-12-23
 
+## What came of it, 2026-12-24
+
+`core` is built. Its rules, the kit and the probe's contract are in
+[rastrillo/spec](https://amadan.net/rastrillo/spec), v0.1.0. On all
+three, that repo is right where this document differs: section 8 is the
+starting set, and the written rules are 67, some with other numbers and
+meanings.
+
+| Implementation | Kit v0.1.0, 159 checks |
+|---|---|
+| Go | 156 pass, 3 known: FORM-1 (two) and ASSET-4. In CI since 739b04a6 |
+| Rust, Ruby, JavaScript, Zig | 159 pass |
+| Blood | 151 pass, 8 known, because a crash ends the process |
+
+- The ports are in `rastrillo/rust`, `ruby`, `js`, `zig` and `blood`, on
+  branch `core`, and private for now. None has had a security review, so
+  none should run an app that matters.
+- The coverage list of section 5 lives only in this repo, at
+  `conformance/coverage.txt`.
+- `core` stays at 0.1. The next step is the design of `ui`.
+
 Facts about the Go code were read at `ecc76c14` (v0.65.0). Facts about
 Blood were read from the v0.0.19 toolchain on docs-t1. Items marked
 **(my call)** were decided by the author, not by Paul.
