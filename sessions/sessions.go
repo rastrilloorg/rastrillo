@@ -194,18 +194,6 @@ func (s *Sessions) CookieName() string {
 	return "rastrillo_session"
 }
 
-func (s *Sessions) setCookie(w http.ResponseWriter, value string, maxAge int) {
-	http.SetCookie(w, &http.Cookie{
-		Name: s.CookieName(), Value: value, Path: "/",
-		MaxAge: maxAge, HttpOnly: true,
-		SameSite: http.SameSiteLaxMode, Secure: s.secure(),
-	})
-}
-
-func (s *Sessions) clearCookie(w http.ResponseWriter) {
-	s.setCookie(w, "", -1)
-}
-
 // NewToken mints a session token and its storage hash. Only the hash
 // is stored; only the token rides the cookie.
 func NewToken() (token, hash string, err error) {

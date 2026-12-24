@@ -8,6 +8,8 @@ import (
 	"fmt"
 	"strings"
 	"time"
+
+	"amadan.net/rastrillo/rastrillo/internal/zerobyte"
 )
 
 // WriterSource is anything that can hand Apply the app's single-writer
@@ -135,6 +137,11 @@ func runPending(
 	for _, migration := range migrations {
 		recorded, ok := applied[migration.ID]
 		if !ok {
+			// Not for one that has run: the ledger holds the checksum of
+			// its file, so the file has to stay as it is.
+			if err := zerobyte.Refuse(migration.SQL); err != nil {
+				return res, fmt.Errorf("migrate: %s: %w", migration.ID, err)
+			}
 			didApply, err := runOne(ctx, conn, migration)
 			if err != nil {
 				return res, fmt.Errorf("migrate: %s: %w", migration.ID, err)

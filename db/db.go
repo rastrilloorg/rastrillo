@@ -32,6 +32,7 @@ import (
 	"amadan.net/rastrillo/rastrillo/gormlite"
 	"amadan.net/rastrillo/rastrillo/internal/capturemode"
 	"amadan.net/rastrillo/rastrillo/internal/checkconfig"
+	"amadan.net/rastrillo/rastrillo/internal/walopen"
 )
 
 // slogWriter adapts the app's *slog.Logger to GORM's logger.Writer.
@@ -74,7 +75,7 @@ type DB struct {
 // parses (a Date header's "+0900") was stored in its own zone, and
 // SQL comparing stored times as text (WHERE at < ?, ORDER BY at)
 // only agrees with the instants while every row is in one zone.
-const pragmas = "?_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)" +
+const pragmas = "_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)" +
 	"&_pragma=synchronous(%s)&_pragma=foreign_keys(1)" +
 	"&_time_format=sqlite&_timezone=UTC"
 
@@ -112,7 +113,7 @@ func Open(path string, log *slog.Logger, options ...Option) (*DB, error) {
 	if log == nil {
 		log = slog.Default()
 	}
-	dsn := path + fmt.Sprintf(pragmas, synchronous(options))
+	dsn := walopen.DSN(path, fmt.Sprintf(pragmas, synchronous(options)), log)
 
 	w, err := sql.Open("sqlite", dsn)
 	if err != nil {
@@ -130,7 +131,7 @@ func Open(path string, log *slog.Logger, options ...Option) (*DB, error) {
 		return nil, err
 	}
 	r.SetMaxOpenConns(max(runtime.NumCPU(), 4))
-	if err := r.Ping(); err != nil {
+	if err := walopen.Ping(r); err != nil {
 		w.Close()
 		r.Close()
 		return nil, fmt.Errorf("rastrillo/db: ping reader %s: %w", path, err)
@@ -174,7 +175,7 @@ func Open(path string, log *slog.Logger, options ...Option) (*DB, error) {
 // log's stream prefixes are byte ranges that hold only their own
 // streams in UTF-8; in UTF-16 they hold other owners' streams too.
 func pingUTF8(writer *sql.DB, path string) error {
-	if err := writer.Ping(); err != nil {
+	if err := walopen.Ping(writer); err != nil {
 		return fmt.Errorf("rastrillo/db: ping %s: %w", path, err)
 	}
 	var encoding string

@@ -1,10 +1,12 @@
 package rastrillo
 
 import (
+	"errors"
 	"fmt"
 	"net"
 	"os"
 	"strconv"
+	"sync/atomic"
 )
 
 // listen resolves the platform's activation contract, exactly matching
@@ -16,7 +18,7 @@ func listen(socket, addr string) (net.Listener, error) {
 	if count >= 1 {
 		pid := os.Getenv("LISTEN_PID")
 		if pid == "" || pid == strconv.Itoa(os.Getpid()) {
-			return net.FileListener(os.NewFile(3, "listen-fd"))
+			return passedListener()
 		}
 	}
 	if socket != "" {
@@ -28,6 +30,25 @@ func listen(socket, addr string) (net.Listener, error) {
 		return nil, err
 	}
 	return net.Listen("tcp", addr)
+}
+
+// passedTaken is set once descriptor 3 has been read as the listener.
+// LISTEN_FDS stays in the environment, but the number may by then be some
+// other file of the app's.
+var passedTaken atomic.Bool
+
+func passedListener() (net.Listener, error) {
+	if passedTaken.Swap(true) {
+		return nil, errors.New("the LISTEN_FDS socket was already used " +
+			"in this process. To serve again, restart the process, or " +
+			"unset LISTEN_FDS and set Socket or Addr")
+	}
+	// FileListener makes its own copy. Closing this one lets the
+	// listener's Close stop new connections at once; while either is open,
+	// the kernel takes them and nobody answers.
+	passed := os.NewFile(3, "listen-fd")
+	defer passed.Close()
+	return net.FileListener(passed)
 }
 
 // tcpAddress is addr when the app or -addr named one, else ":$PORT",

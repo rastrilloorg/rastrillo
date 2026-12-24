@@ -66,6 +66,41 @@ backwards from commits is a guess wearing a date.
 
 - If your app has such a migration and your database has no record of it, it runs for the first time when you upgrade. Before you upgrade, check that its changes are still right for your database.
 
+**Fixed: an app that was given its socket stops accepting connections when it shuts down.** This affects apps that get their listener from systemd or CARLOS (`LISTEN_FDS`). New connections were accepted during shutdown but never answered. They are now refused, or wait for the next instance if the socket's owner keeps it open.
+
+- Such an app can now call `Serve` only once in a process. A second call returns an error, because the passed socket is closed by then. If your app restarts its server without exiting, restart the process, or unset `LISTEN_FDS` and set `Options.Socket` or `Options.Addr` before the second call.
+
+**Fixed: two instances can start on a new database at the same time.** One of them could stop with "database is locked" while the other was making its first change. It now retries for 5 seconds. The final try can also wait up to 5 seconds for the lock. Startup can take up to 10 seconds before returning the same error.
+
+**Fixed: a crash in your error page still gets an answer.** If a handler panicked and then `Options.ErrorPage` panicked too, the connection closed with no response. The visitor now gets a plain "Something went wrong." with status 500. Both crashes are in the log with the same `ref`, the second as "panic in the error page".
+
+- If your error page had already sent part of its answer, the response keeps the status and headers it set, and may be incomplete. The visitor gets the part already sent, and usually the plain text after it. If the page had declared a `Content-Length`, the text can be missing. To avoid this, render the page first and send it when it is complete.
+- The plain answer drops the `Cache-Control`, `Content-Encoding`, `ETag` and `Last-Modified` that were set for the page it replaces. The same goes for a crash in an app that has no error page. If middleware around `rastrillo.Handler` compresses the response, its `Content-Encoding` stays.
+
+**Fixed: a broken flash cookie no longer stays in the browser.** `flash.Take` ignored a cookie whose value held a quote, a backslash or a letter with an accent, so the browser sent it back with every page. `Take` now clears it and shows no notice, as it does for any other broken value.
+
+**Fixed: a static file whose name ends in 16 hex digits has a link that works.** For a file such as `static/data.0123456789abcdef`, `Assets.Path` made a link that `Assets.Handler` answered with 404.
+
+**Fixed: a static file is not sent again when its `ETag` is on a second `If-None-Match` line.** `Assets.Handler` read only the first line. It now reads all of them and answers 304.
+
+**Fixed: signing in sends one session cookie.** When the browser still had a cookie for a session that had ended, the answer to a sign-in held two: one that cleared the old session and one for the new. It now holds only the new one.
+
+**Changed: a new migration that holds a zero byte stops the start.** SQLite skips everything after a zero byte and reports no error, so part of the file never ran, and Rastrillo recorded the whole file as done. Rastrillo now stops before it runs that file. The error names the migration and the line. Remove the byte and start again.
+
+- A database that has already run such a file still starts, as long as you leave the file as it is and the database has its row in `rastrillo_migrations`. Put the statements that were skipped in a new migration.
+- `Options.Migrations` and `rastrillo.OpenDB` run their SQL at every start, so a zero byte there now stops every start until you remove it. Do not only remove the byte: if a statement before it is an `ALTER TABLE ... ADD COLUMN` that has already run, the rest of that entry is still skipped. Put the statements that come after the byte in an entry of their own. They then run for the first time, so check them first.
+- A new database stops at that file, because it has not run it yet. `rastrillo generate`, `rastrillo migration` and `migrate.Replay` stop at it too. If you also have databases that ran it, remove the zero byte and everything after it, and put the new file's `migrate.Checksum` in the migration's row in `rastrillo_migrations` in each of them.
+
+**Changed: a `?` in the path of a new database is part of the file's name.** With `-db '/data/a?b.db'`, Rastrillo opened `/data/a`, and "database is locked" came at once instead of after 5 seconds. It now opens `/data/a?b.db`. This holds for `Options.DBPath`, `rastrillo.OpenDB` and `db.Open`. In a path that starts with `file:` or `:memory:`, what follows the `?` is still read as options.
+
+- If your data is already in the file with the cut name, `/data/a`, and no file has the full name, your app still opens `/data/a`. It logs a warning that names both. Stop the app, then rename the database file and its `-wal` file, if present, to match the full path, or change the path to the existing file.
+- If you put options in the path, such as `app.db?_pragma=cache_size(-8000)`, an existing `app.db` still opens, with the same warning. The driver's own options, such as `_pragma`, `_time_format` and `_txlock`, now all take effect. Before, the last one stopped the start or was lost. If `app.db` does not exist, Rastrillo creates a file whose name includes the options, and does not apply them. So start the app once with the plain path, `app.db`, before you add options.
+- SQLite's own options, such as `mode=ro`, do nothing in a plain path. Pass `file:app.db?mode=ro` to `rastrillo.OpenDB` or `db.Open` instead, for a database that your app has opened before. Do not use a `file:` path for `Options.DBPath` or `-db` when `$STATE_DIRECTORY` is set, because Rastrillo puts that directory in front of it.
+
+**Fixed: an incomplete file upload is refused.** If a `multipart/form-data` body stopped between two fields, `ReadForm` and `ReadBody` took it for a whole form, and your action could save half of it. They now answer 400 "Bad request.". The check is skipped if middleware parsed the body first, or if the `Content-Type` header is written in a way that only Go's form parser accepts.
+
+- If your own program posts such a form, make sure it ends the body with the closing boundary, `--boundary--`. Browsers always do, and so does Go's `multipart.Writer` when you call `Close`.
+
 ## v0.65.0
 
 **Added: agents offer you a design session.** When an agent builds you a new app, it now offers a short design session before it styles a page: a few questions, then two or three looks to choose from. If you say no, it still chooses a colour, a typeface and one idea that suit the app, and tells you what it chose. Either way, the look is written down in the app's `DESIGN.md`.

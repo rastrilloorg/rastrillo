@@ -52,6 +52,7 @@ a2 internal/generate/opsgen
 a2 internal/generate/shape
 a2 internal/manifest
 a2 internal/opsnames
+a2 internal/zerobyte
 a2 migrate
 a2 migrate/dump
 a2 migrate/gormfn
@@ -130,6 +131,7 @@ a5 internal/iconsets
 a5 internal/localecheck
 a5 internal/routelist
 a5 internal/tmplmigrate
+a5 internal/walopen
 a5 jobs
 a5 outbox
 

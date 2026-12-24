@@ -289,6 +289,10 @@ func (visit *Visit) ReadForm(fields ...form.Field) (*form.Parsed, error)
 the body and then your fields. Call it before any path or database work,
 so a broken body is a 400 whatever else is wrong with the request.
 
+If middleware has already parsed the body, for example with
+`request.FormValue`, your action gets that result. The 1 MiB limit and
+the check for a body that was cut off then do not apply.
+
 When a field does not parse, `ReadForm` returns the `*form.Parsed` and an
 `op.Invalid` that names each field. You get the `Parsed` even then,
 because showing the form again needs what the person typed (`Echo`). When

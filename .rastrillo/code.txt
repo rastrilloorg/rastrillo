@@ -17613,9 +17613,7 @@ columns serve.go a32b7eb0aace 1
 columns serve.go b003745b5f0b 1
 columns serve.go e93098ec142f 1
 columns serve.go eeff5664a139 1
-columns serve.go fe48d8bf59b6 1
-columns serve.go ff53a0259cb6 1
-file serve.go - 745 Options.NextDueChanged beside NextDue, its refusal in checkStart and the pusher's start in Serve (durable outbox), raised from 730; Serve closes in two steps so the final push follows Background (two lines)
+file serve.go - 697 Options.NextDueChanged beside NextDue, its refusal in checkStart and the pusher's start in Serve (durable outbox), raised from 730; Serve closes in two steps so the final push follows Background (two lines)
 func serve.go buildHandler 87
 names serve.go buildHandler/h 1
 names serve.go buildHandler/k 1
@@ -17628,9 +17626,6 @@ names serve.go nextDueHandler/t 1
 names serve.go nextDueHandler/w 1
 names serve.go readOnlyDirect/r 1
 names serve.go readOnlyDirect/w 1
-names serve.go recoverPanics/r 1
-names serve.go recoverPanics/v 1
-names serve.go recoverPanics/w 1
 names serve.go schemeSwitchUnlessApp/r 1
 names serve.go schemeSwitchUnlessApp/w 1
 columns serve_basepath_test.go 01d6d476a9ef 1
@@ -18159,7 +18154,7 @@ columns sessions/sessions.go de3f8ea45f9c 1
 columns sessions/sessions.go ef157890d65c 1
 columns sessions/sessions.go fa1ddfd40986 1
 columns sessions/sessions.go fafffb458b62 1
-file sessions/sessions.go - 581 Config.Reader, its default and a wrapped lookup query (#241)
+file sessions/sessions.go - 569 Config.Reader, its default and a wrapped lookup query (#241)
 names sessions/sessions.go Current/r 1
 names sessions/sessions.go NewToken/b 1
 names sessions/sessions.go SafeReturn/r 1
@@ -18188,8 +18183,6 @@ names sessions/sessions.go Sessions.Signed/s 1
 names sessions/sessions.go Sessions.admitting/r 1
 names sessions/sessions.go Sessions.admitting/s 1
 names sessions/sessions.go Sessions.admitting/w 1
-names sessions/sessions.go Sessions.clearCookie/s 1
-names sessions/sessions.go Sessions.clearCookie/w 1
 names sessions/sessions.go Sessions.create/s 1
 names sessions/sessions.go Sessions.lookup/s 1
 names sessions/sessions.go Sessions.lookupContext/s 1
@@ -18208,8 +18201,6 @@ names sessions/sessions.go Sessions.revoke/s 1
 names sessions/sessions.go Sessions.rowsOff/r 1
 names sessions/sessions.go Sessions.rowsOff/s 1
 names sessions/sessions.go Sessions.secure/s 1
-names sessions/sessions.go Sessions.setCookie/s 1
-names sessions/sessions.go Sessions.setCookie/w 1
 names sessions/sessions.go UserID/r 1
 names sessions/sessions.go WithSession/r 1
 columns sessions/sessions_test.go 07535026838a 1

@@ -23,7 +23,6 @@ import (
 	"log/slog"
 	"net/http"
 	"os"
-	"runtime/debug"
 	"strings"
 	"time"
 
@@ -31,7 +30,6 @@ import (
 	"amadan.net/rastrillo/rastrillo/basepath"
 	"amadan.net/rastrillo/rastrillo/carlos"
 	"amadan.net/rastrillo/rastrillo/internal/checkconfig"
-	"amadan.net/rastrillo/rastrillo/internal/jsonerror"
 	"amadan.net/rastrillo/rastrillo/live"
 	"amadan.net/rastrillo/rastrillo/locales"
 	"amadan.net/rastrillo/rastrillo/tmpl"
@@ -128,10 +126,10 @@ type Options struct {
 	// no wrapping. Returning nil is a boot error.
 	Wrap func(http.Handler) http.Handler
 
-	// DBPath, if set, opens a SQLite database with the pragma ordering
-	// and connection settings the survey found hand-propagated,
-	// error-prone, repo to repo (design doc §5): busy_timeout set
-	// *before* journal_mode=WAL, then SetMaxOpenConns(1).
+	// DBPath, if set, opens a SQLite database with the pragma order and
+	// connection settings that apps kept getting wrong by hand (design doc
+	// §5): busy_timeout *before* journal_mode=WAL, then SetMaxOpenConns(1).
+	// A "?" in it is part of the file's name; walopen.DSN has the exception.
 	DBPath string
 
 	// Migrations are applied in order at boot, idempotently: each must
@@ -445,7 +443,7 @@ func openHandler(opts Options) (http.Handler, opened, error) {
 
 	var db *sql.DB
 	if opts.DBPath != "" {
-		db, err = openDB(opts.DBPath, opts.Migrations, opts.DurableCommits)
+		db, err = openDB(opts)
 		if err != nil {
 			return nil, opened{},
 				fmt.Errorf("rastrillo: open database: %w", err)
@@ -492,52 +490,6 @@ func checkStart(opts Options) (Options, locales.Config, error) {
 	}
 	opts.CSP, err = allowInCSP(opts.CSP, opts.CSPAllow)
 	return opts, cfg, err
-}
-
-// recoverPanics turns a panicking handler into a logged 500, answered
-// as view.Fail answers one: JSON for a client that asked for it, else
-// the app's errorPage, else plain text. It is outside every wrapper but
-// Options.BasePath's, because only a wrapper above a middleware can
-// catch its panic. Headers the inner wrappers set are still there when
-// the recovery writes, so a recovered response is a hardened one.
-//
-// http.ErrAbortHandler goes straight back up: it is net/http's own
-// "abandon this response, quietly" signal, and answering it with a 500
-// page would append a bogus body to a stream the handler deliberately
-// abandoned.
-//
-// There is no ResponseWriter wrapper here, and so no "did we already
-// write?" check. A panic AFTER the first byte leaves a broken response:
-// the status and headers are gone, and the error page or JSON lands
-// appended to whatever was written. The alternative, wrapping every
-// response in a recording writer, costs every request to improve the
-// rarest one. An app that streams should not panic mid-stream.
-func recoverPanics(errorPage ErrorPageFunc, logger *slog.Logger, next http.Handler) http.Handler {
-	if logger == nil {
-		logger = slog.Default()
-	}
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		defer func() {
-			v := recover()
-			if v == nil {
-				return
-			}
-			if v == http.ErrAbortHandler {
-				panic(v)
-			}
-			ref := NewRef()
-			logger.Error("panic", "ref", ref, "err", v, "stack", string(debug.Stack()))
-			status := http.StatusInternalServerError
-			switch {
-			case jsonerror.Write(w, r, status, ref):
-			case errorPage != nil:
-				errorPage(w, r, status, ref)
-			default:
-				http.Error(w, "Something went wrong.", status)
-			}
-		}()
-		next.ServeHTTP(w, r)
-	})
 }
 
 // buildHandler assembles the serving handler: the framework's own

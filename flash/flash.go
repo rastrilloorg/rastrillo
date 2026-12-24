@@ -9,6 +9,7 @@ package flash
 import (
 	"encoding/base64"
 	"net/http"
+	"net/textproto"
 	"strings"
 
 	"amadan.net/rastrillo/rastrillo/basepath"
@@ -85,6 +86,22 @@ func clear(w http.ResponseWriter, r *http.Request) {
 	http.SetCookie(w, cookie)
 }
 
+// sentValue is the cookie's value as the browser sent it. r.Cookie takes
+// quotes off a value and says there is no cookie when the value holds a
+// character it does not allow. Take would then leave that cookie in the
+// browser, which would send it with every request.
+func sentValue(request *http.Request, name string) (string, bool) {
+	for _, line := range request.Header.Values("Cookie") {
+		for pair := range strings.SplitSeq(line, ";") {
+			sent, value, _ := strings.Cut(pair, "=")
+			if textproto.TrimString(sent) == name {
+				return value, true
+			}
+		}
+	}
+	return "", false
+}
+
 // Take reads r's own app's flash cookie, clears it, and returns it. It
 // never reads or clears another app's: under /acme it ignores the hub's
 // root cookie.
@@ -93,14 +110,14 @@ func clear(w http.ResponseWriter, r *http.Request) {
 // clears the cookie and returns (Flash{}, false).
 func Take(w http.ResponseWriter, r *http.Request) (Flash, bool) {
 	name, _ := cookieFor(r)
-	cookie, err := r.Cookie(name)
-	if err == http.ErrNoCookie {
+	value, sent := sentValue(r, name)
+	if !sent {
 		// No cookie, nothing to do
 		return Flash{}, false
 	}
 
 	// Decode the cookie value
-	data, err := base64.RawURLEncoding.DecodeString(cookie.Value)
+	data, err := base64.RawURLEncoding.DecodeString(value)
 	if err != nil {
 		// Malformed cookie, clear it and return false
 		clear(w, r)

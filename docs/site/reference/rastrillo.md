@@ -82,7 +82,9 @@ a boot error.
 
 **`DBPath`** — opens SQLite with the pragma ordering and connection
 settings that have to be right. Blank it before `Serve` when your app
-opened its own handle.
+opened its own handle. In the path of a new database, a `?` is part of
+the file's name. If only the file with the name before the `?` exists,
+that one is opened, and a warning says so.
 
 **`DurableCommits`** — opens `DBPath` with `synchronous(FULL)` instead
 of `NORMAL`. SQLite syncs the WAL after each commit, helping preserve
@@ -95,7 +97,8 @@ older additive-only mechanism. In a new app use
 [`migrate`](/docs/reference/migrate) instead.
 
 **`Socket`** and **`Addr`** — the platform's activation contract. A
-systemd-activated listener (`LISTEN_FDS`) wins over both. Both empty,
+systemd-activated listener (`LISTEN_FDS`) wins over both, and can be used
+once: a second `Serve` in the same process returns an error. Both empty,
 `Serve` listens on `:$PORT` when `PORT` is set, and refuses to start
 when it is not a port; otherwise on `:8080`.
 [Hosting elsewhere](/docs/hosting-elsewhere#where-the-app-listens) has
