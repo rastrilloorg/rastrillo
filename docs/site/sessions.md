@@ -47,8 +47,8 @@ r.Use(csrf.Protect(origin))
 Mount it app-wide, above the route groups, so a route you add later is
 protected without anyone remembering.
 
-It refuses cross-origin `POST`, `PUT`, `PATCH` and `DELETE`, checking
-`Sec-Fetch-Site` first, then `Origin`, then `Referer`. There are no
+It refuses a cross-origin request with any method but `GET`, `HEAD` or
+`OPTIONS`, checking `Sec-Fetch-Site` first, then `Origin`, then `Referer`. There are no
 tokens to mint, nothing to thread through a template, and nothing to get
 wrong in a form you wrote in a hurry.
 

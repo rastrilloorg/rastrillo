@@ -4242,7 +4242,6 @@ names crypto/invite_test.go TestDeriveInviteReplaysVectors/i 1
 names crypto/invite_test.go TestDeriveInviteReplaysVectors/v 1
 names crypto/invite_test.go loadInviteVectors/v 1
 columns crypto/js_test.go 12f0dddd19e6 1
-columns csrf/csrf.go 17f47b0ccbcd 1
 columns csrf/csrf.go 5e55a92e2382 1
 names csrf/csrf.go Exempt/o 1
 names csrf/csrf.go Exempt/p 2

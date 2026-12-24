@@ -96,9 +96,11 @@ func (settings options) exempts(request *http.Request) bool {
 	return settings.exempt[path] && (sent == path || sent == needed)
 }
 
-// Protect refuses state-changing cross-origin requests: POST, PUT,
-// PATCH and DELETE must carry browser evidence of same-origin
-// submission (see SameOrigin); GET/HEAD/OPTIONS pass untouched. This
+// Protect refuses state-changing cross-origin requests: GET, HEAD and
+// OPTIONS pass untouched, and every other method must carry browser
+// evidence of same-origin submission (see SameOrigin). The safe methods
+// are the ones listed, because a handler mounted for every method would
+// otherwise take one nobody thought to list. This
 // is the family's CSRF defense — origin-checking, not tokens: every
 // current browser sends Sec-Fetch-Site or Origin on form POSTs, there
 // is no token to mint, store, or forget to check, and it covers
@@ -115,7 +117,8 @@ func Protect(origin string, opts ...Option) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			switch r.Method {
-			case http.MethodPost, http.MethodPut, http.MethodPatch, http.MethodDelete:
+			case http.MethodGet, http.MethodHead, http.MethodOptions:
+			default:
 				if !o.exempts(r) && !SameOrigin(r, origin) {
 					http.Error(w, "cross-origin form submission refused", http.StatusForbidden)
 					return

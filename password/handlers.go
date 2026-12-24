@@ -530,7 +530,7 @@ func (h *Handlers) signInAndRedirect(w http.ResponseWriter, r *http.Request, id 
 
 // Signout is POST /signout: revoke the session and clear the cookie.
 // CSRF is not this package's job — csrf.Protect is mounted app-wide,
-// but it only gates POST/PUT/PATCH/DELETE, so a GET-mounted Signout
+// but it lets GET, HEAD and OPTIONS through, so a GET-mounted Signout
 // would escape it entirely; POST only, enforced here rather than by
 // mount-pattern convention.
 func (h *Handlers) Signout(w http.ResponseWriter, r *http.Request) {

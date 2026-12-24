@@ -11,8 +11,8 @@ to thread through a template.
 func Protect(origin string, opts ...Option) func(http.Handler) http.Handler
 ```
 
-Middleware refusing cross-origin `POST`, `PUT`, `PATCH` and `DELETE`.
-Mount it app-wide, above your route groups:
+Middleware refusing cross-origin requests with any method but `GET`,
+`HEAD` and `OPTIONS`. Mount it app-wide, above your route groups:
 
 ```go
 r := chi.NewRouter()
@@ -23,9 +23,9 @@ Mounting it once at the top is what makes a route you add six months
 from now protected by default, instead of protected by someone
 remembering.
 
-Safe methods pass through. `GET` and `HEAD` are not state-changing, and
-an app that mutates on `GET` has a different problem this package cannot
-fix.
+`GET`, `HEAD` and `OPTIONS` pass through. They are not state-changing,
+and an app that mutates on `GET` has a different problem this package
+cannot fix.
 
 To let a machine through on one path, pass [`Exempt`](#exempt).
 
@@ -44,8 +44,8 @@ to `Protect(origin)` need no change.
 func Exempt(paths ...string) Option
 ```
 
-Lets `POST`, `PUT`, `PATCH` and `DELETE` on the named paths through
-without browser evidence. Use it for a path that a server calls, such as
+Lets every method on the named paths through without browser evidence.
+Use it for a path that a server calls, such as
 a payment provider's webhook or a `carlos schedule` tick. A server sends
 no `Sec-Fetch-Site`, `Origin` or `Referer`, so `Protect` would refuse
 every call.

@@ -21,6 +21,10 @@ backwards from commits is a guess wearing a date.
 
 - If a service posts to your webhook at an encoded spelling it does not need, it now gets a 403. Give it the plain address.
 
+**Changed: `csrf.Protect` checks every method except `GET`, `HEAD` and `OPTIONS`.** It used to check only `POST`, `PUT`, `PATCH` and `DELETE`, so any other method, such as `PROPFIND`, passed without the check.
+
+- If a program that is not a browser calls your app with another method, inside the `csrf.Protect` group, it now gets a 403. Name the path with `csrf.Exempt` and check the caller's own credential there.
+
 **Fixed: two instances starting together with different SQL for the same migration no longer both start.** The second instance now refuses to start and names the migration, as it does when it starts later. Before, it skipped the migration and started without warning.
 
 - This can stop an instance that used to start. If you see "was applied with different SQL", restore the migration's file and put the change in a new migration.

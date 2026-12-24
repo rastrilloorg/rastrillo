@@ -97,6 +97,31 @@ func TestProtectGatesMutatingMethodsOnly(t *testing.T) {
 	}
 }
 
+// A route registered for every method takes these too, so only the three
+// methods that ask for nothing to change may go unchecked.
+func TestProtectChecksEveryMethodThatIsNotKnownToBeSafe(t *testing.T) {
+	const origin = "https://a.test"
+	handler := Protect(origin)(http.HandlerFunc(
+		func(http.ResponseWriter, *http.Request) {}))
+	for _, method := range []string{"TRACE", "PROPFIND", "REPORT", "post"} {
+		request := httptest.NewRequest("GET", "http://a.test/", nil)
+		request.Method = method
+		refused := httptest.NewRecorder()
+		handler.ServeHTTP(refused, request)
+		if refused.Code != http.StatusForbidden {
+			t.Errorf("%s with no evidence = %d, want 403",
+				method, refused.Code)
+		}
+		request.Header.Set("Origin", origin)
+		passed := httptest.NewRecorder()
+		handler.ServeHTTP(passed, request)
+		if passed.Code != http.StatusOK {
+			t.Errorf("%s from the app's own page = %d, want 200",
+				method, passed.Code)
+		}
+	}
+}
+
 // exemptPost sends a POST through Protect("https://a.test", Exempt("/hook"))
 // and returns the status. headers is the browser evidence, if any.
 func exemptPost(t *testing.T, path string, headers map[string]string) int {
