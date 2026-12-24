@@ -1,12 +1,13 @@
-// Package apporigin carries what csrf.Protect knows about the app's
-// origin to code further in that sets a cookie and is given only the
-// request.
+// Package apporigin tells code that sets a cookie, and is given only the
+// request, whether the app is served over https.
 package apporigin
 
 import (
 	"context"
 	"net/http"
 	"strings"
+
+	"amadan.net/rastrillo/rastrillo/basepath"
 )
 
 type httpsKey struct{}
@@ -36,11 +37,12 @@ func Serve(
 	next.ServeHTTP(response, known)
 }
 
-// HTTPS reports whether the browser reaches the app over https. Without
-// a remembered origin it goes by the request itself, as the locale and
-// colour-scheme cookies do.
+// HTTPS reports whether the browser reaches the app over https. It goes
+// by the origin the app gave csrf.Protect or basepath, and without one by
+// the request itself, as the locale and colour-scheme cookies do.
 func HTTPS(request *http.Request) bool {
 	return request.Context().Value(httpsKey{}) != nil ||
+		strings.HasPrefix(basepath.PublicOrigin(request), "https://") ||
 		request.TLS != nil ||
 		request.Header.Get("X-Forwarded-Proto") == "https"
 }

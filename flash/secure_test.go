@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"amadan.net/rastrillo/rastrillo/basepath"
 	"amadan.net/rastrillo/rastrillo/csrf"
 	"amadan.net/rastrillo/rastrillo/flash"
 )
@@ -63,6 +64,26 @@ func TestTheCookieIsSecureWhenTheAppIsServedOverHTTPS(t *testing.T) {
 			if cookies[at].Secure != app.want {
 				t.Errorf("%s: the cookie was %s with Secure %v, want %v",
 					name, step, cookies[at].Secure, app.want)
+			}
+		}
+	}
+}
+
+// Behind a base path the product's origin is known even when the app has
+// no csrf.Protect, or has it further in than the code that sets a flash.
+func TestTheCookieIsSecureUnderAnHTTPSBasePath(t *testing.T) {
+	for origin, want := range map[string]bool{
+		"https://a.test": true, "http://a.test": false,
+	} {
+		config := basepath.Config{Origin: origin, Slug: "acme"}
+		cookies := bothCookies(t, config.Handler, func(req *http.Request) {
+			req.Host, req.URL.Path = "a.test", "/acme/"
+			req.Header.Set("Cookie", "rastrillo_flash_acme=eAB5")
+		})
+		for at, step := range []string{"set", "cleared"} {
+			if cookies[at].Secure != want {
+				t.Errorf("%s: the cookie was %s with Secure %v, want %v",
+					origin, step, cookies[at].Secure, want)
 			}
 		}
 	}

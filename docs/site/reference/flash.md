@@ -33,7 +33,9 @@ flash.Set(w, r, "notice", "Note created.")
 http.Redirect(w, r, "/notes/"+id, http.StatusSeeOther)
 ```
 
-The cookie is `Secure` when the origin you gave [`csrf.Protect`](/docs/reference/csrf#protect) starts with `https://`. Outside `csrf.Protect`, it is `Secure` when the request came over TLS, or through a proxy that sets `X-Forwarded-Proto: https`.
+The cookie is `Secure` when the origin you gave [`csrf.Protect`](/docs/reference/csrf#protect), or your [`basepath`](/docs/reference/basepath) config, starts with `https://`. Without either, it is `Secure` when the request came over TLS, or through a proxy that sets `X-Forwarded-Proto: https`.
+
+Mount `csrf.Protect` before any middleware that sets or takes a flash. Middleware that runs earlier does not see the origin.
 
 ## Take
 

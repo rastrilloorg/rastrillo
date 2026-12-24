@@ -25,8 +25,9 @@ backwards from commits is a guess wearing a date.
 
 - If a program that is not a browser calls your app with another method, inside the `csrf.Protect` group, it now gets a 403. Name the path with `csrf.Exempt` and check the caller's own credential there.
 
-**Changed: the flash cookie is `Secure` when your app is served over https.** The browser then neither sends the notice over plain http nor takes one from there. You change no code: `flash.Set` and `flash.Take` read the origin you gave `csrf.Protect`.
+**Changed: the flash cookie is `Secure` when your app is served over https.** The browser then neither sends the notice over plain http nor takes one from there. You change no code: `flash.Set` and `flash.Take` read the origin you gave `csrf.Protect` or your base path.
 
+- Mount `csrf.Protect` before any middleware that sets or takes a flash. Middleware that runs earlier does not see the origin.
 - If your origin is `https://` but you open the app over plain http, notices no longer show there. Signing in did not work there either.
 - If a test uses an `https://` origin with a plain http server and a cookie jar, the jar no longer sends the notice back. Use an `http://` origin in that test.
 
