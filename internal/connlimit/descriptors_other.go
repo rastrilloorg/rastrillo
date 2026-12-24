@@ -1,6 +1,6 @@
 //go:build !unix
 
-package rastrillo
+package connlimit
 
 import "math"
 

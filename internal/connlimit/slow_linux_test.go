@@ -5,6 +5,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"os"
 	"path/filepath"
 	"syscall"
 	"testing"
@@ -50,7 +51,13 @@ func takeSlowly(t *testing.T, network string) {
 	const silence = time.Second
 	address := "127.0.0.1:0"
 	if network == "unix" {
-		address = filepath.Join(t.TempDir(), "app")
+		// Not t.TempDir: its long names can pass the limit on a path.
+		directory, err := os.MkdirTemp("", "app")
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { os.RemoveAll(directory) })
+		address = filepath.Join(directory, "sock")
 	}
 	listener, err := net.Listen(network, address)
 	if err != nil {

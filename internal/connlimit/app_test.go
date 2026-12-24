@@ -1,17 +1,62 @@
-package rastrillo
+package connlimit_test
 
 import (
-	"bytes"
+	"context"
 	"io"
 	"log/slog"
+	"net"
 	"net/http"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
-	"amadan.net/rastrillo/rastrillo/basepath"
+	"amadan.net/rastrillo/rastrillo"
 	"amadan.net/rastrillo/rastrillo/live"
+	_ "amadan.net/rastrillo/rastrillo/locales/en"
 )
+
+// serveApp runs rastrillo.Serve on a unix socket until it answers, and
+// returns a client for it and the channel its result arrives on.
+func serveApp(
+	t *testing.T, opts rastrillo.Options,
+) (*http.Client, <-chan error) {
+	t.Helper()
+	// Not t.TempDir: its long names can pass the limit on a socket path.
+	directory, err := os.MkdirTemp("", "app")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { os.RemoveAll(directory) })
+	opts.Socket = filepath.Join(directory, "sock")
+	opts.Logger = slog.New(slog.DiscardHandler)
+	served := make(chan error, 1)
+	go func() { served <- rastrillo.Serve(opts) }()
+	client := &http.Client{Transport: &http.Transport{
+		DialContext: func(
+			ctx context.Context, _, _ string,
+		) (net.Conn, error) {
+			var dialer net.Dialer
+			return dialer.DialContext(ctx, "unix", opts.Socket)
+		},
+	}}
+	for deadline := time.Now().Add(10 * time.Second); ; {
+		response, err := client.Get("http://app/healthz")
+		if err == nil {
+			response.Body.Close()
+			return client, served
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("Serve never answered: %v", err)
+		}
+		select {
+		case err := <-served:
+			t.Fatalf("Serve returned before it answered: %v", err)
+		case <-time.After(5 * time.Millisecond):
+		}
+	}
+}
 
 // worker is an app whose /work answers only when it is released.
 type worker struct {
@@ -79,7 +124,7 @@ func ask(
 
 func TestABusyAppSaysSoAndStillAnswersItsPlatform(t *testing.T) {
 	app, stop := newWorker(), make(chan struct{})
-	client, served := serveOptionsOnSocket(t, Options{
+	client, served := serveApp(t, rastrillo.Options{
 		Mux: app.mux, Stop: stop, MaxConnections: 2})
 	work := app.begins(client)
 
@@ -121,7 +166,7 @@ func TestABusyAppSaysSoAndStillAnswersItsPlatform(t *testing.T) {
 
 func TestAFullAppStillStopsGracefully(t *testing.T) {
 	app, stop := newWorker(), make(chan struct{})
-	client, served := serveOptionsOnSocket(t, Options{
+	client, served := serveApp(t, rastrillo.Options{
 		Mux: app.mux, Stop: stop, MaxConnections: 2})
 	work := app.begins(client)
 	if response, _ := ask(
@@ -144,10 +189,19 @@ func TestAFullAppStillStopsGracefully(t *testing.T) {
 }
 
 func TestAnOpenLiveStreamIsAtWork(t *testing.T) {
-	hub, stop := newTestHub(t), make(chan struct{})
+	hub, err := live.New(live.Config{
+		Path: "/live",
+		Topics: map[string]live.Allow{
+			"notes": func(*http.Request, string) bool { return true },
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	stop := make(chan struct{})
 	mux := http.NewServeMux()
 	mux.Handle("/live", hub.Handler())
-	client, served := serveOptionsOnSocket(t, Options{
+	client, served := serveApp(t, rastrillo.Options{
 		Mux: mux, Live: hub, Stop: stop, MaxConnections: 2})
 	stream, err := client.Get(
 		"http://app/live?boot=" + hub.Boot() + "&t=notes@0")
@@ -174,85 +228,14 @@ func TestAnOpenLiveStreamIsAtWork(t *testing.T) {
 	}
 }
 
-func TestTheNumberOfConnections(t *testing.T) {
-	hubOf := func(streams int) *live.Hub {
-		hub, err := live.New(live.Config{Path: "/live", MaxStreams: streams})
-		if err != nil {
-			t.Fatal(err)
-		}
-		return hub
-	}
-	const plenty = 1 << 20
-	for name, test := range map[string]struct {
-		opts        Options
-		descriptors uint64
-		want        int
-		warning     string
-	}{
-		"the default":        {Options{}, plenty, 4096, ""},
-		"beside a hub":       {Options{Live: hubOf(0)}, plenty, 4096, ""},
-		"beside a large hub": {Options{Live: hubOf(9000)}, plenty, 18000, ""},
-		"the app's own": {
-			Options{MaxConnections: 20000}, plenty, 20000, ""},
-		"few descriptors": {Options{}, 1024, 896, ""},
-		"more than there are": {Options{MaxConnections: 5000}, 1024, 896,
-			"raise that limit"},
-		"fewer than the streams": {
-			Options{MaxConnections: 800, Live: hubOf(0)}, plenty, 800,
-			"live streams alone"},
-	} {
-		t.Run(name, func(t *testing.T) {
-			var log bytes.Buffer
-			got := connectionLimit(test.opts, test.descriptors,
-				slog.New(slog.NewTextHandler(&log, nil)))
-			if got != test.want {
-				t.Errorf("%d connections, want %d", got, test.want)
-			}
-			if test.warning == "" && log.Len() > 0 ||
-				!strings.Contains(log.String(), test.warning) {
-				t.Errorf("logged %q, want %q", log.String(), test.warning)
-			}
-		})
-	}
-}
-
 func TestANumberOfConnectionsThatCannotWorkIsRefused(t *testing.T) {
 	for _, most := range []int{-1, 1} {
-		_, _, err := Handler(Options{
+		_, _, err := rastrillo.Handler(rastrillo.Options{
 			Mux: http.NewServeMux(), MaxConnections: most})
 		if err == nil || !strings.Contains(
 			err.Error(), "Options.MaxConnections") {
 			t.Errorf("%d: got %v, want an error that names the option",
 				most, err)
-		}
-	}
-}
-
-func TestOnlyTheFrameworksOwnProbesAreAlwaysAnswered(t *testing.T) {
-	under := isProbe(Options{BasePath: basepath.Config{
-		Origin: "https://example.com", Slug: "acme"}})
-	plain := isProbe(Options{})
-	for _, test := range []struct {
-		probe        func(*http.Request) bool
-		method, path string
-		want         bool
-	}{
-		{plain, "GET", "/healthz?a=b", true},
-		{plain, "HEAD", "/api/version", true},
-		{plain, "POST", "/healthz", false},
-		{plain, "GET", "/healthz/", false},
-		{plain, "GET", "/acme/healthz", false},
-		{under, "GET", "/acme/healthz", true},
-		{under, "GET", "/api/version", true},
-		{under, "GET", "/other/healthz", false},
-	} {
-		request, err := http.NewRequest(test.method, test.path, nil)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if got := test.probe(request); got != test.want {
-			t.Errorf("%s %s: %v, want %v",
-				test.method, test.path, got, test.want)
 		}
 	}
 }

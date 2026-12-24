@@ -45,7 +45,7 @@ type standing struct {
 
 func newRoom(most int) *room {
 	return &room{
-		most: most, mostWorking: max(1, most-(most+7)/8),
+		most: most, mostWorking: mostWorking(most),
 		idle: list.New(), arriving: list.New(),
 	}
 }
