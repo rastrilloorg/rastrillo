@@ -55,7 +55,13 @@ func keepTrying(
 	recorded := ledgerRows(ctx, conn)
 	deadline := time.Now().Add(patience)
 	for {
-		_, err := conn.ExecContext(ctx, statement)
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		// Detached, because the driver can report that ctx ended for a
+		// statement that has run, and the transaction would stay open. With
+		// a busy timeout of 0 it does not block.
+		_, err := conn.ExecContext(context.WithoutCancel(ctx), statement)
 		if !walopen.Locked(err) {
 			return err
 		}
