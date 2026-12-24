@@ -1457,7 +1457,7 @@ columns auth/handlers.go cba9cabbe3eb 1
 columns auth/handlers.go d30af5647455 1
 columns auth/handlers.go fb732dda3cb5 1
 columns auth/handlers.go ffb560e2308f 1
-file auth/handlers.go - 569
+file auth/handlers.go - 550
 func auth/handlers.go Auth.Begin 54
 names auth/handlers.go Auth.AnswerAsSent/a 1
 names auth/handlers.go Auth.AnswerAsSent/r 1
@@ -1482,9 +1482,6 @@ names auth/handlers.go Auth.RequireSession/w 1
 names auth/handlers.go Auth.SessionFrom/a 1
 names auth/handlers.go Auth.SessionFrom/r 1
 names auth/handlers.go Auth.SessionFrom/s 1
-names auth/handlers.go Auth.Signout/a 1
-names auth/handlers.go Auth.Signout/r 1
-names auth/handlers.go Auth.Signout/w 1
 names auth/handlers.go Auth.SignoutEverywhere/a 1
 names auth/handlers.go Auth.SignoutEverywhere/r 1
 names auth/handlers.go Auth.SignoutEverywhere/s 1
@@ -4242,7 +4239,6 @@ names crypto/invite_test.go TestDeriveInviteReplaysVectors/i 1
 names crypto/invite_test.go TestDeriveInviteReplaysVectors/v 1
 names crypto/invite_test.go loadInviteVectors/v 1
 columns crypto/js_test.go 12f0dddd19e6 1
-columns csrf/csrf.go 17f47b0ccbcd 1
 columns csrf/csrf.go 5e55a92e2382 1
 names csrf/csrf.go Exempt/o 1
 names csrf/csrf.go Exempt/p 2
@@ -14954,7 +14950,7 @@ columns password/handlers.go e51df2f13ec0 1
 columns password/handlers.go eb3b602f3a3f 1
 columns password/handlers.go f57a565ce98c 1
 columns password/handlers.go fac9ede47b28 1
-file password/handlers.go - 553
+file password/handlers.go - 536
 func password/handlers.go Handlers.Signin 59
 func password/handlers.go Handlers.Signup 98
 names password/handlers.go -/d 2
@@ -14966,9 +14962,6 @@ names password/handlers.go Handlers.Signin/w 1
 names password/handlers.go Handlers.SigninPage/h 1
 names password/handlers.go Handlers.SigninPage/r 1
 names password/handlers.go Handlers.SigninPage/w 1
-names password/handlers.go Handlers.Signout/h 1
-names password/handlers.go Handlers.Signout/r 1
-names password/handlers.go Handlers.Signout/w 1
 names password/handlers.go Handlers.Signup/h 1
 names password/handlers.go Handlers.Signup/r 1
 names password/handlers.go Handlers.Signup/w 1
@@ -18148,7 +18141,6 @@ names sessions/refresh_test.go signedOut/c 1
 names sessions/refresh_test.go signedOut/w 1
 columns sessions/sessions.go 008239506291 1
 columns sessions/sessions.go 136f42212477 1
-columns sessions/sessions.go 25aa98d62d34 1
 columns sessions/sessions.go 2c957851faf8 1
 columns sessions/sessions.go 2fb9a57c4b64 1
 columns sessions/sessions.go 34f4e1647754 1
@@ -18167,7 +18159,7 @@ columns sessions/sessions.go de3f8ea45f9c 1
 columns sessions/sessions.go ef157890d65c 1
 columns sessions/sessions.go fa1ddfd40986 1
 columns sessions/sessions.go fafffb458b62 1
-file sessions/sessions.go - 633 Config.Reader, its default and a wrapped lookup query (#241)
+file sessions/sessions.go - 581 Config.Reader, its default and a wrapped lookup query (#241)
 names sessions/sessions.go Current/r 1
 names sessions/sessions.go NewToken/b 1
 names sessions/sessions.go SafeReturn/r 1
@@ -18182,7 +18174,6 @@ names sessions/sessions.go Sessions.FromContext/s 1
 names sessions/sessions.go Sessions.Middleware/r 1
 names sessions/sessions.go Sessions.Middleware/s 1
 names sessions/sessions.go Sessions.Middleware/w 1
-names sessions/sessions.go Sessions.Mint/s 1
 names sessions/sessions.go Sessions.Require/r 1
 names sessions/sessions.go Sessions.Require/s 1
 names sessions/sessions.go Sessions.Require/w 1
@@ -18193,12 +18184,7 @@ names sessions/sessions.go Sessions.SignIn/c 1
 names sessions/sessions.go Sessions.SignIn/r 1
 names sessions/sessions.go Sessions.SignIn/s 1
 names sessions/sessions.go Sessions.SignIn/w 1
-names sessions/sessions.go Sessions.SignOut/c 1
-names sessions/sessions.go Sessions.SignOut/r 1
-names sessions/sessions.go Sessions.SignOut/s 1
-names sessions/sessions.go Sessions.SignOut/w 1
 names sessions/sessions.go Sessions.Signed/s 1
-names sessions/sessions.go Sessions.Sweep/s 1
 names sessions/sessions.go Sessions.admitting/r 1
 names sessions/sessions.go Sessions.admitting/s 1
 names sessions/sessions.go Sessions.admitting/w 1

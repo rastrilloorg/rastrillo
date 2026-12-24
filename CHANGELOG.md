@@ -17,6 +17,37 @@ backwards from commits is a guess wearing a date.
 
 **Fixed: a JSON error is no longer cut short.** If a handler set `Content-Length` and then failed, the JSON error from `view.Fail`, `view.NotFound` or `view.Forbidden` kept that length. The handler's `Content-Length` is now removed.
 
+**Fixed: `csrf.Exempt` matches only the exact path you name.** It used to match an encoded spelling too, such as `/%68ook` for `/hook`, which your router can send to another route. Requests to that spelling now get CSRF protection. A path with a space or an accent still works, sent the way a URL has to encode it: `/caf%C3%A9` for `/café`.
+
+- If a service posts to your webhook at any other spelling, it now gets a 403, because it does not come from a page of your app. Give it an address that encodes only what it must, in capitals: `/hook!`, not `/hook%21`, and `/caf%C3%A9`, not `/caf%c3%a9`.
+
+**Changed: `csrf.Protect` checks every method except `GET`, `HEAD` and `OPTIONS`.** It used to check only `POST`, `PUT`, `PATCH` and `DELETE`, so any other method, such as `PROPFIND`, passed without the check.
+
+- If a program that is not a browser calls your app with another method, inside the `csrf.Protect` group, it now gets a 403. Name the path with `csrf.Exempt` and check the caller's own credential there.
+
+**Changed: the flash cookie is `Secure` when your app is served over HTTPS.** The browser then neither sends the notice over plain HTTP nor takes one from there. You change no code: `flash.Set` and `flash.Take` read the origin you gave `csrf.Protect` or your base path.
+
+- Mount `csrf.Protect` before any middleware that sets or takes a flash. Middleware that runs earlier does not see the origin you gave it.
+- On an HTTPS app, middleware outside `csrf.Protect` can no longer read `request.PathValue` for a route that an `http.ServeMux` inside it matched. Read it inside, or in the handler. `Pattern` and the parsed form are still there.
+- If your origin is `https://` but you open the app over plain HTTP, notices no longer show there. Signing in did not work there either.
+- If a test uses an `https://` origin with a plain HTTP server and a cookie jar, the jar no longer sends the notice back. Use an `http://` origin in that test.
+
+**Fixed: sign out now reports when it fails.** If the database could not delete the session, `sessions.SignOut` still cleared the cookie, and the app went on as if the person was signed out. A copy of the cookie kept working. Now the response shows "Could not sign you out. Try again." with status 503. The browser keeps the cookie, and the session still works. The `auth` and `password` sign-out routes now respond the same way.
+
+- If your handler calls `sessions.SignOut` and then writes a response, redirects or changes cookies, call the new `sessions.TrySignOut` instead and stop at the error. It returns the error and writes nothing.
+- Until you do, code after `SignOut` still runs when signing out fails. What it writes is usually dropped, and a redirect makes Go log "superfluous response.WriteHeader call". But middleware that compresses or buffers the response can still send it.
+
+**Changed: a session needs a subject.** `sessions.SignIn` and `sessions.Mint` now return `sessions.ErrNoSubject` when `Subject` is empty, and store nothing. A store that cannot sign anyone in, such as one that only verifies, still returns its own error. Before, everyone signed in that way shared one account. A stored session with an empty subject is now signed out at its next request, `List` does not show it, and `MintFor` does not copy it.
+
+- If your app has one user and signs in with an empty `Subject`, set a fixed one, such as `"owner"`. That person signs in again once after you upgrade.
+- If your app stores data under the subject, move what it stored under `""` to the new one.
+
+**Fixed: signing out reaches every copy of a session after a sweep.** `sessions.Sweep` deleted every ended session, even one that a live session was copied from. Signing out of the original then missed that copy. `Sweep` now keeps such a session until the copy has ended.
+
+- Copies made with `MintFor`, including those `vault` makes, were never missed, because they end when their original does. This matters if your own SQL adds copies to the `sessions` table.
+- If it does, write `expires_at` in UTC, with whole seconds and ending in `Z`, such as `2026-12-24T12:00:00Z`. `Sweep` compares it as text, so it can take a live session for an ended one if its time is written another way.
+- The kept row does not sign anyone in, and `List` does not show it.
+
 **Fixed: `field-textarea` keeps a line break at the start of its value.** HTML removes the first line break inside a textarea. This made `field-textarea` lose a leading line break whenever it displayed and submitted the value. `rte-field` already kept it.
 
 - If your app has compiled templates, run `go tool rastrillo generate` after you upgrade. Until you do, `rastrillo generate --check` fails.

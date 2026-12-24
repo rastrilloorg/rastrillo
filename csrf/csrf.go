@@ -5,6 +5,8 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+
+	"amadan.net/rastrillo/rastrillo/internal/apporigin"
 )
 
 // SameOrigin reports whether a state-changing request came from this
@@ -65,11 +67,13 @@ type options struct {
 // request when the check fails. A handler that skips the check is open
 // to any site on the internet.
 //
-// A path matches only when it equals r.URL.Path exactly: "/hook" does
+// A path matches only when it equals the request's exactly: "/hook" does
 // not exempt "/hook/", "/HOOK" or "/hook/x". Exempting by prefix would
-// quietly cover routes added later under it. Exempt panics on a path
-// that is empty or does not start with "/", because such a path can
-// never match and the mistake should stop the app at boot, not leave
+// quietly cover routes added later under it. Write the path as it reads,
+// "/café"; the request has to send it as a URL does, "/caf%C3%A9". No
+// other spelling is exempt, such as "/%68ook" for "/hook". Exempt panics
+// on a path that is empty or does not start with "/", because such a path
+// can never match and the mistake should stop the app at boot, not leave
 // the webhook answering 403 in production.
 func Exempt(paths ...string) Option {
 	for _, p := range paths {
@@ -79,14 +83,36 @@ func Exempt(paths ...string) Option {
 	}
 	return func(o *options) {
 		for _, p := range paths {
-			o.exempt[p] = true
+			o.exempt[wireSpelling(p)] = true
 		}
 	}
 }
 
-// Protect refuses state-changing cross-origin requests: POST, PUT,
-// PATCH and DELETE must carry browser evidence of same-origin
-// submission (see SameOrigin); GET/HEAD/OPTIONS pass untouched. This
+// punctuation puts back what a path may carry as it is, but url.URL
+// encodes when it is given only the path as it reads.
+var punctuation = strings.NewReplacer(
+	"%21", "!", "%27", "'", "%28", "(", "%29", ")", "%2A", "*")
+
+// wireSpelling is path as a request sends it: encoded where a URL has to
+// be, and nowhere else.
+func wireSpelling(path string) string {
+	return punctuation.Replace((&url.URL{Path: path}).EscapedPath())
+}
+
+// exempts reports whether the request's path is an exempt one in its one
+// spelling, because chi routes on the path as it was sent and may give
+// another spelling to another handler. A RawPath that EscapedPath does
+// not agree with is no encoding of Path, but chi would route on it.
+func (settings options) exempts(request *http.Request) bool {
+	sent, raw := request.URL.EscapedPath(), request.URL.RawPath
+	return settings.exempt[sent] && (raw == "" || raw == sent)
+}
+
+// Protect refuses state-changing cross-origin requests: GET, HEAD and
+// OPTIONS pass untouched, and every other method must carry browser
+// evidence of same-origin submission (see SameOrigin). The safe methods
+// are the ones listed, because a handler mounted for every method would
+// otherwise take one nobody thought to list. This
 // is the family's CSRF defense — origin-checking, not tokens: every
 // current browser sends Sec-Fetch-Site or Origin on form POSTs, there
 // is no token to mint, store, or forget to check, and it covers
@@ -103,13 +129,14 @@ func Protect(origin string, opts ...Option) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			switch r.Method {
-			case http.MethodPost, http.MethodPut, http.MethodPatch, http.MethodDelete:
-				if !o.exempt[r.URL.Path] && !SameOrigin(r, origin) {
+			case http.MethodGet, http.MethodHead, http.MethodOptions:
+			default:
+				if !o.exempts(r) && !SameOrigin(r, origin) {
 					http.Error(w, "cross-origin form submission refused", http.StatusForbidden)
 					return
 				}
 			}
-			next.ServeHTTP(w, r)
+			apporigin.Serve(next, origin, w, r)
 		})
 	}
 }

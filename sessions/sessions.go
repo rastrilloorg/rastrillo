@@ -255,7 +255,9 @@ func (s *Sessions) lookupContext(ctx context.Context, hash string, now time.Time
 		return Session{}, false, err
 	}
 	exp, err := time.Parse(time.RFC3339, expires)
-	if err != nil || now.After(exp) {
+	// A row with no subject names nobody. SignIn and Mint refuse one, but
+	// an older release or the app's own SQL can have left it.
+	if err != nil || now.After(exp) || sess.Subject == "" {
 		return Session{}, false, nil
 	}
 	sess.Method = method
@@ -281,7 +283,8 @@ func (s *Sessions) revoke(hash string) error {
 // request already carries a session cookie, the row for its hash is
 // revoked first — SignIn doubles as re-authentication (a privilege change, a
 // password reset survivor kicking out the old token), and rotation
-// means the old token can never be replayed after a fresh SignIn.
+// means the old token can never be replayed after a fresh SignIn. An
+// empty Subject gets ErrNoSubject and changes nothing.
 func (s *Sessions) SignIn(w http.ResponseWriter, r *http.Request, sess Session) error {
 	if s.cfg.Signed != nil {
 		return s.signedSignIn(w, r, sess)
@@ -289,6 +292,9 @@ func (s *Sessions) SignIn(w http.ResponseWriter, r *http.Request, sess Session) 
 	if s.rowsOff(r) {
 		s.refusePathRouted("sign in", r)
 		return ErrPathRouted
+	}
+	if sess.Subject == "" {
+		return ErrNoSubject
 	}
 	if c, err := r.Cookie(s.CookieName()); err == nil {
 		if err := s.revoke(HashToken(c.Value)); err != nil {
@@ -304,26 +310,6 @@ func (s *Sessions) SignIn(w http.ResponseWriter, r *http.Request, sess Session) 
 	}
 	s.setCookie(w, token, int(s.cfg.TTL.Seconds()))
 	return nil
-}
-
-// Mint creates a session row and returns its token without touching
-// any cookie — for a credential that lives somewhere other than this
-// browser (the vault's copy of an instance session, say). Same TTL,
-// same table, same Sweep as every other row; only the delivery
-// differs. The token is the credential: hand it only to something the
-// subject controls.
-func (s *Sessions) Mint(sess Session) (string, error) {
-	if s.cfg.Signed != nil {
-		return "", ErrSigned
-	}
-	token, hash, err := NewToken()
-	if err != nil {
-		return "", err
-	}
-	if err := s.create(hash, sess, s.now()); err != nil {
-		return "", err
-	}
-	return token, nil
 }
 
 // Adopt verifies token against the store and, if its row is alive,
@@ -350,32 +336,6 @@ func (s *Sessions) Adopt(w http.ResponseWriter, r *http.Request, token string) (
 	}
 	s.setCookie(w, token, int(s.cfg.TTL.Seconds()))
 	return sess, true
-}
-
-// SignOut revokes the presented session's row (real revocation — the
-// cookie alone dying would leave the token valid) and clears the
-// cookie. A revoke failure is logged, not returned: sign-out from the
-// browser's point of view must succeed even if the row couldn't be
-// deleted right now (the expiry check in From still keeps it usable
-// only until it lapses).
-func (s *Sessions) SignOut(w http.ResponseWriter, r *http.Request) {
-	if s.cfg.Signed != nil {
-		// No row to revoke: a copy of this cookie stays refreshable
-		// until the subject's epoch moves or the session life ends.
-		s.clearCookie(w)
-		return
-	}
-	if s.rowsOff(r) {
-		// Nothing here was minted by this store, so there is nothing of
-		// its own to revoke or clear (see rowsOff).
-		return
-	}
-	if c, err := r.Cookie(s.CookieName()); err == nil {
-		if err := s.revoke(HashToken(c.Value)); err != nil {
-			s.cfg.Logger.Error("rastrillo/sessions: sign out", "err", err)
-		}
-	}
-	s.clearCookie(w)
 }
 
 // From resolves the request's session cookie to its Session — the
@@ -595,18 +555,6 @@ func UserID(r *http.Request) (int64, bool) {
 		return 0, false
 	}
 	return id, true
-}
-
-// Sweep deletes expired session rows. Correctness never depends on it —
-// From and lookup check expiry themselves — its job is keeping
-// abandoned sessions from accumulating for the life of the instance.
-// Call it from boot, a sidecar pass, or not at all.
-func (s *Sessions) Sweep(now time.Time) error {
-	if s.cfg.Signed != nil {
-		return nil
-	}
-	_, err := s.cfg.DB.Exec(`DELETE FROM sessions WHERE expires_at < ?`, now.UTC().Format(time.RFC3339))
-	return err
 }
 
 // SafeReturn returns r.FormValue("return_to") when it is a same-site

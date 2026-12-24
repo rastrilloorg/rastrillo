@@ -392,25 +392,6 @@ func (a *Auth) redeem(w http.ResponseWriter, r *http.Request) {
 	a.Admit(w, r, id, "")
 }
 
-// Signout is POST /signout: revoke the session row (real revocation —
-// the cookie alone dying would leave the token valid) and clear the
-// cookie.
-func (a *Auth) Signout(w http.ResponseWriter, r *http.Request) {
-	if a.pathRouted(w, r) {
-		return
-	}
-	if !a.acceptsForm(w, r) {
-		return
-	}
-	a.sessions.SignOut(w, r)
-	// A destination left by an unfinished sign-in is the last person's
-	// page, not the next one's.
-	if _, err := r.Cookie(a.returnCookie()); err == nil {
-		a.clearCookie(w, a.returnCookie())
-	}
-	a.redirect(w, r, a.cfg.SigninPath)
-}
-
 // SignoutEverywhere is POST /signout-everywhere, records mode only: it
 // ends every session of the signed-in user, on every device, within
 // one cookie lifetime (15 minutes), by moving the user's epoch. Signout

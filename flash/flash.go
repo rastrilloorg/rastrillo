@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"amadan.net/rastrillo/rastrillo/basepath"
+	"amadan.net/rastrillo/rastrillo/internal/apporigin"
 )
 
 const (
@@ -46,7 +47,10 @@ func cookieFor(r *http.Request) (name, path string) {
 
 // Set writes a flash cookie to the response. It takes the request to know
 // which app the flash belongs to: a notice set under /acme is shown by
-// /acme and by no other app on the same origin.
+// /acme and by no other app on the same origin. The cookie is Secure when
+// the app's origin, from csrf.Protect or a base path, is https, or the
+// request came over https. Code that runs before csrf.Protect does not see
+// the origin Protect was given.
 func Set(w http.ResponseWriter, r *http.Request, kind, message string) {
 	data := kind + sep + message
 	encoded := base64.RawURLEncoding.EncodeToString([]byte(data))
@@ -58,6 +62,7 @@ func Set(w http.ResponseWriter, r *http.Request, kind, message string) {
 		Path:     path,
 		HttpOnly: true,
 		SameSite: http.SameSiteLaxMode,
+		Secure:   apporigin.HTTPS(r),
 		MaxAge:   60,
 	}
 
@@ -74,6 +79,7 @@ func clear(w http.ResponseWriter, r *http.Request) {
 		Path:     path,
 		HttpOnly: true,
 		SameSite: http.SameSiteLaxMode,
+		Secure:   apporigin.HTTPS(r),
 		MaxAge:   -1,
 	}
 	http.SetCookie(w, cookie)
