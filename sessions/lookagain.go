@@ -84,7 +84,8 @@ func (store *Sessions) stillGood(
 	ctx, done := context.WithTimeout(request.Context(), lookWithin)
 	defer done()
 	_, good, err := store.lookupContext(ctx, HashToken(cookie), store.now())
-	if err != nil && request.Context().Err() == nil {
+	// A client that left is no failure, but an app's own deadline is.
+	if err != nil && request.Context().Err() != context.Canceled {
 		store.cfg.Logger.Error("rastrillo/sessions: look a session up "+
 			"again after the body (read the body before you begin a "+
 			"transaction)", "err", err)
