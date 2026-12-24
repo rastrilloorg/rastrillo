@@ -3,6 +3,7 @@ package connlimit
 import (
 	"context"
 	"io"
+	"math"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -315,6 +316,7 @@ func TestAStoppedServerMakesNoRoom(t *testing.T) {
 func TestRequestsAtWorkTakeAtMostSevenEighths(t *testing.T) {
 	for most, want := range map[int]int{
 		2: 1, 3: 2, 4: 3, 8: 7, 9: 7, 16: 14, 4096: 3584,
+		math.MaxInt: math.MaxInt - math.MaxInt/8 - 1,
 	} {
 		if got := newRoom(most).mostWorking; got != want {
 			t.Errorf("of %d connections %d, want %d", most, got, want)

@@ -43,8 +43,9 @@ func mostOf(
 	return most
 }
 
-// mostWorking is how many requests may be at work on most connections.
-func mostWorking(most int) int { return max(1, most-(most+7)/8) }
+// mostWorking is how many requests may be at work on most connections:
+// seven eighths, rounded down.
+func mostWorking(most int) int { return max(1, most-1-(most-1)/8) }
 
 // Probes picks the framework's own two answers that a platform polls, at
 // the root and under base. Refused, they would have it restart an app
