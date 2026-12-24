@@ -64,9 +64,11 @@ finish.
 The app has at most 4,096 connections open at once, or twice your live
 hub's `MaxStreams` when that is more. Your own `Options.MaxConnections`
 replaces that number. It is never more than seven eighths of the open
-file limit. When the app is full, it closes connections that are idle or
-still sending a request. If all are at work, a visitor gets a 503 with
-"This app is busy. Try again in a moment." `/healthz` still answers.
+file limit. When the app is full, it closes the connection that has been
+idle longest. If none is idle, it closes the connection whose request
+has been arriving longest. When seven eighths of the connections have a
+request at work, a new request gets a 503 with "This app is busy. Try
+again in a moment." `/healthz` still answers.
 
 - Behind a proxy, set `Options.MaxConnections` higher than the number of
   connections your proxy opens to the app, idle ones included.
@@ -76,8 +78,8 @@ still sending a request. If all are at work, a visitor gets a 503 with
   `ulimit -n`.
 - All visitors count together. To limit one visitor, use your proxy.
 
-A request that stands still for about 20 seconds is ended, so an upload
-that pauses for longer has to start again.
+If no part of an upload arrives for about 20 seconds, the request ends
+and the client must send the upload again.
 [`MaxConnections`](/docs/reference/rastrillo#options) has the details.
 
 ## Environment variables

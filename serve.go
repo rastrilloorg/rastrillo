@@ -355,9 +355,9 @@ type Options struct {
 //
 // The server bounds how long a client may take to send its headers
 // (Options.ReadHeaderTimeout), how long an idle connection is kept
-// (Options.IdleTimeout), and how long a request may stand still: about
-// 20 seconds in which nothing of its body arrives, or the client takes
-// nothing of the answer. Nothing bounds a request that moves, or a
+// (Options.IdleTimeout), and how long a request may stall: about 20
+// seconds in which no part of its body arrives, or the client reads no
+// part of the response. Nothing bounds a body that keeps arriving, or a
 // handler at work: a large upload, a git pack and an SSE feed may take
 // as long as they need. Options.ReadTimeout and WriteTimeout would cut
 // those off, so they are for apps with only short requests.
