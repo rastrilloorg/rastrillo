@@ -125,7 +125,7 @@ func everyPartialFileCompared(
 func holdToFiesta(t *testing.T, path, partial, ours string) {
 	t.Helper()
 	reason, excepted := differsFromFiesta[path]
-	difference := firstDifference(ours, fiestaMarkup(t, path))
+	difference := differenceOnceParsed(ours, fiestaMarkup(t, path))
 	switch {
 	case difference != "" && !excepted:
 		t.Errorf("%s (Fiesta's %s) differs from its example:\n%s",
@@ -260,6 +260,51 @@ func pictures(markup string) string {
 		}
 		return match
 	})
+}
+
+// afterTextarea is a <textarea> start tag and one line break after it.
+// A quoted attribute may hold a ">".
+var afterTextarea = regexp.MustCompile(
+	`(<textarea(?:\s(?:[^>"']|"[^"]*"|'[^']*')*)?>)\n`)
+
+// differenceOnceParsed is firstDifference without the one line break an
+// HTML parser drops straight after <textarea>. Our partials write it so
+// that a value starting with a line break keeps its own, and Fiesta's
+// examples leave it out; the page is the same. A second line break is
+// part of the value, so it still counts.
+func differenceOnceParsed(ours, theirs string) string {
+	return firstDifference(
+		afterTextarea.ReplaceAllString(ours, "$1"),
+		afterTextarea.ReplaceAllString(theirs, "$1"))
+}
+
+func TestOnlyTheLineBreakAParserDropsIsForgiven(t *testing.T) {
+	for _, test := range []struct {
+		name, ours, theirs string
+		same               bool
+	}{
+		{"one in ours", "<textarea id=\"a\">\nHi</textarea>",
+			"<textarea id=\"a\">Hi</textarea>", true},
+		{"one in theirs", "<textarea></textarea>",
+			"<textarea>\n</textarea>", true},
+		{"after an attribute that holds a >", "<textarea title=\"a>b\">\nHi",
+			"<textarea title=\"a>b\">Hi", true},
+		{"two against none", "<textarea>\n\nHi", "<textarea>Hi", false},
+		{"two against one", "<textarea>\n\nHi", "<textarea>\nHi", false},
+		{"one inside an attribute", "<textarea title=\"a>\nb\">",
+			"<textarea title=\"a>b\">", false},
+		{"one before the end tag", "<textarea>Hi\n</textarea>",
+			"<textarea>Hi</textarea>", false},
+		{"one after another tag", "<p>\nHi</p>", "<p>Hi</p>", false},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			difference := differenceOnceParsed(test.ours, test.theirs)
+			if (difference == "") != test.same {
+				t.Errorf("same = %v, want %v\n%s",
+					difference == "", test.same, difference)
+			}
+		})
+	}
 }
 
 // firstDifference shows where the two part rather than both whole: a

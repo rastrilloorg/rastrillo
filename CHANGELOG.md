@@ -46,6 +46,11 @@ backwards from commits is a guess wearing a date.
 - Copies made with `MintFor`, and so by `vault`, were never missed, because they end when their original does. This matters if your own SQL adds copies to the `sessions` table.
 - The kept row does not sign anyone in, and `List` does not show it.
 
+**Fixed: `field-textarea` keeps a line break at the start of its value.** HTML removes the first line break inside a textarea. This made `field-textarea` lose a leading line break whenever it displayed and submitted the value. `rte-field` already kept it.
+
+- If your app has compiled templates, run `go tool rastrillo generate` after you upgrade. Until you do, `rastrillo generate --check` fails.
+- The markup now has a line break after the opening `<textarea>` tag, which the browser drops. If a test checks the value immediately after the tag, update it to expect a line break first.
+
 **Fixed: two instances starting together with different SQL for the same migration no longer both start.** The second instance now refuses to start and names the migration, as it does when it starts later. Before, it skipped the migration and started without warning.
 
 - This can stop an instance that used to start. If you see "was applied with different SQL", restore the migration's file and put the change in a new migration.
