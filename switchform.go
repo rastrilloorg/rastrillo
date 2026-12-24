@@ -11,9 +11,9 @@ import (
 // need.
 const maxSwitchForm = 4 << 10
 
-// switchFormDeadline bounds the read of that form. Serve sets no
-// ReadTimeout, a total deadline that would cut slow uploads elsewhere,
-// so a handler bounds its own body read (see Options.ReadTimeout).
+// switchFormDeadline bounds the whole read of that form. Serve ends only
+// a body that stands still, so that a slow upload elsewhere can finish,
+// and this form is too small to need more time than this.
 var switchFormDeadline = 10 * time.Second
 
 // readSwitchForm parses the switchers' small urlencoded form and

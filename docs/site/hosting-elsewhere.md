@@ -59,6 +59,26 @@ Point the host's health check at `GET /healthz`. On SIGTERM the app
 stops accepting requests and waits up to 10 seconds for open ones to
 finish.
 
+## Connection limits
+
+The app has at most 4,096 connections open at once, and never more than
+seven eighths of the files its process may open. When it is full, it
+closes connections that are idle or still sending a request. If all are
+at work, a visitor gets a 503 with "This app is busy. Try again in a
+moment." `/healthz` still answers.
+
+- Behind a proxy, set `Options.MaxConnections` higher than the number of
+  connections your proxy opens to the app, idle ones included.
+- Each open [live page](/docs/live) keeps one connection. For more than
+  1,000 at once, raise `MaxStreams` in the app's `live.Config`, and
+  check the open file limit: `LimitNOFILE` in a systemd unit, or
+  `ulimit -n`.
+- All visitors count together. To limit one visitor, use your proxy.
+
+A request that stands still for 20 seconds is ended, so an upload that
+pauses for longer has to start again.
+[`MaxConnections`](/docs/reference/rastrillo#options) has the details.
+
 ## Environment variables
 
 `<APP>` is the app's Go package name in capitals, as `main.go` reads

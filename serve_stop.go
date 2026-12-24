@@ -41,8 +41,9 @@ func serveThenClose(
 	mail.ListeningOn(listener.Addr())
 	logger.Info("rastrillo: serving",
 		"addr", listener.Addr().String(), "version", BuildVersion)
-	return serveUntilStopped(newServer(opts, handler), listener,
-		signals, opts.Stop, logger)
+	server := newServer(opts, handler)
+	listener = limitConnections(server, listener, opts, logger)
+	return serveUntilStopped(server, listener, signals, opts.Stop, logger)
 }
 
 // serveUntilStopped serves on listener until the server fails, or until
