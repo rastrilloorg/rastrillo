@@ -693,7 +693,7 @@ func TestSignoutRevokes(t *testing.T) {
 // (no cookie set, no re-render call, no store write, no session
 // revoked), since a GET route would put a plaintext password in the
 // URL/referrer/logs (Signin, Signup) or escape the app-wide CSRF
-// guard, which only gates POST/PUT/PATCH/DELETE (Signout).
+// guard, which lets a GET through (Signout).
 func TestSigninRateLimitsPerEmail(t *testing.T) {
 	env := newTestEnv(t, nil)
 	hash, err := password.Hash("s3cretpw")

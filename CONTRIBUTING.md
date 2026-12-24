@@ -28,6 +28,8 @@ The failure must be the test's own: `--- FAIL` with its name, and a message that
 
 A new test for behaviour that already works says so, and need not fail first. A change with nothing to test, such as a docs edit, says so in the branch description.
 
+If your change adds a feature or changes what a browser, a client or the database sees, say in the branch description whether a rule in `rastrillo/spec` needs to change.
+
 Then `make ci` must pass on the final commit. AGENTS.md says how to land the branch, and covers the rest of how work is done here.
 
 ## Security review

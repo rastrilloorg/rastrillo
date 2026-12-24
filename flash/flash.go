@@ -9,9 +9,11 @@ package flash
 import (
 	"encoding/base64"
 	"net/http"
+	"net/textproto"
 	"strings"
 
 	"amadan.net/rastrillo/rastrillo/basepath"
+	"amadan.net/rastrillo/rastrillo/internal/apporigin"
 )
 
 const (
@@ -46,7 +48,10 @@ func cookieFor(r *http.Request) (name, path string) {
 
 // Set writes a flash cookie to the response. It takes the request to know
 // which app the flash belongs to: a notice set under /acme is shown by
-// /acme and by no other app on the same origin.
+// /acme and by no other app on the same origin. The cookie is Secure when
+// the app's origin, from csrf.Protect or a base path, is https, or the
+// request came over https. Code that runs before csrf.Protect does not see
+// the origin Protect was given.
 func Set(w http.ResponseWriter, r *http.Request, kind, message string) {
 	data := kind + sep + message
 	encoded := base64.RawURLEncoding.EncodeToString([]byte(data))
@@ -58,6 +63,7 @@ func Set(w http.ResponseWriter, r *http.Request, kind, message string) {
 		Path:     path,
 		HttpOnly: true,
 		SameSite: http.SameSiteLaxMode,
+		Secure:   apporigin.HTTPS(r),
 		MaxAge:   60,
 	}
 
@@ -74,9 +80,26 @@ func clear(w http.ResponseWriter, r *http.Request) {
 		Path:     path,
 		HttpOnly: true,
 		SameSite: http.SameSiteLaxMode,
+		Secure:   apporigin.HTTPS(r),
 		MaxAge:   -1,
 	}
 	http.SetCookie(w, cookie)
+}
+
+// sentValue is the cookie's value as the browser sent it. r.Cookie takes
+// quotes off a value and says there is no cookie when the value holds a
+// character it does not allow. Take would then leave that cookie in the
+// browser, which would send it with every request.
+func sentValue(request *http.Request, name string) (string, bool) {
+	for _, line := range request.Header.Values("Cookie") {
+		for pair := range strings.SplitSeq(line, ";") {
+			sent, value, _ := strings.Cut(pair, "=")
+			if textproto.TrimString(sent) == name {
+				return value, true
+			}
+		}
+	}
+	return "", false
 }
 
 // Take reads r's own app's flash cookie, clears it, and returns it. It
@@ -87,14 +110,14 @@ func clear(w http.ResponseWriter, r *http.Request) {
 // clears the cookie and returns (Flash{}, false).
 func Take(w http.ResponseWriter, r *http.Request) (Flash, bool) {
 	name, _ := cookieFor(r)
-	cookie, err := r.Cookie(name)
-	if err == http.ErrNoCookie {
+	value, sent := sentValue(r, name)
+	if !sent {
 		// No cookie, nothing to do
 		return Flash{}, false
 	}
 
 	// Decode the cookie value
-	data, err := base64.RawURLEncoding.DecodeString(cookie.Value)
+	data, err := base64.RawURLEncoding.DecodeString(value)
 	if err != nil {
 		// Malformed cookie, clear it and return false
 		clear(w, r)

@@ -6,12 +6,11 @@
 package view
 
 import (
-	"encoding/json"
 	"net/http"
 	"strconv"
-	"strings"
 
 	"amadan.net/rastrillo/rastrillo"
+	"amadan.net/rastrillo/rastrillo/internal/jsonerror"
 )
 
 // Fail logs through Ctx.Logger (when set) and answers a 500 — the app's
@@ -36,7 +35,7 @@ func Fail(ctx *rastrillo.Ctx, w http.ResponseWriter, r *http.Request, what strin
 	if ctx.Logger != nil {
 		ctx.Logger.Error(what, "err", err, "ref", ref)
 	}
-	if writeJSON(w, r, http.StatusInternalServerError, ref) {
+	if jsonerror.Write(w, r, http.StatusInternalServerError, ref) {
 		return
 	}
 	if ctx.ErrorPage != nil && r != nil {
@@ -50,7 +49,7 @@ func Fail(ctx *rastrillo.Ctx, w http.ResponseWriter, r *http.Request, what strin
 // page, JSON, or net/http's own text. No reference and no log line: a
 // 404 is a URL that was never ours, not a failure to look up later.
 func NotFound(ctx *rastrillo.Ctx, w http.ResponseWriter, r *http.Request) {
-	if writeJSON(w, r, http.StatusNotFound, "") {
+	if jsonerror.Write(w, r, http.StatusNotFound, "") {
 		return
 	}
 	if ctx.ErrorPage != nil && r != nil {
@@ -65,7 +64,7 @@ func NotFound(ctx *rastrillo.Ctx, w http.ResponseWriter, r *http.Request) {
 // deliberately the same amount of information to an unauthorized caller
 // beyond the status itself.
 func Forbidden(ctx *rastrillo.Ctx, w http.ResponseWriter, r *http.Request) {
-	if writeJSON(w, r, http.StatusForbidden, "") {
+	if jsonerror.Write(w, r, http.StatusForbidden, "") {
 		return
 	}
 	if ctx.ErrorPage != nil && r != nil {
@@ -73,35 +72,6 @@ func Forbidden(ctx *rastrillo.Ctx, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	http.Error(w, "Forbidden.", http.StatusForbidden)
-}
-
-// wantsJSON reports whether the caller asked for JSON. The sniff is
-// deliberately crude — a substring of Accept, not a parsed q-list —
-// because fetch() and every JSON client send exactly this, and a browser
-// navigation never does. A nil request wants nothing.
-func wantsJSON(r *http.Request) bool {
-	return r != nil && strings.Contains(r.Header.Get("Accept"), "application/json")
-}
-
-// writeJSON answers a JSON client and reports whether it did, so the
-// three helpers above can share one shape: {"status":404}, plus "ref"
-// when there is one. The app's ErrorPage is not consulted on this path
-// at all — that callback renders HTML, and this caller asked for
-// something it can parse.
-func writeJSON(w http.ResponseWriter, r *http.Request, status int, ref string) bool {
-	if !wantsJSON(r) {
-		return false
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(status)
-	body := struct {
-		Status int    `json:"status"`
-		Ref    string `json:"ref,omitempty"`
-	}{status, ref}
-	// An encode error here means the connection is already gone; there
-	// is nothing left to say to the client about it.
-	_ = json.NewEncoder(w).Encode(body)
-	return true
 }
 
 // Render hands data to the app's template tree through ctx.Render (see

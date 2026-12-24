@@ -92,9 +92,11 @@ func (signins *Signins) Next(
 	}
 }
 
-// gated is whether request is a page navigation the gate may redirect.
+// gated is whether request is a page navigation the gate may redirect. A
+// HEAD asks what GET would answer, so it is redirected like one.
 func (signins *Signins) gated(request *http.Request) bool {
-	if request.Method != http.MethodGet {
+	if request.Method != http.MethodGet &&
+		request.Method != http.MethodHead {
 		return false
 	}
 	if mode := request.Header.Get("Sec-Fetch-Mode"); mode != "" {

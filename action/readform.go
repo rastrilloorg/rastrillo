@@ -26,7 +26,8 @@ func (refusal BadRequest) Error() string { return refusal.Message }
 // ReadBody caps the body at 1 MiB and parses it, as a urlencoded form
 // or as multipart/form-data. An action calls it first, before any path
 // or database work, so a broken body is a 400 whatever else is wrong
-// with the request. Calling it again returns the same answer.
+// with the request. Calling it again returns the same answer. A body that
+// middleware has parsed already keeps that parse, and its limits.
 func (visit *Visit) ReadBody() error {
 	if visit.bodyRead {
 		return visit.bodyErr
@@ -51,6 +52,7 @@ func (visit *Visit) ReadBody() error {
 // a temporary file that nothing would remove.
 func (visit *Visit) parseBody(multipart bool) error {
 	if multipart {
+		visit.request.Body = withPartAfter(visit.request)
 		return visit.request.ParseMultipartForm(maxBodyBytes)
 	}
 	return visit.request.ParseForm()

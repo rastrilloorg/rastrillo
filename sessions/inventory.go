@@ -49,7 +49,8 @@ func (s *Sessions) Hash(r *http.Request) (string, bool) {
 	return HashToken(c.Value), true
 }
 
-// List is every live session subject holds, newest first.
+// List is every live session subject holds, newest first. An empty subject
+// holds none: a row without one is signed out (lookupContext).
 func (s *Sessions) List(subject string) ([]Info, error) {
 	if s.cfg.Signed != nil {
 		return nil, ErrSigned
@@ -57,7 +58,7 @@ func (s *Sessions) List(subject string) ([]Info, error) {
 	now := s.now()
 	rows, err := s.cfg.Reader.Query(`SELECT token_hash, method,
 		auth_time, created_at, expires_at FROM sessions
-		WHERE subject = ? AND expires_at > ?
+		WHERE subject = ? AND subject <> '' AND expires_at > ?
 		ORDER BY created_at DESC, token_hash`,
 		subject, now.UTC().Format(time.RFC3339))
 	if err != nil {

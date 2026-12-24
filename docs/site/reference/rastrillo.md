@@ -82,7 +82,9 @@ a boot error.
 
 **`DBPath`** — opens SQLite with the pragma ordering and connection
 settings that have to be right. Blank it before `Serve` when your app
-opened its own handle.
+opened its own handle. In the path of a new database, a `?` is part of
+the file's name. If only the file with the name before the `?` exists,
+that one is opened, and a warning says so.
 
 **`DurableCommits`** — opens `DBPath` with `synchronous(FULL)` instead
 of `NORMAL`. SQLite syncs the WAL after each commit, helping preserve
@@ -95,7 +97,8 @@ older additive-only mechanism. In a new app use
 [`migrate`](/docs/reference/migrate) instead.
 
 **`Socket`** and **`Addr`** — the platform's activation contract. A
-systemd-activated listener (`LISTEN_FDS`) wins over both. Both empty,
+systemd-activated listener (`LISTEN_FDS`) wins over both, and can be used
+once: a second `Serve` in the same process returns an error. Both empty,
 `Serve` listens on `:$PORT` when `PORT` is set, and refuses to start
 when it is not a port; otherwise on `:8080`.
 [Hosting elsewhere](/docs/hosting-elsewhere#where-the-app-listens) has
@@ -176,7 +179,7 @@ spawns `<binary> sidecar run`. See [Agents](/docs/agents).
 the last request finishes and before the database closes, so work still
 running does not lose its database.
 
-**`ErrorPage`**: your own error page, for a failure your app never saw. The framework recovers a panicking handler outside the security headers, so outside your middleware too. Only `BasePath` sits further out, so the error page still gets the request's base. It logs the stack with a reference and calls this to render the body at 500. Unset, the response is a plain "Something went wrong.". `http.ErrAbortHandler` goes straight back up, and a panic *after* the first byte still leaves a broken page: the status is long gone by then, exactly as in `net/http`.
+**`ErrorPage`**: your own error page, for a failure your app never saw. The framework recovers a panicking handler outside the security headers, so outside your middleware too. Only `BasePath` sits further out, so the error page still gets the request's base. It logs the stack with a reference and calls this to render the body at 500. Unset, the response is a plain "Something went wrong.". A client whose `Accept` header includes `application/json` gets `{"status":500,"ref":"k3f9tq"}` instead, with the logged reference, and `ErrorPage` is not called. `http.ErrAbortHandler` goes straight back up, and a panic *after* the first byte still leaves a broken page: the status is long gone by then, exactly as in `net/http`.
 
 ```go
 type ErrorPageFunc func(w http.ResponseWriter, r *http.Request, status int, ref string)

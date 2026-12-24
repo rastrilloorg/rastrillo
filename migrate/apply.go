@@ -9,8 +9,7 @@ import (
 	"strings"
 	"time"
 
-	gosqlite "modernc.org/sqlite"
-	sqlite3 "modernc.org/sqlite/lib"
+	"amadan.net/rastrillo/rastrillo/internal/zerobyte"
 )
 
 // WriterSource is anything that can hand Apply the app's single-writer
@@ -68,7 +67,8 @@ type Result struct {
 // instances boot at once, BEGIN IMMEDIATE serialises them onto the
 // same migration — the loser blocks on the lock, and once it gets it,
 // re-checks the ledger, finds the row the winner just committed, and
-// skips instead of re-running the migration or failing its boot.
+// skips instead of re-running the migration. If the winner ran different
+// SQL for that ID, the loser refuses, as it would had it started later.
 //
 // The whole run happens on one pinned connection. PRAGMA foreign_keys
 // is per-connection state and SQLite's twelve-step table rebuild
@@ -116,13 +116,13 @@ func Apply(
 			res.Skipped = len(migrations)
 			return res, nil
 		}
-		if stamped > 0 {
-			// Adopted through the base set; the post-adoption
-			// migrations are pending and run below like any other.
-			res.Adopted = true
-			if applied, err = readLedger(ctx, conn); err != nil {
-				return res, err
-			}
+		// Adopted through the base set, the post-adoption migrations are
+		// pending and run below like any other. Read again even when
+		// nothing was stamped: another instance may have filled the
+		// ledger since, and its rows must be checked.
+		res.Adopted = stamped > 0
+		if applied, err = readLedger(ctx, conn); err != nil {
+			return res, err
 		}
 	}
 
@@ -135,29 +135,49 @@ func runPending(
 	applied map[string]string, res Result,
 ) (Result, error) {
 	for _, migration := range migrations {
-		sum, ok := applied[migration.ID]
-		if ok {
-			if migration.SQL != "" && sum != Checksum(migration.SQL) {
-				return res, fmt.Errorf(
-					"migrate: %s was applied with different SQL "+
-						"than the file now contains; migrations are "+
-						"immutable once applied — add a new one "+
-						"instead of editing this", migration.ID)
+		recorded, ok := applied[migration.ID]
+		if !ok {
+			// Not for one that has run: the ledger holds the checksum of
+			// its file, so the file has to stay as it is.
+			if err := zerobyte.Refuse(migration.SQL); err != nil {
+				return res, fmt.Errorf("migrate: %s: %w", migration.ID, err)
 			}
-			res.Skipped++
-			continue
+			didApply, err := runOne(ctx, conn, migration)
+			if err != nil {
+				return res, fmt.Errorf("migrate: %s: %w", migration.ID, err)
+			}
+			if didApply {
+				res.Applied = append(res.Applied, migration.ID)
+				continue
+			}
+			// Another instance recorded it first, perhaps from different
+			// SQL. Read what it wrote, so losing the race is refused as
+			// starting second is.
+			if applied, err = readLedger(ctx, conn); err != nil {
+				return res, err
+			}
+			recorded = applied[migration.ID]
 		}
-		didApply, err := runOne(ctx, conn, migration)
-		if err != nil {
-			return res, fmt.Errorf("migrate: %s: %w", migration.ID, err)
+		if err := refuseEdited(migration, recorded); err != nil {
+			return res, err
 		}
-		if didApply {
-			res.Applied = append(res.Applied, migration.ID)
-		} else {
-			res.Skipped++
-		}
+		res.Skipped++
 	}
 	return res, nil
+}
+
+// refuseEdited compares a migration with the checksum the ledger holds
+// for it. A Go migration has no SQL to compare. A blank checksum never
+// matches: nothing says which SQL ran, so it is no proof that this did.
+func refuseEdited(migration Migration, recorded string) error {
+	if migration.SQL == "" || recorded == Checksum(migration.SQL) {
+		return nil
+	}
+	return fmt.Errorf(
+		"migrate: %s was applied with different SQL "+
+			"than the file now contains; migrations are "+
+			"immutable once applied — add a new one "+
+			"instead of editing this", migration.ID)
 }
 
 func readLedger(ctx context.Context, conn *sql.Conn) (map[string]string, error) {
@@ -215,28 +235,48 @@ func evict(conn *sql.Conn) {
 	conn.Raw(func(any) error { return driver.ErrBadConn })
 }
 
-// isDuplicateLedgerRow reports whether err is a PRIMARY KEY or UNIQUE
-// violation on the ledger insert — the ledger's own last line of
-// defense if a racing instance's commit lands between runOne's
-// in-transaction re-check and this INSERT. BEGIN IMMEDIATE's lock
-// makes that window vanishingly unlikely, not impossible.
-func isDuplicateLedgerRow(err error) bool {
-	var serr *gosqlite.Error
-	if !errors.As(err, &serr) {
-		return false
+func isRecorded(
+	ctx context.Context, conn *sql.Conn, id string,
+) (bool, error) {
+	err := conn.QueryRowContext(ctx,
+		"SELECT 1 FROM rastrillo_migrations WHERE id = ?", id).
+		Scan(new(int))
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, nil
 	}
-	switch serr.Code() {
-	case sqlite3.SQLITE_CONSTRAINT_PRIMARYKEY, sqlite3.SQLITE_CONSTRAINT_UNIQUE:
-		return true
-	default:
-		return false
+	return err == nil, err
+}
+
+// record writes migration's ledger row in the transaction that ran it,
+// over any row the migration wrote for its own ID: that one's checksum
+// would refuse the next start. An UPDATE that finds nothing and then a
+// plain INSERT, not INSERT OR REPLACE, which would also replace rows in
+// other tables that a trigger on the ledger writes to.
+func record(
+	ctx context.Context, conn *sql.Conn, migration Migration,
+) error {
+	at := time.Now().UTC().Format(time.RFC3339Nano)
+	sum := Checksum(migration.SQL)
+	updated, err := conn.ExecContext(ctx,
+		"UPDATE rastrillo_migrations SET applied_at = ?, checksum = ? "+
+			"WHERE id = ?", at, sum, migration.ID)
+	if err != nil {
+		return err
 	}
+	if count, err := updated.RowsAffected(); count > 0 || err != nil {
+		return err
+	}
+	_, err = conn.ExecContext(ctx,
+		"INSERT INTO rastrillo_migrations (id, applied_at, checksum) "+
+			"VALUES (?, ?, ?)", migration.ID, at, sum)
+	return err
 }
 
 // runOne applies one migration inside its own BEGIN IMMEDIATE
 // transaction and reports whether this call was the one that applied
 // it. false, nil means it was skipped because another instance
-// already applied it — not an error; Apply counts that as Skipped.
+// already applied it — not an error here; runPending then checks that
+// instance ran the same SQL.
 func runOne(ctx context.Context, conn *sql.Conn, m Migration) (applied bool, err error) {
 	rebuild := m.SQL != "" && needsRebuild(m.SQL)
 	if rebuild {
@@ -288,11 +328,7 @@ func runOne(ctx context.Context, conn *sql.Conn, m Migration) (applied bool, err
 	// any transaction, so a racing instance that reached here first,
 	// applied m, and committed is invisible until this re-check.
 	// Finding it now means we lost the race, not that anything failed.
-	switch err := conn.QueryRowContext(ctx,
-		"SELECT 1 FROM rastrillo_migrations WHERE id = ?", m.ID).Scan(new(int)); {
-	case err == nil:
-		return false, nil
-	case !errors.Is(err, sql.ErrNoRows):
+	if raced, err := isRecorded(ctx, conn, m.ID); raced || err != nil {
 		return false, err
 	}
 
@@ -342,12 +378,7 @@ func runOne(ctx context.Context, conn *sql.Conn, m Migration) (applied bool, err
 		rows.Close()
 	}
 
-	if _, err := conn.ExecContext(ctx,
-		"INSERT INTO rastrillo_migrations (id, applied_at, checksum) VALUES (?, ?, ?)",
-		m.ID, time.Now().UTC().Format(time.RFC3339Nano), Checksum(m.SQL)); err != nil {
-		if isDuplicateLedgerRow(err) {
-			return false, nil
-		}
+	if err := record(ctx, conn, m); err != nil {
 		return false, err
 	}
 	if _, err := conn.ExecContext(ctx, "COMMIT"); err != nil {

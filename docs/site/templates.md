@@ -1733,9 +1733,8 @@ application/json` gets `{"status":500,"ref":"k3f9tq"}` from the view
 helpers instead — `ref` is omitted when there is none, so a 404 answers
 `{"status":404}`. Your `ErrorPage` callback is not consulted at all on
 that path: it renders HTML, and the caller asked for something it can
-parse. The panic-recovery path is the exception, and serves the HTML
-page whatever the `Accept` header says. The callback receives `r`, so an
-app that wants to sniff it can.
+parse. A panic also returns `{"status":500,"ref":"..."}`, using the
+reference from its log line.
 
 ## The view helpers
 

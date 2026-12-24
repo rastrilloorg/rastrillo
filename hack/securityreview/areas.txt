@@ -13,6 +13,7 @@ a1 auth
 a1 clientip
 a1 crypto
 a1 flash
+a1 internal/apporigin
 a1 internal/returnto
 a1 internal/sealedcookie
 a1 keyring
@@ -51,6 +52,7 @@ a2 internal/generate/opsgen
 a2 internal/generate/shape
 a2 internal/manifest
 a2 internal/opsnames
+a2 internal/zerobyte
 a2 migrate
 a2 migrate/dump
 a2 migrate/gormfn
@@ -89,6 +91,7 @@ a4 internal/catalog
 a4 internal/cspallow
 a4 internal/cspcheck
 a4 internal/htmlctx
+a4 internal/jsonerror
 a4 internal/numeral
 a4 internal/onscreen
 a4 internal/tmplc
@@ -128,6 +131,7 @@ a5 internal/iconsets
 a5 internal/localecheck
 a5 internal/routelist
 a5 internal/tmplmigrate
+a5 internal/walopen
 a5 jobs
 a5 outbox
 
@@ -175,6 +179,7 @@ skip internal/tmplgen/cmd/tmplgen-corpus regenerates the test corpus
 skip budget test time budgets
 skip cmd/dsgen components gallery generator
 skip cmd/tourgen website tour generator
+skip conformance list of conformance profiles and its test
 skip internal/budgetfile test time budgets
 skip internal/budgetrun test time budgets
 skip internal/budgetsize line budgets

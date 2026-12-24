@@ -11,8 +11,8 @@ to thread through a template.
 func Protect(origin string, opts ...Option) func(http.Handler) http.Handler
 ```
 
-Middleware refusing cross-origin `POST`, `PUT`, `PATCH` and `DELETE`.
-Mount it app-wide, above your route groups:
+Middleware refusing cross-origin requests with any method but `GET`,
+`HEAD` and `OPTIONS`. Mount it app-wide, above your route groups:
 
 ```go
 r := chi.NewRouter()
@@ -23,9 +23,9 @@ Mounting it once at the top is what makes a route you add six months
 from now protected by default, instead of protected by someone
 remembering.
 
-Safe methods pass through. `GET` and `HEAD` are not state-changing, and
-an app that mutates on `GET` has a different problem this package cannot
-fix.
+`GET`, `HEAD` and `OPTIONS` pass through. They are not state-changing,
+and an app that mutates on `GET` has a different problem this package
+cannot fix.
 
 To let a machine through on one path, pass [`Exempt`](#exempt).
 
@@ -44,8 +44,8 @@ to `Protect(origin)` need no change.
 func Exempt(paths ...string) Option
 ```
 
-Lets `POST`, `PUT`, `PATCH` and `DELETE` on the named paths through
-without browser evidence. Use it for a path that a server calls, such as
+Lets every method on the named paths through without browser evidence.
+Use it for a path that a server calls, such as
 a payment provider's webhook or a `carlos schedule` tick. A server sends
 no `Sec-Fetch-Site`, `Origin` or `Referer`, so `Protect` would refuse
 every call.
@@ -133,11 +133,17 @@ func syncTick(w http.ResponseWriter, r *http.Request) {
 }
 ```
 
-A path matches only when it is exactly `r.URL.Path`. `"/hook"` does not
-exempt `/hook/`, `/HOOK` or `/hook/x`, so a route you add later under it
-stays protected. `Exempt` panics if a path is empty or does not start
-with `/`, so a typo stops the app at start instead of leaving the
-webhook answering `403`.
+A path matches only when the request's path, as it was sent, is exactly
+the one you named. `"/hook"` does not exempt `/hook/`, `/HOOK`, `/hook/x`
+or an encoded spelling such as `/%68ook`, so nearby routes stay
+protected.
+
+Write the path as it reads. The request must encode what a URL cannot
+carry as it is, in capitals, and nothing else: `"/café!"` exempts
+`/caf%C3%A9!`, but not `/caf%C3%A9%21`.
+
+`Exempt` panics if a path is empty or does not start with `/`, so a typo
+stops the app at startup instead of making the webhook return `403`.
 
 ## SameOrigin
 

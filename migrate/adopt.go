@@ -8,7 +8,26 @@ import (
 	"time"
 )
 
-// adopt handles first boot against a database that has no ledger.
+// adopt runs adoptSchema under the write lock, once it has seen there
+// that the ledger is still empty. Rows that appeared since Apply read it
+// are another instance's, and so may the tables be: adopting those would
+// record this instance's SQL as run when the other's was. It then stamps
+// nothing, and the caller checks those rows like any others.
+func adopt(
+	ctx context.Context, conn *sql.Conn, migrations []Migration,
+) (stamped int, err error) {
+	err = underWriteLock(ctx, conn, func() error {
+		recorded, err := readLedger(ctx, conn)
+		if err != nil || len(recorded) > 0 {
+			return err
+		}
+		stamped, err = adoptSchema(ctx, conn, migrations)
+		return err
+	})
+	return stamped, err
+}
+
+// adoptSchema handles first boot against a database that has no ledger.
 //
 // An empty ledger cannot simply mean "replay everything": a deployed
 // app already has its tables, and migration 0005_add_column would
@@ -24,7 +43,12 @@ import (
 // existed, so everything else is stamped, the count says how many, and
 // the caller runs the ones left out — which is how an adoption-era
 // table gains a column. No match at all is a refusal.
-func adopt(ctx context.Context, conn *sql.Conn, ms []Migration) (int, error) {
+//
+// The caller holds the write lock, so the database cannot change between
+// the comparison and the stamp.
+func adoptSchema(
+	ctx context.Context, conn *sql.Conn, ms []Migration,
+) (int, error) {
 	empty, err := isEmpty(ctx, conn)
 	if err != nil {
 		return 0, err
@@ -43,7 +67,7 @@ func adopt(ctx context.Context, conn *sql.Conn, ms []Migration) (int, error) {
 		return 0, err
 	}
 	if len(lines) == 0 {
-		return len(ms), Stamp(ctx, conn, ms, "")
+		return len(ms), stampRows(ctx, conn, ms, "")
 	}
 
 	if stamped, done, err := adoptBefore(ctx, conn, live, ms); done {
@@ -52,9 +76,9 @@ func adopt(ctx context.Context, conn *sql.Conn, ms []Migration) (int, error) {
 
 	texts := make([]string, 0, len(lines))
 	strands := false
-	for _, l := range lines {
-		texts = append(texts, l.text)
-		if !l.extra {
+	for _, line := range lines {
+		texts = append(texts, line.text)
+		if !line.extra {
 			strands = true
 		}
 	}
@@ -85,12 +109,6 @@ func adoptionDiff(ctx context.Context, live Snapshot, ms []Migration) ([]diffLin
 		return nil, err
 	}
 	return live.diffLines(want), nil
-}
-
-// stampOnly records exactly ms as applied — a subset of the composed
-// set, so Stamp's "through" form cannot express it.
-func stampOnly(ctx context.Context, conn *sql.Conn, ms []Migration) error {
-	return Stamp(ctx, conn, ms, "")
 }
 
 // recovery is the second half of the refusal: what to actually do.
@@ -137,37 +155,58 @@ func isEmpty(ctx context.Context, conn *sql.Conn) (bool, error) {
 // Stamp records migrations as applied without running them. When
 // through is non-empty, it stops after that ID — the escape hatch for
 // a database that is partway through the set.
-func Stamp(ctx context.Context, conn *sql.Conn, ms []Migration, through string) error {
+func Stamp(
+	ctx context.Context, conn *sql.Conn, migrations []Migration,
+	through string,
+) error {
+	return underWriteLock(ctx, conn, func() error {
+		return stampRows(ctx, conn, migrations, through)
+	})
+}
+
+// stampRows is Stamp for a caller that already holds the write lock.
+func stampRows(
+	ctx context.Context, conn *sql.Conn, migrations []Migration,
+	through string,
+) error {
+	for _, migration := range migrations {
+		if _, err := conn.ExecContext(ctx,
+			"INSERT OR IGNORE INTO rastrillo_migrations "+
+				"(id, applied_at, checksum) VALUES (?, ?, ?)",
+			migration.ID, time.Now().UTC().Format(time.RFC3339Nano),
+			Checksum(migration.SQL)); err != nil {
+			return err
+		}
+		if through != "" && migration.ID == through {
+			break
+		}
+	}
+	return nil
+}
+
+// underWriteLock runs work in one BEGIN IMMEDIATE transaction, and rolls
+// back all of it if any of it fails or panics.
+func underWriteLock(
+	ctx context.Context, conn *sql.Conn, work func() error,
+) error {
 	if _, err := conn.ExecContext(ctx, "BEGIN IMMEDIATE"); err != nil {
-		return err
+		return fmt.Errorf("migrate: take the write lock: %w", err)
 	}
 	committed := false
 	defer func() {
 		if committed {
 			return
 		}
-		// Same hazard as runOne's rollback: ctx may already be the
-		// reason this call is unwinding (a boot deadline, a SIGTERM),
-		// and a cancelled context here would make ExecContext refuse
-		// the ROLLBACK before it ever reached SQLite — handing the
-		// pool back a connection with an open transaction still
-		// holding the write lock. Reuse the same detached-context
-		// ROLLBACK + evict treatment runOne uses, rather than a
-		// second way of doing this in the package.
-		if _, rbErr := conn.ExecContext(context.WithoutCancel(ctx), "ROLLBACK"); rbErr != nil {
+		// ctx may be why the work failed, and a cancelled one would
+		// refuse the ROLLBACK, as in runOne: the pool would then get back
+		// its one writer with a transaction open and the write lock held.
+		detached := context.WithoutCancel(ctx)
+		if _, err := conn.ExecContext(detached, "ROLLBACK"); err != nil {
 			evict(conn)
 		}
 	}()
-
-	for _, m := range ms {
-		if _, err := conn.ExecContext(ctx,
-			"INSERT OR IGNORE INTO rastrillo_migrations (id, applied_at, checksum) VALUES (?, ?, ?)",
-			m.ID, time.Now().UTC().Format(time.RFC3339Nano), Checksum(m.SQL)); err != nil {
-			return err
-		}
-		if through != "" && m.ID == through {
-			break
-		}
+	if err := work(); err != nil {
+		return err
 	}
 	if _, err := conn.ExecContext(ctx, "COMMIT"); err != nil {
 		return err

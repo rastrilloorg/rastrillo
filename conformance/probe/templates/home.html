@@ -1,0 +1,5 @@
+{{define "content"}}<h1>Notes</h1>
+{{with .Flash}}<p data-flash data-kind="{{.Kind}}">{{.Message}}</p>{{end}}
+<p>Signed in as: <span data-viewer>{{.Viewer}}</span></p>
+<form method="post" action="/signout"><button>Sign out</button></form>
+<a href="/notes">Notes</a>{{end}}

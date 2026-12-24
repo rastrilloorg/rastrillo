@@ -93,7 +93,7 @@ func (assets *Assets) Path(name string) string {
 }
 
 // hashedPath inserts hash before name's extension, the URL shape
-// Handler and hashedName read back.
+// Handler and hashedNames read back.
 func hashedPath(name, hash string) string {
 	dir, base := path.Split(name)
 	ext := path.Ext(base)
@@ -150,10 +150,15 @@ func fingerprint(body []byte) string {
 	return hex.EncodeToString(sum[:])[:assetHashLen]
 }
 
-// hashedName matches a basename carrying an inserted hash —
-// "core.<16 hex>.css" or extension-less "LICENSE.<16 hex>" — and
-// captures the pieces needed to reconstruct the original name.
-var hashedName = regexp.MustCompile(`^(.+)\.([0-9a-f]{16})(\.[^.]*)?$`)
+// hashedNames are the two places a hash can be in a basename, at the end
+// as in "LICENSE.<16 hex>" and before the extension as in
+// "core.<16 hex>.css", in the order Handler looks for the file. A name
+// can match both, because an extension may be 16 hex digits too. Each
+// captures what is before the hash, the hash and the extension.
+var hashedNames = []*regexp.Regexp{
+	regexp.MustCompile(`^(.+)\.([0-9a-f]{16})()$`),
+	regexp.MustCompile(`^(.+)\.([0-9a-f]{16})(\.[^.]*)$`),
+}
 
 // Handler serves the tree with the fingerprinting contract:
 //
@@ -183,37 +188,64 @@ func (assets *Assets) Handler() http.Handler {
 			http.NotFound(writer, request)
 			return
 		}
+		request = joinIfNoneMatch(request)
 		if assets.serveFile(writer, request, name, "") {
 			return
 		}
-		dir, base := path.Split(name)
-		match := hashedName.FindStringSubmatch(base)
-		if match == nil {
-			http.NotFound(writer, request)
-			return
-		}
-		original := dir + match[1] + match[3]
-		if assets.serveSlice(writer, request, original, match[2]) {
-			return
-		}
-		if !assets.serveFile(writer, request, original, match[2]) {
+		if !assets.serveHashed(writer, request, name) {
 			http.NotFound(writer, request)
 		}
 	})
 }
 
-// assetName is the FS name a request path asks for. A ".." element is
-// refused rather than cleaned away: an escaped slash ("..%2f") reaches
-// here past the router's own cleaning, and resolving it would serve
-// the files an app embeds beside static/, such as its templates.
+// joinIfNoneMatch puts the lines of an If-None-Match header on one line.
+// http.ServeContent reads the first line alone, and would send a file
+// again whose ETag is on another.
+func joinIfNoneMatch(request *http.Request) *http.Request {
+	lines := request.Header.Values("If-None-Match")
+	if len(lines) < 2 {
+		return request
+	}
+	joined := request.Clone(request.Context())
+	joined.Header.Set("If-None-Match", strings.Join(lines, ", "))
+	return joined
+}
+
+// serveHashed serves the file that name, less its hash, stands for, and
+// reports whether there is one.
+func (assets *Assets) serveHashed(
+	writer http.ResponseWriter, request *http.Request, name string,
+) bool {
+	dir, base := path.Split(name)
+	for _, shape := range hashedNames {
+		match := shape.FindStringSubmatch(base)
+		if match == nil {
+			continue
+		}
+		original := dir + match[1] + match[3]
+		if assets.serveSlice(writer, request, original, match[2]) ||
+			assets.serveFile(writer, request, original, match[2]) {
+			return true
+		}
+	}
+	return false
+}
+
+// assetName is the FS name a request path asks for. A path with an empty
+// or a dot element in it names no file: tidied up, it would be one more
+// address for the file, cached apart. A ".." is refused after a backslash as
+// well, because an escaped one gets past the router's own cleaning, and
+// resolving it would serve what an app embeds beside static/, such as its
+// templates.
 func assetName(urlPath string) (string, bool) {
 	elements := strings.FieldsFunc(urlPath, func(char rune) bool {
 		return char == '/' || char == '\\'
 	})
-	if slices.Contains(elements, "..") {
+	plain := path.Clean(urlPath) == urlPath
+	if !plain || slices.Contains(elements, "..") {
 		return "", false
 	}
-	return strings.TrimPrefix(path.Clean(urlPath), "/"), true
+	return strings.TrimPrefix(urlPath, "/"), true
 }
 
 // serveFile writes name's content, reporting whether name resolved to a

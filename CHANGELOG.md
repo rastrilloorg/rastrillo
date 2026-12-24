@@ -8,6 +8,117 @@ This file starts at v0.23.0. Earlier releases are in the git history and their
 tags; nothing has been reconstructed for them, because a changelog written
 backwards from commits is a guess wearing a date.
 
+## Unreleased
+
+**Changed: a crash answers a JSON client in JSON.** When a handler panics, a client whose `Accept` header includes `application/json` now gets a 500 with `{"status":500,"ref":"k3f9tq"}`, as it already did from `view.Fail`. The `ref` is the one in the log line. Before, it got your HTML error page, or plain text if you had none.
+
+- `Options.ErrorPage` is no longer called for these clients. If yours checks `Accept` to write its own JSON after a panic, that code no longer runs, so make sure your client can read the answer above.
+- Every other client still gets your error page, or plain text if you have none.
+
+**Fixed: a JSON error is no longer cut short.** If a handler set `Content-Length` and then failed, the JSON error from `view.Fail`, `view.NotFound` or `view.Forbidden` kept that length. The handler's `Content-Length` is now removed.
+
+**Fixed: `csrf.Exempt` matches only the exact path you name.** It used to match an encoded spelling too, such as `/%68ook` for `/hook`, which your router can send to another route. Requests to that spelling now get CSRF protection. A path with a space or an accent still works, sent the way a URL has to encode it: `/caf%C3%A9` for `/café`.
+
+- If a service posts to your webhook at any other spelling, it now gets a 403, because it does not come from a page of your app. Give it an address that encodes only what it must, in capitals: `/hook!`, not `/hook%21`, and `/caf%C3%A9`, not `/caf%c3%a9`.
+
+**Changed: `csrf.Protect` checks every method except `GET`, `HEAD` and `OPTIONS`.** It used to check only `POST`, `PUT`, `PATCH` and `DELETE`, so any other method, such as `PROPFIND`, passed without the check.
+
+- If a program that is not a browser calls your app with another method, inside the `csrf.Protect` group, it now gets a 403. Name the path with `csrf.Exempt` and check the caller's own credential there.
+
+**Changed: the flash cookie is `Secure` when your app is served over HTTPS.** The browser then neither sends the notice over plain HTTP nor takes one from there. You change no code: `flash.Set` and `flash.Take` read the origin you gave `csrf.Protect` or your base path.
+
+- Mount `csrf.Protect` before any middleware that sets or takes a flash. Middleware that runs earlier does not see the origin you gave it.
+- On an HTTPS app, middleware outside `csrf.Protect` can no longer read `request.PathValue` for a route that an `http.ServeMux` inside it matched. Read it inside, or in the handler. `Pattern` and the parsed form are still there.
+- If your origin is `https://` but you open the app over plain HTTP, notices no longer show there. Signing in did not work there either.
+- If a test uses an `https://` origin with a plain HTTP server and a cookie jar, the jar no longer sends the notice back. Use an `http://` origin in that test.
+
+**Fixed: sign out now reports when it fails.** If the database could not delete the session, `sessions.SignOut` still cleared the cookie, and the app went on as if the person was signed out. A copy of the cookie kept working. Now the response shows "Could not sign you out. Try again." with status 503. The browser keeps the cookie, and the session still works. The `auth` and `password` sign-out routes now respond the same way.
+
+- If your handler calls `sessions.SignOut` and then writes a response, redirects or changes cookies, call the new `sessions.TrySignOut` instead and stop at the error. It returns the error and writes nothing.
+- Until you do, code after `SignOut` still runs when signing out fails. What it writes is usually dropped, and a redirect makes Go log "superfluous response.WriteHeader call". But middleware that compresses or buffers the response can still send it.
+
+**Changed: a session needs a subject.** `sessions.SignIn` and `sessions.Mint` now return `sessions.ErrNoSubject` when `Subject` is empty, and store nothing. A store that cannot sign anyone in, such as one that only verifies, still returns its own error. Before, everyone signed in that way shared one account. A stored session with an empty subject is now signed out at its next request, `List` does not show it, and `MintFor` does not copy it.
+
+- If your app has one user and signs in with an empty `Subject`, set a fixed one, such as `"owner"`. That person signs in again once after you upgrade.
+- If your app stores data under the subject, move what it stored under `""` to the new one.
+
+**Fixed: signing out reaches every copy of a session after a sweep.** `sessions.Sweep` deleted every ended session, even one that a live session was copied from. Signing out of the original then missed that copy. `Sweep` now keeps such a session until the copy has ended.
+
+- Copies made with `MintFor`, including those `vault` makes, were never missed, because they end when their original does. This matters if your own SQL adds copies to the `sessions` table.
+- If it does, write `expires_at` in UTC, with whole seconds and ending in `Z`, such as `2026-12-24T12:00:00Z`. `Sweep` compares it as text, so it can take a live session for an ended one if its time is written another way.
+- The kept row does not sign anyone in, and `List` does not show it.
+
+**Fixed: `field-textarea` keeps a line break at the start of its value.** HTML removes the first line break inside a textarea. This made `field-textarea` lose a leading line break whenever it displayed and submitted the value. `rte-field` already kept it.
+
+- If your app has compiled templates, run `go tool rastrillo generate` after you upgrade. Until you do, `rastrillo generate --check` fails.
+- The markup now has a line break after the opening `<textarea>` tag, which the browser drops. If a test checks the value immediately after the tag, update it to expect a line break first.
+
+**Fixed: two instances starting together with different SQL for the same migration no longer both start.** The second instance now refuses to start and names the migration, as it does when it starts later. Before, it skipped the migration and started without warning.
+
+- This can stop an instance that used to start. If you see "was applied with different SQL", restore the migration's file and put the change in a new migration.
+- You see the same error if the migration's row in `rastrillo_migrations` has a blank `checksum`, even if the SQL is the same. Rastrillo never writes a blank one. Before you change the file or the row, check what that migration did to the database.
+
+**Fixed: an instance no longer refuses to start while another instance is setting up a new database.** It could stop with "this database has tables but no migration ledger". It now waits for the lock, then runs the remaining migrations.
+
+- If an instance waits longer than the busy timeout (5 seconds by default), it stops with "database is locked". Start it again.
+
+**Fixed: a migration that adds its own row to `rastrillo_migrations` now runs.** Before, its work was rolled back and it was skipped at every start, with no warning. Rastrillo now keeps the work and writes the correct row over the migration's own.
+
+- If your app has such a migration and your database has no record of it, it runs for the first time when you upgrade. Before you upgrade, check that its changes are still right for your database.
+
+**Fixed: an app that was given its socket stops accepting connections when it shuts down.** This affects apps that get their listener from systemd or CARLOS (`LISTEN_FDS`). New connections were accepted during shutdown but never answered. They are now refused, or wait for the next instance if the socket's owner keeps it open.
+
+- Such an app can now call `Serve` only once in a process. A second call returns an error, because the passed socket is closed by then. If your app restarts its server without exiting, restart the process, or unset `LISTEN_FDS` and set `Options.Socket` or `Options.Addr` before the second call.
+
+**Fixed: two instances can start on a new database at the same time.** One of them could stop with "database is locked" while the other was making its first change. It now retries for 5 seconds. The final try can also wait up to 5 seconds for the lock. Startup can take up to 10 seconds before returning the same error.
+
+**Fixed: a crash in your error page still gets an answer.** If a handler panicked and then `Options.ErrorPage` panicked too, the connection closed with no response. The visitor now gets a plain "Something went wrong." with status 500. Both crashes are in the log with the same `ref`, the second as "panic in the error page".
+
+- If your error page had already sent part of its answer, the response keeps the status and headers it set, and may be incomplete. The visitor gets the part already sent, and usually the plain text after it. If the page had declared a `Content-Length`, the text can be missing. To avoid this, render the page first and send it when it is complete.
+- The plain answer drops the `Cache-Control`, `Content-Encoding`, `ETag` and `Last-Modified` that were set for the page it replaces. The same goes for a crash in an app that has no error page. If middleware around `rastrillo.Handler` compresses the response, its `Content-Encoding` stays.
+
+**Fixed: a broken flash cookie no longer stays in the browser.** `flash.Take` ignored a cookie whose value held a quote, a backslash or a letter with an accent, so the browser sent it back with every page. `Take` now clears it and shows no notice, as it does for any other broken value.
+
+**Fixed: a static file whose name ends in 16 hex digits has a link that works.** For a file such as `static/data.0123456789abcdef`, `Assets.Path` made a link that `Assets.Handler` answered with 404.
+
+**Fixed: a static file is not sent again when its `ETag` is on a second `If-None-Match` line.** `Assets.Handler` read only the first line. It now reads all of them and answers 304.
+
+**Fixed: signing in sends one session cookie.** When the browser still had a cookie for a session that had ended, the answer to a sign-in held two: one that cleared the old session and one for the new. It now holds only the new one.
+
+**Changed: a new migration that holds a zero byte stops the start.** SQLite skips everything after a zero byte and reports no error, so part of the file never ran, and Rastrillo recorded the whole file as done. Rastrillo now stops before it runs that file. The error names the migration and the line. Remove the byte and start again.
+
+- A database that has already run such a file still starts, as long as you leave the file as it is and the database has its row in `rastrillo_migrations`. Put the statements that were skipped in a new migration.
+- `Options.Migrations` and `rastrillo.OpenDB` run their SQL at every start, so a zero byte there now stops every start until you remove it. Do not only remove the byte: if a statement before it is an `ALTER TABLE ... ADD COLUMN` that has already run, the rest of that entry is still skipped. Put the statements that come after the byte in an entry of their own. They then run for the first time, so check them first.
+- A new database stops at that file, because it has not run it yet. `rastrillo generate`, `rastrillo migration` and `migrate.Replay` stop at it too. If you also have databases that ran it, remove the zero byte and everything after it, and put the new file's `migrate.Checksum` in the migration's row in `rastrillo_migrations` in each of them.
+
+**Changed: a `?` in the path of a new database is part of the file's name.** With `-db '/data/a?b.db'`, Rastrillo opened `/data/a`, and "database is locked" came at once instead of after 5 seconds. It now opens `/data/a?b.db`. This holds for `Options.DBPath`, `rastrillo.OpenDB` and `db.Open`. In a path that starts with `file:` or `:memory:`, what follows the `?` is still read as options.
+
+- If your data is already in the file with the cut name, `/data/a`, and no file has the full name, your app still opens `/data/a`. It logs a warning that names both. Stop the app, then rename the database file and its `-wal` file, if present, to match the full path, or change the path to the existing file.
+- If you put options in the path, such as `app.db?_pragma=cache_size(-8000)`, an existing `app.db` still opens, with the same warning. The driver's own options, such as `_pragma`, `_time_format` and `_txlock`, now all take effect. Before, the last one stopped the start or was lost. If `app.db` does not exist, Rastrillo creates a file whose name includes the options, and does not apply them. So start the app once with the plain path, `app.db`, before you add options.
+- SQLite's own options, such as `mode=ro`, do nothing in a plain path. Pass `file:app.db?mode=ro` to `rastrillo.OpenDB` or `db.Open` instead, for a database that your app has opened before. Do not use a `file:` path for `Options.DBPath` or `-db` when `$STATE_DIRECTORY` is set, because Rastrillo puts that directory in front of it.
+
+**Fixed: an incomplete file upload is refused.** If a `multipart/form-data` body stopped between two fields, `ReadForm` and `ReadBody` took it for a whole form, and your action could save half of it. They now answer 400 "Bad request.". The check is skipped if middleware parsed the body first, or if the `Content-Type` header is written in a way that only Go's form parser accepts.
+
+- If your own program posts such a form, make sure it ends the body with the closing boundary, `--boundary--`. Browsers always do, and so does Go's `multipart.Writer` when you call `Close`.
+
+**Changed: a page from `routes.Get` answers `HEAD`.** It runs your action and answers with its status and headers, without the body. `Content-Length` can be missing. Before, it answered 405, unless your app used chi's `middleware.GetHead`.
+
+- `HEAD` runs your guards and your action in full. If a `GET` action changes something, such as using up a one-time link, `HEAD` now does it too. Move that to a `POST`, or register your own `HEAD` route for that path.
+- The request's method is still `HEAD`. If an action, a guard or middleware does something only for `GET`, check that it is right for `HEAD` too.
+- If a `Get` action streams, a `HEAD` can now hold that connection open with nothing to send. Return early for `HEAD`, or register your own `HEAD` route for that path.
+- Your own `HEAD` routes still answer, including a route that matches many paths, such as `/*`. Test it if you have a `HEAD` route for everything under a router that you mount, on the parent of that router.
+- A `GET` route from `routes.Handle` still answers 405. In a scaffolded app that includes `/signin`, `/account/signin`, the faster sign-in offer and, if you mounted it, the page for API tokens.
+- Call `action.NewRoutes` before you register a route on the router or call its `With` or `Group`, and pass it the router itself. Otherwise `HEAD` can still get a 405.
+- Put middleware that changes the path, such as chi's `StripSlashes`, on the router before you call `NewRoutes`. Otherwise `HEAD` can reach another route than `GET` does.
+- If you mount one route table inside another, each decides for itself. Where their paths overlap, `HEAD` can reach another page than `GET`.
+- The gate in `signin` now sends a `HEAD` for a page to the sign-up step that a `GET` is sent to.
+- If your app uses `middleware.GetHead`, `HEAD` already ran your `GET` routes, those from `routes.Handle` too. Two things change for it: the gate in `signin`, and the page at a `Route`'s own prefix, which got a 405.
+- If a test expects 405 for `HEAD` on a page, update it.
+
+**Changed: a static file no longer answers at a path with an extra slash or dot in it.** `/static/app.css/`, `/static/%2e/app.css` and `/static/%2fapp.css` used to serve `/static/app.css` too. They now get a 404. `/static//app.css` and `/static/./app.css` still redirect to the plain path.
+
+- The links that `Assets.Path` makes for your files do not change. If you wrote a link to a static file by hand, check that it has no extra slash or dot. Check the names you pass to `Assets.Path` too: if no file has that exact name, `Assets.Path` returns `/` and the name you passed in.
+
 ## v0.65.0
 
 **Added: agents offer you a design session.** When an agent builds you a new app, it now offers a short design session before it styles a page: a few questions, then two or three looks to choose from. If you say no, it still chooses a colour, a typeface and one idea that suit the app, and tells you what it chose. Either way, the look is written down in the app's `DESIGN.md`.

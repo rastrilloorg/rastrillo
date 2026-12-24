@@ -279,6 +279,9 @@ func (s *Sessions) signedSignIn(w http.ResponseWriter, r *http.Request, sess Ses
 	if s.cfg.Signed.Key == nil {
 		return ErrVerifyOnly
 	}
+	if sess.Subject == "" {
+		return ErrNoSubject
+	}
 	epoch, err := s.cfg.Signed.Epoch(r.Context(), sess.Subject)
 	if err != nil {
 		return err

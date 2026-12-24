@@ -6,6 +6,8 @@ import (
 	"fmt"
 
 	_ "modernc.org/sqlite"
+
+	"amadan.net/rastrillo/rastrillo/internal/zerobyte"
 )
 
 // Memory opens an empty in-memory database. Connections are capped at
@@ -37,7 +39,11 @@ func Replay(ctx context.Context, ms []Migration) (*sql.DB, error) {
 		if m.SQL == "" {
 			continue
 		}
-		if _, err := d.ExecContext(ctx, m.SQL); err != nil {
+		err := zerobyte.Refuse(m.SQL)
+		if err == nil {
+			_, err = d.ExecContext(ctx, m.SQL)
+		}
+		if err != nil {
 			d.Close()
 			return nil, fmt.Errorf("migrate: replay %s: %w", m.ID, err)
 		}

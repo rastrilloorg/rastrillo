@@ -23,7 +23,6 @@ import (
 	"log/slog"
 	"net/http"
 	"os"
-	"runtime/debug"
 	"strings"
 	"time"
 
@@ -127,10 +126,10 @@ type Options struct {
 	// no wrapping. Returning nil is a boot error.
 	Wrap func(http.Handler) http.Handler
 
-	// DBPath, if set, opens a SQLite database with the pragma ordering
-	// and connection settings the survey found hand-propagated,
-	// error-prone, repo to repo (design doc §5): busy_timeout set
-	// *before* journal_mode=WAL, then SetMaxOpenConns(1).
+	// DBPath, if set, opens a SQLite database with the pragma order and
+	// connection settings that apps kept getting wrong by hand (design doc
+	// §5): busy_timeout *before* journal_mode=WAL, then SetMaxOpenConns(1).
+	// A "?" in it is part of the file's name; walopen.DSN has the exception.
 	DBPath string
 
 	// Migrations are applied in order at boot, idempotently: each must
@@ -303,16 +302,15 @@ type Options struct {
 	// ErrorPage renders the app's own error page for a failure the app
 	// never saw: today, a panic that reached the framework's recovery
 	// wrapper. Nil answers a plain "Something went wrong." — correct,
-	// and ugly enough that most apps will want to set it.
+	// and ugly enough that most apps will want to set it. A client that
+	// asked for JSON gets JSON, and this is not called.
 	//
 	// It is the same function an app puts on Ctx.ErrorPage, which is
 	// what view.Fail/NotFound/Forbidden call, so a 500 from a handler
 	// and a 500 from a panic look identical to the person reading it.
 	// ui's error-page partial is the body; ref is the reference the
-	// failure was logged under.
-	//
-	// It is called only when nothing has been written yet in the
-	// common case; see recoverPanics for the mid-stream caveat.
+	// failure was logged under. See recoverPanics for a panic after the
+	// first byte.
 	ErrorPage ErrorPageFunc
 
 	// ReadHeaderTimeout bounds how long a client may take to send its
@@ -445,7 +443,7 @@ func openHandler(opts Options) (http.Handler, opened, error) {
 
 	var db *sql.DB
 	if opts.DBPath != "" {
-		db, err = openDB(opts.DBPath, opts.Migrations, opts.DurableCommits)
+		db, err = openDB(opts)
 		if err != nil {
 			return nil, opened{},
 				fmt.Errorf("rastrillo: open database: %w", err)
@@ -492,52 +490,6 @@ func checkStart(opts Options) (Options, locales.Config, error) {
 	}
 	opts.CSP, err = allowInCSP(opts.CSP, opts.CSPAllow)
 	return opts, cfg, err
-}
-
-// recoverPanics turns a panicking handler into a logged 500. It is the
-// outermost wrapper but Options.BasePath's: outside securityHeaders,
-// and so outside the locale middleware and Options.Wrap too, because a panic in a middleware is
-// exactly as fatal to the connection as a panic in a handler, and the
-// only wrapper that can catch one is the one above it. Headers that the
-// inner wrappers already set on the ResponseWriter are still there when
-// the recovery writes, so a recovered response is a hardened one.
-//
-// http.ErrAbortHandler goes straight back up: it is net/http's own
-// "abandon this response, quietly" signal, and answering it with a 500
-// page would append a bogus body to a stream the handler deliberately
-// abandoned.
-//
-// There is no ResponseWriter wrapper here, and so no "did we already
-// write?" check. A panic AFTER the first byte leaves a broken page: the
-// status and headers are gone, and the error page's markup lands
-// appended to whatever was written. That is precisely what net/http
-// does today (minus the log line and the page), and the alternative —
-// wrapping every response in a recording writer — costs every request
-// to improve the rarest one. An app that streams should not panic
-// mid-stream.
-func recoverPanics(errorPage ErrorPageFunc, logger *slog.Logger, next http.Handler) http.Handler {
-	if logger == nil {
-		logger = slog.Default()
-	}
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		defer func() {
-			v := recover()
-			if v == nil {
-				return
-			}
-			if v == http.ErrAbortHandler {
-				panic(v)
-			}
-			ref := NewRef()
-			logger.Error("panic", "ref", ref, "err", v, "stack", string(debug.Stack()))
-			if errorPage != nil {
-				errorPage(w, r, http.StatusInternalServerError, ref)
-				return
-			}
-			http.Error(w, "Something went wrong.", http.StatusInternalServerError)
-		}()
-		next.ServeHTTP(w, r)
-	})
 }
 
 // buildHandler assembles the serving handler: the framework's own

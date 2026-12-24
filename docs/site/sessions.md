@@ -47,8 +47,8 @@ r.Use(csrf.Protect(origin))
 Mount it app-wide, above the route groups, so a route you add later is
 protected without anyone remembering.
 
-It refuses cross-origin `POST`, `PUT`, `PATCH` and `DELETE`, checking
-`Sec-Fetch-Site` first, then `Origin`, then `Referer`. There are no
+It refuses a cross-origin request with any method but `GET`, `HEAD` or
+`OPTIONS`, checking `Sec-Fetch-Site` first, then `Origin`, then `Referer`. There are no
 tokens to mint, nothing to thread through a template, and nothing to get
 wrong in a form you wrote in a hurry.
 
@@ -143,9 +143,10 @@ and LF from a URL before parsing it, so `/\t/evil.example` passes a bare
 sess.Sweep(time.Now())
 ```
 
-Deletes expired rows. Expired sessions are already refused on read, so
-this is hygiene rather than enforcement — call it from a periodic job or
-at boot.
+Deletes expired rows, except one that a live session was copied from:
+signing out needs it to find the copy. Expired sessions are already
+refused on read, so this is hygiene rather than enforcement — call it
+from a periodic job or at boot.
 
 ## Signed sessions for a hub
 
