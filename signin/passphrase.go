@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"database/sql"
 	"errors"
+	"net/http"
 	"time"
 
 	"amadan.net/rastrillo/rastrillo/password"
@@ -34,7 +35,8 @@ func (store passphrases) set(
 	if err != nil {
 		return err
 	}
-	return store.put(ctx, store.database, subject, hash)
+	_, err = store.put(ctx, store.database, subject, hash)
+	return err
 }
 
 // hashFor is the hash to keep for subject's passphrase. The length rules
@@ -49,42 +51,69 @@ func hashFor(
 	return password.HashContext(ctx, passphrase)
 }
 
+// put reports whether subject had a passphrase that hash replaces.
 func (store passphrases) put(
 	ctx context.Context, database execer, subject, hash string,
-) error {
-	_, err := database.ExecContext(ctx,
+) (replaced bool, err error) {
+	now := store.now().UTC().Format(time.RFC3339)
+	updated, err := database.ExecContext(ctx,
+		`UPDATE signin_passphrases SET hash = ?, created_at = ?
+		 WHERE subject = ?`, hash, now, subject)
+	if err != nil {
+		return false, err
+	}
+	if rows, err := updated.RowsAffected(); err != nil || rows > 0 {
+		return rows > 0, err
+	}
+	_, err = database.ExecContext(ctx,
 		`INSERT INTO signin_passphrases (subject, hash, created_at)
 		 VALUES (?, ?, ?)
 		 ON CONFLICT (subject) DO UPDATE
 		 SET hash = excluded.hash, created_at = excluded.created_at`,
-		subject, hash, store.now().UTC().Format(time.RFC3339))
-	return err
+		subject, hash, now)
+	return false, err
 }
 
 // keepPassphrase stores subject's passphrase and answers the offer in
 // one transaction, so neither is kept without the other and a failure
 // leaves any passphrase they had. It hashes first, so the write lock is
-// not held through Argon2.
+// not held through Argon2. It reports whether it replaced a passphrase.
 func (signins *Signins) keepPassphrase(
 	ctx context.Context, subject, passphrase string,
-) error {
+) (replaced bool, err error) {
 	hash, err := hashFor(ctx, subject, passphrase)
 	if err != nil {
-		return err
+		return false, err
 	}
 	transaction, err := signins.config.DB.BeginTx(ctx, nil)
 	if err != nil {
-		return err
+		return false, err
 	}
 	defer transaction.Rollback()
-	err = signins.passphrases.put(ctx, transaction, subject, hash)
+	replaced, err = signins.passphrases.put(ctx, transaction, subject, hash)
 	if err == nil {
 		err = signins.dismissIn(ctx, transaction, subject)
 	}
 	if err != nil {
+		return false, err
+	}
+	return replaced, transaction.Commit()
+}
+
+// changePassphrase keeps passphrase as subject's. Replacing one ends the
+// person's other sessions, so that whoever used the old one is signed out
+// too. That comes after the commit, or the old one could open a session in
+// between. A first passphrase ends nothing: no session came from one.
+func (signins *Signins) changePassphrase(
+	request *http.Request, subject, passphrase string,
+) error {
+	replaced, err := signins.keepPassphrase(
+		request.Context(), subject, passphrase)
+	if err != nil || !replaced {
 		return err
 	}
-	return transaction.Commit()
+	_, err = signins.config.Sessions.RevokeOthers(request, subject)
+	return err
 }
 
 // remove forgets subject's passphrase; none is not an error.

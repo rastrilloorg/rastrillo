@@ -159,6 +159,32 @@ means the password was not checked.
 the current parameters, so you can upgrade it transparently at the next
 successful sign-in — the only moment you have the plaintext.
 
+## Changing a password
+
+The page that changes a password is yours. Behind `sess.Require`, check
+the current password, store the new hash, then end the person's other
+sessions:
+
+```go
+hash, err := password.HashContext(r.Context(), newPassword)
+if err != nil {
+	return err
+}
+if err := storeHash(r.Context(), id, hash); err != nil {
+	return err
+}
+_, err = sess.RevokeOthers(r, strconv.FormatInt(id, 10))
+return err
+```
+
+`RevokeOthers` signs the person out everywhere but in the browser they
+are using. Without it, someone who signed in with the old password stays
+signed in. Call it after the new hash is stored, so the old password
+cannot open another session in between.
+
+When a person replaces their passphrase on the [ready-made sign-in
+pages](/docs/signin), this happens for you.
+
 ## Adding a second factor
 
 ```go
