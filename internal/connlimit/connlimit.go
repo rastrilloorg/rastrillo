@@ -46,7 +46,10 @@ func Install(
 	}
 	server.ConnState = func(conn net.Conn, state http.ConnState) {
 		switch state {
+		case http.StateActive:
+			limited(conn).startsRequest()
 		case http.StateIdle:
+			limited(conn).endsRequest()
 			room.rests(limited(conn))
 		case http.StateHijacked:
 			room.handsOver(limited(conn))

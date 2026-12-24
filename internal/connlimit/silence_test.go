@@ -167,6 +167,23 @@ func TestABodyIsWaitedForOnce(t *testing.T) {
 	}
 }
 
+// net/http answers these itself, and never calls the handler.
+func TestABodyThatNoHandlerIsCalledForHasTheLimitToo(t *testing.T) {
+	address := serve(t, 100, 200*time.Millisecond, echo)
+	for name, request := range map[string]string{
+		"OPTIONS *": "OPTIONS * HTTP/1.1\r\nHost: app\r\n" +
+			"Content-Length: 5\r\n\r\nab",
+		"a failed Expect": "POST / HTTP/1.1\r\nHost: app\r\n" +
+			"Expect: nothing\r\nContent-Length: 5\r\n\r\nab",
+	} {
+		t.Run(name, func(t *testing.T) {
+			client := dial(t, address)
+			client.send(request)
+			client.ends("the connection")
+		})
+	}
+}
+
 // Each change of the handler's deadline comes long before the silence is
 // over, and none of them starts it again.
 func TestAHandlersDeadlineGivesASilentClientNoMoreTime(t *testing.T) {

@@ -84,8 +84,6 @@ func (room *room) enters(conn *Conn) bool {
 func (room *room) admits(conn *Conn, always bool) bool {
 	room.mu.Lock()
 	var ended *Conn
-	conn.serving.Store(true)
-	conn.begun.Store(false)
 	conn.inHandler, conn.answered = true, false
 	if !always && room.working >= room.mostWorking && !room.closing {
 		ended = room.longestArriving(true)
@@ -119,7 +117,6 @@ func (room *room) returned(conn *Conn) {
 func (room *room) rests(conn *Conn) {
 	room.mu.Lock()
 	defer room.mu.Unlock()
-	conn.serving.Store(false)
 	room.uncounts(conn)
 	room.queues(conn, room.idle)
 }

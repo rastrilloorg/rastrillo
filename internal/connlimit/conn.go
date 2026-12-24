@@ -26,7 +26,7 @@ type Conn struct {
 	buffer []byte
 	// stalled is set once the body sent nothing for too long.
 	stalled bool
-	// serving is set from the start of a request to the end of its
+	// serving is set from the end of a request's headers to that of its
 	// answer, and begun once the answer has started.
 	serving  atomic.Bool
 	begun    atomic.Bool
@@ -43,6 +43,16 @@ func newConn(raw net.Conn, room *room, silence time.Duration) *Conn {
 }
 
 func (conn *Conn) limited() *Conn { return conn }
+
+// startsRequest is called when the headers are in. It does not wait for
+// the handler, because net/http answers some requests itself and reads
+// their bodies too.
+func (conn *Conn) startsRequest() {
+	conn.begun.Store(false)
+	conn.serving.Store(true)
+}
+
+func (conn *Conn) endsRequest() { conn.serving.Store(false) }
 
 func (conn *Conn) SetReadDeadline(deadline time.Time) error {
 	return conn.reads.asks(deadline)
