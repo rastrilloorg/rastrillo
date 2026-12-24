@@ -156,7 +156,7 @@ func New(cfg Config) (*Sessions, error) {
 	if cfg.Now == nil {
 		cfg.Now = time.Now
 	}
-	return &Sessions{cfg: cfg, keys: keys}, nil
+	return named(&Sessions{cfg: cfg, keys: keys}), nil
 }
 
 func (s *Sessions) now() time.Time { return s.cfg.Now() }

@@ -556,7 +556,7 @@ func buildHandler(opts Options) (http.Handler, error) {
 	// the tenant and the browser fetches the tenant's ruleset; and a
 	// panic in its few lines still reaches net/http's own recovery.
 	outer := func(h http.Handler) http.Handler {
-		h = recoverPanics(opts.ErrorPage, opts.Logger, securityHeaders(opts.CSP, !opts.NoSpeculationRules, h))
+		h = hardened(opts, h)
 		if opts.BasePath.Enabled() {
 			h = opts.BasePath.Handler(liveBase(h))
 		}

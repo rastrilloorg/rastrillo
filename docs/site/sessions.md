@@ -143,6 +143,12 @@ magic-link plugin's is an email address — see
 [Magic links](/docs/magic-links) for what follows from assuming
 otherwise.
 
+## Pages stay out of the browser's cache
+
+Every answer to a request with a session cookie goes out with
+`Cache-Control: no-store`, unless you set a `Cache-Control` yourself. See
+[rastrillo](/docs/reference/rastrillo#pages-browsers-may-not-store).
+
 ## Redirecting after sign-in
 
 ```go

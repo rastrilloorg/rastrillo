@@ -3,7 +3,16 @@ package sessions
 import (
 	"net/http"
 	"slices"
+
+	"amadan.net/rastrillo/rastrillo/internal/sessioncookie"
 )
+
+// named tells rastrillo.Handler the cookie's name, by which it knows an
+// answer that must not be stored.
+func named(store *Sessions) *Sessions {
+	sessioncookie.Read(store.CookieName())
+	return store
+}
 
 // setCookie replaces a session cookie already on the response, such as
 // the one Middleware clears a dead session with before a handler signs

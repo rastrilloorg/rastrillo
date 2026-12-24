@@ -18,6 +18,7 @@ a1 internal/guesslimit
 a1 internal/lookagain
 a1 internal/returnto
 a1 internal/sealedcookie
+a1 internal/sessioncookie
 a1 keyring
 a1 lastsignin
 a1 mail

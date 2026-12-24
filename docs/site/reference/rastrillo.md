@@ -223,6 +223,23 @@ NameInstance bool
 BasePath basepath.Config
 ```
 
+## Pages browsers may not store
+
+`Handler` and `Serve` send `Cache-Control: no-store` with an answer when
+the request has a session cookie or the answer sets a cookie. So a browser
+does not keep a page and show it after the person signs out. Error pages
+are covered too.
+
+Your own `Cache-Control` wins, wherever you set it. To let a signed-in
+person's browser keep a page and ask your app each time if it changed, set
+`private, no-cache` and an `ETag`. The Back button can then show the page
+after the person signs out. To send no `Cache-Control` at all, set
+`w.Header()["Cache-Control"] = nil`.
+
+Files from `Assets.Handler` keep their own policy. If you serve files with
+`http.FileServer`, set a `Cache-Control` for them. Otherwise a signed-in
+person's browser downloads them again on every page.
+
 ## Ctx and RenderFunc
 
 ```go

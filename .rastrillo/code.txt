@@ -17581,7 +17581,6 @@ names secondfactor/secondfactor_test.go sessionFrom/e 1
 names secondfactor/secondfactor_test.go sessionFrom/r 1
 names secondfactor/secondfactor_test.go sessionFrom/w 1
 names secondfactor/secondfactor_test.go withPending/r 1
-columns serve.go 309a8d186ced 1
 columns serve.go 4d2967491258 1
 columns serve.go 5b58809d186f 1
 columns serve.go 7083c465a970 1

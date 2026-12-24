@@ -24,6 +24,7 @@ ui        localemw.go
 go-only   manifest.go            describes what rastrillo generate writes
 go-only   manifest_kinds.go      describes what rastrillo generate writes
 platform  nextdue.go
+core      nostore.go
 core      opendb.go
 core      origin.go
 go-only   probe.go               answers rastrillo doctor's question to a binary
@@ -51,6 +52,7 @@ core      internal/apporigin
 core      internal/cspallow
 core      internal/jsonerror
 core      internal/returnto
+core      internal/sessioncookie
 core      internal/walopen
 core      internal/zerobyte
 core      scope
