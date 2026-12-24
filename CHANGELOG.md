@@ -45,6 +45,7 @@ backwards from commits is a guess wearing a date.
 **Fixed: signing out reaches every copy of a session after a sweep.** `sessions.Sweep` deleted every ended session, even one that a live session was copied from. Signing out of the original then missed that copy. `Sweep` now keeps such a session until the copy has ended.
 
 - Copies made with `MintFor`, and so by `vault`, were never missed, because they end when their original does. This matters if your own SQL adds copies to the `sessions` table.
+- If it does, write `expires_at` in UTC, with whole seconds and ending in `Z`, such as `2026-12-24T12:00:00Z`. `Sweep` compares it as text, so it can delete a live session whose time is written another way.
 - The kept row does not sign anyone in, and `List` does not show it.
 
 **Fixed: `field-textarea` keeps a line break at the start of its value.** HTML removes the first line break inside a textarea. This made `field-textarea` lose a leading line break whenever it displayed and submitted the value. `rte-field` already kept it.

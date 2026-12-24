@@ -264,8 +264,15 @@ the app's to remember, keyed by the hash.
 func (s *Sessions) Sweep(now time.Time) error
 ```
 
-Deletes expired rows. Expired sessions are already refused on read, so
-this is hygiene rather than enforcement.
+Deletes expired rows, except one that a live copy was made from, directly
+or through other copies. Signing out follows those rows to reach every
+copy, so such a row stays until the copy has ended. Expired sessions are
+already refused on read, so this is hygiene rather than enforcement.
+
+If your own SQL adds rows to `sessions`, write `expires_at` in UTC, with
+whole seconds and ending in `Z`, such as `2026-12-24T12:00:00Z`. `Sweep`
+compares it as text, so it can delete a live session whose time is
+written another way.
 
 ## Signing keys
 

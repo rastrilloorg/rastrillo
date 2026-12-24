@@ -32,11 +32,22 @@ func storeRow(
 	}
 }
 
+// sweepTime is the clock of the store and of its rows alike, so that no
+// session ends between the sweep and the look at what it left.
+var sweepTime = time.Date(2026, 12, 24, 12, 0, 0, 0, time.UTC)
+
+func sweepSessions(t *testing.T) (*sessions.Sessions, *sql.DB) {
+	t.Helper()
+	return newTestSessions(t, func(config *sessions.Config) {
+		config.Now = func() time.Time { return sweepTime }
+	})
+}
+
 // Signing out finds a copy by the rows between, so clearing one of those
 // away would leave the copy signed in.
 func TestSigningOutAfterASweepStillReachesEveryCopy(t *testing.T) {
-	store, database := newTestSessions(t, nil)
-	now := time.Now()
+	store, database := sweepSessions(t)
+	now := sweepTime
 	storeRow(t, database, "laptop", "", now.Add(time.Hour))
 	storeRow(t, database, "ended", "laptop", now.Add(-time.Hour))
 	storeRow(t, database, "ended too", "ended", now.Add(-time.Hour))
@@ -51,6 +62,9 @@ func TestSigningOutAfterASweepStillReachesEveryCopy(t *testing.T) {
 	if _, ok := store.From(cookie("ended")); ok {
 		t.Error("a session that ended signs in because its row was kept")
 	}
+	if _, ok := store.From(cookie("vault")); !ok {
+		t.Fatal("the sweep ended a session that was live")
+	}
 	store.SignOut(httptest.NewRecorder(), cookie("laptop"))
 	if _, ok := store.From(cookie("vault")); ok {
 		t.Error("the copy still signs in after the original signed out")
@@ -60,8 +74,8 @@ func TestSigningOutAfterASweepStillReachesEveryCopy(t *testing.T) {
 // An ended session with only ended copies joins nothing, and a sweep that
 // kept those would never clear them all.
 func TestSweepDeletesEndedSessionsWhoseCopiesEndedToo(t *testing.T) {
-	store, database := newTestSessions(t, nil)
-	now := time.Now()
+	store, database := sweepSessions(t)
+	now := sweepTime
 	storeRow(t, database, "live", "", now.Add(time.Hour))
 	storeRow(t, database, "ended", "", now.Add(-time.Hour))
 	storeRow(t, database, "ended copy", "ended", now.Add(-time.Hour))
