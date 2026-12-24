@@ -1,6 +1,7 @@
 package connlimit
 
 import (
+	"bytes"
 	"io"
 	"net"
 	"net/http"
@@ -97,5 +98,48 @@ func TestAFileThatTheSystemCannotSendIsCopied(t *testing.T) {
 	if _, body := client.answer(patience); body != largeText {
 		t.Errorf("got %d bytes, want the %d of the pipe",
 			len(body), large)
+	}
+}
+
+// stoppingSender sends part of a file and then says that it cannot.
+type stoppingSender struct {
+	net.Conn
+	file *os.File
+	got  bytes.Buffer
+}
+
+func (sender *stoppingSender) Write(text []byte) (int, error) {
+	return sender.got.Write(text)
+}
+
+func (sender *stoppingSender) ReadFrom(source io.Reader) (int64, error) {
+	sent, err := io.CopyN(&sender.got, sender.file, 1000)
+	if err != nil {
+		return sent, err
+	}
+	_, err = source.Read(make([]byte, 1))
+	return sent, err
+}
+
+func TestAFileSentInPartIsCountedWhole(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "file.txt")
+	if err := os.WriteFile(path, []byte(largeText[:5000]), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	file, err := os.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer file.Close()
+	near, far := net.Pipe()
+	defer near.Close()
+	defer far.Close()
+	sender := &stoppingSender{Conn: near, file: file}
+	conn := &fileConn{newConn(sender, newRoom(2), time.Hour), sender}
+	count, err := conn.ReadFrom(io.LimitReader(file, 5000))
+	if err != nil || count != 5000 ||
+		sender.got.String() != largeText[:5000] {
+		t.Errorf("counted %d, sent %d, %v; want 5000 and the file",
+			count, sender.got.Len(), err)
 	}
 }

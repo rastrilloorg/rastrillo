@@ -40,7 +40,9 @@ func (conn *fileConn) ReadFrom(source io.Reader) (int64, error) {
 	}
 	sent, err := conn.sendFile(file, part)
 	if errors.Is(err, errNotSent) {
-		return io.Copy(writerOnly{conn}, source)
+		var copied int64
+		copied, err = io.Copy(writerOnly{conn}, source)
+		sent += copied
 	}
 	return sent, err
 }
