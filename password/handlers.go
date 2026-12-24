@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"amadan.net/rastrillo/rastrillo/basepath"
+	"amadan.net/rastrillo/rastrillo/internal/guesslimit"
 	"amadan.net/rastrillo/rastrillo/pow"
 	"amadan.net/rastrillo/rastrillo/sessions"
 )
@@ -153,10 +154,10 @@ type Config struct {
 // as auth.Auth's one-Flow rule).
 type Handlers struct {
 	cfg   Config
-	limit *limiter
+	limit *guesslimit.Limiter
 	// refusals is a second budget, for Create's policy refusals only.
 	// It is deliberately not the one Signin consults — see limit.go.
-	refusals *limiter
+	refusals *guesslimit.Limiter
 }
 
 // New validates cfg and returns a ready *Handlers.
@@ -276,7 +277,7 @@ func (h *Handlers) SignupPage(w http.ResponseWriter, r *http.Request) {
 //
 // Failed attempts are rate-limited per email (see limit.go for the
 // policy and its trade-offs); a blocked attempt re-renders at 429
-// without touching Lookup or PBKDF2.
+// without touching Lookup or hashing.
 //
 // POST only: a GET-mounted Signin would put the plaintext password
 // into the URL, browser history, referrers, and access logs.
@@ -304,10 +305,11 @@ func (h *Handlers) Signin(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// The limit gate runs before Lookup and Verify: a blocked attempt
-	// costs no PBKDF2 work (that CPU amplification is half of what the
+	// costs no hashing (that CPU amplification is half of what the
 	// limiter is for) and learns nothing about the account, because the
 	// gate sees only the attempt count.
-	if h.limit.blocked(email, time.Now()) {
+	held, ok := h.limit.Reserve(email, time.Now())
+	if !ok {
 		h.show(w, r, h.cfg.RenderSignin, ScopeSignin, http.StatusTooManyRequests, recovered, PageData{
 			Error:    tooManyAttempts,
 			Email:    email,
@@ -323,22 +325,21 @@ func (h *Handlers) Signin(w http.ResponseWriter, r *http.Request) {
 		// this branch costs the same wall-clock as a found-but-wrong
 		// password below — no timing oracle for account enumeration.
 		Verify(decoyHash, submitted)
-		h.limit.fail(email, time.Now())
 		h.rerenderSignin(w, r, email, recovered)
 		return
 	case err != nil:
+		h.limit.Release(held)
 		h.cfg.Logger.Error("rastrillo/password: lookup", "err", err)
 		http.Error(w, "sign-in failed", http.StatusInternalServerError)
 		return
 	}
 
 	if !Verify(hash, submitted) {
-		h.limit.fail(email, time.Now())
 		h.rerenderSignin(w, r, email, recovered)
 		return
 	}
 
-	h.limit.clear(email)
+	h.limit.Clear(email)
 	h.signInAndRedirect(w, r, id)
 }
 
@@ -405,12 +406,9 @@ func (h *Handlers) Signup(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// The gate runs before validation and Hash, mirroring Signin: a
-	// blocked attempt costs no PBKDF2 work and hears only the volume
-	// message. Both budgets are consulted here — the refusal budget is
-	// spent only by this handler, so nothing else would ever enforce
-	// it.
-	now := time.Now()
-	if h.limit.blocked(email, now) || h.refusals.blocked(email, now) {
+	// blocked attempt costs no hashing and hears only the volume message.
+	held, ok := h.holdSignup(email)
+	if !ok {
 		h.show(w, r, h.cfg.RenderSignup, ScopeSignup, http.StatusTooManyRequests, recovered, PageData{
 			Error:    tooManyAttempts,
 			Email:    email,
@@ -420,16 +418,19 @@ func (h *Handlers) Signup(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if email == "" || !strings.Contains(email, "@") {
+		held.release()
 		h.rerenderSignup(w, r, "Enter a valid email address.", email, recovered)
 		return
 	}
 	if len(submitted) < 8 {
+		held.release()
 		h.rerenderSignup(w, r, "Password must be at least 8 characters.", email, recovered)
 		return
 	}
 
 	hash, err := Hash(submitted)
 	if err != nil {
+		held.release()
 		h.cfg.Logger.Error("rastrillo/password: hash", "err", err)
 		http.Error(w, "sign-up failed", http.StatusInternalServerError)
 		return
@@ -439,10 +440,9 @@ func (h *Handlers) Signup(w http.ResponseWriter, r *http.Request) {
 	if errors.Is(err, ErrRefused) {
 		// A refusal is policy, not storage: the visitor hears the
 		// caller's own reason at 403. It costs a unit of the refusal
-		// budget — Hash ran above, so an unmetered refusal path is a
-		// PBKDF2 burn vector — but not a unit of the shared budget
-		// Signin reads, or a stranger who knows an invitee's address
-		// could hold it at 429 on both doors indefinitely.
+		// budget, because Hash ran above, but not a unit of the shared
+		// budget Signin reads, or a stranger who knows an invitee's
+		// address could hold it at 429 on both doors indefinitely.
 		//
 		// The 403 is distinguishable from the 422 below, so it does
 		// carry an existence bit the duplicate copy hid; Signup's doc
@@ -450,7 +450,7 @@ func (h *Handlers) Signup(w http.ResponseWriter, r *http.Request) {
 		// predicate but not the copy: the message comes off the
 		// *refusal itself, so a caller who wrapped the sentinel with
 		// their own context cannot put that context on a public page.
-		h.refusals.fail(email, time.Now())
+		held.keepRefusal()
 		h.show(w, r, h.cfg.RenderSignup, ScopeSignup, http.StatusForbidden, recovered, PageData{
 			Error:    refusalMessage(err),
 			Email:    email,
@@ -468,13 +468,13 @@ func (h *Handlers) Signup(w http.ResponseWriter, r *http.Request) {
 		// The honest answer is also the oracle (see the doc comment),
 		// so it costs a limiter unit: ten confirmations of one address
 		// inside the window and both doors block.
-		h.limit.fail(email, time.Now())
+		held.keepShared()
 		h.rerenderSignup(w, r, "That email is already registered.", email, recovered)
 		return
 	}
 
-	h.limit.clear(email)
-	h.refusals.clear(email)
+	h.limit.Clear(email)
+	h.refusals.Clear(email)
 	h.signInAndRedirect(w, r, id)
 }
 

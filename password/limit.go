@@ -1,8 +1,9 @@
 package password
 
 import (
-	"sync"
 	"time"
+
+	"amadan.net/rastrillo/rastrillo/internal/guesslimit"
 )
 
 // tooManyAttempts is the message a rate-limited sign-in or sign-up
@@ -29,7 +30,7 @@ const tooManyAttempts = "Too many attempts. Try again in a few minutes."
 //   - The refusal budget is spent only by a Config.Create policy
 //     refusal, and gates sign-up alone. A refusal must cost something,
 //     because Hash runs before Create and an unmetered refusal path is
-//     a PBKDF2 amplifier. It must not cost the shared budget: a
+//     a way to burn CPU. It must not cost the shared budget: a
 //     refused address is by definition one the attacker does not have
 //     an account for, so charging sign-in for it would let a stranger
 //     who merely knows an invitee's address post ten refused signups
@@ -44,71 +45,53 @@ const tooManyAttempts = "Too many attempts. Try again in a few minutes."
 // to the window, never a permanent lockout. IP-level throttling of
 // signup spam and distributed guessing stays a deployment concern (the
 // platform's reverse proxy), as SKILL.md says.
+//
+// An attempt is counted before its password is checked, so that attempts
+// sent at once cannot all pass while none has failed yet, and is given
+// back unless it failed.
 const (
 	maxFailures   = 10
 	failureWindow = 15 * time.Minute
 )
 
-// limitKeyCap bounds the limiter's memory: past this many tracked
-// emails, every recording pass also drops keys whose failures have all
-// aged out. A run of distinct emails can't grow the map without bound
-// faster than the window drains it.
-const limitKeyCap = 4096
-
-// limiter tracks recent failures per key, in memory. Like
-// signin's memory limiter, state dies with the process — an acceptable
-// reset on a platform that restarts apps rarely, and per-instance by
-// construction.
-type limiter struct {
-	mu    sync.Mutex
-	fails map[string][]time.Time
+func newLimiter() *guesslimit.Limiter {
+	return guesslimit.New(maxFailures, failureWindow)
 }
 
-func newLimiter() *limiter {
-	return &limiter{fails: map[string][]time.Time{}}
+// signupHold is one sign-up attempt, counted against both budgets.
+type signupHold struct {
+	handlers         *Handlers
+	shared, refusals guesslimit.Held
 }
 
-// prune drops key's failures older than the window, removing the key
-// entirely when none remain. Callers hold mu.
-func (l *limiter) prune(key string, now time.Time) []time.Time {
-	kept := l.fails[key][:0]
-	for _, at := range l.fails[key] {
-		if now.Sub(at) < failureWindow {
-			kept = append(kept, at)
-		}
+// holdSignup counts a sign-up before its password is hashed. Which budget
+// it spends is known only once Create has answered, so both must have room.
+func (handlers *Handlers) holdSignup(email string) (signupHold, bool) {
+	now := time.Now()
+	shared, ok := handlers.limit.Reserve(email, now)
+	if !ok {
+		return signupHold{}, false
 	}
-	if len(kept) == 0 {
-		delete(l.fails, key)
-		return nil
+	refusals, ok := handlers.refusals.Reserve(email, now)
+	if !ok {
+		handlers.limit.Release(shared)
+		return signupHold{}, false
 	}
-	l.fails[key] = kept
-	return kept
+	return signupHold{handlers, shared, refusals}, true
 }
 
-// blocked reports whether key has exhausted its failure budget.
-func (l *limiter) blocked(key string, now time.Time) bool {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	return len(l.prune(key, now)) >= maxFailures
+// release gives the attempt back whole: nothing was learned from it.
+func (hold signupHold) release() {
+	hold.keepRefusal()
+	hold.keepShared()
 }
 
-// fail records one failed attempt against key.
-func (l *limiter) fail(key string, now time.Time) {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	if len(l.fails) > limitKeyCap {
-		for k := range l.fails {
-			l.prune(k, now)
-		}
-	}
-	l.fails[key] = append(l.prune(key, now), now)
+// keepShared leaves the attempt counted where Signin sees it.
+func (hold signupHold) keepShared() {
+	hold.handlers.refusals.Release(hold.refusals)
 }
 
-// clear forgets key — a successful sign-in proves the visitor is the
-// account holder, so their earlier typos shouldn't linger toward a
-// block.
-func (l *limiter) clear(key string) {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	delete(l.fails, key)
+// keepRefusal leaves the attempt counted for sign-up alone.
+func (hold signupHold) keepRefusal() {
+	hold.handlers.limit.Release(hold.shared)
 }
