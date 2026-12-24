@@ -189,17 +189,22 @@ func stampRows(
 func underWriteLock(
 	ctx context.Context, conn *sql.Conn, work func() error,
 ) error {
-	if _, err := conn.ExecContext(ctx, "BEGIN IMMEDIATE"); err != nil {
+	if err := waitForLock(ctx, conn, "BEGIN IMMEDIATE"); err != nil {
 		return fmt.Errorf("migrate: take the write lock: %w", err)
 	}
+	return finish(ctx, conn, work)
+}
+
+// finish runs work in the transaction that conn has begun, and commits it.
+func finish(ctx context.Context, conn *sql.Conn, work func() error) error {
 	committed := false
 	defer func() {
 		if committed {
 			return
 		}
 		// ctx may be why the work failed, and a cancelled one would
-		// refuse the ROLLBACK, as in runOne: the pool would then get back
-		// its one writer with a transaction open and the write lock held.
+		// refuse the ROLLBACK: the pool would then get back its one
+		// writer with a transaction open and the write lock held.
 		detached := context.WithoutCancel(ctx)
 		if _, err := conn.ExecContext(detached, "ROLLBACK"); err != nil {
 			evict(conn)

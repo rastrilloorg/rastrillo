@@ -18,6 +18,7 @@ import (
 	"amadan.net/rastrillo/rastrillo/form"
 	"amadan.net/rastrillo/rastrillo/jobs"
 	"amadan.net/rastrillo/rastrillo/live"
+	"amadan.net/rastrillo/rastrillo/op"
 	"amadan.net/rastrillo/rastrillo/scope"
 	"amadan.net/rastrillo/rastrillo/sessions"
 	"amadan.net/rastrillo/rastrillo/ui"
@@ -83,8 +84,12 @@ func (a *app) notifyNotes(r *http.Request) {
 }
 
 func (a *app) listNotes(w http.ResponseWriter, r *http.Request) {
+	// Only what the list shows: a thousand bodies would come along for
+	// every page view.
 	var notes []Note
-	if err := a.owned(r).Order("created_at desc").Find(&notes).Error; err != nil {
+	err := a.owned(r).Select("ID", "Title").Order("created_at desc").
+		Find(&notes).Error
+	if err != nil {
 		http.Error(w, "could not load notes", http.StatusInternalServerError)
 		return
 	}
@@ -98,15 +103,22 @@ func (a *app) newNote(w http.ResponseWriter, r *http.Request) {
 func (a *app) createNote(w http.ResponseWriter, r *http.Request) {
 	uid, _ := sessions.UserID(r)
 	title, body := r.PostFormValue("title"), r.PostFormValue("body")
-	if title == "" {
-		a.renderStatus(w, r, http.StatusUnprocessableEntity, "new", formView{
-			Note:   Note{Title: title, Body: body},
-			Errors: form.Errors{"Title": "Title is required"},
-		})
+	n := Note{UserID: uid, Title: title, Body: body}
+	reshow := func(errs form.Errors) {
+		a.renderStatus(w, r, http.StatusUnprocessableEntity, "new",
+			formView{Note: n, Errors: errs})
+	}
+	if errs := checkNote(title, body); len(errs) > 0 {
+		reshow(errs)
 		return
 	}
-	n := Note{UserID: uid, Title: title, Body: body}
-	if err := a.db.Create(&n).Error; err != nil {
+	err := a.addNote(r.Context(), &n)
+	var refused op.Invalid
+	if errors.As(err, &refused) {
+		reshow(refused.Fields)
+		return
+	}
+	if err != nil {
 		http.Error(w, "could not save note", http.StatusInternalServerError)
 		return
 	}
@@ -140,9 +152,10 @@ func (a *app) updateNote(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	title, body := r.PostFormValue("title"), r.PostFormValue("body")
-	if title == "" {
+	if errs := checkNote(title, body); len(errs) > 0 {
 		n.Title, n.Body = title, body
-		a.renderStatus(w, r, http.StatusUnprocessableEntity, "edit", formView{Note: n, Errors: form.Errors{"Title": "Title is required"}})
+		a.renderStatus(w, r, http.StatusUnprocessableEntity, "edit",
+			formView{Note: n, Errors: errs})
 		return
 	}
 	// Never bind a request onto a GORM model: Title/Body came from

@@ -51,7 +51,7 @@
 //	field's current value, keyed by its declared name).
 //
 //	form.html: IsNew bool; Fields map[string]string (current values,
-//	empty for New); Errors map[string]string, optional (a 400
+//	empty for New); Errors map[string]string, optional (a 422
 //	re-render's per-field message, resolved through Tf so that a
 //	catalog key localises) and ErrorArgs map[string]map[string]any (the
 //	values a message interpolates); Money map[string]form.MoneyInput
@@ -389,7 +389,7 @@ func formHTML(r rastrillo.Resource) []byte {
 	b.WriteString(fieldContract(r))
 	b.WriteString("       Errors          map[string]string, optional: a validation\n")
 	b.WriteString("                       message or catalog key per field name, set\n")
-	b.WriteString("                       only on a 400 re-render; each is resolved\n")
+	b.WriteString("                       only on a 422; each is resolved\n")
 	b.WriteString("                       through Tf with that field's ErrorArgs, so a\n")
 	b.WriteString("                       key localises and a plain sentence renders as\n")
 	b.WriteString("                       written\n")

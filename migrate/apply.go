@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"amadan.net/rastrillo/rastrillo/internal/sqlitesettings"
 	"amadan.net/rastrillo/rastrillo/internal/zerobyte"
 )
 
@@ -70,10 +71,14 @@ type Result struct {
 // skips instead of re-running the migration. If the winner ran different
 // SQL for that ID, the loser refuses, as it would had it started later.
 //
+// An instance that finds the write lock taken waits for as long as the
+// other one goes on recording migrations; see waitForLock.
+//
 // The whole run happens on one pinned connection. PRAGMA foreign_keys
 // is per-connection state and SQLite's twelve-step table rebuild
 // requires toggling it outside the transaction, so a pooled
-// connection would be a correctness bug, not just a slow path.
+// connection would be a correctness bug, not just a slow path. runOne
+// takes back what a migration sets on it.
 func Apply(
 	ctx context.Context, d WriterSource, s *Set,
 ) (res Result, err error) {
@@ -88,7 +93,7 @@ func Apply(
 	}
 	defer conn.Close()
 
-	if _, err := conn.ExecContext(ctx, LedgerDDL); err != nil {
+	if err := waitForLock(ctx, conn, LedgerDDL); err != nil {
 		return res, fmt.Errorf("migrate: create ledger: %w", err)
 	}
 
@@ -223,14 +228,12 @@ func needsRebuild(sql string) bool {
 }
 
 // evict marks conn unusable so the pool discards it instead of
-// reusing it. It is only called when a cleanup step (ROLLBACK, or
-// restoring PRAGMA foreign_keys=ON) itself fails — typically because
-// ctx was already cancelled and database/sql refused the call before
-// it ever reached SQLite. Returning conn to the pool in that state
-// would hand the app's only writer connection to whatever runs next
-// with an open transaction still holding the write lock, or foreign
-// keys silently off, for the rest of the process; database/sql never
-// evicts a connection on its own just because a query on it failed.
+// reusing it. It is only called when a cleanup step (a ROLLBACK, or
+// putting settings back) itself fails. Returning conn to the pool in
+// that state would hand the app's only writer connection to whatever
+// runs next with an open transaction still holding the write lock, or
+// foreign keys silently off, for the rest of the process; database/sql
+// never evicts a connection on its own just because a query on it failed.
 func evict(conn *sql.Conn) {
 	conn.Raw(func(any) error { return driver.ErrBadConn })
 }
@@ -277,113 +280,68 @@ func record(
 // it. false, nil means it was skipped because another instance
 // already applied it — not an error here; runPending then checks that
 // instance ran the same SQL.
-func runOne(ctx context.Context, conn *sql.Conn, m Migration) (applied bool, err error) {
-	rebuild := m.SQL != "" && needsRebuild(m.SQL)
+func runOne(
+	ctx context.Context, conn *sql.Conn, migration Migration,
+) (applied bool, err error) {
+	before, err := sqlitesettings.Read(ctx, conn)
+	if err != nil {
+		return false, err
+	}
+	// SQLite keeps a setting until the connection closes, and this one is
+	// the app's writer until it stops. In a defer for a Go migration that
+	// panics, and detached because ctx may be why the migration failed.
+	defer func() {
+		restoreErr := before.Restore(context.WithoutCancel(ctx), conn)
+		if restoreErr != nil {
+			evict(conn)
+			if err == nil {
+				err = restoreErr
+			}
+		}
+	}()
+	rebuild := migration.SQL != "" && needsRebuild(migration.SQL)
 	if rebuild {
 		// Per-connection, and it must be outside the transaction:
 		// SQLite silently ignores this pragma inside one.
-		if _, err := conn.ExecContext(ctx, "PRAGMA foreign_keys=OFF"); err != nil {
+		_, err := conn.ExecContext(ctx, "PRAGMA foreign_keys=OFF")
+		if err != nil {
 			return false, err
 		}
-		// Registered before the ROLLBACK defer below, so — defers run
-		// LIFO — it fires after it: ROLLBACK ends the transaction
-		// first, then this restores foreign_keys=ON outside it, same
-		// as the OFF above required. Swapping the order (moving the
-		// BEGIN IMMEDIATE block above this defer instead of below it)
-		// would toggle the pragma while the transaction was still
-		// open, where SQLite ignores it, leaving foreign keys off on
-		// the app's one writer connection for the rest of the process.
-		defer func() {
-			// context.WithoutCancel: ctx may already be the reason
-			// this migration is unwinding (a boot deadline, a
-			// SIGTERM), and a cancelled context here would make
-			// ExecContext refuse the call before it ever reached
-			// SQLite — silently leaving foreign keys off on the app's
-			// only writer connection.
-			if _, restoreErr := conn.ExecContext(context.WithoutCancel(ctx), "PRAGMA foreign_keys=ON"); restoreErr != nil {
-				evict(conn)
-			}
-		}()
 	}
-
-	if _, err := conn.ExecContext(ctx, "BEGIN IMMEDIATE"); err != nil {
+	if err := waitForLock(ctx, conn, "BEGIN IMMEDIATE"); err != nil {
 		return false, err
 	}
-	committed := false
-	defer func() {
-		if committed {
-			return
+	err = finish(ctx, conn, func() error {
+		// readLedger ran before any transaction, so a racing instance
+		// that applied this one and committed is invisible until now.
+		// Finding it means we lost the race, not that anything failed.
+		raced, err := isRecorded(ctx, conn, migration.ID)
+		if raced || err != nil {
+			return err
 		}
-		// Same reasoning as the pragma restore above: a refused
-		// ROLLBACK on a cancelled ctx would hand the pool back a
-		// connection with an open transaction still holding the write
-		// lock and this migration's uncommitted rows visible to
-		// whatever runs next.
-		if _, rbErr := conn.ExecContext(context.WithoutCancel(ctx), "ROLLBACK"); rbErr != nil {
-			evict(conn)
-		}
-	}()
+		applied = true
+		return runAndRecord(ctx, conn, migration, rebuild)
+	})
+	return applied && err == nil, err
+}
 
-	// BEGIN IMMEDIATE took the write lock, but readLedger ran before
-	// any transaction, so a racing instance that reached here first,
-	// applied m, and committed is invisible until this re-check.
-	// Finding it now means we lost the race, not that anything failed.
-	if raced, err := isRecorded(ctx, conn, m.ID); raced || err != nil {
-		return false, err
-	}
-
-	switch {
-	case m.Fn != nil:
+func runAndRecord(
+	ctx context.Context, conn *sql.Conn, migration Migration, rebuild bool,
+) (err error) {
+	if migration.Fn != nil {
 		// conn itself, never the app's writer pool: that pool has
 		// exactly one connection (SQLite allows one writer) and this
 		// run already holds it, so a Fn that asked the pool would
 		// deadlock until the boot deadline.
-		if err := m.Fn(ctx, conn); err != nil {
-			return false, err
-		}
-	default:
-		if _, err := conn.ExecContext(ctx, m.SQL); err != nil {
-			return false, err
-		}
+		err = migration.Fn(ctx, conn)
+	} else {
+		_, err = conn.ExecContext(ctx, migration.SQL)
 	}
-
-	if rebuild {
-		rows, err := conn.QueryContext(ctx, "PRAGMA foreign_key_check")
-		if err != nil {
-			return false, err
-		}
-		if rows.Next() {
-			// Columns per SQLite's docs for this pragma: the table
-			// holding the violation, its rowid (NULL for a WITHOUT
-			// ROWID table), the parent table the missing foreign key
-			// should reference, and the index of the failing foreign
-			// key definition within the table.
-			var table, parent string
-			var rowid sql.NullInt64
-			var fkid int
-			scanErr := rows.Scan(&table, &rowid, &parent, &fkid)
-			rows.Close()
-			if scanErr != nil {
-				return false, fmt.Errorf("foreign_key_check: reading violation row: %w", scanErr)
-			}
-			return false, fmt.Errorf(
-				"foreign_key_check failed after rebuild: table %s row %v has a foreign key (definition #%d) referencing missing row in %s — "+
-					"this may be a pre-existing violation unrelated to this migration, since the pragma scans the whole database",
-				table, rowid, fkid, parent)
-		}
-		if err := rows.Err(); err != nil {
-			rows.Close()
-			return false, fmt.Errorf("foreign_key_check: %w", err)
-		}
-		rows.Close()
+	if err == nil && rebuild {
+		err = checkForeignKeys(ctx, conn)
 	}
-
-	if err := record(ctx, conn, m); err != nil {
-		return false, err
+	if err != nil {
+		return err
 	}
-	if _, err := conn.ExecContext(ctx, "COMMIT"); err != nil {
-		return false, err
-	}
-	committed = true
-	return true, nil
+	return record(ctx, conn, migration)
 }

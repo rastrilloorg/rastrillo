@@ -545,7 +545,8 @@ func TestPricesRacingEditShowsTheCurrencyChanged(t *testing.T) {
 			afterRead(n, clearThenUSD(t, path, 1))
 			form.Set("Amount", "13.00")
 			form.Set("Amount.seed", "12.50")
-			want(t, do(t, h, "POST", "/prices/1/edit-basics", form), http.StatusBadRequest,
+			want(t, do(t, h, "POST", "/prices/1/edit-basics", form),
+				http.StatusUnprocessableEntity,
 				"The currency changed while you were editing. Check the amount and save again.", "13.00")
 			want(t, do(t, h, "GET", "/prices/1", nil), http.StatusOK, "$10.00")
 			if _, err := gen.Boot(context.Background(), db); err != nil {
@@ -598,7 +599,8 @@ func TestPricesTwoRacesInOneEditShowTheForm(t *testing.T) {
 			onReads(steps...)
 			form.Set("Amount", "13.00")
 			form.Set("Amount.seed", "12.50")
-			want(t, do(t, h, "POST", "/prices/1/edit-basics", form), http.StatusBadRequest,
+			want(t, do(t, h, "POST", "/prices/1/edit-basics", form),
+				http.StatusUnprocessableEntity,
 				"The currency changed while you were editing. Check the amount and save again.", "13.00")
 			body := want(t, do(t, h, "GET", "/prices/1", nil), http.StatusOK, c.shows)
 			if strings.Contains(body, "13.00") {

@@ -115,13 +115,8 @@ func Open(path string, log *slog.Logger, options ...Option) (*DB, error) {
 	}
 	dsn := walopen.DSN(path, fmt.Sprintf(pragmas, synchronous(options)), log)
 
-	w, err := sql.Open("sqlite", dsn)
+	w, err := openWriter(dsn, path)
 	if err != nil {
-		return nil, err
-	}
-	w.SetMaxOpenConns(1)
-	if err := pingUTF8(w, path); err != nil {
-		w.Close()
 		return nil, err
 	}
 
@@ -168,6 +163,23 @@ func Open(path string, log *slog.Logger, options ...Option) (*DB, error) {
 		return nil, err
 	}
 	return &DB{G: g, writer: w, reader: r}, nil
+}
+
+// openWriter opens the write pool, and makes the file if there is none.
+func openWriter(dsn, path string) (*sql.DB, error) {
+	if err := walopen.Create(dsn); err != nil {
+		return nil, fmt.Errorf("rastrillo/db: create the database: %w", err)
+	}
+	writer, err := sql.Open("sqlite", dsn)
+	if err != nil {
+		return nil, err
+	}
+	writer.SetMaxOpenConns(1)
+	if err := pingUTF8(writer, path); err != nil {
+		writer.Close()
+		return nil, err
+	}
+	return writer, nil
 }
 
 // pingUTF8 reaches the database and refuses one that stores text as

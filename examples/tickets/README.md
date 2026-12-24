@@ -29,10 +29,10 @@ The manifest exercises this slice's two additions end to end: a
 declared `[[list.filters]]` (Status: draft/on_sale/sold_out) renders
 the generated dropdown, composes with search and paging, and never
 400s on a stale value; `required = true` on Name and Price makes the
-generated create/edit-basics actions validate server-side, 400ing with
+generated create/edit-basics actions validate server-side, answering 422 with
 the field's own message re-rendered in the form. The suite also
 restates slice 1's Money Critical at the whole-app level: Price
-round-trips through an untouched Edit save without drifting or 400ing
+round-trips through an untouched Edit save without drifting or being refused
 (`internal/ticketstest/roundtrip_test.go`).
 
 ## Running it
@@ -89,7 +89,7 @@ even applies — there is no generator input to trip over.
 - `assets.go` / `genassets.go` — `static/` and `gen/templates` embedded
   into the binary (friction log F8), the same fix as the blog's.
 - `internal/ticketstest/` — the suite: a four-state round trip (create
-  → show → edit unchanged → list), the filter round trip, required-400s
+  → show → edit unchanged → list), the filter round trip, required-422s
   for Name and Price, `"0"` accepted, and a `generate --check` test
   that doubles as this app's regen byte-identity proof for everything
   the pipeline's own emitters write (`--check` already diffs a scratch
