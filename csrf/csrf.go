@@ -65,9 +65,11 @@ type options struct {
 // request when the check fails. A handler that skips the check is open
 // to any site on the internet.
 //
-// A path matches only when it equals r.URL.Path exactly: "/hook" does
+// A path matches only when it equals the request's exactly: "/hook" does
 // not exempt "/hook/", "/HOOK" or "/hook/x". Exempting by prefix would
-// quietly cover routes added later under it. Exempt panics on a path
+// quietly cover routes added later under it. An encoded spelling such as
+// "/%68ook" is not exempt either, because a router that matches the path
+// as it was sent can take it to another route. Exempt panics on a path
 // that is empty or does not start with "/", because such a path can
 // never match and the mistake should stop the app at boot, not leave
 // the webhook answering 403 in production.
@@ -82,6 +84,16 @@ func Exempt(paths ...string) Option {
 			o.exempt[p] = true
 		}
 	}
+}
+
+// exempts reports whether the request's path is an exempt one, spelled
+// as the app wrote it or as a URL has to encode it. Any other spelling is
+// checked, because chi routes on the path as it was sent and may give it
+// to another handler.
+func (settings options) exempts(request *http.Request) bool {
+	path, sent := request.URL.Path, request.URL.EscapedPath()
+	needed := (&url.URL{Path: path}).EscapedPath()
+	return settings.exempt[path] && (sent == path || sent == needed)
 }
 
 // Protect refuses state-changing cross-origin requests: POST, PUT,
@@ -104,7 +116,7 @@ func Protect(origin string, opts ...Option) func(http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			switch r.Method {
 			case http.MethodPost, http.MethodPut, http.MethodPatch, http.MethodDelete:
-				if !o.exempt[r.URL.Path] && !SameOrigin(r, origin) {
+				if !o.exempts(r) && !SameOrigin(r, origin) {
 					http.Error(w, "cross-origin form submission refused", http.StatusForbidden)
 					return
 				}

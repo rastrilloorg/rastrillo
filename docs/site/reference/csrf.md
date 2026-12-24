@@ -133,9 +133,10 @@ func syncTick(w http.ResponseWriter, r *http.Request) {
 }
 ```
 
-A path matches only when it is exactly `r.URL.Path`. `"/hook"` does not
-exempt `/hook/`, `/HOOK` or `/hook/x`, so a route you add later under it
-stays protected. `Exempt` panics if a path is empty or does not start
+A path matches only when the request's path, as it was sent, is exactly
+the one you named. `"/hook"` does not exempt `/hook/`, `/HOOK`, `/hook/x`
+or an encoded spelling such as `/%68ook`, so a route you add later beside
+it or under it stays protected. `Exempt` panics if a path is empty or does not start
 with `/`, so a typo stops the app at start instead of leaving the
 webhook answering `403`.
 

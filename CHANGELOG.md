@@ -17,6 +17,10 @@ backwards from commits is a guess wearing a date.
 
 **Fixed: a JSON error is no longer cut short.** If a handler set `Content-Length` and then failed, the JSON error from `view.Fail`, `view.NotFound` or `view.Forbidden` kept that length. The handler's `Content-Length` is now removed.
 
+**Fixed: `csrf.Exempt` covers only the path you named.** It used to cover an encoded spelling too, such as `/%68ook` for `/hook`, which your router can send to another route. That spelling now gets the same check as any other path. An exempt path with a space or an accent still works, as `/caf%C3%A9` for `/café`.
+
+- If a service posts to your webhook at an encoded spelling it does not need, it now gets a 403. Give it the plain address.
+
 **Fixed: two instances starting together with different SQL for the same migration no longer both start.** The second instance now refuses to start and names the migration, as it does when it starts later. Before, it skipped the migration and started without warning.
 
 - This can stop an instance that used to start. If you see "was applied with different SQL", restore the migration's file and put the change in a new migration.
