@@ -21,14 +21,10 @@ const (
 // held — for as long as the process lived, with nothing anywhere in the
 // stack able to fire.
 //
-// What this does and does not buy is worth being precise about, because
-// the gap is where the real incidents live. It bounds two things at the
-// connection level: a client that never finishes its headers, and an idle
-// keep-alive connection. It does NOT bound a peer that stalls midway
-// through a request body or a response — that needs an idle deadline
-// around the streaming span itself, which only the handler can place,
-// because only the handler knows where that span is. See ReadTimeout's
-// doc comment for why the total-deadline fields are not that tool.
+// These two bound a client that never finishes its headers and an idle
+// keep-alive connection. limitConnections bounds a peer that stalls
+// midway through a body or an answer. See ReadTimeout's doc comment for
+// why the total-deadline fields are not the tool for that.
 func newServer(opts Options, handler http.Handler) *http.Server {
 	readHeader := opts.ReadHeaderTimeout
 	if readHeader == 0 {
