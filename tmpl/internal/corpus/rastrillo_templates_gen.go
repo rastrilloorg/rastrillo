@@ -32,6 +32,7 @@ func init() {
 	tmplrt.Register("062ec87f1ed8772b83e6d8813d6fd04e97fc155946b3c29cfa731cc04b502908", bind_062ec87f1ed8772b)
 	tmplrt.Register("066719bfda59011d5629b27fb3fd9f262f101742238ee64234b46289c313c0e5", bind_066719bfda59011d)
 	tmplrt.Register("071b192574e21114bfbc87f8494cfa23c43276559bdfd1032030c15eba3b6430", bind_071b192574e21114)
+	tmplrt.Register("07700f7f8c0e125e08c719e90002c34155865b97f8518d111904f23b9ec8ed51", bind_07700f7f8c0e125e)
 	tmplrt.Register("0898d7756ffb9e01ec9865586f0b7e48c30e8ada713940e4744f57e9c4ce25c0", bind_0898d7756ffb9e01)
 	tmplrt.Register("09dca1485b6667d6a578cf478143c3e4bbb8722f4a3b8b14f40bc613309d6dc1", bind_09dca1485b6667d6)
 	tmplrt.Register("0d04f15834517c83cff4ecc8adf517482a34de6eac03d389f65ed5ea10dffca1", bind_0d04f15834517c83)
@@ -166,7 +167,6 @@ func init() {
 	tmplrt.Register("6382c062be3799bd891d75e0307383a466bc2894af9054be235cc604f4f9b138", bind_6382c062be3799bd)
 	tmplrt.Register("64df5861a56160750880c6387203242039d71257f4dd330823978376d3bd9107", bind_64df5861a5616075)
 	tmplrt.Register("64ff8b0bb79732a3c662e2f585761d8a67e58809553dbe017c8c18e8ba66e52b", bind_64ff8b0bb79732a3)
-	tmplrt.Register("656d8f8302a31159c6e7d9afa045913bdb04c55e8d1d701c5ce818f561fa980e", bind_656d8f8302a31159)
 	tmplrt.Register("6625e91129bf19f4173943f6bcbccc3e97d9ecad3d6859f3107bdc07e27a920a", bind_6625e91129bf19f4)
 	tmplrt.Register("66956abe3f6258844392661cf7095dd3f581971d671d0c8fa792529d98df7e1a", bind_66956abe3f625884)
 	tmplrt.Register("669e5dda215024078e4f4495de85987689954af5dc6f795fa6b2478f992e2990", bind_669e5dda21502407)
@@ -704,6 +704,14 @@ func bind_071b192574e21114(map[string]any) (tmplrt.Exec, error) {
 	return func(b *bytes.Buffer, data any) (err error) {
 		defer tmplrt.Recover(&err, "typed-pointer-method-map")
 		return exec_cc663473f082d3dc(b, tmplrt.Data(data), nil, 0)
+	}, nil
+}
+
+// bind_07700f7f8c0e125e binds "field-textarea".
+func bind_07700f7f8c0e125e(map[string]any) (tmplrt.Exec, error) {
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "field-textarea")
+		return exec_3b8e4f43e671e0ab(b, tmplrt.Data(data), nil, 0)
 	}, nil
 }
 
@@ -3678,14 +3686,6 @@ func bind_64ff8b0bb79732a3(funcs map[string]any) (tmplrt.Exec, error) {
 	return func(b *bytes.Buffer, data any) (err error) {
 		defer tmplrt.Recover(&err, "field-daterange")
 		return exec_4d367691bf74e3e0(b, tmplrt.Data(data), fn, 0)
-	}, nil
-}
-
-// bind_656d8f8302a31159 binds "field-textarea".
-func bind_656d8f8302a31159(map[string]any) (tmplrt.Exec, error) {
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "field-textarea")
-		return exec_3e92d1d527224091(b, tmplrt.Data(data), nil, 0)
 	}, nil
 }
 
@@ -13889,6 +13889,201 @@ func exec_3b620f87d0a8577c(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs
 	return nil
 }
 
+// exec_3b8e4f43e671e0ab renders "field-textarea".
+func exec_3b8e4f43e671e0ab(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
+	b.WriteString("<div rst-field>\n  <label rst-field-label for=\"")
+	v1, err := tmplrt.Field(dot, "Name")
+	if err != nil {
+		return tmplrt.ExecError("field-textarea", ".Name", err)
+	}
+	v2 := tmplrt.Unwrap(v1)
+	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v2)))
+	b.WriteString("\">")
+	v3, err := tmplrt.Field(dot, "Label")
+	if err != nil {
+		return tmplrt.ExecError("field-textarea", ".Label", err)
+	}
+	v4 := tmplrt.Unwrap(v3)
+	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v4)))
+	v5, err := tmplrt.Field(dot, "Required")
+	if err != nil {
+		return tmplrt.ExecError("field-textarea", ".Required", err)
+	}
+	v6 := tmplrt.Unwrap(v5)
+	if tmplrt.Truth(v6) {
+		b.WriteString(" <span rst-field-required aria-hidden=\"true\">*</span>")
+	}
+	b.WriteString("</label>\n  <textarea rst-textarea id=\"")
+	v7, err := tmplrt.Field(dot, "Name")
+	if err != nil {
+		return tmplrt.ExecError("field-textarea", ".Name", err)
+	}
+	v8 := tmplrt.Unwrap(v7)
+	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v8)))
+	b.WriteString("\" name=\"")
+	v9, err := tmplrt.Field(dot, "Name")
+	if err != nil {
+		return tmplrt.ExecError("field-textarea", ".Name", err)
+	}
+	v10 := tmplrt.Unwrap(v9)
+	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v10)))
+	b.WriteString("\"")
+	v11, err := tmplrt.Field(dot, "Rows")
+	if err != nil {
+		return tmplrt.ExecError("field-textarea", ".Rows", err)
+	}
+	v12 := tmplrt.Unwrap(v11)
+	if tmplrt.Truth(v12) {
+		b.WriteString(" rows=\"")
+		v13, err := tmplrt.Field(dot, "Rows")
+		if err != nil {
+			return tmplrt.ExecError("field-textarea", ".Rows", err)
+		}
+		v14 := tmplrt.Unwrap(v13)
+		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v14)))
+		b.WriteString("\"")
+	}
+	v15, err := tmplrt.Field(dot, "Required")
+	if err != nil {
+		return tmplrt.ExecError("field-textarea", ".Required", err)
+	}
+	v16 := tmplrt.Unwrap(v15)
+	if tmplrt.Truth(v16) {
+		b.WriteString(" required")
+	}
+	v17, err := tmplrt.Field(dot, "Error")
+	if err != nil {
+		return tmplrt.ExecError("field-textarea", ".Error", err)
+	}
+	v18 := tmplrt.Unwrap(v17)
+	if tmplrt.Truth(v18) {
+		b.WriteString(" aria-invalid=\"true\"")
+	}
+	v20, err := tmplrt.Field(dot, "Hint")
+	if err != nil {
+		return tmplrt.ExecError("field-textarea", ".Hint", err)
+	}
+	v19 := tmplrt.ValueArg(v20)
+	if !tmplrt.Truth(v19) {
+		v21, err := tmplrt.Field(dot, "Error")
+		if err != nil {
+			return tmplrt.ExecError("field-textarea", ".Error", err)
+		}
+		v19 = tmplrt.ValueArg(v21)
+	}
+	v22 := tmplrt.Unwrap(v19)
+	if tmplrt.Truth(v22) {
+		b.WriteString(" aria-describedby=\"")
+		v23, err := tmplrt.Field(dot, "Hint")
+		if err != nil {
+			return tmplrt.ExecError("field-textarea", ".Hint", err)
+		}
+		v24 := tmplrt.Unwrap(v23)
+		if tmplrt.Truth(v24) {
+			v25, err := tmplrt.Field(dot, "Name")
+			if err != nil {
+				return tmplrt.ExecError("field-textarea", ".Name", err)
+			}
+			v26 := tmplrt.Unwrap(v25)
+			b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v26)))
+			b.WriteString("-hint")
+		}
+		v28, err := tmplrt.Field(dot, "Hint")
+		if err != nil {
+			return tmplrt.ExecError("field-textarea", ".Hint", err)
+		}
+		v27 := tmplrt.ValueArg(v28)
+		if tmplrt.Truth(v27) {
+			v29, err := tmplrt.Field(dot, "Error")
+			if err != nil {
+				return tmplrt.ExecError("field-textarea", ".Error", err)
+			}
+			v27 = tmplrt.ValueArg(v29)
+		}
+		v30 := tmplrt.Unwrap(v27)
+		if tmplrt.Truth(v30) {
+			b.WriteString(" ")
+		}
+		v31, err := tmplrt.Field(dot, "Error")
+		if err != nil {
+			return tmplrt.ExecError("field-textarea", ".Error", err)
+		}
+		v32 := tmplrt.Unwrap(v31)
+		if tmplrt.Truth(v32) {
+			v33, err := tmplrt.Field(dot, "Name")
+			if err != nil {
+				return tmplrt.ExecError("field-textarea", ".Name", err)
+			}
+			v34 := tmplrt.Unwrap(v33)
+			b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v34)))
+			b.WriteString("-error")
+		}
+		b.WriteString("\"")
+	}
+	b.WriteString(">")
+	tmplrt.WriteHTMLEscaped(b, "\n")
+	v35, err := tmplrt.Field(dot, "Value")
+	if err != nil {
+		return tmplrt.ExecError("field-textarea", ".Value", err)
+	}
+	v36 := tmplrt.Unwrap(v35)
+	if tmplrt.Truth(v36) {
+		v37, err := tmplrt.Field(dot, "Value")
+		if err != nil {
+			return tmplrt.ExecError("field-textarea", ".Value", err)
+		}
+		v38 := tmplrt.Unwrap(v37)
+		b.WriteString(tmplrt.RCDATAEscaper(tmplrt.Arg(v38)))
+	}
+	b.WriteString("</textarea>")
+	v39, err := tmplrt.Field(dot, "Hint")
+	if err != nil {
+		return tmplrt.ExecError("field-textarea", ".Hint", err)
+	}
+	v40 := tmplrt.Unwrap(v39)
+	if tmplrt.Truth(v40) {
+		b.WriteString("\n  <small rst-field-hint id=\"")
+		v41, err := tmplrt.Field(dot, "Name")
+		if err != nil {
+			return tmplrt.ExecError("field-textarea", ".Name", err)
+		}
+		v42 := tmplrt.Unwrap(v41)
+		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v42)))
+		b.WriteString("-hint\">")
+		v43, err := tmplrt.Field(dot, "Hint")
+		if err != nil {
+			return tmplrt.ExecError("field-textarea", ".Hint", err)
+		}
+		v44 := tmplrt.Unwrap(v43)
+		b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v44)))
+		b.WriteString("</small>")
+	}
+	v45, err := tmplrt.Field(dot, "Error")
+	if err != nil {
+		return tmplrt.ExecError("field-textarea", ".Error", err)
+	}
+	v46 := tmplrt.Unwrap(v45)
+	if tmplrt.Truth(v46) {
+		b.WriteString("\n  <small rst-field-error id=\"")
+		v47, err := tmplrt.Field(dot, "Name")
+		if err != nil {
+			return tmplrt.ExecError("field-textarea", ".Name", err)
+		}
+		v48 := tmplrt.Unwrap(v47)
+		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v48)))
+		b.WriteString("-error\">")
+		v49, err := tmplrt.Field(dot, "Error")
+		if err != nil {
+			return tmplrt.ExecError("field-textarea", ".Error", err)
+		}
+		v50 := tmplrt.Unwrap(v49)
+		b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v50)))
+		b.WriteString("</small>")
+	}
+	b.WriteString("\n</div>")
+	return nil
+}
+
 // exec_3bff82986510fd21 renders "up".
 func exec_3bff82986510fd21(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
 	root := dot
@@ -14022,200 +14217,6 @@ var facts_3e2f6ed260077ab8_19dba148 = tmplrt.Facts{
 		{Path: []string{".Count"}, Type: "int"},
 		{Path: []string{".Owner"}, Type: "*amadan.net/rastrillo/rastrillo/tmpl/internal/corpus.person"},
 	},
-}
-
-// exec_3e92d1d527224091 renders "field-textarea".
-func exec_3e92d1d527224091(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
-	b.WriteString("<div rst-field>\n  <label rst-field-label for=\"")
-	v1, err := tmplrt.Field(dot, "Name")
-	if err != nil {
-		return tmplrt.ExecError("field-textarea", ".Name", err)
-	}
-	v2 := tmplrt.Unwrap(v1)
-	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v2)))
-	b.WriteString("\">")
-	v3, err := tmplrt.Field(dot, "Label")
-	if err != nil {
-		return tmplrt.ExecError("field-textarea", ".Label", err)
-	}
-	v4 := tmplrt.Unwrap(v3)
-	b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v4)))
-	v5, err := tmplrt.Field(dot, "Required")
-	if err != nil {
-		return tmplrt.ExecError("field-textarea", ".Required", err)
-	}
-	v6 := tmplrt.Unwrap(v5)
-	if tmplrt.Truth(v6) {
-		b.WriteString(" <span rst-field-required aria-hidden=\"true\">*</span>")
-	}
-	b.WriteString("</label>\n  <textarea rst-textarea id=\"")
-	v7, err := tmplrt.Field(dot, "Name")
-	if err != nil {
-		return tmplrt.ExecError("field-textarea", ".Name", err)
-	}
-	v8 := tmplrt.Unwrap(v7)
-	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v8)))
-	b.WriteString("\" name=\"")
-	v9, err := tmplrt.Field(dot, "Name")
-	if err != nil {
-		return tmplrt.ExecError("field-textarea", ".Name", err)
-	}
-	v10 := tmplrt.Unwrap(v9)
-	b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v10)))
-	b.WriteString("\"")
-	v11, err := tmplrt.Field(dot, "Rows")
-	if err != nil {
-		return tmplrt.ExecError("field-textarea", ".Rows", err)
-	}
-	v12 := tmplrt.Unwrap(v11)
-	if tmplrt.Truth(v12) {
-		b.WriteString(" rows=\"")
-		v13, err := tmplrt.Field(dot, "Rows")
-		if err != nil {
-			return tmplrt.ExecError("field-textarea", ".Rows", err)
-		}
-		v14 := tmplrt.Unwrap(v13)
-		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v14)))
-		b.WriteString("\"")
-	}
-	v15, err := tmplrt.Field(dot, "Required")
-	if err != nil {
-		return tmplrt.ExecError("field-textarea", ".Required", err)
-	}
-	v16 := tmplrt.Unwrap(v15)
-	if tmplrt.Truth(v16) {
-		b.WriteString(" required")
-	}
-	v17, err := tmplrt.Field(dot, "Error")
-	if err != nil {
-		return tmplrt.ExecError("field-textarea", ".Error", err)
-	}
-	v18 := tmplrt.Unwrap(v17)
-	if tmplrt.Truth(v18) {
-		b.WriteString(" aria-invalid=\"true\"")
-	}
-	v20, err := tmplrt.Field(dot, "Hint")
-	if err != nil {
-		return tmplrt.ExecError("field-textarea", ".Hint", err)
-	}
-	v19 := tmplrt.ValueArg(v20)
-	if !tmplrt.Truth(v19) {
-		v21, err := tmplrt.Field(dot, "Error")
-		if err != nil {
-			return tmplrt.ExecError("field-textarea", ".Error", err)
-		}
-		v19 = tmplrt.ValueArg(v21)
-	}
-	v22 := tmplrt.Unwrap(v19)
-	if tmplrt.Truth(v22) {
-		b.WriteString(" aria-describedby=\"")
-		v23, err := tmplrt.Field(dot, "Hint")
-		if err != nil {
-			return tmplrt.ExecError("field-textarea", ".Hint", err)
-		}
-		v24 := tmplrt.Unwrap(v23)
-		if tmplrt.Truth(v24) {
-			v25, err := tmplrt.Field(dot, "Name")
-			if err != nil {
-				return tmplrt.ExecError("field-textarea", ".Name", err)
-			}
-			v26 := tmplrt.Unwrap(v25)
-			b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v26)))
-			b.WriteString("-hint")
-		}
-		v28, err := tmplrt.Field(dot, "Hint")
-		if err != nil {
-			return tmplrt.ExecError("field-textarea", ".Hint", err)
-		}
-		v27 := tmplrt.ValueArg(v28)
-		if tmplrt.Truth(v27) {
-			v29, err := tmplrt.Field(dot, "Error")
-			if err != nil {
-				return tmplrt.ExecError("field-textarea", ".Error", err)
-			}
-			v27 = tmplrt.ValueArg(v29)
-		}
-		v30 := tmplrt.Unwrap(v27)
-		if tmplrt.Truth(v30) {
-			b.WriteString(" ")
-		}
-		v31, err := tmplrt.Field(dot, "Error")
-		if err != nil {
-			return tmplrt.ExecError("field-textarea", ".Error", err)
-		}
-		v32 := tmplrt.Unwrap(v31)
-		if tmplrt.Truth(v32) {
-			v33, err := tmplrt.Field(dot, "Name")
-			if err != nil {
-				return tmplrt.ExecError("field-textarea", ".Name", err)
-			}
-			v34 := tmplrt.Unwrap(v33)
-			b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v34)))
-			b.WriteString("-error")
-		}
-		b.WriteString("\"")
-	}
-	b.WriteString(">")
-	v35, err := tmplrt.Field(dot, "Value")
-	if err != nil {
-		return tmplrt.ExecError("field-textarea", ".Value", err)
-	}
-	v36 := tmplrt.Unwrap(v35)
-	if tmplrt.Truth(v36) {
-		v37, err := tmplrt.Field(dot, "Value")
-		if err != nil {
-			return tmplrt.ExecError("field-textarea", ".Value", err)
-		}
-		v38 := tmplrt.Unwrap(v37)
-		b.WriteString(tmplrt.RCDATAEscaper(tmplrt.Arg(v38)))
-	}
-	b.WriteString("</textarea>")
-	v39, err := tmplrt.Field(dot, "Hint")
-	if err != nil {
-		return tmplrt.ExecError("field-textarea", ".Hint", err)
-	}
-	v40 := tmplrt.Unwrap(v39)
-	if tmplrt.Truth(v40) {
-		b.WriteString("\n  <small rst-field-hint id=\"")
-		v41, err := tmplrt.Field(dot, "Name")
-		if err != nil {
-			return tmplrt.ExecError("field-textarea", ".Name", err)
-		}
-		v42 := tmplrt.Unwrap(v41)
-		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v42)))
-		b.WriteString("-hint\">")
-		v43, err := tmplrt.Field(dot, "Hint")
-		if err != nil {
-			return tmplrt.ExecError("field-textarea", ".Hint", err)
-		}
-		v44 := tmplrt.Unwrap(v43)
-		b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v44)))
-		b.WriteString("</small>")
-	}
-	v45, err := tmplrt.Field(dot, "Error")
-	if err != nil {
-		return tmplrt.ExecError("field-textarea", ".Error", err)
-	}
-	v46 := tmplrt.Unwrap(v45)
-	if tmplrt.Truth(v46) {
-		b.WriteString("\n  <small rst-field-error id=\"")
-		v47, err := tmplrt.Field(dot, "Name")
-		if err != nil {
-			return tmplrt.ExecError("field-textarea", ".Name", err)
-		}
-		v48 := tmplrt.Unwrap(v47)
-		b.WriteString(tmplrt.AttrEscaper(tmplrt.Arg(v48)))
-		b.WriteString("-error\">")
-		v49, err := tmplrt.Field(dot, "Error")
-		if err != nil {
-			return tmplrt.ExecError("field-textarea", ".Error", err)
-		}
-		v50 := tmplrt.Unwrap(v49)
-		b.WriteString(tmplrt.HTMLEscaper(tmplrt.Arg(v50)))
-		b.WriteString("</small>")
-	}
-	b.WriteString("\n</div>")
-	return nil
 }
 
 // exec_3fb56f50192d580a renders "rte-field.html".

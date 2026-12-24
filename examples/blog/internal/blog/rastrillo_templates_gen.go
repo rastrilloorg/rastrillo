@@ -24,6 +24,7 @@ func init() {
 	tmplrt.Register("0324b4db1992be4960a783df33e66ca8f058d4af17bdf800494ab6310f915594", bind_0324b4db1992be49)
 	tmplrt.Register("05c71dddaf352f4062c3ac703e557fe1c546bba356b4d9a78852690d4e52ed77", bind_05c71dddaf352f40)
 	tmplrt.Register("05dc5702f8898cf0055a057b975ff99e4dfce5d2ae6b8d23024d585fa1b7e35b", bind_05dc5702f8898cf0)
+	tmplrt.Register("07700f7f8c0e125e08c719e90002c34155865b97f8518d111904f23b9ec8ed51", bind_07700f7f8c0e125e)
 	tmplrt.Register("096938c6ebc0b7f629a3340710de84fb1b296670d5a47d25f03f17e48f4205a3", bind_096938c6ebc0b7f6)
 	tmplrt.Register("099f7045cf1c673406c41b16b01fe0e97d1c61d4435059b5c6d7c26b9061a6c0", bind_099f7045cf1c6734)
 	tmplrt.Register("0d04f15834517c83cff4ecc8adf517482a34de6eac03d389f65ed5ea10dffca1", bind_0d04f15834517c83)
@@ -82,7 +83,6 @@ func init() {
 	tmplrt.Register("636ecede0fc3aaea59992450fa7e1f88ae7b3d9c30cb78b1317be436588edb23", bind_636ecede0fc3aaea)
 	tmplrt.Register("637b4b31c1388a561f922277b64bc584794f9765aa5d32bf3e8b695e33e6b1c6", bind_637b4b31c1388a56)
 	tmplrt.Register("64ff8b0bb79732a3c662e2f585761d8a67e58809553dbe017c8c18e8ba66e52b", bind_64ff8b0bb79732a3)
-	tmplrt.Register("656d8f8302a31159c6e7d9afa045913bdb04c55e8d1d701c5ce818f561fa980e", bind_656d8f8302a31159)
 	tmplrt.Register("66956abe3f6258844392661cf7095dd3f581971d671d0c8fa792529d98df7e1a", bind_66956abe3f625884)
 	tmplrt.Register("669e5dda215024078e4f4495de85987689954af5dc6f795fa6b2478f992e2990", bind_669e5dda21502407)
 	tmplrt.Register("68ef665656324c275d0dab5f0adb0d420ceddc8406db39e485076a97cdacd0fc", bind_68ef665656324c27)
@@ -347,6 +347,14 @@ func bind_05dc5702f8898cf0(funcs map[string]any) (tmplrt.Exec, error) {
 			}
 		}
 		return exec_274e59fc3d119267(b, tmplrt.Data(data), fn, 0)
+	}, nil
+}
+
+// bind_07700f7f8c0e125e binds "field-textarea".
+func bind_07700f7f8c0e125e(map[string]any) (tmplrt.Exec, error) {
+	return func(b *bytes.Buffer, data any) (err error) {
+		defer tmplrt.Recover(&err, "field-textarea")
+		return exec_3b8e4f43e671e0ab(b, tmplrt.Data(data), nil, 0)
 	}, nil
 }
 
@@ -1514,14 +1522,6 @@ func bind_64ff8b0bb79732a3(funcs map[string]any) (tmplrt.Exec, error) {
 	return func(b *bytes.Buffer, data any) (err error) {
 		defer tmplrt.Recover(&err, "field-daterange")
 		return exec_4d367691bf74e3e0(b, tmplrt.Data(data), fn, 0)
-	}, nil
-}
-
-// bind_656d8f8302a31159 binds "field-textarea".
-func bind_656d8f8302a31159(map[string]any) (tmplrt.Exec, error) {
-	return func(b *bytes.Buffer, data any) (err error) {
-		defer tmplrt.Recover(&err, "field-textarea")
-		return exec_3e92d1d527224091(b, tmplrt.Data(data), nil, 0)
 	}, nil
 }
 
@@ -6603,14 +6603,8 @@ var facts_35c8835e99673ad9 = tmplrt.Facts{
 	},
 }
 
-// exec_3d21b80190bc0ef3 renders "site-head.html".
-func exec_3d21b80190bc0ef3(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
-	b.WriteString("\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n")
-	return nil
-}
-
-// exec_3e92d1d527224091 renders "field-textarea".
-func exec_3e92d1d527224091(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
+// exec_3b8e4f43e671e0ab renders "field-textarea".
+func exec_3b8e4f43e671e0ab(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
 	b.WriteString("<div rst-field>\n  <label rst-field-label for=\"")
 	v1, err := tmplrt.Field(dot, "Name")
 	if err != nil {
@@ -6741,6 +6735,7 @@ func exec_3e92d1d527224091(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs
 		b.WriteString("\"")
 	}
 	b.WriteString(">")
+	tmplrt.WriteHTMLEscaped(b, "\n")
 	v35, err := tmplrt.Field(dot, "Value")
 	if err != nil {
 		return tmplrt.ExecError("field-textarea", ".Value", err)
@@ -6800,6 +6795,12 @@ func exec_3e92d1d527224091(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs
 		b.WriteString("</small>")
 	}
 	b.WriteString("\n</div>")
+	return nil
+}
+
+// exec_3d21b80190bc0ef3 renders "site-head.html".
+func exec_3d21b80190bc0ef3(b *bytes.Buffer, dot reflect.Value, fn *templateFuncs, depth int) error {
+	b.WriteString("\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n")
 	return nil
 }
 
