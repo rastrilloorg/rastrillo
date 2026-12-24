@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -17,11 +18,19 @@ import (
 	_ "amadan.net/rastrillo/rastrillo/locales/en"
 )
 
-// serveApp runs rastrillo.Serve on a unix socket until it answers, and
-// returns a client for it and the channel its result arrives on.
-func serveApp(
-	t *testing.T, opts rastrillo.Options,
-) (*http.Client, <-chan error) {
+const patience = 10 * time.Second
+
+// running is an app under rastrillo.Serve on a unix socket.
+type running struct {
+	*http.Client
+	socket string
+	stop   func()
+	served <-chan error
+}
+
+// serveApp returns once the app answers. It is stopped when the test
+// ends.
+func serveApp(t *testing.T, opts rastrillo.Options) running {
 	t.Helper()
 	// Not t.TempDir: its long names can pass the limit on a socket path.
 	directory, err := os.MkdirTemp("", "app")
@@ -29,50 +38,82 @@ func serveApp(
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { os.RemoveAll(directory) })
+	ctx, stop := context.WithCancel(context.Background())
+	t.Cleanup(stop)
 	opts.Socket = filepath.Join(directory, "sock")
+	opts.Stop = ctx.Done()
 	opts.Logger = slog.New(slog.DiscardHandler)
 	served := make(chan error, 1)
 	go func() { served <- rastrillo.Serve(opts) }()
-	client := &http.Client{Transport: &http.Transport{
-		DialContext: func(
+	app := running{&http.Client{
+		Timeout: 3 * patience,
+		Transport: &http.Transport{DialContext: func(
 			ctx context.Context, _, _ string,
 		) (net.Conn, error) {
 			var dialer net.Dialer
 			return dialer.DialContext(ctx, "unix", opts.Socket)
-		},
-	}}
-	for deadline := time.Now().Add(10 * time.Second); ; {
-		response, err := client.Get("http://app/healthz")
-		if err == nil {
-			response.Body.Close()
-			return client, served
-		}
-		if time.Now().After(deadline) {
-			t.Fatalf("Serve never answered: %v", err)
-		}
+		}},
+	}, opts.Socket, stop, served}
+	until(t, "the app's first answer", func() bool {
 		select {
 		case err := <-served:
 			t.Fatalf("Serve returned before it answered: %v", err)
-		case <-time.After(5 * time.Millisecond):
+		default:
 		}
+		response, err := app.Get("http://app/healthz")
+		if err == nil {
+			response.Body.Close()
+		}
+		return err == nil
+	})
+	return app
+}
+
+func until(t *testing.T, what string, reached func() bool) {
+	t.Helper()
+	for deadline := time.Now().Add(patience); !reached(); {
+		if time.Now().After(deadline) {
+			t.Fatalf("%s: not within %v", what, patience)
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+}
+
+func arrives[T any](t *testing.T, signals <-chan T, what string) T {
+	t.Helper()
+	select {
+	case signal := <-signals:
+		return signal
+	case <-time.After(patience):
+		t.Fatalf("%s: not within %v", what, patience)
+		panic("unreachable")
+	}
+}
+
+func (app running) assertStops(t *testing.T) {
+	t.Helper()
+	app.stop()
+	if err := arrives(t, app.served, "the end of Serve"); err != nil {
+		t.Errorf("Serve returned %v", err)
 	}
 }
 
 // worker is an app whose /work answers only when it is released.
 type worker struct {
-	mux     *http.ServeMux
-	started chan struct{}
-	release chan struct{}
+	mux      *http.ServeMux
+	started  chan struct{}
+	releases func()
 }
 
 func newWorker() worker {
-	app := worker{
-		http.NewServeMux(), make(chan struct{}, 8), make(chan struct{})}
+	release := make(chan struct{})
+	app := worker{http.NewServeMux(), make(chan struct{}, 8),
+		sync.OnceFunc(func() { close(release) })}
 	app.mux.HandleFunc("/work", func(
 		response http.ResponseWriter, _ *http.Request,
 	) {
 		app.started <- struct{}{}
-		<-app.release
+		<-release
 		io.WriteString(response, "done")
 	})
 	app.mux.HandleFunc("/", func(
@@ -85,7 +126,9 @@ func newWorker() worker {
 
 // begins sends a request to /work and waits until its handler runs. The
 // channel gives what it was answered.
-func (app worker) begins(client *http.Client) <-chan string {
+func (app worker) begins(t *testing.T, client running) <-chan string {
+	t.Helper()
+	t.Cleanup(app.releases)
 	answered := make(chan string, 1)
 	go func() {
 		response, err := client.Get("http://app/work")
@@ -97,15 +140,26 @@ func (app worker) begins(client *http.Client) <-chan string {
 		body, _ := io.ReadAll(response.Body)
 		answered <- string(body)
 	}()
-	<-app.started
+	select {
+	case <-app.started:
+	case body := <-answered:
+		t.Fatalf("/work was answered %q before its handler ran", body)
+	case <-time.After(patience):
+		t.Fatalf("the handler of /work did not run within %v", patience)
+	}
 	return answered
 }
 
 func ask(
-	t *testing.T, client *http.Client, method, path, accept string,
+	t *testing.T, client running, method, path, accept string,
 ) (*http.Response, string) {
 	t.Helper()
-	request, err := http.NewRequest(method, "http://app"+path, nil)
+	// A path alone is on the host "app".
+	address := path
+	if !strings.HasPrefix(path, "http") {
+		address = "http://app" + path
+	}
+	request, err := http.NewRequest(method, address, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -123,10 +177,10 @@ func ask(
 }
 
 func TestABusyAppSaysSoAndStillAnswersItsPlatform(t *testing.T) {
-	app, stop := newWorker(), make(chan struct{})
-	client, served := serveApp(t, rastrillo.Options{
-		Mux: app.mux, Stop: stop, MaxConnections: 2})
-	work := app.begins(client)
+	app := newWorker()
+	client := serveApp(t, rastrillo.Options{
+		Mux: app.mux, MaxConnections: 2})
+	work := app.begins(t, client)
 
 	for accept, want := range map[string]string{
 		"text/html":        "This app is busy. Try again in a moment.\n",
@@ -151,41 +205,44 @@ func TestABusyAppSaysSoAndStillAnswersItsPlatform(t *testing.T) {
 			}
 		}
 	}
-	close(app.release)
-	if body := <-work; body != "done" {
+	app.releases()
+	if body := arrives(t, work, "the answer"); body != "done" {
 		t.Errorf("the request at work got %q, want done", body)
 	}
-	if response, body := ask(t, client, "GET", "/", "*/*"); body != "page" {
-		t.Errorf("afterwards: %d %q, want page", response.StatusCode, body)
-	}
-	close(stop)
-	if err := <-served; err != nil {
-		t.Errorf("Serve returned %v", err)
-	}
+	until(t, "a page once there is room", func() bool {
+		_, body := ask(t, client, "GET", "/", "*/*")
+		return body == "page"
+	})
+	client.assertStops(t)
 }
 
 func TestAFullAppStillStopsGracefully(t *testing.T) {
-	app, stop := newWorker(), make(chan struct{})
-	client, served := serveApp(t, rastrillo.Options{
-		Mux: app.mux, Stop: stop, MaxConnections: 2})
-	work := app.begins(client)
+	app := newWorker()
+	client := serveApp(t, rastrillo.Options{
+		Mux: app.mux, MaxConnections: 2})
+	work := app.begins(t, client)
 	if response, _ := ask(
 		t, client, "GET", "/", "*/*"); response.StatusCode != 503 {
 		t.Errorf("the app is not full: %d", response.StatusCode)
 	}
-	close(stop)
+	client.stop()
+	until(t, "no new connections", func() bool {
+		conn, err := net.Dial("unix", client.socket)
+		if err == nil {
+			conn.Close()
+		}
+		return err != nil
+	})
 	select {
-	case err := <-served:
+	case err := <-client.served:
 		t.Fatalf("Serve returned %v before its request was done", err)
-	case <-time.After(100 * time.Millisecond):
+	default:
 	}
-	close(app.release)
-	if body := <-work; body != "done" {
+	app.releases()
+	if body := arrives(t, work, "the answer"); body != "done" {
 		t.Errorf("the request at work got %q, want done", body)
 	}
-	if err := <-served; err != nil {
-		t.Errorf("Serve returned %v", err)
-	}
+	client.assertStops(t)
 }
 
 func TestAnOpenLiveStreamIsAtWork(t *testing.T) {
@@ -198,11 +255,10 @@ func TestAnOpenLiveStreamIsAtWork(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	stop := make(chan struct{})
 	mux := http.NewServeMux()
 	mux.Handle("/live", hub.Handler())
-	client, served := serveApp(t, rastrillo.Options{
-		Mux: mux, Live: hub, Stop: stop, MaxConnections: 2})
+	client := serveApp(t, rastrillo.Options{
+		Mux: mux, Live: hub, MaxConnections: 2})
 	stream, err := client.Get(
 		"http://app/live?boot=" + hub.Boot() + "&t=notes@0")
 	if err != nil {
@@ -222,10 +278,7 @@ func TestAnOpenLiveStreamIsAtWork(t *testing.T) {
 		string(event) != "event: change" {
 		t.Errorf("the stream got %q, %v, want a change", event, err)
 	}
-	close(stop)
-	if err := <-served; err != nil {
-		t.Errorf("Serve returned %v", err)
-	}
+	client.assertStops(t)
 }
 
 func TestANumberOfConnectionsThatCannotWorkIsRefused(t *testing.T) {

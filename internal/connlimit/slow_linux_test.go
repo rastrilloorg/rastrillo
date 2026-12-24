@@ -44,6 +44,7 @@ func dialSmall(t *testing.T, address net.Addr) net.Conn {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { conn.Close() })
+	conn.SetDeadline(time.Now().Add(6 * patience))
 	return conn
 }
 

@@ -4,22 +4,25 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"sync"
 	"testing"
 	"time"
 )
 
 func TestAFullServerEndsTheConnectionIdleLongest(t *testing.T) {
-	address := serve(t, 3, time.Hour, echo)
+	address, room := serveRoom(t, 3, time.Hour, echo)
 	var clients []*client
-	for range 3 {
+	for index := range 3 {
 		client := dial(t, address)
 		client.send(get("/"))
 		client.answer(patience)
+		room.untilIdle(t, index+1)
 		clients = append(clients, client)
 	}
 	// The first is now the one used last.
 	clients[0].send(get("/"))
 	clients[0].answer(patience)
+	room.untilIdle(t, 3)
 
 	fourth := dial(t, address)
 	fourth.send(get("/"))
@@ -33,35 +36,22 @@ func TestAFullServerEndsTheConnectionIdleLongest(t *testing.T) {
 	}
 }
 
-// reading tells when a handler is about to read its body.
-func reading(started chan<- struct{}) http.Handler {
-	return http.HandlerFunc(func(
-		response http.ResponseWriter, request *http.Request,
-	) {
-		if request.Method == http.MethodPost {
-			io.ReadFull(request.Body, make([]byte, 1))
-			started <- struct{}{}
-		}
-		echo(response, request)
-	})
-}
-
-// Three bodies of 3 bytes, of which 2 came: with 4 places these are all
-// the requests that may be at work.
-func threeBodies(t *testing.T, address string, started <-chan struct{},
-) []*client {
+// threeBodies sends 2 bytes of 3 on three connections, and waits for
+// their handlers to want the last. With 4 places these are all the
+// requests that may be at work.
+func threeBodies(t *testing.T, address string, room *room) []*client {
 	t.Helper()
 	var clients []*client
-	for range 3 {
+	for index := range 3 {
 		client := dial(t, address)
 		client.send(post("/", "ab", "3"))
-		<-started
+		room.untilWaiting(t, index+1)
 		clients = append(clients, client)
 	}
 	return clients
 }
 
-func assertLaterBodiesFinish(t *testing.T, clients []*client) {
+func assertOnlyTheFirstEnds(t *testing.T, clients []*client) {
 	t.Helper()
 	clients[0].ends("the body arriving longest")
 	for _, client := range clients[1:] {
@@ -73,32 +63,38 @@ func assertLaterBodiesFinish(t *testing.T, clients []*client) {
 }
 
 func TestThenTheBodyArrivingLongest(t *testing.T) {
-	started := make(chan struct{}, 9)
-	address := serve(t, 4, time.Hour, reading(started))
-	bodies := threeBodies(t, address, started)
+	address, room := serveRoom(t, 4, time.Hour, echo)
+	bodies := threeBodies(t, address, room)
+	// It takes the last place, and leaves no connection idle.
 	head := dial(t, address)
-	head.send(get("/") + "GET / HTTP/1.1\r\nHo")
+	head.send(get("/probe"))
 	head.answer(patience)
+	room.untilIdle(t, 1)
+	head.send("GET / HTTP/1.1\r\nHo")
+	room.untilIdle(t, 0)
+	room.until(t, "three bodies and one head", func() bool {
+		return room.open == 4 && room.waiting(true) == 3 &&
+			room.waiting(false) == 1
+	})
 
 	probe := dial(t, address)
 	probe.send(get("/probe"))
 	if status, _ := probe.answer(patience); status != 200 {
 		t.Errorf("a new connection: %d, want 200", status)
 	}
-	assertLaterBodiesFinish(t, bodies)
+	assertOnlyTheFirstEnds(t, bodies)
 }
 
 func TestBodiesThatNeverComeDoNotKeepTheServerBusy(t *testing.T) {
-	started := make(chan struct{}, 9)
-	address := serve(t, 4, time.Hour, reading(started))
-	bodies := threeBodies(t, address, started)
+	address, room := serveRoom(t, 4, time.Hour, echo)
+	bodies := threeBodies(t, address, room)
 
 	visitor := dial(t, address)
 	visitor.send(get("/"))
 	if status, _ := visitor.answer(patience); status != 200 {
 		t.Errorf("a visitor beside three bodies: %d, want 200", status)
 	}
-	assertLaterBodiesFinish(t, bodies)
+	assertOnlyTheFirstEnds(t, bodies)
 }
 
 func TestAHandlerAtWorkKeepsItsPlace(t *testing.T) {
@@ -112,11 +108,13 @@ func TestAHandlerAtWorkKeepsItsPlace(t *testing.T) {
 			}
 			io.WriteString(response, "ok")
 		}))
+	releaseOnce := sync.OnceFunc(func() { close(release) })
+	defer releaseOnce()
 	var workers []*client
 	for range 3 {
 		worker := dial(t, address)
 		worker.send(post("/work", "abc", "3"))
-		<-started
+		arrived(t, started, "a handler at work")
 		workers = append(workers, worker)
 	}
 	for range 3 {
@@ -130,7 +128,7 @@ func TestAHandlerAtWorkKeepsItsPlace(t *testing.T) {
 			t.Errorf("the probe: %d, want 200", status)
 		}
 	}
-	close(release)
+	releaseOnce()
 	for _, worker := range workers {
 		if status, body := worker.answer(patience); body != "ok" {
 			t.Errorf("a request at work got %d %q, want ok", status, body)
@@ -141,8 +139,10 @@ func TestAHandlerAtWorkKeepsItsPlace(t *testing.T) {
 // Such a handler streams both ways. Its next piece of the body may take
 // long, and it is at work all the same.
 func TestAHandlerThatHasBegunToAnswerIsAtWork(t *testing.T) {
-	address := serve(t, 2, time.Hour, http.HandlerFunc(
+	conns := make(chan *Conn, 1)
+	address, room := serveRoom(t, 2, time.Hour, http.HandlerFunc(
 		func(response http.ResponseWriter, request *http.Request) {
+			conns <- request.Context().Value(connKey{}).(*Conn)
 			control := http.NewResponseController(response)
 			control.EnableFullDuplex()
 			control.Flush()
@@ -150,31 +150,38 @@ func TestAHandlerThatHasBegunToAnswerIsAtWork(t *testing.T) {
 		}))
 	both := dial(t, address)
 	both.send(post("/", "ab", "3"))
-	line, err := both.reads.ReadString('\n')
-	if err != nil {
-		t.Fatal(err)
-	}
+	conn := arrived(t, conns, "the handler")
+	room.until(t, "the wait for the last byte", func() bool {
+		return conn.answered && reading(conn)
+	})
 	visitor := dial(t, address)
 	visitor.send(get("/"))
 	if status, _ := visitor.answer(patience); status != 503 {
 		t.Errorf("beside it: %d, want 503", status)
 	}
 	both.send("c")
-	both.reads = newReader(line, both.reads)
 	if _, body := both.answer(patience); body != "abc" {
 		t.Errorf("it got %q, want abc", body)
 	}
 }
 
+// reading reports whether a read of a body is under way.
+func reading(conn *Conn) bool {
+	conn.reads.mu.Lock()
+	defer conn.reads.mu.Unlock()
+	return conn.reads.limit != 0
+}
+
 // 100 Continue is not the answer yet.
 func TestABodyThatWasAskedForStillArrives(t *testing.T) {
-	address := serve(t, 2, time.Hour, echo)
+	address, room := serveRoom(t, 2, time.Hour, echo)
 	first := dial(t, address)
 	first.send("POST / HTTP/1.1\r\nHost: app\r\n" +
 		"Expect: 100-continue\r\nContent-Length: 3\r\n\r\n")
 	if _, err := first.reads.ReadString('\n'); err != nil {
 		t.Fatal(err)
 	}
+	room.untilWaiting(t, 1)
 	visitor := dial(t, address)
 	visitor.send(get("/"))
 	if status, _ := visitor.answer(patience); status != 200 {
@@ -194,15 +201,19 @@ func TestAProbeThatNobodyReadsMakesRoom(t *testing.T) {
 				io.WriteString(response, largeText)
 			}
 		}))
+	var probes []*client
 	for range 2 {
-		dial(t, address).send(get("/probe"))
-		<-begun
+		probe := dial(t, address)
+		probe.send(get("/probe"))
+		arrived(t, begun, "the probe's handler")
+		probes = append(probes, probe)
 	}
 	visitor := dial(t, address)
 	visitor.send(get("/"))
 	if status, _ := visitor.answer(patience); status != 200 {
 		t.Errorf("beside two of them: %d, want 200", status)
 	}
+	probes[0].ends("the probe arriving longest")
 }
 
 func TestABusyAnswerDoesNotWaitForTheBody(t *testing.T) {
@@ -214,7 +225,7 @@ func TestABusyAnswerDoesNotWaitForTheBody(t *testing.T) {
 			<-release
 		}))
 	dial(t, address).send(get("/"))
-	<-started
+	arrived(t, started, "a handler at work")
 	visitor := dial(t, address)
 	visitor.send(post("/", "ab", "3"))
 	if status, _ := visitor.answer(patience); status != 503 {
@@ -225,6 +236,7 @@ func TestABusyAnswerDoesNotWaitForTheBody(t *testing.T) {
 func TestAStoppedServerMakesNoRoom(t *testing.T) {
 	room := newRoom(2)
 	near, far := net.Pipe()
+	defer near.Close()
 	defer far.Close()
 	first, second := newConn(near, room, time.Hour),
 		newConn(near, room, time.Hour)

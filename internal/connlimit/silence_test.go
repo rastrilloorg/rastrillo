@@ -67,7 +67,7 @@ func TestAnAnswerThatNobodyTakesEnds(t *testing.T) {
 			done <- err
 		}))
 	dial(t, address).send(get("/"))
-	if within(t, done, "the answer") == nil {
+	if arrived(t, done, "the end of the answer") == nil {
 		t.Error("16 MiB were written to a client that read none")
 	}
 }
@@ -77,7 +77,10 @@ func TestAHandlerAtWorkIsNeverEnded(t *testing.T) {
 	work := func(response http.ResponseWriter, request *http.Request) {
 		select {
 		case <-request.Context().Done():
-			t.Errorf("%s was cancelled", request.URL.Path)
+			t.Errorf("%s was cancelled. After a Go upgrade, check that "+
+				"net/http still reads as forBody in conn.go says: its "+
+				"read that waits for the client to leave must not get "+
+				"our deadline", request.URL.Path)
 		case <-time.After(10 * silence):
 			io.WriteString(response, "done")
 		}
@@ -134,11 +137,11 @@ func TestAShorterDeadlineOfTheHandlerIsKept(t *testing.T) {
 	})
 	address := serve(t, 100, time.Hour, mux)
 	dial(t, address).send(post("/read", "ab", "5"))
-	if within(t, done, "the read") == nil {
+	if arrived(t, done, "the end of the read") == nil {
 		t.Error("a body that never came was read")
 	}
 	dial(t, address).send(get("/write"))
-	if within(t, done, "the write") == nil {
+	if arrived(t, done, "the end of the write") == nil {
 		t.Error("an answer that nobody took was written")
 	}
 }
@@ -159,7 +162,7 @@ func TestABodyIsWaitedForOnce(t *testing.T) {
 		_, err := conn.Read(into)
 		again <- err
 	}()
-	if within(t, again, "the second read") == nil {
+	if arrived(t, again, "the end of the second read") == nil {
 		t.Error("the second read did not fail")
 	}
 }

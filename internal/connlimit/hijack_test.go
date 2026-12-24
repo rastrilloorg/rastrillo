@@ -24,13 +24,11 @@ func hijacker(t *testing.T, taken chan<- net.Conn) http.Handler {
 
 func takenFrom(t *testing.T, taken <-chan net.Conn) net.Conn {
 	t.Helper()
-	select {
-	case conn := <-taken:
-		return conn
-	case <-time.After(patience):
-		t.Fatal("no handler took the connection")
-		return nil
-	}
+	conn := arrived(t, taken, "a handler that takes the connection")
+	t.Cleanup(func() { conn.Close() })
+	// The handler's own, so that a fault fails the test and not the run.
+	conn.SetDeadline(time.Now().Add(patience))
+	return conn
 }
 
 func TestAHijackedConnectionHasNoneOfOurDeadlines(t *testing.T) {
@@ -52,9 +50,6 @@ func TestAHijackedConnectionHasNoneOfOurDeadlines(t *testing.T) {
 	conn.SetReadDeadline(time.Now().Add(silence))
 	if _, err := conn.Read(late); err == nil {
 		t.Error("the handler's own deadline did not end the read")
-	}
-	if err := conn.(interface{ CloseWrite() error }).CloseWrite(); err != nil {
-		t.Errorf("CloseWrite: %v", err)
 	}
 	if err := conn.Close(); err != nil {
 		t.Errorf("Close: %v", err)

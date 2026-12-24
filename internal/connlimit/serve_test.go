@@ -2,6 +2,7 @@ package connlimit
 
 import (
 	"bufio"
+	"fmt"
 	"io"
 	"net"
 	"net/http"
@@ -20,18 +21,27 @@ func serve(
 	t *testing.T, most int, silence time.Duration, handler http.Handler,
 ) string {
 	t.Helper()
+	address, _ := serveRoom(t, most, silence, handler)
+	return address
+}
+
+// serveRoom is serve for a test that waits for a state of the server.
+func serveRoom(
+	t *testing.T, most int, silence time.Duration, handler http.Handler,
+) (string, *room) {
+	t.Helper()
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
 	}
-	serveOn(t, listener, most, silence, handler)
-	return listener.Addr().String()
+	return listener.Addr().String(),
+		serveOn(t, listener, most, silence, handler)
 }
 
 func serveOn(
 	t *testing.T, listener net.Listener, most int,
 	silence time.Duration, handler http.Handler,
-) {
+) *room {
 	t.Helper()
 	server := &http.Server{Handler: handler}
 	limited := Install(server, listener, Config{
@@ -47,6 +57,7 @@ func serveOn(
 	})
 	go server.Serve(limited)
 	t.Cleanup(func() { server.Close() })
+	return limited.(*roomListener).room
 }
 
 // client is one connection, written and read by hand.
@@ -63,6 +74,7 @@ func dial(t *testing.T, address string) *client {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { conn.Close() })
+	conn.SetDeadline(time.Now().Add(6 * patience))
 	return &client{conn.(*net.TCPConn), t, bufio.NewReader(conn)}
 }
 
@@ -119,22 +131,13 @@ var echo = http.HandlerFunc(func(
 	response.Write(body)
 })
 
-func within(t *testing.T, done <-chan error, what string) error {
-	t.Helper()
-	select {
-	case err := <-done:
-		return err
-	case <-time.After(patience):
-		t.Fatalf("%s did not end within %v", what, patience)
-		return nil
-	}
-}
-
 const large = 16 << 20
 
-var largeText = strings.Repeat("0123456789abcde\n", large/16)
-
-// newReader puts text back before what is still to be read.
-func newReader(text string, rest io.Reader) *bufio.Reader {
-	return bufio.NewReader(io.MultiReader(strings.NewReader(text), rest))
-}
+// largeText is numbered lines, so that a piece from another place shows.
+var largeText = func() string {
+	var text strings.Builder
+	for line := range large / 16 {
+		fmt.Fprintf(&text, "%015d\n", line)
+	}
+	return text.String()
+}()
