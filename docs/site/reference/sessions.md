@@ -229,7 +229,7 @@ answer within 3 seconds, the read returns another error, which is not
 `StillSignedIn` returns the same errors. Call it after a reader
 that may stop before the end of the body, such as a JSON decoder or
 `r.ParseMultipartForm`, and before you write. `visit.ReadBody`,
-`view.ReadForm` and `form.Parse` ask for you.
+`view.ReadForm`, `view.RequireForm` and `form.Parse` ask for you.
 
 Read the body before you begin a transaction. Unless you gave the store a
 `Config.Reader`, it looks the session up through `Config.DB`, and an open

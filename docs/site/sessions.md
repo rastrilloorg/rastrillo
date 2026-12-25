@@ -119,10 +119,10 @@ through the connection that writes, and there is one. A transaction that is
 open while you read the form holds it, so the session cannot be looked up:
 after 3 seconds the form is refused with a 500.
 
-In a handler of your own, `view.ReadForm(w, r)` does the same for a
-URL-encoded form. If you read
-JSON, or call `r.ParseMultipartForm`, ask before you write, because these
-can stop before the end of the body:
+In a handler of your own, `view.ReadForm(w, r)` does the same, and
+`view.RequireForm` does it before your handler runs. If you read JSON, or call
+`r.ParseMultipartForm`, ask before you write, because these can stop before
+the end of the body:
 
 ```go
 err := sessions.StillSignedIn(r)

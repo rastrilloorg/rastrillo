@@ -104,6 +104,7 @@ core      sessions/sweep.go
 # Signing in
 sign-in   auth
 sign-in   clientip
+sign-in   internal/formbody
 sign-in   internal/guesslimit
 sign-in   internal/lookagain
 sign-in   internal/sealedcookie

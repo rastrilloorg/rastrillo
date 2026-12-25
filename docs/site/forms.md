@@ -85,19 +85,29 @@ reports `rastrillo.ui.date_invalid`. A `Money` field with a `Currency`
 treats text of only spaces or direction marks as blank, and its required
 message is the key `rastrillo.ui.field_required`.
 
-`Parse` reads through `r.PostFormValue`, which parses the form on first
-use and caps nothing: a multipart post of any size is spooled to disk.
-In an action, use `visit.ReadForm`, which caps the post at 1 MiB and reads
-multipart forms too. In a plain handler, call `view.ReadForm(w, r)` first
-and return if it is false, the way the generated actions do. It sets the
-same cap and answers a body it cannot read.
+`Parse` parses the form on first use and caps nothing: a multipart post of any
+size is spooled to disk. If the form is malformed or did not arrive whole,
+`OK` is false and `Errors` has `Bad request.` under `""`.
 
-`view.ReadForm` is for URL-encoded forms, which is what a browser sends
-unless the form has an `enctype`. After it, every field of a
-`multipart/form-data` post reads as blank. In a plain handler for such a
-form, wrap `r.Body` in `http.MaxBytesReader`, call `r.ParseMultipartForm`,
-and then ask [`sessions.StillSignedIn`](/docs/sessions#when-a-session-ends-during-a-request)
-before you call `form.Parse`.
+In an action, use `visit.ReadForm`. In a plain handler, call `view.ReadForm(w,
+r)` first and return if it is false, the way the generated actions do. Both
+cap the post at 1 MiB and read URL-encoded and multipart forms.
+`view.ReadForm` also answers a form it cannot read.
+
+If your handler reads its fields with `r.FormValue` or `r.PostFormValue`, put
+`view.RequireForm` on the route. Those methods do not report a form that broke
+off, so your handler would get blank fields. `view.RequireForm` answers such a
+form, and your handler does not run:
+
+```go
+r.With(view.RequireForm(1 << 20)).Post("/notes", createNote)
+```
+
+The number is the most bytes the form may have, and all of it is held in
+memory. For a large upload, wrap `r.Body` in `http.MaxBytesReader`, call
+`r.ParseMultipartForm`, check its error, and then ask
+[`sessions.StillSignedIn`](/docs/sessions#when-a-session-ends-during-a-request)
+before you write.
 
 ## Dates and times
 

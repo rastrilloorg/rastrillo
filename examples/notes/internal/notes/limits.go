@@ -19,6 +19,10 @@ const (
 	maxTitle = 200
 	maxBody  = 20_000
 	maxNotes = 1_000
+	// maxForm holds the longest note once a browser has escaped it. The
+	// note handlers read their fields with PostFormValue, which says nothing
+	// of a form that broke off, so view.RequireForm goes before them.
+	maxForm = 1 << 20
 )
 
 // checkNote returns what is wrong with a note's fields, by field.

@@ -28,6 +28,7 @@ import (
 	"amadan.net/rastrillo/rastrillo/pow"
 	"amadan.net/rastrillo/rastrillo/sessions"
 	"amadan.net/rastrillo/rastrillo/ui"
+	"amadan.net/rastrillo/rastrillo/view"
 )
 
 // App wires the example: schema, the shared session core, the
@@ -232,10 +233,10 @@ func App(d *db.DB, origin, instanceKey string, bg *background.Group, logger *slo
 		r.Use(sess.Require)
 		r.Get("/", a.listNotes)
 		r.Get("/notes/new", a.newNote)
-		r.Post("/notes", a.createNote)
+		r.With(view.RequireForm(maxForm)).Post("/notes", a.createNote)
 		r.Get("/notes/{id}", a.showNote)
 		r.Get("/notes/{id}/edit", a.editNote)
-		r.Post("/notes/{id}", a.updateNote)
+		r.With(view.RequireForm(maxForm)).Post("/notes/{id}", a.updateNote)
 		r.Post("/notes/{id}/delete", a.deleteNote)
 		r.Handle("/bookmarks", gmux)
 		r.Handle("/bookmarks/*", gmux)

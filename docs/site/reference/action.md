@@ -313,8 +313,9 @@ arrived](/docs/reference/sessions#sessions-that-end-meanwhile), it is a
 403, and if that could not be looked up, a 500.
 
 If middleware has already parsed the body, for example with
-`request.FormValue`, your action gets that result. The 1 MiB limit and
-the check for a body that was cut off then do not apply.
+`request.FormValue`, your action gets that result. A form that broke off is
+still refused. The 1 MiB limit, and the checks for a malformed form and for a
+multipart form without its closing boundary, do not apply.
 
 When a field does not parse, `ReadForm` returns the `*form.Parsed` and an
 `op.Invalid` that names each field. You get the `Parsed` even then,

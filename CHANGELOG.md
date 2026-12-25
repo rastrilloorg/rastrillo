@@ -10,6 +10,20 @@ backwards from commits is a guess wearing a date.
 
 ## Unreleased
 
+**New: `view.RequireForm` stops a handler from saving a form that did not arrive whole.** Since v0.66.0, reading a form fails when the client sends nothing for about 20 seconds, or when the person's session ends while the form arrives. `r.FormValue` and `r.PostFormValue` do not report that, so your handler gets blank fields and can save them. If your handlers use either method, put `view.RequireForm` on each route that takes a form. Rastrillo does not add it for you:
+
+```go
+r.With(view.RequireForm(1 << 20)).Post("/notes", createNote)
+```
+
+- Actions that call `visit.ReadForm`, and the pages that `rastrillo generate` writes, do not need it. Nor do Rastrillo's own sign-in pages.
+
+**Fixed: `form.Parse` refuses a form that did not arrive whole.** It read the missing fields as blank, so with no required field `OK` was true and your handler could save the blanks. Now `OK` is false, and `Errors` has `Bad request.` under `""`. A malformed form is refused the same way.
+
+**Fixed: a form that broke off while middleware was reading it is refused.** `visit.ReadForm`, `visit.ReadBody` and `view.ReadForm` took what the middleware had read for the whole form.
+
+**Changed: `view.ReadForm` reads multipart forms too.** Before, every field of one read as blank.
+
 **Changed: Rastrillo uses chi v5.5.0.** Your app gets it when you upgrade. Check these if your app uses them:
 
 - `middleware.ClientIPFromXFF` with no arguments now stops your app when it starts. Pass your proxy's address ranges.

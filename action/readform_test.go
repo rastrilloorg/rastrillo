@@ -11,6 +11,7 @@ import (
 
 	"amadan.net/rastrillo/rastrillo/action"
 	"amadan.net/rastrillo/rastrillo/form"
+	"amadan.net/rastrillo/rastrillo/internal/latebody"
 )
 
 // multipartBody encodes fields as a browser's multipart/form-data post
@@ -137,5 +138,26 @@ func TestRequestsWithNoMultipartBodyAreNotRefused(t *testing.T) {
 					t.Errorf("%s: ReadBody() = %v, want nil", name, err)
 				}
 			})
+	}
+}
+
+// A middleware that reads the form first drops the error that says it broke
+// off, and the parse it leaves behind looks like a whole form with blanks.
+func TestAFormThatBrokeOffUnderMiddlewareIsRefused(t *testing.T) {
+	want := action.BadRequest{Status: 400, Message: "Bad request."}
+	for contentType, start := range map[string]string{
+		latebody.Form: "Name=Ad",
+		latebody.Multipart: latebody.Parts("Name", "Ada") +
+			latebody.PartsEnd,
+	} {
+		latebody.Stall(t, http.HandlerFunc(func(
+			response http.ResponseWriter, request *http.Request,
+		) {
+			_ = request.PostFormValue("Name")
+			visit := action.NewVisit(response, request, nil)
+			if err := visit.ReadBody(); err != want {
+				t.Errorf("%s: ReadBody = %v, want %v", contentType, err, want)
+			}
+		}), contentType, start)
 	}
 }

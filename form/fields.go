@@ -5,7 +5,7 @@ import (
 	"strings"
 	"time"
 
-	"amadan.net/rastrillo/rastrillo/internal/lookagain"
+	"amadan.net/rastrillo/rastrillo/internal/formbody"
 	"amadan.net/rastrillo/rastrillo/number"
 )
 
@@ -296,14 +296,16 @@ func (parsed *Parsed) parseText(field Field, value string) {
 	}
 }
 
-// parsedOf reads the body, and refuses the whole form when the person's
-// session was not found good again: with every value gone, a handler that
-// goes by OK would otherwise write blanks for someone who may be signed out.
+// formMemory is what net/http's own PostFormValue holds of a form's files.
+const formMemory = 32 << 20
+
+// parsedOf reads the body, and refuses the whole form when it did not
+// arrive whole or the person's session was not found good again: with every
+// value gone, a handler that goes by OK would otherwise write blanks.
 func parsedOf(request *http.Request) *Parsed {
 	parsed := newParsed()
-	_ = request.PostFormValue("")
-	if err := lookagain.After(request); err != nil {
-		_, parsed.errs[""] = lookagain.Answer(err)
+	if err := formbody.Parse(request, formMemory); err != nil {
+		_, parsed.errs[""] = formbody.Answer(err)
 	}
 	return parsed
 }

@@ -14,17 +14,15 @@ func Parse(r *http.Request, fields ...Field) *Parsed
 
 Reads and validates every declared field in one pass.
 
-It reads through `r.PostFormValue`, which parses the form on first use
-and caps nothing: a multipart post of any size is spooled to disk. In an
-action, use `visit.ReadForm`, which takes both kinds of form. In a plain
-handler, call [`view.ReadForm`](/docs/reference/view#readform) first for a
-URL-encoded form, as the generated actions do. For a multipart form, wrap
-`r.Body` in `http.MaxBytesReader`, then call `r.ParseMultipartForm` and
-[`sessions.StillSignedIn`](/docs/reference/sessions#sessions-that-end-meanwhile).
+It parses the form on first use and caps nothing: a multipart post of any size
+is spooled to disk. In an action, use `visit.ReadForm`. In a plain handler,
+call [`view.ReadForm`](/docs/reference/view#readform) first, as the generated
+actions do.
 
-If the person's session ended while the body arrived, `OK` is false and
-`Errors` has `signed out` under `""`. If that could not be looked up, it
-has `Something went wrong. Please try again.` there.
+If the form is malformed or did not arrive whole, `OK` is false and `Errors`
+has `Bad request.` under `""`. If the person's session ended while the body
+arrived, it has `signed out` there, and if that could not be looked up,
+`Something went wrong. Please try again.`
 
 ## Field and Kind
 

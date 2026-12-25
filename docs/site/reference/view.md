@@ -80,18 +80,36 @@ can do the same.
 func ReadForm(w http.ResponseWriter, r *http.Request) bool
 ```
 
-Limits the body to 1 MiB and parses it as a URL-encoded form. When it
-returns false it has answered, so return:
+Limits the body to 1 MiB and parses it as a URL-encoded or multipart form.
+When it returns false it has answered, so return:
 
-- 400 "Bad request." for a body it cannot read;
+- 400 "Bad request." for a form that is malformed, too large or did not arrive
+  whole;
 - 403 "signed out" when the person's session [ended while the body
   arrived](/docs/reference/sessions#sessions-that-end-meanwhile);
 - 500 "Something went wrong. Please try again." when the session could not
   be looked up again.
 
-Call it before any database work. Do not use it for `multipart/form-data`:
-every field then reads as blank. [Reading a form](/docs/reference/form#parse)
-says what to call instead. In an action, use [`visit.ReadForm`](/docs/reference/action#reading-a-form).
+Call it before any database work. In an action, use
+[`visit.ReadForm`](/docs/reference/action#reading-a-form).
+
+## RequireForm
+
+```go
+func RequireForm(limit int64) func(http.Handler) http.Handler
+```
+
+Middleware that gives the same answers as `ReadForm` before your handler runs.
+`limit` is the most bytes the form may have, and all of it is held in memory.
+Use it on each route whose handler reads fields with `r.FormValue` or
+`r.PostFormValue`, because they do not report a form that broke off.
+
+Put it after the middleware that decides who may post, such as `Require`, and
+before any middleware that reads the form. A body that is not a form gets a
+400. A GET, or a request without a body, goes through.
+
+Do not put it on a route that streams an upload, or on Rastrillo's own sign-in
+handlers. They read the body themselves.
 
 ## ParseID
 
