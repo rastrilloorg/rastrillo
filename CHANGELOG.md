@@ -8,7 +8,7 @@ This file starts at v0.23.0. Earlier releases are in the git history and their
 tags; nothing has been reconstructed for them, because a changelog written
 backwards from commits is a guess wearing a date.
 
-## Unreleased
+## v0.68.0
 
 **New: `view.RequireForm` stops a handler from saving a form that did not arrive whole.** Since v0.66.0, reading a form fails when the client sends nothing for about 20 seconds, or when the person's session ends while the form arrives. `r.FormValue` and `r.PostFormValue` do not report that, so your handler gets blank fields and can save them. If your handlers use either method, put `view.RequireForm` on each route that takes a form. Rastrillo does not add it for you:
 
