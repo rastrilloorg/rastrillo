@@ -230,7 +230,7 @@ func TestTheBackControlReusesHistoryWhenItCanProveWhatIsBehind(t *testing.T) {
 		}
 	})
 
-	t.Run("index, page, #fragment, back: the link is followed", func(t *testing.T) {
+	t.Run("index, page, #fragment, back: history reused", func(t *testing.T) {
 		ctx, done, _ := tab(t, rig, "")
 		defer done()
 		visit(t, ctx, rig.Origin+"/")
@@ -238,8 +238,11 @@ func TestTheBackControlReusesHistoryWhenItCanProveWhatIsBehind(t *testing.T) {
 		follow(t, ctx, "#section-link", `location.hash === "#part"`)
 		before := state(t, ctx)
 		follow(t, ctx, "#back", `location.pathname === "/" && document.activeElement.id === "nav-invoices"`)
-		if after := state(t, ctx); after.Len != before.Len+1 || after.Focus != "nav-invoices" {
-			t.Errorf("back from a fragment on the same page: %+v (before %+v); want the link followed (history +1) and focus on nav-invoices", after, before)
+		after := state(t, ctx)
+		if after.Len != before.Len || after.Focus != "nav-invoices" {
+			t.Errorf("back from a fragment on the same page: "+
+				"%+v (before %+v); want history unchanged and focus on "+
+				"nav-invoices", after, before)
 		}
 	})
 
@@ -512,11 +515,16 @@ func TestTheSlideKnowsWhichWayItIsGoing(t *testing.T) {
 				`location.pathname === "/invoices" && `+logged(5))
 			back(t, ctx, `location.pathname === "/orders" && `+logged(6))
 			back(t, ctx, `location.pathname === "/" && `+logged(7))
-			// A same-page fragment first, so the back control cannot
-			// reuse history and follows its link.
+			// The Navigation API taken away for the click, so the back
+			// control cannot reuse history and follows its link.
 			follow(t, ctx, "#nav-invoices",
 				`location.pathname === "/invoices" && `+logged(8))
-			follow(t, ctx, "#section-link", `location.hash === "#part"`)
+			if err := chromedp.Do(ctx, chromedp.Evaluate[chromedp.Void](
+				`Object.defineProperty(window, "navigation",
+					{configurable: true, value: undefined}), true`,
+			)); err != nil {
+				t.Fatal(err)
+			}
 			follow(t, ctx, "#back", `location.pathname === "/" && `+logged(9))
 			log, err := chromedp.Run(ctx, chromedp.Evaluate[string](`sessionStorage.getItem("reveal-log") ?? ""`))
 			if err != nil {
@@ -532,14 +540,20 @@ func TestTheSlideKnowsWhichWayItIsGoing(t *testing.T) {
 // TestALinkBesideTheBackControlIsNotTheBackControl: a page may put more
 // in the back strip than the back link (the gallery's display settings
 // menu sits at its inline end), and those links are ordinary links. A
-// click on one must not record a "back" for the slide, nor call
-// history.back() when the entry behind happens to be the same page: it
+// click on one must not record a "back" for the slide, nor go back
+// through history when the entry behind happens to be the same page: it
 // is followed, and history grows by one.
 func TestALinkBesideTheBackControlIsNotTheBackControl(t *testing.T) {
 	rig := harness.New(t, shellSite(t))
 	init := `(() => { const set = Storage.prototype.setItem, back = History.prototype.back;
 	  Storage.prototype.setItem = function (k, v) { if (k === "rst-shell-back") set.call(this, "__went_back", v); return set.call(this, k, v); };
-	  History.prototype.back = function () { sessionStorage.setItem("__history_back", "1"); return back.call(this); }; })()`
+	  History.prototype.back = function () {
+	    sessionStorage.setItem("__history_back", "1");
+	    return back.call(this); };
+	  const go = Navigation.prototype.traverseTo;
+	  Navigation.prototype.traverseTo = function (k) {
+	    sessionStorage.setItem("__history_back", "1");
+	    return go.call(this, k); }; })()`
 	ctx, done, thrown := tab(t, rig, init)
 	defer done()
 	// The entry behind /strip is the very page its menu link names, so
@@ -555,7 +569,9 @@ func TestALinkBesideTheBackControlIsNotTheBackControl(t *testing.T) {
 	var rec struct{ WentBack, HistoryBack string }
 	at(t, ctx, `JSON.stringify({WentBack: sessionStorage.getItem("__went_back") || "", HistoryBack: sessionStorage.getItem("__history_back") || ""})`, &rec)
 	if rec.WentBack != "" || rec.HistoryBack != "" {
-		t.Errorf("a menu link in the back strip was taken for the back control: recorded back %q, history.back called %q", rec.WentBack, rec.HistoryBack)
+		t.Errorf("a menu link in the back strip was taken for the back "+
+			"control: recorded back %q, went back through history %q",
+			rec.WentBack, rec.HistoryBack)
 	}
 	if after.Len != before.Len+1 {
 		t.Errorf("history %d -> %d after the menu link; want it followed (+1)", before.Len, after.Len)

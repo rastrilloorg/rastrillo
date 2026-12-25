@@ -197,6 +197,14 @@ body {
   line-height: 1.5;
 }
 
+/* No word alone on the last line. Short text evens its lines out, prose
+   only mends its last ones. text-wrap-style rather than text-wrap, which
+   would also undo a nowrap the text inherits; :where() leaves both to
+   any rule of the app's, so a <p> that is a label gets the later one,
+   the label's. A browser without it wraps as it always did. */
+:where(p, li, dd) { text-wrap-style: pretty; }
+:where(h1, h2, h3, h4, h5, h6, [rst-stat-label], [rst-empty-title], [rst-callout-body] > strong) { text-wrap-style: balance; }
+
 /* The content column every screen sits in. Your page markup emits this;
    no partial does. 64rem, widened from 52rem after the v2 page went
    live: 52rem is a reading measure, and this column holds list grids

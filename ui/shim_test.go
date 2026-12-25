@@ -455,8 +455,10 @@ func TestShellContract(t *testing.T) {
 		"pagereveal", "vt.types.add", `"back"`, `"forward"`,
 		"navigationType", `"traverse"`,
 		// 2. History reuse, only when proven. The Navigation API is read
-		// through a local (nav), so the call is spelled nav.entries().
-		"history.back()", "nav.entries()", "sameDocument", "e.button !== 0", "defaultPrevented",
+		// through a local (nav), so the calls are spelled nav.entries()
+		// and nav.traverseTo().
+		"nav.traverseTo(", "nav.entries()", "sameDocument",
+		"e.button !== 0", "defaultPrevented",
 		// 3. Focus return, record first, never while prerendering.
 		"rst-shell-return", "pageswap", "pagehide", "document.prerendering", "decodeURIComponent", "sessionStorage",
 		// What it reads.

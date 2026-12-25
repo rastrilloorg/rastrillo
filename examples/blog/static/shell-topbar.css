@@ -279,6 +279,32 @@
    the shared ones, and keeps its Menu card on a phone. */
 @keyframes rst-shell-flash { from { background: var(--rst-accent-soft); } }
 
+/* A menu that is a page: the index's rows, in a page's own content, for
+   a tree with more than two levels. Drawn at every width, because a
+   menu's address can be opened on a desktop, so these cannot be the
+   index's rules, which live in its phone query. Unlike the index's, a
+   row is padded, so a label of two lines keeps clear of the borders. */
+[rst-shell-rows] { display: flex; flex-direction: column; }
+[rst-shell-rows][hidden], [rst-shell-rows] > a[hidden] { display: none; }
+[rst-shell-rows] > a { align-items: center; background: var(--rst-surface); border: 1px solid var(--rst-line); border-block-start-width: 0; border-radius: 0; box-sizing: border-box; color: var(--rst-text); display: flex; font-size: 1rem; font-weight: 450; gap: var(--rst-sp-3); min-block-size: 3rem; overflow-wrap: anywhere; padding-block: 0.5rem; padding-inline: 1rem 0.75rem; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+[rst-shell-rows] > a:first-child, [rst-shell-rows] > [rst-shell-group] + a { border-block-start-width: 1px; border-start-end-radius: var(--rst-radius); border-start-start-radius: var(--rst-radius); }
+[rst-shell-rows] > a:last-child { border-end-end-radius: var(--rst-radius); border-end-start-radius: var(--rst-radius); }
+[rst-shell-rows] > a:has(+ [rst-shell-group]) { border-end-end-radius: var(--rst-radius); border-end-start-radius: var(--rst-radius); }
+[rst-shell-rows] > a::after { block-size: 0.5rem; border-right: 2px solid var(--rst-text-faint); border-top: 2px solid var(--rst-text-faint); content: ""; flex: none; inline-size: 0.5rem; margin-inline-start: auto; transform: rotate(45deg); }
+[rst-shell-rows] > a > .icon { block-size: 1rem; flex: none; inline-size: 1rem; }
+[dir="rtl"] [rst-shell-rows] > a::after, [rst-shell-rows][dir="rtl"] > a::after { transform: rotate(-135deg); }
+@media (hover: hover) {
+  [rst-shell-rows] > a:hover { background: var(--rst-tint-hover, var(--rst-accent-soft)); }
+}
+[rst-shell-rows] > a:active { background: var(--rst-tint-press, var(--rst-accent-soft)); }
+[rst-shell-rows] > a:focus-visible { outline: 2px solid var(--rst-accent); outline-offset: -2px; }
+[rst-shell-rows] > a:target { animation: rst-shell-flash 1.4s ease-out; }
+[rst-shell-rows] > [rst-shell-group] { margin-block: var(--rst-sp-5) var(--rst-sp-2); overflow-wrap: anywhere; padding-inline: 1rem; }
+[rst-shell-rows] > [rst-shell-group]:first-child { margin-block-start: 0; }
+@media (prefers-reduced-motion: reduce) {
+  [rst-shell-rows] > a:target { animation: none; }
+}
+
 /* ── Target floors, at every width ──────────────────────────────────
    Every interactive idiom is at least --rst-target on both axes: 32px
    on a desktop with a mouse, --rst-tap (44px) on a small or touch

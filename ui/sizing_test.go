@@ -401,6 +401,8 @@ var tapExempt = map[string]string{
 	".rst-lrow > a.rst-person":   "the class spelling of the same stretched person link",
 	"[rst-no-match] a":           "a link in running text, WCAG 2.5.8's inline exception (spec §1.4, Exempt)",
 	".rst-sr-only:focus-visible": "the hidden search submit: it exists for the keyboard and un-hides on focus; no pointer reaches it",
+	"[rst-shell-rows] > a": "a menu page's 3rem rows, over the floor: " +
+		"no partial here draws one, and Fiesta's own tests measure them",
 	"[rst-row] a": "only turns off the tap highlight on a row's links, " +
 		"each sized as the stretched or inline link it is",
 }

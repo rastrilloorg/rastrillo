@@ -198,6 +198,12 @@
   [rst-stats~="pairs"] > [rst-stat]:nth-child(n+3) {
     border-block-start: 1px solid var(--rst-line);
   }
+  /* An odd one out fills its line: half a line left empty reads as a
+     stat that failed to load, under half a hairline. Not beside a hidden
+     stat, which :nth-child still counts. */
+  [rst-stats~="pairs"]:not(:has(> [hidden], > .rst-m-hide)) > [rst-stat]:nth-child(odd):last-child {
+    grid-column: 1 / -1;
+  }
 }
 
 /* ── The structural idioms: box, list grid, row-menu, dropdown, ftok ── */

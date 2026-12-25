@@ -23391,7 +23391,6 @@ names ui/shell_scheme_test.go TestTheSchemeSwitchRoundTripsWithoutScripts/n 1
 names ui/shell_scheme_test.go TestTheSchemeSwitchRoundTripsWithoutScripts/p 2
 names ui/shell_scheme_test.go TestTheSchemeSwitchRoundTripsWithoutScripts/r 1
 names ui/shell_scheme_test.go TestTheSchemeSwitchRoundTripsWithoutScripts/w 1
-columns ui/shelljs_browser_test.go 0441879f1f08 1
 columns ui/shelljs_browser_test.go 07575924adf0 1 rewritten by the chromedp v0.21 port, no wider than the recorded line it replaced
 columns ui/shelljs_browser_test.go 0792e24895a3 1
 columns ui/shelljs_browser_test.go 0f2d0e3f0ca9 1
@@ -23401,7 +23400,6 @@ columns ui/shelljs_browser_test.go 1445e4746abe 1
 columns ui/shelljs_browser_test.go 1c3806491944 1
 columns ui/shelljs_browser_test.go 209b4ee0f804 1
 columns ui/shelljs_browser_test.go 230315e7c72e 1
-columns ui/shelljs_browser_test.go 231be343427c 1
 columns ui/shelljs_browser_test.go 2788c4bd8167 1
 columns ui/shelljs_browser_test.go 2ad2cbe8d0c0 1
 columns ui/shelljs_browser_test.go 2dc63c3d0bf0 1
@@ -23409,7 +23407,6 @@ columns ui/shelljs_browser_test.go 344e81252513 1
 columns ui/shelljs_browser_test.go 362781f01697 1
 columns ui/shelljs_browser_test.go 39d88a28a0e6 1
 columns ui/shelljs_browser_test.go 437701cd23b1 1
-columns ui/shelljs_browser_test.go 4537f118eb19 1
 columns ui/shelljs_browser_test.go 504c9fe7400b 1 rewritten by the chromedp v0.21 port, no wider than the recorded line it replaced
 columns ui/shelljs_browser_test.go 57e5899ea726 1
 columns ui/shelljs_browser_test.go 6620ccac3c3b 1
@@ -23425,7 +23422,6 @@ columns ui/shelljs_browser_test.go 83f12672b6ef 1
 columns ui/shelljs_browser_test.go 88661777350e 1
 columns ui/shelljs_browser_test.go 8aeab57e9bc2 1
 columns ui/shelljs_browser_test.go 8c71840ce7fd 1
-columns ui/shelljs_browser_test.go 8ddd05ac4a69 1
 columns ui/shelljs_browser_test.go 906ada5b4f51 1
 columns ui/shelljs_browser_test.go 91086dbc3160 3
 columns ui/shelljs_browser_test.go 9e9310a55bb4 1
@@ -23435,7 +23431,6 @@ columns ui/shelljs_browser_test.go a7c4d57c112c 1
 columns ui/shelljs_browser_test.go aa8ff5c8ce28 1
 columns ui/shelljs_browser_test.go abc1f89fd256 1
 columns ui/shelljs_browser_test.go b4bf7f7d7342 1
-columns ui/shelljs_browser_test.go b6b158e080a3 1
 columns ui/shelljs_browser_test.go b984275722cc 1
 columns ui/shelljs_browser_test.go ba265823f9b1 1
 columns ui/shelljs_browser_test.go bbda6c643dbb 1 rewritten by the chromedp v0.21 port, no wider than the recorded line it replaced
@@ -23465,7 +23460,6 @@ names ui/shelljs_browser_test.go shellSite/w 3
 names ui/shelljs_browser_test.go state/s 1
 names ui/shelljs_browser_test.go tab/c 1
 names ui/shelljs_browser_test.go tab/e 1
-columns ui/shim_test.go 115ff74a88a9 1
 columns ui/shim_test.go 1b1613515e27 1
 columns ui/shim_test.go 21a88aa05b01 1
 columns ui/shim_test.go 2787616dffb5 1
