@@ -48,8 +48,8 @@ func sboms(tag string) []string {
 }
 
 // TestReleaseFilesStartAfterTheCut checks where SBOMs and signatures
-// begin. Every published release is permanent on amadan, and its
-// checksums.txt lists only the files it has: if an older tag were
+// begin. A published release's files cannot be replaced on amadan, and
+// its checksums.txt lists only the files it has: if an older tag were
 // expected to carry an SBOM, release-check would call every release
 // incomplete and release would try to add files that checksums.txt
 // does not cover. A later tag that lacks one must be reported.

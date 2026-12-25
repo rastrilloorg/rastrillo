@@ -606,12 +606,13 @@ mirror-check:
 # 1Password); SIGN= with no value releases a tag from before signing.
 # The tag is read as "$$TAG", never pasted into the line, where a
 # backtick in it would run; -- keeps a TAG like -check from reading as
-# a flag.
+# a flag. DRY=1 rehearses without publishing, with the Go version above;
+# the script run by hand can take another, and then its files differ.
 SIGN ?= hack/sign-ssh.sh
 release: export TAG := $(TAG)
 release: | $(BIN)/tmp
 	@test -n "$$TAG" || { echo "usage: make release TAG=vX.Y.Z"; exit 2; }
-	hack/release.sh $(if $(SIGN),-sign '$(SIGN)') -- "$$TAG"
+	hack/release.sh $(if $(DRY),-n) $(if $(SIGN),-sign '$(SIGN)') -- "$$TAG"
 
 release-check:
 	@hack/release.sh -check

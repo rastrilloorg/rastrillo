@@ -74,9 +74,26 @@ a CycloneDX SBOM, plus one SBOM for the module. `release`
 pushes the tag to the mirror if it is not there yet, then publishes on
 each forge that lacks it, so it is safe to re-run after a failure.
 
-amadan cannot delete a release or edit its notes. Get the CHANGELOG
-section right before you tag; `hack/release.sh -n vX.Y.Z` builds
-everything and prints where, without publishing.
+Get the CHANGELOG section right before you tag, and rehearse with
+`make release TAG=vX.Y.Z DRY=1`. For a tag neither forge has released,
+it builds and signs everything and prints where, without publishing. Go
+through `make`, which sets the Go version: `hack/release.sh -n` on its
+own can build with another, and then its files are not the ones you
+would publish.
+
+If a published release is wrong:
+
+- **Its notes:** `amadan release edit vX.Y.Z -notes-file F`, at any
+  time, and `gh release edit vX.Y.Z --notes-file F` for the mirror.
+  Correct the CHANGELOG on `main` too.
+- **Its files, within the hour:** `amadan release undo vX.Y.Z`, which
+  works only if nobody has downloaded a file. Delete the mirror's
+  release too, `gh release delete vX.Y.Z`, before you run `make release`
+  again: it copies the files a complete forge has to the other.
+- **Its files, if undo is refused:** tag a new version. If they are
+  dangerous, stop both downloads: an owner runs `amadan release withdraw
+  vX.Y.Z -reason "..."`, and the mirror's release is deleted as above. A
+  withdrawn tag can never be released on amadan again.
 
 Releases after v0.47.0 are signed with the release key, an SSH key in
 1Password's "Rastrillo Release" vault (discussion #417). Make the tag

@@ -30,8 +30,9 @@
 # both signatures, and the tag's is checked before anything publishes.
 # -n -sign and -try-sign really sign, without publishing.
 #
-# amadan has no verb to delete a release, edit its notes or replace a
-# file, so a wrong release there is permanent. Everything that can fail
+# amadan can edit a release's notes, but not replace a file, and it
+# undoes a release only within an hour and before the first download. So
+# wrong files are as good as permanent. Everything that can fail
 # runs before the first publish: the tag must be on origin, the notes
 # must be non-empty, and every binary must be built from the signed
 # commit's source (vouch).
