@@ -567,6 +567,9 @@ func structured(t *testing.T, result *sdk.CallToolResult) map[string]any {
 	if err := decoder.Decode(&parsed); err != nil {
 		t.Fatalf("text block %q is not a JSON object: %v", text, err)
 	}
+	if _, err := decoder.Token(); err != io.EOF {
+		t.Fatalf("text block %q goes on after its object: %v", text, err)
+	}
 	if !reflect.DeepEqual(result.StructuredContent, any(parsed)) {
 		t.Errorf("structuredContent %#v, text block %s",
 			result.StructuredContent, text)
