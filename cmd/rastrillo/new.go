@@ -346,7 +346,7 @@ func writeSingle(options newOpts) error {
 // with. Bump them together with the root go.mod, like
 // rastrilloFallbackVersion is bumped per release.
 const (
-	chiPinnedVersion  = "v5.3.2"
+	chiPinnedVersion  = "v5.5.0"
 	gormPinnedVersion = "v1.31.2"
 )
 

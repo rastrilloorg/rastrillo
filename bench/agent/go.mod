@@ -9,7 +9,7 @@ require (
 	github.com/mibk/dupl v1.1.0
 	github.com/uudashr/gocognit v1.3.0
 	golang.org/x/mod v0.44.0
-	golang.org/x/tools v0.53.0
+	golang.org/x/tools v0.54.0
 	mvdan.cc/sh/v3 v3.13.1
 )
 

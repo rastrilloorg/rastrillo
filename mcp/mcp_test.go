@@ -160,7 +160,7 @@ func TestToolName(t *testing.T) {
 	}
 }
 
-// TestProtocolVersions pins what go-sdk v1.8.0 answers, so a bump that
+// TestProtocolVersions pins what go-sdk v1.9.1 answers, so a bump that
 // changes the negotiation fails here rather than in a client.
 func TestProtocolVersions(t *testing.T) {
 	url := serve(t, testConfig(), bookmarks()...)

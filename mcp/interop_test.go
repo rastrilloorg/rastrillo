@@ -448,7 +448,7 @@ func checkMemoriaCreate(t *testing.T) {
 	session, _ := connect(t, rig.url, connectedToken, "2025-06-18")
 	arguments := json.RawMessage(createArguments(t, nil))
 	got := structured(t, callTool(t, session, "notes_create", arguments))
-	want := map[string]any{"id": float64(42), "indexed": true}
+	want := map[string]any{"id": json.Number("42"), "indexed": true}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("notes_create answered %v, want %v", got, want)
 	}

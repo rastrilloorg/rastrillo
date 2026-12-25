@@ -12,7 +12,7 @@ require (
 	// The kit and the shared files. It can raise the SQLite driver above
 	// the one that Rastrillo's own go.mod names.
 	amadan.net/rastrillo/spec v0.1.0
-	github.com/go-chi/chi/v5 v5.3.2
+	github.com/go-chi/chi/v5 v5.5.0
 	golang.org/x/net v0.65.0
 	gorm.io/gorm v1.31.2
 )
@@ -29,8 +29,8 @@ require (
 	github.com/mattn/go-isatty v0.0.24 // indirect
 	github.com/ncruces/go-strftime v1.1.0 // indirect
 	github.com/remyoudompheng/bigfft v0.0.0-20230129092748-24d4a6f8daec // indirect
-	github.com/tdewolff/minify/v2 v2.24.19 // indirect
-	github.com/tdewolff/parse/v2 v2.8.16 // indirect
+	github.com/tdewolff/minify/v2 v2.25.0 // indirect
+	github.com/tdewolff/parse/v2 v2.25.0 // indirect
 	golang.org/x/sys v0.51.0 // indirect
 	golang.org/x/text v0.45.0 // indirect
 	gorm.io/plugin/dbresolver v1.6.2 // indirect

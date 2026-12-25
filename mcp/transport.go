@@ -19,13 +19,14 @@ import (
 // is seen here exactly where the SDK would see one.
 const jsonSpace = " \t\r\n"
 
-// methodListen opens a stream whatever JSONResponse says (go-sdk v1.8.0
-// mcp/streamable.go:1678-1683).
+// methodListen opens a stream whatever JSONResponse says (go-sdk v1.9.1
+// mcp/streamable.go:1843-1848).
 const methodListen = "subscriptions/listen"
 
-// maxExactID is the largest integer a float64 holds exactly, 2^53-1.
-// The SDK reads a numeric id through one (go-sdk v1.8.0
-// internal/jsonrpc2/messages.go:30), so a larger id would be rounded.
+// maxExactID is the largest safe integer in JavaScript, 2^53-1. The SDK
+// keeps an id exact up to an int64 and rounds the rest (go-sdk v1.9.1
+// internal/jsonrpc2/messages.go, MakeID), but a JavaScript client can
+// round any integer larger than this, so ids stop here.
 const maxExactID = 1<<53 - 1
 
 // msgInexactID answers such an id. It is a protocol error, read by the
@@ -127,10 +128,10 @@ func streamed(body []byte) (refusal, bool) {
 	}, true
 }
 
-// inexactID reports whether the message has a numeric id the SDK would
-// round, read from the raw token and never through a float64. Every id
-// member counts, as a decoder may keep any one of duplicates; a body
-// that does not parse is left to the SDK to refuse.
+// inexactID reports whether the message has a numeric id that the SDK or
+// the client could round, read from the raw token and never through a
+// float64. Every id member counts, as a decoder may keep any one of
+// duplicates; a body that does not parse is left to the SDK to refuse.
 func inexactID(body []byte) bool {
 	decoder := jsontext.NewDecoder(bytes.NewReader(body),
 		jsontext.AllowDuplicateNames(true), jsontext.AllowInvalidUTF8(true))

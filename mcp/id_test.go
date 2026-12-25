@@ -33,8 +33,8 @@ func countedGet(t *testing.T) (string, *atomic.Int64) {
 	return serve(t, testConfig(), descriptors...), invoked
 }
 
-// The SDK reads a numeric id through a float64, so an id past 2^53 would
-// run the call and answer it under another id.
+// A rounded id would run the call and answer it under another id. The SDK
+// rounds past an int64, and a JavaScript client past 2^53.
 func TestInexactIDIsRefused(t *testing.T) {
 	for _, id := range []string{
 		"9007199254740993", "-9007199254740993", "9007199254740992",
