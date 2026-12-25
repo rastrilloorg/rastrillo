@@ -560,8 +560,11 @@ func structured(t *testing.T, result *sdk.CallToolResult) map[string]any {
 	if result.IsError {
 		t.Fatalf("result is a tool error: %s", text)
 	}
+	// The SDK hands a client numbers as json.Number, so read them so here.
 	var parsed map[string]any
-	if err := json.Unmarshal([]byte(text), &parsed); err != nil {
+	decoder := json.NewDecoder(strings.NewReader(text))
+	decoder.UseNumber()
+	if err := decoder.Decode(&parsed); err != nil {
 		t.Fatalf("text block %q is not a JSON object: %v", text, err)
 	}
 	if !reflect.DeepEqual(result.StructuredContent, any(parsed)) {
