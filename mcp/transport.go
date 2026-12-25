@@ -23,10 +23,10 @@ const jsonSpace = " \t\r\n"
 // mcp/streamable.go:1843-1848).
 const methodListen = "subscriptions/listen"
 
-// maxExactID is the largest integer a float64 holds exactly, 2^53-1.
-// The SDK keeps an id exact up to an int64 and rounds the rest through a
-// float64 (go-sdk v1.9.1 internal/jsonrpc2/messages.go:MakeID), but a
-// JavaScript client rounds from here on, so this is where ids stop.
+// maxExactID is the largest safe integer in JavaScript, 2^53-1. The SDK
+// keeps an id exact up to an int64 and rounds the rest (go-sdk v1.9.1
+// internal/jsonrpc2/messages.go, MakeID), but a JavaScript client can
+// round any integer larger than this, so ids stop here.
 const maxExactID = 1<<53 - 1
 
 // msgInexactID answers such an id. It is a protocol error, read by the
@@ -129,9 +129,9 @@ func streamed(body []byte) (refusal, bool) {
 }
 
 // inexactID reports whether the message has a numeric id that the SDK or
-// the client could round, read from the raw token and never through a float64. Every id
-// member counts, as a decoder may keep any one of duplicates; a body
-// that does not parse is left to the SDK to refuse.
+// the client could round, read from the raw token and never through a
+// float64. Every id member counts, as a decoder may keep any one of
+// duplicates; a body that does not parse is left to the SDK to refuse.
 func inexactID(body []byte) bool {
 	decoder := jsontext.NewDecoder(bytes.NewReader(body),
 		jsontext.AllowDuplicateNames(true), jsontext.AllowInvalidUTF8(true))
