@@ -8,14 +8,14 @@ This file starts at v0.23.0. Earlier releases are in the git history and their
 tags; nothing has been reconstructed for them, because a changelog written
 backwards from commits is a guess wearing a date.
 
-## Unreleased
+## v0.67.0
 
 **Changed: Rastrillo uses Fiesta 2.7.0.** An existing app gets these changes when it upgrades and runs `rastrillo doctor -fix`.
 
 - On a phone, the back link returns to your last visit to the page above, even if you opened other pages in between. Before, it could open a second copy of that page.
 - Headings, stat labels and paragraphs are much less likely to leave one word alone on their last line, so some text wraps in a different place. If you compare screenshots in your tests, expect differences.
-- In a stat band marked `pairs`, an odd stat at the end fills its line on a phone.
-- A menu can now open another menu on a phone. Add `rst-shell-level` to say how deep a page is, and use `<nav rst-shell-rows>` for a menu inside a page. Pages without a level work as they did before.
+- In a stat band marked `pairs`, an odd stat at the end fills its line on a phone, unless the band has a hidden stat.
+- A menu can now open another menu on a phone. Add `rst-shell-level` to say how deep a page is, and use `<nav rst-shell-rows>` for a menu inside a page. Pages without a level slide as they did before.
 
 ## v0.66.0
 
