@@ -8,6 +8,22 @@ This file starts at v0.23.0. Earlier releases are in the git history and their
 tags; nothing has been reconstructed for them, because a changelog written
 backwards from commits is a guess wearing a date.
 
+## Unreleased
+
+**Changed: Rastrillo uses chi v5.5.0.** Your app gets it when you upgrade. Check these if your app uses them:
+
+- `middleware.ClientIPFromXFF` with no arguments now stops your app when it starts. Pass your proxy's address ranges.
+- `middleware.ClientIPFromXFF` with address ranges now ignores `X-Forwarded-For` from a client outside them, and uses that client's own address.
+- `middleware.Sunset` no longer sends the `Deprecation` header. To send it, add `middleware.Deprecation`, which writes the date in a new format. With a zero date, your app now stops when it starts.
+- Mounting a router onto itself, or onto one it was made from with `With` or `Group`, now stops your app when it starts.
+
+**Changed: Rastrillo uses version 1.9.1 of the MCP Go SDK.** The JSON your tools return stays the same.
+
+- If your Go code or tests use the SDK's client, numbers in `StructuredContent` are now `json.Number`, not `float64`.
+- That client no longer follows a redirect to another origin or HTTP method. Give it the final address.
+- If a tool's input schema uses `x-mcp-header`, check that your app still starts. The SDK now refuses it in more places, such as inside `items` or `$defs`.
+- A request that repeats the `Mcp-Protocol-Version` header now gets a 400.
+
 ## v0.67.0
 
 **Changed: Rastrillo uses Fiesta 2.7.0.** An existing app gets these changes when it upgrades and runs `rastrillo doctor -fix`.
