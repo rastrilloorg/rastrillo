@@ -17,6 +17,7 @@ r.With(view.RequireForm(1 << 20)).Post("/notes", createNote)
 ```
 
 - Actions that call `visit.ReadForm`, and the pages that `rastrillo generate` writes, do not need it. Nor do Rastrillo's own sign-in pages.
+- It holds the whole form in memory, up to the limit you give, and answers a body that is not a form with a 400. Leave it off a route that also takes JSON, or that streams an upload.
 
 **Fixed: `form.Parse` refuses a form that did not arrive whole.** It read the missing fields as blank, so with no required field `OK` was true and your handler could save the blanks. Now `OK` is false, and `Errors` has `Bad request.` under `""`. A malformed form is refused the same way.
 
@@ -28,15 +29,18 @@ r.With(view.RequireForm(1 << 20)).Post("/notes", createNote)
 
 - `middleware.ClientIPFromXFF` with no arguments now stops your app when it starts. Pass your proxy's address ranges.
 - `middleware.ClientIPFromXFF` with address ranges now ignores `X-Forwarded-For` from a client outside them, and uses that client's own address.
-- `middleware.Sunset` no longer sends the `Deprecation` header. To send it, add `middleware.Deprecation`, which writes the date in a new format. With a zero date, your app now stops when it starts.
+- `middleware.Sunset` no longer sends the `Deprecation` header. To send it, add `middleware.Deprecation`, which writes the date in a new format. With a zero date, your app now stops when it starts. A date in another time zone is now converted to UTC.
 - Mounting a router onto itself, or onto one it was made from with `With` or `Group`, now stops your app when it starts.
+- `middleware.Maybe` now builds the middleware you give it once, not on every request. If that middleware keeps anything between requests, it is now shared.
+- `middleware.ContentCharset` now lets a request without a body through, and accepts a charset in quotes.
+- `middleware.SupressNotFound` no longer changes the request's own route while it looks for a match. Check your routes if you use it with mounted routers.
 
 **Changed: Rastrillo uses version 1.9.1 of the MCP Go SDK.** The JSON your tools return stays the same.
 
 - If your Go code or tests use the SDK's client, numbers in `StructuredContent` are now `json.Number`, not `float64`.
-- That client no longer follows a redirect to another origin or HTTP method. Give it the final address.
+- That client no longer follows a redirect to another origin or HTTP method, apart from HTTP to HTTPS on the same host. Give it the final address.
 - If a tool's input schema uses `x-mcp-header`, check that your app still starts. The SDK now refuses it in more places, such as inside `items` or `$defs`.
-- A request that repeats the `Mcp-Protocol-Version` header now gets a 400.
+- A request that repeats the `Mcp-Protocol-Version` header now gets a 400. From protocol version 2026-07-28, so does one that repeats `Mcp-Method`, `Mcp-Name` or an `Mcp-Param-` header.
 
 ## v0.67.0
 

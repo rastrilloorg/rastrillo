@@ -93,6 +93,10 @@ When it returns false it has answered, so return:
 Call it before any database work. In an action, use
 [`visit.ReadForm`](/docs/reference/action#reading-a-form).
 
+If middleware has already parsed the form, for example with `r.FormValue`,
+`ReadForm` uses that result. A form that broke off is still refused, but one
+that is malformed or over the limit is not.
+
 ## RequireForm
 
 ```go
