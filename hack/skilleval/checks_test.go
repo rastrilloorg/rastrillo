@@ -201,6 +201,14 @@ func TestChecks(t *testing.T) {
 		{"expenses through the scaffold's owned seam", "expenses", map[string]string{
 			"internal/app/handlers.go": "package app\n\nfunc list() { q := a.owned(r).Find(&es); f := form.Field{Kind: form.Money} }\n",
 		}, true},
+		{"expenses through the owned seam in an action", "expenses",
+			map[string]string{"internal/app/handlers.go": `package app
+
+func list() {
+	q := app.owned(visit.Request()).Find(&es)
+	f := form.Field{Kind: form.Money}
+}
+`}, true},
 		{"expenses manifest replacing the scaffold's account page", "expenses", map[string]string{
 			"internal/app/auth.go":   "package app\n\nfunc (a *app) owned(r *http.Request) *gorm.DB { return scope.OwnedBy(a.db.G, \"owner\", ownerOf(r)) }\n",
 			"manifest/expenses.toml": "scope = \"user\"\n[[fields]]\nkind = \"money\"\n",

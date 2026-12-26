@@ -265,6 +265,7 @@ go-only   internal/basepathe2e   tests Go apps
 go-only   internal/checkconfig/guardtest  tests a Go package
 go-only   internal/joinedcss     tests a Go package
 go-only   internal/scaffoldcheck tests new Go apps
+go-only   internal/skillreference tests of skill/reference.md
 go-only   internal/tablerows     helps Go tests
 go-only   locales/localestest/crosspack  tests a Go package
 go-only   locales/localestest/gallery  tests a Go package

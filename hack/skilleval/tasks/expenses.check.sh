@@ -4,7 +4,7 @@
 # that page would lose a marker for each one it adds; left out, a
 # handler added there would not count. So auth.go counts on its own,
 # and only what it gained.
-own='scope\.Owned(By)?\(|\.owned\(r\)|scope *= *"user"'
+own='scope\.Owned(By)?\(|\.owned\((r|request|visit\.Request\(\))\)|scope *= *"user"'
 skip=auth.go; rest=$(gained "$own" internal manifest); skip=
 only=auth.go; inauth=$(gained "$own" internal); only=
 [ "$inauth" -lt 0 ] && inauth=0

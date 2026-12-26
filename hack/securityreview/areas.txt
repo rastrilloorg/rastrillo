@@ -166,6 +166,7 @@ skip internal/checkconfig/guardtest test of the guard
 skip internal/joinedcss tests only
 skip internal/latebody test helper
 skip internal/scaffoldcheck tests of scaffolded apps
+skip internal/skillreference tests only
 skip internal/tablerows test helper
 skip locales/localestest/crosspack locale fallback tests
 skip locales/localestest/gallery locale fallback tests

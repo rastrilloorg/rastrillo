@@ -22,6 +22,7 @@ Read the topic first, not the source:
 
 | Before you... | read |
 |---|---|
+| write an app's code: signatures, and what the framework does by itself | `skill/reference.md` |
 | port an app here, or answer doubts about the move: tenancy, lock-in, rich UI | `skill/port.md` |
 | write your own JavaScript: drag and drop, a library, a build step | `skill/scripts.md` |
 | write or change any Go code: names, function and file size, comments, an action's shape | `skill/code.md` |

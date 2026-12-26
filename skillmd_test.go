@@ -302,8 +302,8 @@ const (
 	// Raised on 2026-12-17 for the origin guard, which a page group
 	// without it gives no link previews, and for asking whose logo an
 	// app should carry: a bare app has no AGENTS.md to say so. That
-	// took it to 10,083.
-	skillCoreBudget = 10_100
+	// took it to 10,083; skill/reference.md's row took it to 10,198.
+	skillCoreBudget = 10_200
 	// skillTopicBudget is per topic file. A topic that outgrows it
 	// splits in two, each with its own index line.
 	skillTopicBudget = 9_000
@@ -372,9 +372,7 @@ func skillFiles(t *testing.T) map[string]string {
 	return files
 }
 
-// TestSkillStaysWithinBudget makes the budgets mechanical rather than
-// remembered: several release evenings ended with a wc -c dance after
-// an edit nudged the single file a few bytes over.
+// Without this, release evenings ended in a wc -c dance over a few bytes.
 func TestSkillStaysWithinBudget(t *testing.T) {
 	for p, s := range skillFiles(t) {
 		budget := skillTopicBudget
@@ -385,6 +383,8 @@ func TestSkillStaysWithinBudget(t *testing.T) {
 			budget = skillPartialsBudget
 		case "skill/security.md":
 			budget = skillSecurityBudget
+		case "skill/reference.md":
+			budget = 14_000 // internal/skillreference says why
 		}
 		if len(s) > budget {
 			t.Errorf("%s is %d bytes, %d over its %d budget: move detail into a topic, or split the topic",
