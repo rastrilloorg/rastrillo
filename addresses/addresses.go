@@ -9,7 +9,8 @@ package addresses
 import "context"
 
 // Suggestion is one address a search found: the provider's id for it,
-// and the line a person reads.
+// and the line a person reads. An ID is letters, digits, "-" and "_", at
+// most 512 of them; one with anything else in it is not offered.
 type Suggestion struct {
 	ID   string `json:"id"`
 	Text string `json:"text"`

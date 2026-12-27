@@ -5,6 +5,8 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"net/url"
+	"regexp"
 	"strings"
 	"unicode/utf8"
 )
@@ -74,8 +76,7 @@ func (search *Search) Suggest(
 		answer(response, http.StatusOK, suggestions{[]Suggestion{}, ""})
 		return
 	}
-	if !search.options.Allow(request) {
-		answer(response, http.StatusTooManyRequests, struct{}{})
+	if !search.spend(response, request) {
 		return
 	}
 	found, err := search.options.Provider.Suggest(request.Context(), Query{
@@ -85,13 +86,18 @@ func (search *Search) Suggest(
 		Country:  countryCode(asked.Get("country")),
 	})
 	if err != nil {
-		search.failed(response, request, "suggest", err)
+		search.failed(response, request, "suggest", err, text)
 		return
 	}
 	out := suggestions{Suggestions: []Suggestion{}}
-	out.Suggestions = append(out.Suggestions,
-		found[:min(len(found), mostSuggestions)]...)
-	if len(found) > 0 {
+	for _, each := range found {
+		// Details would refuse any other id once it was chosen.
+		if token(each.ID, longestID) &&
+			len(out.Suggestions) < mostSuggestions {
+			out.Suggestions = append(out.Suggestions, each)
+		}
+	}
+	if len(out.Suggestions) > 0 {
 		out.Credit = search.options.Provider.Credit()
 	}
 	answer(response, http.StatusOK, out)
@@ -107,8 +113,7 @@ func (search *Search) Details(
 		answer(response, http.StatusBadRequest, struct{}{})
 		return
 	}
-	if !search.options.Allow(request) {
-		answer(response, http.StatusTooManyRequests, struct{}{})
+	if !search.spend(response, request) {
 		return
 	}
 	found, err := search.options.Provider.Details(request.Context(), Choice{
@@ -117,22 +122,50 @@ func (search *Search) Details(
 		Language: search.options.Language(request),
 	})
 	if err != nil {
-		search.failed(response, request, "details", err)
+		search.failed(response, request, "details", err, id)
 		return
 	}
 	answer(response, http.StatusOK, found)
 }
 
+// spend asks Allow for one lookup, and answers when there is none. A page
+// that has hung up already is waiting for nothing worth paying for.
+func (search *Search) spend(
+	response http.ResponseWriter, request *http.Request,
+) bool {
+	if request.Context().Err() != nil {
+		return false
+	}
+	if !search.options.Allow(request) {
+		answer(response, http.StatusTooManyRequests, struct{}{})
+		return false
+	}
+	return true
+}
+
 // failed is a 502, which the page takes as nothing found. A page that has
 // moved on to a newer search hung up on this one, and that is not news.
 func (search *Search) failed(
-	response http.ResponseWriter, request *http.Request, what string, err error,
+	response http.ResponseWriter, request *http.Request, what string,
+	err error, sent string,
 ) {
 	if request.Context().Err() == nil {
 		search.options.Logger.Warn("address search failed",
-			"asking", what, "err", err)
+			"asking", what, "err", without(sent, err.Error()))
 	}
 	answer(response, http.StatusBadGateway, struct{}{})
+}
+
+// without takes what a person sent out of a provider's error, which may
+// quote the request it made.
+func without(sent, message string) string {
+	for _, form := range []string{
+		sent, url.QueryEscape(sent), url.PathEscape(sent),
+	} {
+		message = regexp.MustCompile(`(?i)`+regexp.QuoteMeta(form)).
+			ReplaceAllLiteralString(message, "[removed]")
+	}
+	return message
 }
 
 // answer never lets one person's search be kept by a cache.

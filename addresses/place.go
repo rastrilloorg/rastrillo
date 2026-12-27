@@ -49,6 +49,11 @@ func (place googlePlace) pieces() []string {
 func (place googlePlace) address() Address {
 	countryName, country := place.part("country")
 	postcode, _ := place.part("postal_code")
+	city := place.city(country, postcode)
+	if plus, _ := place.part("postal_code_suffix"); country == "US" &&
+		postcode != "" && plus != "" {
+		postcode += "-" + plus
+	}
 	region, code := place.region(country)
 	if !shortCode.MatchString(code) {
 		code = ""
@@ -57,7 +62,7 @@ func (place googlePlace) address() Address {
 	return Address{
 		Lines: place.lines(code),
 		Line1: line1, Line2: line2,
-		City:   place.city(postcode, region),
+		City:   city,
 		Region: region, RegionCode: code,
 		Postcode: postcode,
 		Country:  countryCode(country), CountryName: countryName,
@@ -88,10 +93,8 @@ func (place googlePlace) lines(code string) []string {
 	route, routeShort := place.part("route")
 	var out []string
 	for _, piece := range place.pieces() {
-		state := code != "" &&
-			(piece == code || strings.HasPrefix(piece, code+" "))
-		house := number != "" &&
-			(piece == number || strings.HasPrefix(piece, number+" ")) &&
+		state := starts(piece, code)
+		house := starts(piece, number) &&
 			!mentions(piece, route, routeShort)
 		if len(out) > 0 && (state || house) {
 			out[len(out)-1] += ", " + piece
@@ -104,6 +107,12 @@ func (place googlePlace) lines(code string) []string {
 		out = slices.Delete(out, 1, 2)
 	}
 	return out
+}
+
+// starts reports whether text begins with word, whole.
+func starts(text, word string) bool {
+	rest, found := strings.CutPrefix(text, word)
+	return word != "" && found && (rest == "" || rest[0] == ' ')
 }
 
 func mentions(text string, names ...string) bool {
@@ -142,67 +151,75 @@ func (place googlePlace) road() string {
 	}
 	pieces := place.pieces()
 	for index, piece := range pieces {
-		if !mentions(piece, route, routeShort) {
-			continue
+		for _, name := range []string{route, routeShort} {
+			// What the piece says after the street, which may have a
+			// number in its own name: "Calle 10".
+			rest, found := strings.CutPrefix(piece, name)
+			switch {
+			case name == "" || !found:
+				continue
+			case starts(strings.TrimSpace(rest), number):
+				return route + " " + number
+			case rest == "" && index+1 < len(pieces) &&
+				starts(pieces[index+1], number):
+				return route + ", " + number
+			}
 		}
-		if strings.HasSuffix(piece, " "+number) {
-			return route + " " + number
-		}
-		if !strings.Contains(piece, number) && index+1 < len(pieces) &&
-			strings.HasPrefix(pieces[index+1], number) {
-			return route + ", " + number
-		}
-		break
 	}
 	return number + " " + route
 }
 
-// city is the smallest settled name the parts give, then the one the
-// written address does: "27 Frederick Street, Dublin 2, D02 T254" can
-// come with no city among its parts.
-func (place googlePlace) city(postcode, region string) string {
-	name, _ := place.part("locality", "postal_town",
-		"sublocality_level_1", "sublocality")
-	if name != "" {
+// city is the town the parts name, then the one the written address does:
+// "27 Frederick Street, Dublin 2, D02 T254" can come with no town among
+// its parts. In Britain that is the town the post goes through, not the
+// village. With neither it is empty, for the person to fill in.
+func (place googlePlace) city(country, postcode string) string {
+	kinds := []string{"locality", "postal_town", "sublocality_level_1",
+		"sublocality"}
+	if country == "GB" {
+		kinds[0], kinds[1] = kinds[1], kinds[0]
+	}
+	if name, _ := place.part(kinds...); name != "" {
 		return name
 	}
-	if name = place.writtenCity(postcode, region); name != "" {
-		return name
-	}
-	// In America this level is a county, and never a city.
-	second, _ := place.part("administrative_area_level_2")
-	if second == region || strings.HasSuffix(second, " County") ||
-		strings.HasPrefix(second, "County ") {
-		return ""
-	}
-	return second
+	return place.writtenCity(postcode)
 }
 
-// writtenCity reads the written address from its end: the first piece
-// that is not the country, the region or the postcode, unless that is
-// already the street.
-func (place googlePlace) writtenCity(postcode, region string) string {
-	pieces := place.pieces()
+// writtenCity reads the written address from its end, and takes the first
+// piece that is no other part's. Without a street and a country there is
+// no telling which piece is which.
+func (place googlePlace) writtenCity(postcode string) string {
 	route, routeShort := place.part("route")
-	line1, line2 := place.street()
-	_, code := place.part("administrative_area_level_1")
-	county, countyCode := place.part("administrative_area_level_2")
-	for index := len(pieces) - 2; index >= 0; index-- {
+	number, _ := place.part("street_number")
+	country, _ := place.part("country")
+	if route == "" || country == "" {
+		return ""
+	}
+	var others []string
+	for _, kind := range []string{"administrative_area_level_1",
+		"administrative_area_level_2", "premise", "subpremise"} {
+		others = append(others, place.names(kind)...)
+	}
+	pieces := place.pieces()
+	for index := len(pieces) - 2; index > 0; index-- {
 		piece := pieces[index]
 		if postcode != "" {
 			piece = strings.TrimSpace(
 				strings.ReplaceAll(piece, postcode, ""))
 		}
-		if piece == "" || slices.Contains(
-			[]string{region, code, county, countyCode}, piece) {
+		if piece == "" || slices.Contains(others, piece) {
 			continue
 		}
-		if piece == line1 || piece == line2 ||
-			mentions(piece, route, routeShort) ||
-			index == 0 && line1 != "" {
+		if mentions(piece, route, routeShort) || starts(piece, number) {
 			return ""
 		}
 		return piece
 	}
 	return ""
+}
+
+// names is a part's long and short names.
+func (place googlePlace) names(kind string) []string {
+	long, short := place.part(kind)
+	return []string{long, short}
 }

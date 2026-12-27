@@ -22,8 +22,11 @@ const (
 )
 
 type google struct {
-	key, origin string
-	client      *http.Client
+	// key is behind a func so that printing a struct that holds this
+	// provider, such as an app's settings, never prints the key.
+	key    func() string
+	origin string
+	client *http.Client
 }
 
 // Google finds addresses with Google's Places API (New). The key is a
@@ -35,7 +38,8 @@ func Google(key string) Provider {
 }
 
 func googleAt(key, origin string) google {
-	return google{key: strings.TrimSpace(key), origin: origin,
+	key = strings.TrimSpace(key)
+	return google{key: func() string { return key }, origin: origin,
 		client: &http.Client{
 			Timeout: googleTimeout,
 			// Go repeats a request's own headers to wherever a redirect
@@ -129,7 +133,7 @@ func (provider google) Details(
 // ask says nothing of a failure but its kind: Google's own words, and a
 // transport error's, can repeat the request.
 func (provider google) ask(request *http.Request, into any) error {
-	request.Header.Set("X-Goog-Api-Key", provider.key)
+	request.Header.Set("X-Goog-Api-Key", provider.key())
 	response, err := provider.client.Do(request)
 	var timeout interface{ Timeout() bool }
 	switch {
@@ -144,7 +148,7 @@ func (provider google) ask(request *http.Request, into any) error {
 	}
 	body, err := io.ReadAll(io.LimitReader(response.Body, googleLargest))
 	if err != nil {
-		return errors.New("Google's answer broke off")
+		return errors.New("the answer from Google broke off")
 	}
 	if json.Unmarshal(body, into) != nil {
 		return errors.New("Google answered something that is not JSON")

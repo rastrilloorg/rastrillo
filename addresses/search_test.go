@@ -5,12 +5,14 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 )
 
 // stand is a provider that answers what the test says and remembers what
@@ -21,12 +23,17 @@ type stand struct {
 	query  Query
 	choice Choice
 	asked  int
+	// during happens while the provider is being asked.
+	during func()
 }
 
 func (provider *stand) Suggest(
 	_ context.Context, query Query,
 ) ([]Suggestion, error) {
 	provider.query, provider.asked = query, provider.asked+1
+	if provider.during != nil {
+		provider.during()
+	}
 	return provider.found, provider.err
 }
 
@@ -162,25 +169,59 @@ func TestAFailureIsLoggedWithoutTheAddress(t *testing.T) {
 		t.Errorf("the log says %s", &log)
 	}
 	log.Reset()
+	provider.err = errors.New(`GET "/find?q=5+secret%26co": "5 Secret&co"`)
+	ask(search.Suggest, "/?q=5+secret%26co")
+	if !strings.Contains(log.String(), "GET") ||
+		strings.Contains(strings.ToLower(log.String()), "secret") {
+		t.Errorf("the log repeats what was typed: %s", &log)
+	}
+}
+
+func TestAPageThatMovedOnCostsNothing(t *testing.T) {
+	var log bytes.Buffer
+	spent := 0
+	provider := &stand{err: errors.New("it broke")}
+	search := searching(t, Options{Provider: provider,
+		Allow:  func(*http.Request) bool { spent++; return true },
+		Logger: slog.New(slog.NewTextHandler(&log, nil))})
 	gone, hangUp := context.WithCancel(context.Background())
 	hangUp()
 	search.Suggest(httptest.NewRecorder(), httptest.NewRequestWithContext(
 		gone, http.MethodGet, "/?q=5+quay", nil))
-	if log.Len() > 0 {
-		t.Errorf("a page that moved on was logged: %s", &log)
+	search.Details(httptest.NewRecorder(), httptest.NewRequestWithContext(
+		gone, http.MethodGet, "/?id=quay", nil))
+	if log.Len()+spent+provider.asked > 0 {
+		t.Errorf("a page that moved on spent %d, asked %d and logged %s",
+			spent, provider.asked, &log)
+	}
+	leaving, leave := context.WithCancel(context.Background())
+	provider.during = leave
+	search.Suggest(httptest.NewRecorder(), httptest.NewRequestWithContext(
+		leaving, http.MethodGet, "/?q=5+quay", nil))
+	if provider.asked != 1 || log.Len() > 0 {
+		t.Errorf("a page that left half way asked %d and logged %s",
+			provider.asked, &log)
 	}
 }
 
 func TestNoMoreThanFiveAreOffered(t *testing.T) {
-	provider := &stand{found: make([]Suggestion, 9)}
+	var found []Suggestion
+	for _, id := range strings.Fields("a not/one b c d e f g h") {
+		found = append(found, Suggestion{ID: id, Text: "Address " + id})
+	}
+	provider := &stand{found: found}
 	got := ask(searching(t, Options{Provider: provider}).Suggest,
 		"/?q=5+quay")
 	var body suggestions
 	if err := json.Unmarshal(got.Body.Bytes(), &body); err != nil {
 		t.Fatal(err)
 	}
-	if len(body.Suggestions) != mostSuggestions {
-		t.Errorf("%d offered", len(body.Suggestions))
+	var ids []string
+	for _, each := range body.Suggestions {
+		ids = append(ids, each.ID)
+	}
+	if got := strings.Join(ids, " "); got != "a b c d e" {
+		t.Errorf("offered %q, want the first five that can be chosen", got)
 	}
 }
 
@@ -254,16 +295,59 @@ func TestGoogleIsAskedForAnAddressAndNothingElse(t *testing.T) {
 	}
 }
 
+// TestPrintingAProviderKeepsItsKey: an app keeps the provider beside its
+// other settings, and settings get printed.
+func TestPrintingAProviderKeepsItsKey(t *testing.T) {
+	t.Parallel()
+	settings := struct {
+		Places   Provider
+		unlisted Provider
+	}{Google(testKey), Google(testKey)}
+	for _, verb := range []string{"%v", "%+v", "%#v", "%s"} {
+		if strings.Contains(fmt.Sprintf(verb, settings), testKey) {
+			t.Errorf("%s of settings with a provider prints its key", verb)
+		}
+	}
+}
+
+// TestGoogleHasItsLimits: an answer that never ends, or never comes, is a
+// failure and not a page that hangs.
+func TestGoogleHasItsLimits(t *testing.T) {
+	endless := googleStand(t, func(response http.ResponseWriter,
+		_ *http.Request, _ string) {
+		io.WriteString(response, `{"suggestions":[],"padding":"`+
+			strings.Repeat("a", googleLargest)+`"}`)
+	})
+	if _, err := endless.Suggest(t.Context(), Query{Text: "5 quay"}); err ==
+		nil {
+		t.Error("an answer over the limit was read")
+	}
+	silent := googleStand(t, func(_ http.ResponseWriter,
+		request *http.Request, _ string) {
+		<-request.Context().Done()
+	})
+	if silent.client.Timeout != 3*time.Second {
+		t.Errorf("Google is given %s", silent.client.Timeout)
+	}
+	silent.client.Timeout = 50 * time.Millisecond
+	_, err := silent.Suggest(t.Context(), Query{Text: "5 quay"})
+	if err == nil || err.Error() != "Google took too long" {
+		t.Errorf("no answer is %v", err)
+	}
+}
+
 func TestGooglesOwnWordsAreNeverRepeated(t *testing.T) {
 	answers := map[string]func(http.ResponseWriter, *http.Request){
 		"refused": func(response http.ResponseWriter, _ *http.Request) {
-			http.Error(response, "bad key "+testKey, 403)
+			http.Error(response, "bad key "+testKey,
+				http.StatusForbidden)
 		},
 		"not JSON": func(response http.ResponseWriter, _ *http.Request) {
 			io.WriteString(response, testKey)
 		},
 		"moved": func(response http.ResponseWriter, request *http.Request) {
-			http.Redirect(response, request, "/elsewhere?"+testKey, 302)
+			http.Redirect(response, request, "/elsewhere?"+testKey,
+				http.StatusFound)
 		},
 	}
 	for name, handler := range answers {
