@@ -167,6 +167,7 @@ under one fingerprinted URL. `theme.css` is never sliced.
 - `anchor.js` with a menu.
 - `copy.js` with `rst-snippet`, for its Copy button.
 - `name.js` with `field-name`.
+- `address.js` with `field-address`.
 - `select.js` with `field-select`, and `datetime.js` and `calendar.js`
   with the date and time fields.
 
@@ -210,8 +211,8 @@ Ask for what it needs in the template that shows it:
 
 `needs` takes a script or a hook, in quotes, and renders nothing. The
 scripts are `busy.js`, `live.js`, `light.js`, `anchor.js`, `copy.js`,
-`name.js`, `select.js`, `calendar.js` and `datetime.js`. A hook is `rst-` and a
-component's name. Any other name makes `NewPages` return an error
+`name.js`, `address.js`, `select.js`, `calendar.js` and `datetime.js`.
+A hook is `rst-` and a component's name. Any other name makes `NewPages` return an error
 naming the page. Don't add a `<script>` tag for these scripts yourself.
 
 Ask for each hook your Go-built markup shows. `{{needs "rst-btn"}}`
@@ -225,8 +226,8 @@ apply to it, and names the hook to ask for. See
 
 A layout written before `pageScripts` may load the component scripts
 with `neededScripts`, which lists only `copy.js`, `name.js`,
-`select.js`, `calendar.js` and `datetime.js`. It still works, but it needs a line
-for `fiesta.js` right after its `rastrillo.js` tag:
+`address.js`, `select.js`, `calendar.js` and `datetime.js`. It still
+works, but it needs a line for `fiesta.js` right after its `rastrillo.js` tag:
 
 ```html
 <script defer src="{{path $ (asset "static/fiesta.js")}}"></script>
@@ -240,22 +241,22 @@ They span the list-screen, display, form and route families:
 
 ```text
 actor         field            form-foot           pagination
-api-tokens    field-check      job-status          person
-back-nav      field-date       list-bar            region:notice
-badge         field-daterange  list-bar-search     row-menu
-bulk-bar      field-datetime   list-row-action     rte-field
-callout       field-money      list-search-submit  scheme-menu
-chart-bar     field-name       live-head           seg-tabs
-chart-line    field-name-more  locale-menu         signin
-choice-field  field-name-part  media-grid          signin-title
-confirm-form  field-number     meter               signin-head
-data-table    field-select     notice              sparkline
-detail-list   field-text       page-header         stat
-dropdown      field-textarea                       status-pill
-empty-state   field-time
-error-page    field-url                         signin-app-problem
-              form-error                        signin-forget-way
-site-head                                       signin-glyph
+api-tokens    field-address    job-status          person
+back-nav      field-check      list-bar            region:notice
+badge         field-date       list-bar-search     row-menu
+bulk-bar      field-daterange  list-row-action     rte-field
+callout       field-datetime   list-search-submit  scheme-menu
+chart-bar     field-money      live-head           seg-tabs
+chart-line    field-name       locale-menu         signin
+choice-field  field-name-more  media-grid          signin-title
+confirm-form  field-name-part  meter               signin-head
+data-table    field-number     notice              sparkline
+detail-list   field-select     page-header         stat
+dropdown      field-text                           status-pill
+empty-state   field-textarea
+error-page    field-time                        signin-app-problem
+              field-url                         signin-forget-way
+site-head     form-error                        signin-glyph
 description                                     signin-passkey-note
 image                                           signin-one-way
 image-alt                                       signin-secret-door

@@ -8,6 +8,14 @@ This file starts at v0.23.0. Earlier releases are in the git history and their
 tags; nothing has been reconstructed for them, because a changelog written
 backwards from commits is a guess wearing a date.
 
+## v0.69.0
+
+**Added: a search for a postal address.** `field-address` puts a search box above a form's address boxes. A person types part of an address and chooses one, and the boxes fill in. Package `addresses` asks the address provider from your server, so there is no outside script on the page. [Addresses](/docs/forms#addresses) shows how to use it.
+
+- `static/` has two new files, `address.css` and `address.js`. An app made before this release gets them from `rastrillo doctor -fix`. Until then the search doesn't show, and the boxes work.
+- A page loads them only when it shows the field. A live page loads every component script, so it now loads `address.js` too: 7 kB gzipped.
+- Saving is stopped while a chosen address is on its way, so the old one can't be saved by mistake.
+
 ## v0.68.0
 
 **New: `view.RequireForm` stops a handler from saving a form that did not arrive whole.** Since v0.66.0, reading a form fails when the client sends nothing for about 20 seconds, or when the person's session ends while the form arrives. `r.FormValue` and `r.PostFormValue` do not report that, so your handler gets blank fields and can save them. If your handlers use either method, put `view.RequireForm` on each route that takes a form. Rastrillo does not add it for you:
