@@ -32,6 +32,10 @@ var creatingForms = []*regexp.Regexp{
 	// el("div", "rst-combo"): select.js's element-building helper.
 	regexp.MustCompile(`\bel\(\s*` + jsQuote + `[a-z0-9]+` + jsQuote +
 		`\s*,\s*` + jsQuote + `(` + jsText + `)`),
+	// el("ul", {"rst-address-list": "", id}): address.js names every
+	// attribute of the element it builds in one object.
+	regexp.MustCompile(`\bel\(\s*` + jsQuote + `[a-z0-9]+` + jsQuote +
+		`\s*,\s*\{([^}]*)\}`),
 	// button("rst-name-word"): name.js's helper for its buttons.
 	regexp.MustCompile(`\bbutton\(\s*` + jsQuote + `(` + jsText + `)`),
 	// className = "rst-a rst-b".
@@ -125,7 +129,9 @@ func scanScript(source string) (code string, literals []literal) {
 var concatenated = regexp.MustCompile(
 	`(?:^|[^A-Za-z0-9_-])(rst-(?:[a-z0-9_-]*-)?)$`)
 
-// createdHooks reads the hooks a script creates, sorted, each once.
+// createdHooks reads the hooks a script creates, sorted, each once. One
+// that ends in a hyphen is only the start of a name, such as an id in the
+// object el takes; unaccounted asks for those.
 func createdHooks(source string) []string {
 	code, literals := scanScript(source)
 	var found []string
@@ -139,6 +145,9 @@ func createdHooks(source string) []string {
 			found = append(found, vendored.HooksIn([]byte(text.text))...)
 		}
 	}
+	found = slices.DeleteFunc(found, func(hook string) bool {
+		return strings.HasSuffix(hook, "-")
+	})
 	slices.Sort(found)
 	return slices.Compact(found)
 }
@@ -194,6 +203,8 @@ func TestHookReaderSeesEachCreatingForm(t *testing.T) {
 		// markup-spelling: old-spelling end
 		`		g.innerHTML = ` + "`<span rst-nineteen>${x}</span>`" + `;
 		addRow(label, "", date, true, "", 'rst-twenty');
+		const u = el("ul", {"rst-twenty-one": "", id: "rst-read-" + n,
+			class: "rst-twenty-two"});
 		// i.setAttribute("rst-comment", "") and doesn't end a string
 		i.querySelector("[rst-read]");
 		i.closest(".rst-read");
@@ -207,7 +218,7 @@ func TestHookReaderSeesEachCreatingForm(t *testing.T) {
 		"rst-five", "rst-four", "rst-fourteen", "rst-nine", "rst-nineteen",
 		"rst-one", "rst-seven", "rst-seventeen", "rst-six", "rst-sixteen",
 		"rst-ten", "rst-thirteen", "rst-three", "rst-twelve", "rst-twenty",
-		"rst-two"}
+		"rst-twenty-one", "rst-twenty-two", "rst-two"}
 	if got := createdHooks(source); !slices.Equal(got, want) {
 		t.Errorf("createdHooks = %v, want %v", got, want)
 	}
@@ -306,6 +317,9 @@ var readOnlyHooks = map[string][]string{
 		"rst-name-parts", // the disclosure Edit opens
 		"rst-name-more",  // the one inside it, with every part
 		"rst-field-row",  // the row of First and Last
+	},
+	"address.js": {
+		"rst-address-", // the start of a search's id, when it has none
 	},
 	"anchor.js": {
 		"rst-dropdown",       // DROPDOWN: the menus it positions

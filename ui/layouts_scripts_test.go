@@ -41,6 +41,7 @@ var shellWants = map[string][]string{
 	"date":   {"/static/anchor.js", "/" + calendarSrc, "/" + datetimeSrc},
 	"live": {"/static/busy.js", "/static/live.js", "/static/light.js",
 		"/static/anchor.js", "/" + copySrc, "/" + nameSrc,
+		"/" + addressSrc,
 		"/" + selectSrc, "/" + calendarSrc, "/" + datetimeSrc},
 }
 

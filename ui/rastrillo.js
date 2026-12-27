@@ -93,6 +93,8 @@
           if (!next) { stop(); return; } // fragment with no element: stop politely
           el.replaceWith(next);
           el = next;
+          // address.js draws its search, which is hidden until it has.
+          document.dispatchEvent(new CustomEvent("rst:address-scan", { detail: { root: el } }));
           if (!el.hasAttribute("data-poll")) { stop(); return; }
           if (!src) { schedule(); return; }
           // Pushing: a fragment that dropped data-poll-push falls back

@@ -27,8 +27,9 @@ var (
 	datetimeSrc = "static/datetime.js"
 	copySrc     = "static/copy.js"
 	nameSrc     = "static/name.js"
-	everyOne    = []string{copySrc, nameSrc, selectSrc, calendarSrc,
-		datetimeSrc}
+	addressSrc  = "static/address.js"
+	everyOne    = []string{copySrc, nameSrc, addressSrc, selectSrc,
+		calendarSrc, datetimeSrc}
 )
 
 // scriptPages builds a Pages over scriptsLayout with one page per
@@ -144,7 +145,7 @@ func TestADateFieldBringsTheCalendar(t *testing.T) {
 func TestScriptsAreListedOnceInLayoutOrder(t *testing.T) {
 	requireScripts(t, content(`{{template "field-date" .}}`+
 		`{{template "field-select" .}}{{template "field-select" .}}`),
-		everyOne[2:])
+		everyOne[3:])
 }
 
 func TestTheNameFieldLoadsNameJS(t *testing.T) {
@@ -153,6 +154,9 @@ func TestTheNameFieldLoadsNameJS(t *testing.T) {
 	requireScripts(t, content(`<div rst-field data-rst-name></div>`),
 		[]string{nameSrc})
 	requireScripts(t, content(`<input data-rst-name-part="given">`), nil)
+	requireScripts(t, content(`<div rst-field data-rst-address></div>`),
+		[]string{addressSrc})
+	requireScripts(t, content(`<p data-rst-address-credit>`), nil)
 }
 
 func TestAPartialReachedThroughAnotherCounts(t *testing.T) {

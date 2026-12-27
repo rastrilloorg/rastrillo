@@ -105,15 +105,16 @@ func ShellStylesheet(hooks []string) (string, bool) {
 
 // componentStylesheets are the stylesheets a page links only where it
 // shows what they style, after the theme and the shell file, each with
-// the pinned Fiesta's bytes. Fiesta keeps the data table, the charts
-// and the name field out of core.css, so a page without one pays
-// nothing for them.
+// the pinned Fiesta's bytes. Fiesta keeps the data table, the charts,
+// the name field and the address search out of core.css, so a page
+// without one pays nothing for them.
 var componentStylesheets = []struct {
 	name  string
 	bytes func() []byte
 }{
 	{"data.css", fiesta.DataCSS},
 	{"name.css", fiesta.NameCSS},
+	{"address.css", fiesta.AddressCSS},
 }
 
 // stylesheetHooks is, per component stylesheet, every hook only the

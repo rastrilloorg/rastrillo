@@ -204,12 +204,13 @@ func plannedScripts(reading pageReading) []string {
 // field partial, keeps its enhancement when the layout stops loading
 // every script.
 var hookScripts = map[string]string{
-	"data-rst-select": "select.js",
-	"data-rst-date":   "datetime.js",
-	"data-rst-time":   "datetime.js",
-	"data-rst-range":  "datetime.js",
-	"data-rst-name":   "name.js",
-	"rst-snippet":     "copy.js",
+	"data-rst-select":  "select.js",
+	"data-rst-date":    "datetime.js",
+	"data-rst-time":    "datetime.js",
+	"data-rst-range":   "datetime.js",
+	"data-rst-name":    "name.js",
+	"data-rst-address": "address.js",
+	"rst-snippet":      "copy.js",
 }
 
 // markupNeeds marks in wanted the script each hook in text arms, and
@@ -229,7 +230,7 @@ func markupNeeds(text []byte, wanted map[string]bool) (polls bool) {
 // name at the end of the text is one, since an action may follow it.
 var hookAttribute = regexp.MustCompile(
 	`(?i)\s(data-rst-select|data-rst-date|data-rst-time|data-rst-range|` +
-		`data-rst-name|rst-snippet)(?:[\s=/>]|$)`)
+		`data-rst-name|data-rst-address|rst-snippet)(?:[\s=/>]|$)`)
 
 // snippetClass is a class attribute holding the rst-snippet token,
 // quoted or not, among other classes or alone. The token may come

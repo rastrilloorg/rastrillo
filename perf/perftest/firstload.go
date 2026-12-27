@@ -89,6 +89,7 @@ var frameworkBudget = firstLoadBudget{
 		"live.js": 4700, "light.js": 1900, "anchor.js": 600,
 		"shell.js": 1100, "transition.js": 400, "copy.js": 1100,
 		"name.css": 1000, "name.js": 6200,
+		"address.css": 500, "address.js": 7500,
 		"select.js": 7600, "datetime.js": 10200, "calendar.js": 2800,
 	},
 }
