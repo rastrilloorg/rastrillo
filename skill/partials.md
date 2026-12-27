@@ -19,7 +19,8 @@ Call one as `{{template "name" dict "L" $L "Key" value ...}}`; `L` is the locali
 - **dropdown**: A zero-JS disclosure: a summary button that opens a panel of plain links. Keys: `Aria`, `Items[]` (Current, Href, Label), `Label`.
 - **empty-state**: The blank-state card: a heading, one specific sentence, and at most one call to action. Keys: `ActionHref`, `ActionLabel`, `Body`, `Hidden[]`, `PostAction`, `Title`.
 - **error-page**: The whole body of an error response: the status, one honest sentence about what happened, a way back to somewhere real, and (for a 500) the reference an operator can grep for. Keys: `BackHref`, `Body`, `HomeHref`, `Ref`, `Status`, `Title`.
-- **field**: Label + input + optional hint/help/error, the one text-like control. Keys: `Autocomplete`, `Autofocus`, `Error`, `Help`, `Hint`, `ID`, `Inputmode`, `Label`, `Max`, `Maxlength`, `Min`, `Minlength`, `Name`, `Pattern`, `Placeholder`, `Primary`, `QuietError`, `Required`, `Short`, `Type`, `Value`.
+- **field**: Label + input + optional hint/help/error, the one text-like control. Keys: `Autocomplete`, `Autofocus`, `Dir`, `Error`, `Help`, `Hint`, `ID`, `Inputmode`, `Label`, `Max`, `Maxlength`, `Min`, `Minlength`, `Name`, `Pattern`, `Placeholder`, `Primary`, `QuietError`, `Required`, `Short`, `Type`, `Value`.
+- **field-address**: A search that fills in address boxes. Keys: `Details`, `For`, `Label`, `Name`, `Suggest`.
 - **field-check**: The one toggle mechanism: a real checkbox skinned as a switch. Keys: `Checked`, `Disabled`, `Label`, `Name`, `Required`, `Value`.
 - **field-date**: One labelled date input. Keys: `Error`, `Hint`, `Label`, `Max`, `Min`, `Name`, `Plain`, `Required`, `Value`.
 - **field-daterange**: A start and an end as one labelled group: a fieldset for the pair, two of the singular date partials inside a rst-field-row, and the data-rst-range marker that tells datetime.js the two inputs belong together. Keys: `End`, `Kind`, `LegendHidden`, `Legend`, `Seed`, `Start`.
@@ -29,9 +30,9 @@ Call one as `{{template "name" dict "L" $L "Key" value ...}}`; `L` is the locali
 - **field-name-more**: Part of field-name. Keys: `Field`, `Name`, `Open`.
 - **field-name-part**: Part of field-name. Keys: `Complete`, `Ending`, `Label`, `Name`, `Part`, `Value`.
 - **field-number**: One labelled number input, read in its locale. Keys: `Error`, `Hint`, `Label`, `Locale`, `Name`, `Required`, `Value`.
-- **field-select**: Field's envelope (label/hint/help/error, identical describedby wiring) around a native <select>. Keys: `Error`, `Help`, `Hint`, `ID`, `Label`, `Name`, `Options[]` (Label, Selected, Value), `Plain`, `Required`, `Short`.
+- **field-select**: Field's envelope (label/hint/help/error, identical describedby wiring) around a native <select>. Keys: `Autocomplete`, `Error`, `Help`, `Hint`, `ID`, `Label`, `Name`, `Options[]` (Label, Selected, Value), `Plain`, `Required`, `Short`.
 - **field-text**: One labelled text input with optional hint and error lines, wired together for assistive tech: the hint and error get ids derived from Name, aria-describedby lists exactly the ids that render, and an Error also sets aria-invalid. Keys: `Autocomplete`, `Autofocus`, `Error`, `Hint`, `Label`, `Minlength`, `Name`, `Primary`, `Required`, `Type`, `Value`.
-- **field-textarea**: Field-text's wrapper around a <textarea>. Keys: `Error`, `Hint`, `Label`, `Name`, `Required`, `Rows`, `Value`.
+- **field-textarea**: Field-text's wrapper around a <textarea>. Keys: `Dir`, `Error`, `Hint`, `Label`, `Name`, `Required`, `Rows`, `Value`.
 - **field-time**: One labelled time input. Keys: `Error`, `Hint`, `Label`, `Max`, `Min`, `Name`, `Plain`, `Required`, `Value`.
 - **field-url**: One labelled web-address input that does not care whether the scheme was typed. Keys: `Autocomplete`, `Error`, `Hint`, `Label`, `Name`, `Required`, `Value`.
 - **form-error**: A one-line validation failure; renders nothing when empty. Takes a value, not a dict: `{{template "form-error" .Message}}`.

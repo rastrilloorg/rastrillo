@@ -28,6 +28,9 @@ type call struct {
 // number. An error names the partial, the state and the value's type,
 // and fails the build.
 func callFor(partial string, s sample, locale string) (call, error) {
+	if len(s.Below) > 0 {
+		return callWithBelow(partial, s, locale)
+	}
 	if len(s.Calls) > 0 {
 		return callsFor(partial, s, locale)
 	}
@@ -40,6 +43,54 @@ func callFor(partial string, s sample, locale string) (call, error) {
 		return call{}, fmt.Errorf("%s (%s): %w", partial, s.State, err)
 	}
 	return call{Source: src, Dot: dot}, nil
+}
+
+// partialCall is one more partial a state's page calls, and its data.
+type partialCall struct {
+	Name string
+	Data map[string]any
+}
+
+// callWithBelow is a state's call and the ones under it, one a line.
+func callWithBelow(
+	partial string, state sample, locale string,
+) (call, error) {
+	below := state.Below
+	state.Below = nil
+	first, err := callFor(partial, state, locale)
+	if err != nil {
+		return call{}, err
+	}
+	sources := []string{first.Source}
+	for _, next := range below {
+		each, err := callFor(next.Name,
+			sample{State: state.State, Data: next.Data}, locale)
+		if err != nil {
+			return call{}, err
+		}
+		sources = append(sources, each.Source)
+	}
+	return call{Source: strings.Join(sources, "\n"), Dot: first.Dot}, nil
+}
+
+// renderWithBelow executes a state and the calls under it.
+func renderWithBelow(
+	tmpl *template.Template, name string, index int, state sample,
+	locale string,
+) (template.HTML, error) {
+	below := state.Below
+	state.Below = nil
+	html, err := renderSample(tmpl, name, index, state, locale)
+	for _, next := range below {
+		if err != nil {
+			return "", err
+		}
+		var each template.HTML
+		each, err = renderSample(tmpl, next.Name, 0,
+			sample{Data: next.Data}, locale)
+		html += "\n" + each
+	}
+	return html, err
 }
 
 // callsFor is a composed state's calls, one a line, in the order the

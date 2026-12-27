@@ -14,16 +14,16 @@ import (
 // names lists the vendored files in the order they are worth reading:
 // core.css and extras.css, which a page links as one slice, the theme
 // that colours them, one file per shell, the data table's and charts'
-// sheet, the name field's, then Rastrillo's own two scripts, the
-// fragment shim and the live pages' script (inert until a page opts
-// in), then every script the pinned Fiesta ships, in Fiesta's load
+// sheet, the name field's, the address search's, then Rastrillo's own
+// two scripts, the fragment shim and the live pages' script (inert until
+// a page opts in), then every script the pinned Fiesta ships, in Fiesta's load
 // order. A script a Fiesta release adds is vendored by the bump that
 // pins it. ui's TestVendoredNamesMatchVendoredAssets holds this and
 // ui.VendoredAssets to the same set.
 var names = slices.Concat(
 	[]string{"core.css", "extras.css", "theme.css"},
 	shellStylesheets,
-	[]string{"data.css", "name.css", "rastrillo.js", "live.js"},
+	[]string{"data.css", "name.css", "address.css", "rastrillo.js", "live.js"},
 	fiesta.ScriptNames(),
 )
 
@@ -32,7 +32,8 @@ var names = slices.Concat(
 // copy button, then the fields', name.js first and calendar.js before
 // datetime.js, which calls it.
 var componentScripts = []string{
-	"copy.js", "name.js", "select.js", "calendar.js", "datetime.js",
+	"copy.js", "name.js", "address.js", "select.js", "calendar.js",
+	"datetime.js",
 }
 
 // Names returns the vendored files' names, in a stable order. The

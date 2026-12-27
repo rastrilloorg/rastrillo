@@ -64,6 +64,8 @@ func TestBareWritesOnlyItsFiles(t *testing.T) {
 		"internal/dash/icons/icons.go",
 		"internal/dash/locale.go",
 		"internal/dash/render.go",
+		"internal/dash/static/address.css",
+		"internal/dash/static/address.js",
 		"internal/dash/static/anchor.js",
 		"internal/dash/static/apple-touch-icon.png",
 		"internal/dash/static/busy.js",

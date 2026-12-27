@@ -13,6 +13,11 @@ import (
 // none and has no entry. ui's TestEachScriptCreatesExactlyItsListedHooks
 // holds each list to its script.
 var createdHooks = map[string][]string{
+	"address.js": {
+		"rst-address-list", "rst-address-pop", "rst-combo",
+		"rst-combo-empty", "rst-combo-option", "rst-field-label",
+		"rst-input", "rst-sr-only",
+	},
 	"busy.js": {"rst-spin"},
 	"live.js": {"rst-spin"},
 	"name.js": {

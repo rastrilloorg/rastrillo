@@ -11,11 +11,14 @@
                  as tall as its text, from 5rem to half the viewport
        Required  bool, optional — required attribute + visible *
        Hint      string, optional — muted guidance under the control
+       Dir       string, optional — the dir attribute: "auto" for text
+                 that can be in another script than the page, such as an
+                 address
        Error     string, optional — validation message; also sets
                  aria-invalid */}}
 {{define "field-textarea"}}<div rst-field>
   <label rst-field-label for="{{.Name}}">{{.Label}}{{if .Required}} <span rst-field-required aria-hidden="true">*</span>{{end}}</label>
-  <textarea rst-textarea id="{{.Name}}" name="{{.Name}}"{{if .Rows}} rows="{{.Rows}}"{{end}}{{if .Required}} required{{end}}{{if .Error}} aria-invalid="true"{{end}}{{if or .Hint .Error}} aria-describedby="{{if .Hint}}{{.Name}}-hint{{end}}{{if and .Hint .Error}} {{end}}{{if .Error}}{{.Name}}-error{{end}}"{{end}}>{{"\n"}}{{if .Value}}{{.Value}}{{end}}</textarea>
+  <textarea rst-textarea id="{{.Name}}" name="{{.Name}}"{{if .Rows}} rows="{{.Rows}}"{{end}}{{with opt . "Dir"}} dir="{{.}}"{{end}}{{if .Required}} required{{end}}{{if .Error}} aria-invalid="true"{{end}}{{if or .Hint .Error}} aria-describedby="{{if .Hint}}{{.Name}}-hint{{end}}{{if and .Hint .Error}} {{end}}{{if .Error}}{{.Name}}-error{{end}}"{{end}}>{{"\n"}}{{if .Value}}{{.Value}}{{end}}</textarea>
   {{- /* The HTML parser discards the first newline after <textarea>.
          Supply one so a newline the writer typed survives. */}}
   {{- if .Hint}}

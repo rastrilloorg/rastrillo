@@ -875,6 +875,8 @@ func ShellCSS(kind string) ([]byte, bool)
 func DataCSS() []byte
 func NameCSS() []byte
 func NameJS() []byte
+func AddressCSS() []byte
+func AddressJS() []byte
 ```
 
 Every file here but `rastrillo.js` and `live.js` is Fiesta's, from the
@@ -922,6 +924,8 @@ shows a table or a chart; see
 
 `NameCSS` is `name.css`, the name field's stylesheet, linked only on a page that shows one.
 
+`AddressCSS` is `address.css`, the address search's stylesheet, linked only on a page that shows one.
+
 `ComponentStylesheetsShown(layout, shared, page)` returns the component stylesheets, such as `data.css`, that a page built from those template sources would link under `ui.Pages`, read the way `ui.Pages` reads it. The app's own template functions are stood in for, so only what the templates say is read. `rastrillo doctor` uses it to find a layout that leaves a table or a chart unstyled.
 
 `AnchorJS` is `anchor.js`: in a browser without CSS anchor positioning
@@ -957,6 +961,8 @@ tag, naming it in `vendoredIsMine`. It never captures the pointer, reads
 no sensor, and does not run under reduced motion or forced colours.
 
 `NameJS` is `name.js`. It shows how the name in a `field-name` reads as it is typed, and offers the other reading. It loads only on a page that shows the field. Without it, the field shows the server's reading.
+
+`AddressJS` is `address.js`. It draws the search in a `field-address`, and fills in the boxes with the address a person chooses. It loads only on a page that shows the field. Without it there is no search, and the boxes work as they are.
 
 `SelectJS` backs the enhanced select: it mirrors a
 `<select>` carrying `data-rst-select` as a

@@ -184,12 +184,13 @@ func TestOlderLayoutsLoadEachScriptOnce(t *testing.T) {
 			}
 		}
 		for _, script := range every {
-			// A layout with every tag fixed predates copy.js and
-			// name.js, so it never links them: its snippets stay
-			// selectable by hand, and its name fields work unscripted.
+			// A layout with every tag fixed predates these three, so
+			// it never links them: its snippets stay selectable by
+			// hand, and its name and address fields work unscripted.
 			fixed := file == "fixed-tags.html"
 			newer := []string{assets.Path("static/copy.js"),
-				assets.Path("static/name.js")}
+				assets.Path("static/name.js"),
+				assets.Path("static/address.js")}
 			if fixed && slices.Contains(newer, script) {
 				continue
 			}

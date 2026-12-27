@@ -1128,6 +1128,9 @@ func parseRawSamples(tmpl *template.Template) error {
 // renderSample executes one state — the partial itself, or, for a
 // hand-written sample, the template parseRawSamples put in the tree.
 func renderSample(tmpl *template.Template, name string, state int, s sample, locale string) (template.HTML, error) {
+	if len(s.Below) > 0 {
+		return renderWithBelow(tmpl, name, state, s, locale)
+	}
 	if len(s.Calls) > 0 {
 		return renderCalls(tmpl, name, s, locale)
 	}
@@ -1502,8 +1505,9 @@ var previewMobileHeights = map[string]int{
 	"partial-page-header":             216,
 	"partial-pagination":              176,
 	"partial-api-tokens":              2080, // the form's choice cards stack, and each list row stacks its four labelled facts under the identity
-	"partial-field-name":              570,  // its reading wraps
-	"partial-rte-field":               323,  // The toolbar wraps at 320px.
+	"partial-address-parts":           790,
+	"partial-field-name":              570, // its reading wraps
+	"partial-rte-field":               323, // The toolbar wraps at 320px.
 	"screen-signin-ask":               649,
 	"screen-signin-continue":          560,
 	"screen-signin-problem-keymail":   693,
@@ -1599,6 +1603,8 @@ var previewHeights = map[string]int{
 	"partial-field-textarea":  260,
 	"partial-field-url":       210,
 	"partial-field-money":     210,
+	"partial-field-address":   380,
+	"partial-address-parts":   680, // a box for each of six parts
 	"partial-field-name":      310,
 	"partial-field-number":    210,
 	"partial-field-select":    300,
@@ -1821,6 +1827,7 @@ func deaden(mount, html string) string {
 		}
 		return m
 	})
+	out = answerSearches(mount, out)
 	return unfocus(sampleForm.ReplaceAllString(out, `<form target="ds-void"`))
 }
 

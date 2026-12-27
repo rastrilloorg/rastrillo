@@ -17,8 +17,8 @@ type fiestaStylesheet struct {
 }
 
 // fiestaStylesheets is every stylesheet Fiesta ships but the themes,
-// in link order: core.css, extras.css, each shell's file, data.css
-// and name.css.
+// in link order: core.css, extras.css, each shell's file, data.css,
+// name.css and address.css.
 func fiestaStylesheets() []fiestaStylesheet {
 	sheets := []fiestaStylesheet{
 		{"core.css", CoreCSS()}, {"extras.css", ExtrasCSS()},
@@ -29,7 +29,8 @@ func fiestaStylesheets() []fiestaStylesheet {
 			fiestaStylesheet{"shell-" + kind + ".css", shell})
 	}
 	return append(sheets, fiestaStylesheet{"data.css", DataCSS()},
-		fiestaStylesheet{"name.css", NameCSS()})
+		fiestaStylesheet{"name.css", NameCSS()},
+		fiestaStylesheet{"address.css", AddressCSS()})
 }
 
 // everyFiestaRule is fiestaStylesheets joined in link order. A test

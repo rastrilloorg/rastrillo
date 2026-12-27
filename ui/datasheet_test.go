@@ -342,8 +342,8 @@ func TestPagesWithoutAssetsLinkExtrasAfterTheTheme(t *testing.T) {
 
 // A render outside ui.Pages cannot read its page, and linking every
 // shell's file would opt a column or stage page into the phone's view
-// transitions, so it links no shell file: extras.css, data.css, then
-// name.css.
+// transitions, so it links no shell file: extras.css, data.css,
+// name.css, then address.css.
 // A render in a shell layout binds its own pageComponentStylesheets.
 func TestARenderOutsidePagesLinksNoShellFile(t *testing.T) {
 	for _, shell := range []string{"console", "stage"} {
@@ -360,7 +360,7 @@ func TestARenderOutsidePagesLinksNoShellFile(t *testing.T) {
 		}
 		want := []string{"/static/core.css", "/static/theme.css",
 			"/static/extras.css", "/static/data.css",
-			"/static/name.css"}
+			"/static/name.css", "/static/address.css"}
 		if got := linkedStylesheets(page.String()); !slices.Equal(got,
 			want) {
 			t.Errorf("outside Pages the %s layout links %q, want %q",

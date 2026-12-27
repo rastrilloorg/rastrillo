@@ -78,6 +78,7 @@ var referencePages = map[string]string{
 	"signin":        "reference/signin",
 	"op":            "reference/op",
 	"pdf":           "reference/pdf",
+	"addresses":     "reference/addresses",
 	"api":           "reference/api",
 	"apitoken":      "reference/apitoken",
 	"mcp":           "reference/mcp",

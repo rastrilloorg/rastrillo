@@ -9,7 +9,7 @@ import (
 )
 
 func TestTheComponentStylesheetsAreVendored(t *testing.T) {
-	want := []string{"data.css", "name.css"}
+	want := []string{"data.css", "name.css", "address.css"}
 	if sheets := vendored.ComponentStylesheets(); !slices.Equal(
 		sheets, want) {
 		t.Fatalf("component stylesheets are %q, want %q", sheets, want)

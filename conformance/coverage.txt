@@ -122,6 +122,7 @@ sign-in   totp
 sign-in   webauthn
 
 # Pages
+ui        addresses
 ui        chart
 ui        currency
 ui        currency/replay

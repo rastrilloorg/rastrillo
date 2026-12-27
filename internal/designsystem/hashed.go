@@ -27,7 +27,7 @@ import (
 // them through sampleImages rather than by path, so the HTML tab shows
 // an app's own route and only the preview loads the gallery's file.
 //
-//go:embed samples/*.svg
+//go:embed samples/*.svg samples/*.json
 var samplesFS embed.FS
 
 // galleryAssets is every stylesheet, script and sample picture the

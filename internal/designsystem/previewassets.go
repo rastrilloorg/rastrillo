@@ -38,8 +38,11 @@ var previewScripts = []struct {
 		"rst-btn", "rst-box", "rst-card", "rst-stats", "rst-list", "rst-switch",
 	}},
 	{asset: "anchor.js", hooks: []string{"rst-dropdown"}},
-	{asset: "select.js", hooks: []string{"data-rst-select"}},
+	// Whole: an address search says how many it found in select.js's
+	// words, data-rst-select-results, and has no select.
+	{asset: "select.js", hooks: []string{"data-rst-select "}},
 	{asset: "name.js", hooks: []string{"data-rst-name"}},
+	{asset: "address.js", hooks: []string{"data-rst-address"}},
 	// calendar.js comes FIRST, and the order is load-bearing here in a
 	// way it is not on an ordinary page. datetime.js scans the moment it
 	// runs, and loaded before calendar.js it finds no factory: every

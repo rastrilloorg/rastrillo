@@ -176,7 +176,7 @@ func TestNoCodeBlockScrollsSidewaysOnAPhone(t *testing.T) {
 	ctx, cancel := context.WithTimeout(rig.Context(), 120*time.Second)
 	defer cancel()
 	for _, kind := range []string{
-		"form", "names", "choices-and-actions", "date-and-time",
+		"form", "names", "addresses", "choices-and-actions", "date-and-time",
 	} {
 		for _, tab := range []string{"h", "t"} {
 			where := fmt.Sprintf("%s at 390px, every ds-view__tab--%s chosen", kind, tab)

@@ -360,6 +360,9 @@ func a11yTargets() []a11yTarget {
 		{"day/en names", page("day", "en", "names"),
 			"the name field: its parts in a disclosure, open and shut, " +
 				"and the plain form's two boxes"},
+		{"day/en addresses", page("day", "en", "addresses"),
+			"the address search, drawn by its script over one box and " +
+				"over six"},
 		{"day/en choices and actions", page("day", "en", "choices-and-actions"), "the choosers and closing rows: a select that becomes a combobox with a listbox, a checkbox skinned as a switch, radio and checkbox groups under a legend, and the busy button's aria-busy illustration: the most ARIA of any page, and the one place a role or a name lost in the skinning would show"},
 		{"day/en date and time", page("day", "en", "date-and-time"), "the heaviest page in the tree and the one nearest the byte budget: whatever is added to the gallery next is most likely to be added here"},
 		{"day/en route", page("day", "en", "route"), "the shortest of the six, and the only one whose samples are whole responses rather than pieces of one"},

@@ -249,6 +249,48 @@ When an admin types somebody else's name, pass `"Plain" true`. That draws First 
 
 [names](/docs/reference/names) has the rest of the package.
 
+## Addresses
+
+`field-address` puts a search box above your form's address boxes. A person types part of an address and chooses one, and the boxes fill in. They can still edit the boxes, and the form posts as it always did.
+
+The boxes have to be in the form already. They are all there is when scripts are off or the search finds nothing.
+
+The page asks your server, and your server asks the address provider. The provider's script and your key stay off the page, and your Content Security Policy needs no exception.
+
+Package `addresses` is the server's half. `addresses.Google` finds addresses with Google's Places API (New). To use another service, write a [`Provider`](/docs/reference/addresses#provider).
+
+```go
+search, err := addresses.New(addresses.Options{
+	Provider: addresses.Google(os.Getenv("PLACES_KEY")),
+	Allow:    allowSearch,
+	Language: rastrillo.LocaleFrom,
+})
+```
+
+Mount both handlers behind the same sign-in as the form:
+
+```go
+r.Get("/address/suggest", search.Suggest)
+r.Get("/address/details", search.Details)
+```
+
+Put the partial above the address boxes:
+
+```html
+{{template "field-address" dict "L" $L "Name" "home-search" "For" "home"
+  "Suggest" "/address/suggest" "Details" "/address/details"}}
+{{template "field-textarea" dict "L" $L "Name" "home" "Label" "Postal address"
+  "Value" .Home "Rows" 5 "Dir" "auto"}}
+```
+
+`Allow` says whether this person may search again. It is required, because each search can cost money. Count them with [ratelimit](/docs/reference/ratelimit), by whoever is signed in. When it returns false, the answer is a 429.
+
+`For` is the id of one box for the whole address. Leave it out when the form has a box for each part. The search then finds them by `autocomplete`: `address-line1`, `address-line2`, `address-level2` for the city, `address-level1` for the state or county, `postal-code` and `country`. It looks in its own `<fieldset>`, or in the form when there isn't one. A form with two addresses needs a fieldset for each.
+
+What people type in the search goes to the provider, so say so in your privacy notice. The search posts nothing itself: read the boxes as you always did.
+
+Make a Google key in the Google Cloud console, and allow it only the Places API (New). Set a daily quota for each kind of request. A budget there only sends you an alert, but a quota stops the requests. When you have no key, leave the partial out of the page.
+
 ## Money
 
 Store an amount as two plain fields: a whole number of the currency's

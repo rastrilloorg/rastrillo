@@ -46,11 +46,12 @@ func VendoredAssets(theme string) (map[string][]byte, bool) {
 		return nil, false
 	}
 	assets := map[string][]byte{
-		"core.css":   CoreCSS(),
-		"extras.css": ExtrasCSS(),
-		"theme.css":  themeCSS,
-		"data.css":   DataCSS(),
-		"name.css":   NameCSS(),
+		"core.css":    CoreCSS(),
+		"extras.css":  ExtrasCSS(),
+		"theme.css":   themeCSS,
+		"data.css":    DataCSS(),
+		"name.css":    NameCSS(),
+		"address.css": AddressCSS(),
 	}
 	for _, kind := range ShellNames() {
 		assets["shell-"+kind+".css"], _ = ShellCSS(kind)

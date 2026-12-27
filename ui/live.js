@@ -319,6 +319,8 @@
     var notice = document.getElementById(NOTICE), slot = notice && old.contains(notice) && find(next, NOTICE);
     if (slot) slot.replaceWith(notice);
     old.replaceWith(next);
+    // address.js draws its search, which is hidden until it has.
+    document.dispatchEvent(new CustomEvent("rst:address-scan", { detail: { root: next } }));
     state(next.id).stale = false;
     if (inside) land(next, focused !== old && focused.id);
   }
