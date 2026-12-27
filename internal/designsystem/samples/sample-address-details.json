@@ -1,0 +1,11 @@
+{
+  "lines": ["1 Sample Street", "Galway", "H91 X0X0", "Ireland"],
+  "line1": "1 Sample Street",
+  "line2": "",
+  "city": "Galway",
+  "region": "County Galway",
+  "region_code": "",
+  "postcode": "H91 X0X0",
+  "country": "IE",
+  "country_name": "Ireland"
+}

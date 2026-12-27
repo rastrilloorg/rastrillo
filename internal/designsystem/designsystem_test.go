@@ -1072,7 +1072,8 @@ func TestTreeShapeIsComplete(t *testing.T) {
 		"shell.js", "select.js", "datetime.js", "calendar.js",
 		"gallery.js", "gallery.css",
 		"transition.js", "fiesta.js", "copy.js", "data.css",
-		"name.css", "name.js",
+		"name.css", "name.js", "address.css", "address.js",
+		"sample-address-suggest.json", "sample-address-details.json",
 		"sample-checkout.svg", "sample-pricing.svg", "sample-logo.svg", "sample-banner.svg"} {
 		want = append(want, hashedNames()[name], name)
 	}
@@ -1153,7 +1154,8 @@ func TestTreeShapeIsComplete(t *testing.T) {
 // tokens.css and theme-<theme>.css by name.
 func TestEveryAssetIsWrittenHashedAndPlainAndPagesLinkTheHash(t *testing.T) {
 	files := render(t)
-	hashed := regexp.MustCompile(`^([a-z-]+)\.([0-9a-f]{16})\.(css|js|svg)$`)
+	hashed := regexp.MustCompile(
+		`^([a-z-]+)\.([0-9a-f]{16})\.(css|js|json|svg)$`)
 	hashes, plains := 0, 0
 	for name, body := range files {
 		if strings.Contains(name, "/") || name == "index.html" {
@@ -1254,7 +1256,9 @@ func TestEnhancedControlsAreOnTheComponentPages(t *testing.T) {
 		t.Fatal("no preview documents on the component pages at all")
 	}
 	for _, c := range []struct{ hook, script, tag string }{
-		{"data-rst-select", "select.js", `<script defer src="` +
+		// Whole: an address search carries data-rst-select-results and
+		// has no select for select.js to boot.
+		{"data-rst-select ", "select.js", `<script defer src="` +
 			assetHref("select.js") + `">`},
 		{"data-rst-date", "datetime.js", `<script defer src="` +
 			assetHref("datetime.js") + `">`},

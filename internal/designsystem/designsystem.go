@@ -115,6 +115,8 @@ const DefaultMount = "/components"
 //	                                      of components, so form.html has
 //	                                      the text fields on it,
 //	                                      names.html the name field,
+//	                                      addresses.html the address
+//	                                      search,
 //	                                      choices-and-actions.html the
 //	                                      choosers and closing rows, and
 //	                                      display.html the display ones.

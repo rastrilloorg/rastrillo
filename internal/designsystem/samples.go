@@ -90,6 +90,11 @@ type sample struct {
 	// the HTML tab every piece they write.
 	Calls []any
 
+	// Below are the calls a page writes under this one, shown in the
+	// frame and in both source tabs: a search with none of the boxes it
+	// fills draws nothing.
+	Below []partialCall
+
 	// Frame names the state's own row in the preview height tables,
 	// for a state whose frame cannot share its section's height: the
 	// stat band is a row on a desktop and a column on a phone.
@@ -608,6 +613,7 @@ func families() []family {
 			},
 		},
 		nameFamily(),
+		addressFamily(),
 		{
 			// Split off Form when that page passed the gallery's 128 KiB
 			// page budget in Hindi and Bengali (143.5 KB; see
