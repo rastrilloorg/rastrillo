@@ -97,10 +97,12 @@ func TestAPathLitestreamReadsDifferentlyIsRefused(t *testing.T) {
 // and setting the variable later would not restore over it.
 func TestAMissingBucketIsRefusedOutsideDev(t *testing.T) {
 	t.Setenv("NOTES_REPLICA_URL", "")
-	t.Setenv(tmpl.DevEnv, "")
 	path := filepath.Join(t.TempDir(), "notes.db")
-	if err := serve(quiet(path), write); err == nil {
-		t.Error("serve = nil, want the missing bucket refused")
+	for _, dev := range []string{"", "0", "false"} {
+		t.Setenv(tmpl.DevEnv, dev)
+		if err := serve(quiet(path), write); err == nil {
+			t.Errorf("RASTRILLO_DEV=%q: want the missing bucket refused", dev)
+		}
 	}
 	if _, err := os.Stat(path); !os.IsNotExist(err) {
 		t.Errorf("stat: %v, want no database made", err)
@@ -149,6 +151,9 @@ func TestABackupThatCannotBeRestoredIsNotTakenForNone(t *testing.T) {
 	if err := serve(quiet(path), write); err == nil {
 		t.Error("the app started with a new database beside a backup")
 	}
+	if _, err := os.Stat(path); !os.IsNotExist(err) {
+		t.Errorf("stat: %v, want no database made", err)
+	}
 }
 
 // SQLite would keep the linked file's -wal beside the target, where
@@ -161,6 +166,18 @@ func TestALinkedDatabaseIsRefused(t *testing.T) {
 	}
 	if err := serve(quiet(path), write); err == nil {
 		t.Error("a linked database was opened, want it refused")
+	}
+}
+
+// Litestream restores over no file that exists, not even an empty one.
+func TestAnEmptyFileIsRefused(t *testing.T) {
+	t.Setenv("NOTES_REPLICA_URL", "file://"+t.TempDir())
+	path := filepath.Join(t.TempDir(), "notes.db")
+	if err := os.WriteFile(path, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := serve(quiet(path), write); err == nil {
+		t.Error("an empty file was opened, want it refused")
 	}
 }
 

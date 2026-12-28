@@ -23,7 +23,7 @@ func replicate(
 	// rastrillo generate starts the app too, with nothing to copy.
 	// rastrillo dev may run without a bucket.
 	if os.Getenv(tmpl.CaptureEnv) != "" ||
-		bucket == "" && os.Getenv(tmpl.DevEnv) != "" {
+		bucket == "" && os.Getenv(tmpl.DevEnv) == "1" {
 		return func() error { return nil }, nil
 	}
 	// Starting anyway would make an empty database on a new machine, and
@@ -50,6 +50,7 @@ func replicate(
 	store := litestream.NewStore([]*litestream.DB{database},
 		litestream.DefaultCompactionLevels)
 	store.Logger = logger
+	database.SetLogger(logger) // NewStore replaced it.
 	if err := store.Open(context.Background()); err != nil {
 		return nil, err
 	}
@@ -75,7 +76,8 @@ func copyLast(database *litestream.DB, store *litestream.Store) error {
 }
 
 // checkFile refuses a path that SQLite and Litestream read as different
-// files, and a -wal that a restored database would wrongly take over.
+// files, an empty file, which Litestream would not restore over, and a
+// -wal that a restored database would wrongly take over.
 func checkFile(path string) error {
 	if path == ":memory:" || strings.HasPrefix(path, "file:") ||
 		strings.Contains(path, "?") {
@@ -84,6 +86,10 @@ func checkFile(path string) error {
 	info, err := os.Lstat(path)
 	if err == nil && !info.Mode().IsRegular() {
 		return fmt.Errorf("%s is a link or a directory, not a file", path)
+	}
+	if err == nil && info.Size() == 0 {
+		return fmt.Errorf("%s is empty, which stops a restore: delete it, "+
+			"then start again", path)
 	}
 	if !errors.Is(err, fs.ErrNotExist) {
 		return err

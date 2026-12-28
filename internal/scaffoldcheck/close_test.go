@@ -64,7 +64,8 @@ func TestANewAppReportsADatabaseThatDidNotClose(t *testing.T) {
 		t.Errorf("the app did not report both errors:\n%s", output)
 	}
 	output, err := runIn(directory, "env", "RASTRILLO_SLUG=Not A Slug",
-		"./app", "-db", filepath.Join(directory, "app.db"))
+		"timeout", "60", "./app", "-addr", "127.0.0.1:0",
+		"-db", filepath.Join(directory, "app.db"))
 	if err == nil || !strings.Contains(output, "base path") ||
 		!strings.Contains(output, failure) {
 		t.Errorf("an app that cannot be built exited with %v, want both "+
