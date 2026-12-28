@@ -10,7 +10,7 @@ override TAG := $(value TAG)
 # runs. None of the four names a real file, so the pattern rule already
 # reruns unconditionally without needing .PHONY's safety here.
 .PHONY: ci suite suite-roles gofmt budget code root next-go perf staticcheck govulncheck gitleaks chromedp-graph gorm-free race generate-check scaffold-smoke rte-vendor-check browser \
-        browser-sweep mirror mirror-check release release-check money money-cldr conform bench locale-dates golden-v2 golden-v2-check golden-v2-selftest \
+        browser-sweep mirror mirror-check release release-check money litestream money-cldr conform bench locale-dates golden-v2 golden-v2-check golden-v2-selftest \
         crypto-v2-mutants crypto-v2-js-mutants noble-bundle-check
 
 # The READMEs' documented sweeps all run with GOFLAGS=-mod=mod: the tests
@@ -85,7 +85,7 @@ go-roles = $(foreach p,$(2),$(if $(findstring @,$(p)),$(call go-slices,$(1),$(su
 go-slices = $(foreach k,$(shell seq 1 $(3)),$(1).$(2)~$(k)of$(3))
 BROWSER_ROLES := $(call go-roles,browser,$(BROWSER_PKGS))
 TEST_ROLES := $(call go-roles,test,$(ROOT_SPLIT))
-SUITE := root $(TEST_ROLES) next-go staticcheck govulncheck gitleaks money conform bench budget code race \
+SUITE := root $(TEST_ROLES) next-go staticcheck govulncheck gitleaks money litestream conform bench budget code race \
          $(addprefix example-,$(EXAMPLES)) scaffold-smoke rte-vendor-check $(BROWSER_ROLES)
 
 suite:
@@ -127,6 +127,7 @@ budget: | $(BIN)/tmp
 code: | $(BIN)/tmp
 	go run ./cmd/rastrillo budget code
 	go run ./cmd/rastrillo budget code money
+	go run ./cmd/rastrillo budget code hack/litestream
 	@for e in $(EXAMPLES); do go run ./cmd/rastrillo budget code examples/$$e || exit 1; done
 	@for e in $(EXAMPLES); do go run ./cmd/rastrillo csp examples/$$e || exit 1; done
 
@@ -153,6 +154,12 @@ conform:
 
 money:
 	cd money && go build ./... && go vet ./... && go test ./... -count=1
+
+# hack/litestream runs the code docs/site/hosting-elsewhere.md gives for
+# Litestream inside an app. It is a separate module so that Litestream
+# and the AWS SDK never join the framework's build graph.
+litestream: | $(BIN)/tmp
+	cd hack/litestream && go vet ./... && go test ./... -count=1
 
 # bench/agent is the agent benchmark (docs/superpowers/specs/
 # 2026-10-30-agent-benchmark-design.md), a separate module so chromedp's
@@ -367,6 +374,7 @@ staticcheck:
 	go run $(STATICCHECK) -tags browser ./...
 	cd money && go run $(STATICCHECK) ./...
 	cd bench/agent && go run $(STATICCHECK) ./...
+	cd hack/litestream && go run $(STATICCHECK) ./...
 	@for e in $(EXAMPLES); do echo "staticcheck examples/$$e"; (cd examples/$$e && go run $(STATICCHECK) ./...) || exit 1; done
 
 # govulncheck reports only vulnerabilities this code can reach, so a
@@ -380,6 +388,7 @@ govulncheck:
 	go run $(GOVULNCHECK) ./...
 	cd money && go run $(GOVULNCHECK) ./...
 	cd bench/agent && go run $(GOVULNCHECK) ./...
+	cd hack/litestream && go run $(GOVULNCHECK) ./...
 	@for e in $(EXAMPLES); do echo "govulncheck examples/$$e"; (cd examples/$$e && go run $(GOVULNCHECK) ./...) || exit 1; done
 
 # The whole git history, not only the tree: a key committed and deleted

@@ -53,6 +53,9 @@ jobs:
       - name: money module
         run: make money
 
+      - name: Litestream recipe
+        run: make litestream
+
       - name: root module
         run: |
           go build ./...

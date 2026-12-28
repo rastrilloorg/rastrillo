@@ -8,6 +8,15 @@ This file starts at v0.23.0. Earlier releases are in the git history and their
 tags; nothing has been reconstructed for them, because a changelog written
 backwards from commits is a guess wearing a date.
 
+## Unreleased
+
+**Fixed: new apps close the database when they stop with an error.** The `main.go` that `rastrillo new` writes called `os.Exit` on errors, which skipped `database.Close()`. A request that outlasted the 10-second shutdown wait was enough. The app also ignored an error from `Close`. Now `main` closes the database before it exits, and reports a close that failed.
+
+- `rastrillo new` does not change apps you already have. If yours must run anything after the database closes, such as a last copy to a bucket, change its `main.go` as [App shape](/docs/app-shape) shows.
+- `rastrillo new` now refuses the names `build`, `errors` and `fmt`, because the new `main.go` uses them.
+
+**Added: how to run Litestream inside your app.** Use it on a host that runs one process and cannot run a separate service. [Hosting elsewhere](/docs/hosting-elsewhere#litestream-inside-your-app) has the code, which `make ci` tests.
+
 ## v0.69.0
 
 **Added: a search for a postal address.** `field-address` puts a search box above a form's address boxes. A person types part of an address and chooses one, and the boxes fill in. Package `addresses` asks the address provider from your server, so there is no outside script on the page. [Addresses](/docs/forms#addresses) shows how to use it.

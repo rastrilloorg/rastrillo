@@ -217,6 +217,166 @@ shared group:
 
 An existing database file keeps the mode it has.
 
+## Litestream inside your app
+
+If your host runs one process and cannot run a separate service, your
+app can run Litestream itself. It restores the database when it starts
+without one, copies each change to your bucket, and copies the last
+writes when it stops.
+
+Do not add this to an app on CARLOS, which already copies its database.
+Do not run the Litestream service beside it, and give each app its own
+place in the bucket. Two copies writing to one place spoil the backup.
+
+Add `cmd/<app>/replicate.go`:
+
+```go
+package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io/fs"
+	"log/slog"
+	"os"
+	"strings"
+	"time"
+
+	"amadan.net/rastrillo/rastrillo/tmpl"
+	"github.com/benbjohnson/litestream"
+	_ "github.com/benbjohnson/litestream/s3"
+)
+
+// replicate restores the database at path from bucket if its file is
+// missing, then copies each change there until stop is called.
+func replicate(
+	path, bucket string, logger *slog.Logger,
+) (stop func() error, err error) {
+	// rastrillo generate starts the app too, and there is nothing to copy.
+	if bucket == "" || os.Getenv(tmpl.CaptureEnv) != "" {
+		logger.Warn("the database is not being copied to a bucket")
+		return func() error { return nil }, nil
+	}
+	if err := checkFile(path); err != nil {
+		return nil, err
+	}
+	client, err := litestream.NewReplicaClientFromURL(bucket)
+	if err != nil {
+		return nil, err
+	}
+	database := litestream.NewDB(path)
+	database.SetLogger(logger)
+	database.Replica = litestream.NewReplicaWithClient(database, client)
+	if err := database.EnsureExists(context.Background()); err != nil {
+		return nil, err
+	}
+	store := litestream.NewStore([]*litestream.DB{database},
+		litestream.DefaultCompactionLevels)
+	store.Logger = logger
+	if err := store.Open(context.Background()); err != nil {
+		return nil, err
+	}
+	return func() error { return copyLast(database, store) }, nil
+}
+
+// copyLast copies the last writes and stops Litestream. Serve has already
+// waited up to 10 seconds for open requests, so this takes 15 at most.
+func copyLast(database *litestream.DB, store *litestream.Store) error {
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	done := make(chan error, 1)
+	go func() {
+		done <- errors.Join(database.SyncAndWait(ctx), store.Close(ctx))
+	}()
+	// Close can wait past ctx for a bucket that does not answer.
+	select {
+	case err := <-done:
+		return err
+	case <-ctx.Done():
+		return fmt.Errorf("copy the last writes: %w", ctx.Err())
+	}
+}
+
+// checkFile refuses a path that SQLite and Litestream read as different
+// files, and a -wal that a restored database would wrongly take over.
+func checkFile(path string) error {
+	if path == ":memory:" || strings.HasPrefix(path, "file:") ||
+		strings.Contains(path, "?") {
+		return fmt.Errorf("%q is not a plain file path", path)
+	}
+	info, err := os.Lstat(path)
+	if err == nil && !info.Mode().IsRegular() {
+		return fmt.Errorf("%s is a link or a directory, not a file", path)
+	}
+	if !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	if _, err := os.Lstat(path + "-wal"); err == nil {
+		return fmt.Errorf("%s is missing but %s-wal is there: move the "+
+			"-wal file somewhere safe, then start again", path, path)
+	}
+	return nil
+}
+```
+
+Then add Litestream to the app:
+
+```sh
+go get github.com/benbjohnson/litestream/s3@v0.5.21
+go mod tidy
+```
+
+In `main.go`, call it just before `db.Open`, because a restore needs the
+database file to be missing. Change `NOTES` to your app's name in
+capitals, as in the `_ORIGIN` line:
+
+```go
+	stop, err := replicate(options.DBPath,
+		os.Getenv("NOTES_REPLICA_URL"), logger)
+	exitOnError(logger, "replicate", err)
+```
+
+Then add `stop()` to the line that closes the database. It must come
+after `database.Close()`:
+
+```go
+	err = errors.Join(err, database.Close(), stop())
+```
+
+An app made with v0.69.0 or earlier has no such line. It exits on an
+error with the database still open, which skips the last copy. Change its
+`main.go` as [App shape](/docs/app-shape) shows before you add this.
+
+Then set it up:
+
+1. Set `<APP>_REPLICA_URL` to a place in your bucket, such as
+   `s3://my-bucket/notes?region=eu-central-1`. For a bucket that is not
+   on AWS, add `&endpoint=https://...&forcePathStyle=true`. Without the
+   variable the app starts, copies nothing and logs a warning.
+2. Set `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`.
+3. Keep the database in a directory that only the app's user can open.
+   Otherwise other users may be able to read a restored file. The systemd
+   service above does this with `StateDirectoryMode=0700`.
+4. Give the app at least 30 seconds to stop: up to 10 for open requests
+   and up to 15 for the last copy. Add more if it has slow background
+   jobs. Docker gives it 10 unless you pass `--stop-timeout 30`.
+5. Test a restore before you rely on it. Start the app on another
+   machine with a copy of the bucket and no database, and check that
+   your data is there. If the URL points to an empty place in the
+   bucket, the app starts with a new, empty database.
+
+The bucket can be behind the database:
+
+- Litestream normally copies changes about once a second. If the bucket
+  cannot be reached, it waits longer between tries, up to 5 minutes. Watch
+  the log for its errors.
+- A crash, or a host that kills the app, skips the last copy.
+- A request that is still running after the 10 seconds can save something
+  after the last copy.
+
+Those writes are still in the database file if the disk survives.
+
 ## A container image
 
 A static Go binary runs on the distroless static image, which includes
