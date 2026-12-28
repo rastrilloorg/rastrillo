@@ -31,10 +31,11 @@ const (
 // parses every scaffold and fails on a name missing here.
 var taken = strings.Fields(`
 	action address answer append askForLink assets audit background base
-	basepath body bool boot box brandPattern budget bytes catalog chi
+	basepath body bool boot box brandPattern budget build bytes catalog chi
 	chromedp client
 	closeAll code confirm confirmPattern context cookie csrf ctx database
-	db dbtest err error everyWay exitOnError filepath form formPattern
+	db dbtest err error errors everyWay exitOnError
+	filepath fmt form formPattern
 	genlocales
 	get getAs got group handler harness hashedStylesheet headFiles href
 	html http hub
@@ -43,7 +44,8 @@ var taken = strings.Fields(`
 	navigateAs newApp newAppWithMail newRig
 	nil ok opener
 	options origin originFrom os outbox page panic path perftest post postOver
-	powtest rastrillo recorder regexp request response rig router routes
+	powtest rastrillo recorder regexp request response rig router
+	routes
 	schema send servingOptions sessions signedInTokenPage signIn
 	signInOver signins signinStore skip slices slog started staticDir step
 	string strings suite sync t target template TestAPIAnswersInJSON

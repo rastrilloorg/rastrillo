@@ -2,6 +2,8 @@
 package main
 
 import (
+	"errors"
+	"fmt"
 	"log/slog"
 	"os"
 	"time"
@@ -27,21 +29,38 @@ func main() {
 	exitOnError(logger, "resolve activation", err)
 	database, err := db.Open(options.DBPath, logger)
 	exitOnError(logger, "open database", err)
-	defer database.Close()
+	options, err = build(options, database, started, logger)
+	if err == nil {
+		err = rastrillo.Serve(options)
+	}
+	// Not deferred: exiting on an error would skip it.
+	err = errors.Join(err, database.Close())
+	exitOnError(logger, "stopped", err)
+}
+
+// build returns its errors, so that main closes the database.
+func build(
+	options rastrillo.Options, database *db.DB, started time.Time,
+	logger *slog.Logger,
+) (_ rastrillo.Options, err error) {
 	origin := rastrillo.Origin("%[3]s_ORIGIN", logger)
 	// RASTRILLO_SLUG serves under /<slug>; README.md's Deploy says more.
 	options.BasePath, err = basepath.FromEnv(origin, os.Getenv)
-	exitOnError(logger, "base path", err)
+	if err != nil {
+		return options, fmt.Errorf("base path: %%w", err)
+	}
 	if options.BasePath.Enabled() {
 		logger.Info("base path", "path", "/"+options.BasePath.Slug)
 	}
 	mux, hub, err := %[2]s.New(
 		database, origin, logger)
-	exitOnError(logger, "build app", err)
+	if err != nil {
+		return options, fmt.Errorf("build app: %%w", err)
+	}
 	%[2]s.Configure(&options, mux, hub, started)
 	// The app opened the database itself: Serve must not open another.
 	options.DBPath = ""
-	exitOnError(logger, "serve", rastrillo.Serve(options))
+	return options, nil
 }
 
 func exitOnError(logger *slog.Logger, step string, err error) {
