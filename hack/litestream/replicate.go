@@ -20,10 +20,16 @@ import (
 func replicate(
 	path, bucket string, logger *slog.Logger,
 ) (stop func() error, err error) {
-	// rastrillo generate starts the app too, and there is nothing to copy.
-	if bucket == "" || os.Getenv(tmpl.CaptureEnv) != "" {
-		logger.Warn("the database is not being copied to a bucket")
+	// rastrillo generate starts the app too, with nothing to copy.
+	// rastrillo dev may run without a bucket.
+	if os.Getenv(tmpl.CaptureEnv) != "" ||
+		bucket == "" && os.Getenv(tmpl.DevEnv) != "" {
 		return func() error { return nil }, nil
+	}
+	// Starting anyway would make an empty database on a new machine, and
+	// an existing database is never restored.
+	if bucket == "" {
+		return nil, errors.New("no bucket is set for the database")
 	}
 	if err := checkFile(path); err != nil {
 		return nil, err
@@ -36,6 +42,9 @@ func replicate(
 	database.SetLogger(logger)
 	database.Replica = litestream.NewReplicaWithClient(database, client)
 	if err := database.EnsureExists(context.Background()); err != nil {
+		return nil, err
+	}
+	if err := checkNew(database); err != nil {
 		return nil, err
 	}
 	store := litestream.NewStore([]*litestream.DB{database},
@@ -56,7 +65,7 @@ func copyLast(database *litestream.DB, store *litestream.Store) error {
 	go func() {
 		done <- errors.Join(database.SyncAndWait(ctx), store.Close(ctx))
 	}()
-	// Close can wait past ctx for a bucket that does not answer.
+	// Store.Close can outlast ctx when the bucket does not answer.
 	select {
 	case err := <-done:
 		return err
@@ -79,9 +88,34 @@ func checkFile(path string) error {
 	if !errors.Is(err, fs.ErrNotExist) {
 		return err
 	}
-	if _, err := os.Lstat(path + "-wal"); err == nil {
+	_, err = os.Lstat(path + "-wal")
+	if err == nil {
 		return fmt.Errorf("%s is missing but %s-wal is there: move the "+
 			"-wal file somewhere safe, then start again", path, path)
+	}
+	if !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	return nil
+}
+
+// checkNew refuses to start with a new database while the bucket has a
+// backup. Litestream reports one it cannot restore as no backup at all.
+func checkNew(database *litestream.DB) error {
+	_, err := os.Stat(database.Path())
+	if !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	for level := range litestream.SnapshotLevel + 1 {
+		file, err := database.Replica.MaxLTXFileInfo(
+			context.Background(), level)
+		if err != nil {
+			return err
+		}
+		if file.MaxTXID != 0 {
+			return errors.New("the bucket has a backup that cannot be " +
+				"restored; use another place in the bucket to start again")
+		}
 	}
 	return nil
 }

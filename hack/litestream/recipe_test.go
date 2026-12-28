@@ -64,8 +64,12 @@ func TestCaptureModeCopiesNothing(t *testing.T) {
 	t.Setenv("NOTES_REPLICA_URL", "file://"+bucket)
 	t.Chdir(t.TempDir())
 	t.Setenv(tmpl.CaptureEnv, "capture.json")
-	if err := serve(quiet("/srv/notes/notes.db"), write); err != nil {
+	path := filepath.Join(t.TempDir(), "notes.db")
+	if err := serve(quiet(path), write); err != nil {
 		t.Fatal(err)
+	}
+	if _, err := os.Stat(path); !os.IsNotExist(err) {
+		t.Errorf("stat %s: %v, want the configured path untouched", path, err)
 	}
 	copied, err := os.ReadDir(bucket)
 	if err != nil || len(copied) != 0 {
@@ -86,6 +90,64 @@ func TestAPathLitestreamReadsDifferentlyIsRefused(t *testing.T) {
 	left, err := os.ReadDir(".")
 	if err != nil || len(left) != 0 {
 		t.Errorf("left %v, %v; want no file", left, err)
+	}
+}
+
+// A new machine whose variable is missing would make an empty database,
+// and setting the variable later would not restore over it.
+func TestAMissingBucketIsRefusedOutsideDev(t *testing.T) {
+	t.Setenv("NOTES_REPLICA_URL", "")
+	t.Setenv(tmpl.DevEnv, "")
+	path := filepath.Join(t.TempDir(), "notes.db")
+	if err := serve(quiet(path), write); err == nil {
+		t.Error("serve = nil, want the missing bucket refused")
+	}
+	if _, err := os.Stat(path); !os.IsNotExist(err) {
+		t.Errorf("stat: %v, want no database made", err)
+	}
+	t.Setenv(tmpl.DevEnv, "1")
+	if err := serve(quiet(path), write); err != nil {
+		t.Errorf("under rastrillo dev: %v", err)
+	}
+}
+
+// A bucket rule that deletes old files leaves a backup with no beginning.
+func TestABackupThatCannotBeRestoredIsNotTakenForNone(t *testing.T) {
+	bucket := t.TempDir()
+	t.Setenv("NOTES_REPLICA_URL", "file://"+bucket)
+	first := filepath.Join(t.TempDir(), "notes.db")
+	if err := serve(quiet(first), write); err != nil {
+		t.Fatal(err)
+	}
+	if err := serve(quiet(first), func(database *db.DB) error {
+		_, err := database.Writer().Exec("INSERT INTO notes VALUES ('new')")
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	removed, kept := 0, 0
+	if err := filepath.WalkDir(bucket, func(
+		path string, entry os.DirEntry, err error,
+	) error {
+		if err != nil || entry.IsDir() {
+			return err
+		}
+		if strings.HasPrefix(entry.Name(), "0000000000000001-") {
+			removed++
+			return os.Remove(path)
+		}
+		kept++
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if removed == 0 || kept == 0 {
+		t.Fatalf("removed %d files and kept %d, want some of each",
+			removed, kept)
+	}
+	path := filepath.Join(t.TempDir(), "notes.db")
+	if err := serve(quiet(path), write); err == nil {
+		t.Error("the app started with a new database beside a backup")
 	}
 }
 

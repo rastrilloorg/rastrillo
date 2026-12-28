@@ -63,7 +63,14 @@ func TestANewAppReportsADatabaseThatDidNotClose(t *testing.T) {
 		!strings.Contains(output, failure) {
 		t.Errorf("the app did not report both errors:\n%s", output)
 	}
-	output, err := serveAndStop(t, directory)
+	output, err := runIn(directory, "env", "RASTRILLO_SLUG=Not A Slug",
+		"./app", "-db", filepath.Join(directory, "app.db"))
+	if err == nil || !strings.Contains(output, "base path") ||
+		!strings.Contains(output, failure) {
+		t.Errorf("an app that cannot be built exited with %v, want both "+
+			"errors:\n%s", err, output)
+	}
+	output, err = serveAndStop(t, directory)
 	if err == nil || !strings.Contains(output, failure) {
 		t.Errorf("a stopped app exited with %v, want an error that says "+
 			"%q:\n%s", err, failure, output)
@@ -74,8 +81,8 @@ func TestANewAppReportsADatabaseThatDidNotClose(t *testing.T) {
 // it as a host does.
 func serveAndStop(t *testing.T, directory string) (string, error) {
 	t.Helper()
-	command := exec.Command("./app", "-db", "app.db",
-		"-addr", "127.0.0.1:0")
+	command := exec.Command("./app",
+		"-db", filepath.Join(directory, "app.db"), "-addr", "127.0.0.1:0")
 	command.Dir = directory
 	stderr, err := command.StderrPipe()
 	if err != nil {
@@ -121,7 +128,8 @@ func failToServe(t *testing.T, directory string) string {
 	}
 	defer taken.Close()
 	run(t, directory, "go", "build", "-o", "app", "./cmd/closeapp")
-	output, err := runIn(directory, "./app", "-db", "app.db",
+	output, err := runIn(directory, "./app",
+		"-db", filepath.Join(directory, "app.db"),
 		"-addr", taken.Addr().String())
 	if err == nil {
 		t.Fatalf("the app exited 0 without an address:\n%s", output)

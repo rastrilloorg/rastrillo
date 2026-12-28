@@ -221,8 +221,8 @@ An existing database file keeps the mode it has.
 
 If your host runs one process and cannot run a separate service, your
 app can run Litestream itself. It restores the database when it starts
-without one, copies each change to your bucket, and copies the last
-writes when it stops.
+without one, copies each change to your bucket, and tries to copy
+the last writes when it stops.
 
 Do not add this to an app on CARLOS, which already copies its database.
 Do not run the Litestream service beside it, and give each app its own
@@ -253,10 +253,16 @@ import (
 func replicate(
 	path, bucket string, logger *slog.Logger,
 ) (stop func() error, err error) {
-	// rastrillo generate starts the app too, and there is nothing to copy.
-	if bucket == "" || os.Getenv(tmpl.CaptureEnv) != "" {
-		logger.Warn("the database is not being copied to a bucket")
+	// rastrillo generate starts the app too, with nothing to copy.
+	// rastrillo dev may run without a bucket.
+	if os.Getenv(tmpl.CaptureEnv) != "" ||
+		bucket == "" && os.Getenv(tmpl.DevEnv) != "" {
 		return func() error { return nil }, nil
+	}
+	// Starting anyway would make an empty database on a new machine, and
+	// an existing database is never restored.
+	if bucket == "" {
+		return nil, errors.New("no bucket is set for the database")
 	}
 	if err := checkFile(path); err != nil {
 		return nil, err
@@ -269,6 +275,9 @@ func replicate(
 	database.SetLogger(logger)
 	database.Replica = litestream.NewReplicaWithClient(database, client)
 	if err := database.EnsureExists(context.Background()); err != nil {
+		return nil, err
+	}
+	if err := checkNew(database); err != nil {
 		return nil, err
 	}
 	store := litestream.NewStore([]*litestream.DB{database},
@@ -289,7 +298,7 @@ func copyLast(database *litestream.DB, store *litestream.Store) error {
 	go func() {
 		done <- errors.Join(database.SyncAndWait(ctx), store.Close(ctx))
 	}()
-	// Close can wait past ctx for a bucket that does not answer.
+	// Store.Close can outlast ctx when the bucket does not answer.
 	select {
 	case err := <-done:
 		return err
@@ -312,9 +321,34 @@ func checkFile(path string) error {
 	if !errors.Is(err, fs.ErrNotExist) {
 		return err
 	}
-	if _, err := os.Lstat(path + "-wal"); err == nil {
+	_, err = os.Lstat(path + "-wal")
+	if err == nil {
 		return fmt.Errorf("%s is missing but %s-wal is there: move the "+
 			"-wal file somewhere safe, then start again", path, path)
+	}
+	if !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	return nil
+}
+
+// checkNew refuses to start with a new database while the bucket has a
+// backup. Litestream reports one it cannot restore as no backup at all.
+func checkNew(database *litestream.DB) error {
+	_, err := os.Stat(database.Path())
+	if !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	for level := range litestream.SnapshotLevel + 1 {
+		file, err := database.Replica.MaxLTXFileInfo(
+			context.Background(), level)
+		if err != nil {
+			return err
+		}
+		if file.MaxTXID != 0 {
+			return errors.New("the bucket has a backup that cannot be " +
+				"restored; use another place in the bucket to start again")
+		}
 	}
 	return nil
 }
@@ -353,14 +387,14 @@ Then set it up:
 1. Set `<APP>_REPLICA_URL` to a place in your bucket, such as
    `s3://my-bucket/notes?region=eu-central-1`. For a bucket that is not
    on AWS, add `&endpoint=https://...&forcePathStyle=true`. Without the
-   variable the app starts, copies nothing and logs a warning.
+   variable the app does not start, except under `rastrillo dev`.
 2. Set `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`.
 3. Keep the database in a directory that only the app's user can open.
    Otherwise other users may be able to read a restored file. The systemd
    service above does this with `StateDirectoryMode=0700`.
-4. Give the app at least 30 seconds to stop: up to 10 for open requests
-   and up to 15 for the last copy. Add more if it has slow background
-   jobs. Docker gives it 10 unless you pass `--stop-timeout 30`.
+4. Give the app at least 30 seconds to stop. It waits up to 10 for open
+   requests, then up to 15 for the last copy. Add more if it has slow
+   background jobs. Docker gives it 10 unless you pass `--stop-timeout 30`.
 5. Test a restore before you rely on it. Start the app on another
    machine with a copy of the bucket and no database, and check that
    your data is there. If the URL points to an empty place in the
@@ -372,10 +406,13 @@ The bucket can be behind the database:
   cannot be reached, it waits longer between tries, up to 5 minutes. Watch
   the log for its errors.
 - A crash, or a host that kills the app, skips the last copy.
-- A request that is still running after the 10 seconds can save something
-  after the last copy.
+- A request that is still running after the 10-second wait can write to
+  the database after the last copy.
 
-Those writes are still in the database file if the disk survives.
+If the disk survives, so do those writes: SQLite keeps them in the
+database file and its `-wal` file, so keep both. A power cut can still
+lose recent ones, unless you use
+[`db.DurableCommits()`](/docs/reference/db#durablecommits).
 
 ## A container image
 

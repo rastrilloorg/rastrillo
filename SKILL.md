@@ -82,10 +82,9 @@ money fields.
 ## App shape
 
 `main.go`, in order: `rastrillo.Resolve(rastrillo.Options{DBPath:
-"notes.db", ...})`; `db.Open(options.DBPath, logger)` (`Close`
-after `Serve`); `notes.New(database, origin, logger)`;
+"notes.db", ...})`; `db.Open(options.DBPath, logger)`; `notes.New(database, origin, logger)`;
 `notes.Configure(&options, mux, hub, started)`; `options.DBPath = ""`;
-`rastrillo.Serve(options)`. **Use `Resolve` + `Serve`, never `Run`,
+`rastrillo.Serve(options)`; `Close`. **Use `Resolve` + `Serve`, never `Run`,
 when the app opens its own database:** `Run` re-parses argv and
 repopulates `Options.DBPath`, so `Serve` opens a second connection to
 the file `db.Open` owns. Resolve/Serve supply the platform contract

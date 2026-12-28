@@ -48,7 +48,10 @@ func build(
 	logger *slog.Logger,
 ) (_ rastrillo.Options, err error) {
 	origin := rastrillo.Origin("NOTES_ORIGIN", logger)
-	// ... the base path, from RASTRILLO_SLUG
+	options.BasePath, err = basepath.FromEnv(origin, os.Getenv)
+	if err != nil {
+		return options, fmt.Errorf("base path: %w", err)
+	}
 	mux, hub, err := notes.New(
 		database, origin, logger)
 	if err != nil {
@@ -64,8 +67,8 @@ func build(
 `exitOnError` logs the error and calls `os.Exit`, which skips deferred
 calls. So after `db.Open` works, do not exit until the database is
 closed. Return errors from `build`, and keep the `Close` line after
-`Serve`. Anything that must run after the database closes goes after
-that line.
+`Serve`. Put anything that must run after the database closes after
+the `Close` line.
 
 Keep the call to `Serve` in `func main` itself. `rastrillo generate`
 looks for it there before it [compiles your

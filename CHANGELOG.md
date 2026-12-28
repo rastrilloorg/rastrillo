@@ -10,7 +10,7 @@ backwards from commits is a guess wearing a date.
 
 ## Unreleased
 
-**Fixed: new apps close the database when they stop with an error.** The `main.go` that `rastrillo new` writes called `os.Exit` on errors, which skipped `database.Close()`. A request that outlasted the 10-second shutdown wait was enough. The app also ignored an error from `Close`. Now `main` closes the database before it exits, and reports a close that failed.
+**Fixed: new apps close the database when they stop with an error.** The `main.go` that `rastrillo new` writes called `os.Exit` on errors, which skipped `database.Close()`. A request still running after the 10-second shutdown wait causes such an error. The app also ignored an error from `Close`. Now `main` closes the database before it exits, and reports a close that failed.
 
 - `rastrillo new` does not change apps you already have. If yours must run anything after the database closes, such as a last copy to a bucket, change its `main.go` as [App shape](/docs/app-shape) shows.
 - `rastrillo new` now refuses the names `build`, `errors` and `fmt`, because the new `main.go` uses them.

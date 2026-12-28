@@ -117,6 +117,7 @@ budget: | $(BIN)/tmp
 	go run ./cmd/rastrillo budget size
 	go run ./cmd/rastrillo budget size money
 	go run ./cmd/rastrillo budget size bench/agent
+	go run ./cmd/rastrillo budget size hack/litestream
 	@for e in $(EXAMPLES); do go run ./cmd/rastrillo budget size examples/$$e || exit 1; done
 
 # The readable-code limits: 80 columns, 400-line files, 40-line functions
