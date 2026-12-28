@@ -204,6 +204,11 @@ const weightGrammar = 118
 // icons/icons.go grows from 5,014 to 7,521 bytes in both variants.
 const iconGrowth = 1251 + 2507
 
+// main.go exited on each error, which skipped database.Close. Building
+// the app apart, in a function that returns its errors, takes 466 bytes
+// in both variants.
+const closeOnError = 466
+
 // The shape is read in fewer bytes than before, and AGENTS.md grows by
 // at most 1,000 to hold the guidance that left the comments.
 func TestNewAppsReadInFewerBytes(t *testing.T) {
@@ -213,6 +218,7 @@ func TestNewAppsReadInFewerBytes(t *testing.T) {
 		was := before[variant.name]
 		total := bytesToRead(t, directory)
 		limit := was.total*(100-was.cutPercent)/100 + iconGrowth +
+			closeOnError +
 			securityLog + securityPrompt + weightGrammar + lookPrompt +
 			was.migrationCheck + was.defaultSignin + was.lintGate +
 			was.auditCheck + was.headEarly + was.connectors +

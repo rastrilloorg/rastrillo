@@ -21,26 +21,55 @@ also has `auth.go`, which signs people in by emailed link and holds the
 ## main.go
 
 ```go
-started := time.Now()
-logger := slog.New(slog.NewTextHandler(os.Stderr, nil))
-options, err := rastrillo.Resolve(rastrillo.Options{
-	DBPath:        "notes.db",
-	Logger:        logger,
-	Locales:       genlocales.Locales,
-	DefaultLocale: genlocales.DefaultLocale,
-})
-exitOnError(logger, "resolve activation", err)
-database, err := db.Open(options.DBPath, logger)
-exitOnError(logger, "open database", err)
-defer database.Close()
-origin := rastrillo.Origin("NOTES_ORIGIN", logger)
-// ... the base path, from RASTRILLO_SLUG
-mux, hub, err := notes.New(database, origin, logger)
-exitOnError(logger, "build app", err)
-notes.Configure(&options, mux, hub, started)
-options.DBPath = ""
-exitOnError(logger, "serve", rastrillo.Serve(options))
+func main() {
+	started := time.Now()
+	logger := slog.New(slog.NewTextHandler(os.Stderr, nil))
+	options, err := rastrillo.Resolve(rastrillo.Options{
+		DBPath:        "notes.db",
+		Logger:        logger,
+		Locales:       genlocales.Locales,
+		DefaultLocale: genlocales.DefaultLocale,
+	})
+	exitOnError(logger, "resolve activation", err)
+	database, err := db.Open(options.DBPath, logger)
+	exitOnError(logger, "open database", err)
+	options, err = build(options, database, started, logger)
+	if err == nil {
+		err = rastrillo.Serve(options)
+	}
+	// Not deferred: exiting on an error would skip it.
+	err = errors.Join(err, database.Close())
+	exitOnError(logger, "stopped", err)
+}
+
+// build returns its errors, so that main closes the database.
+func build(
+	options rastrillo.Options, database *db.DB, started time.Time,
+	logger *slog.Logger,
+) (_ rastrillo.Options, err error) {
+	origin := rastrillo.Origin("NOTES_ORIGIN", logger)
+	// ... the base path, from RASTRILLO_SLUG
+	mux, hub, err := notes.New(
+		database, origin, logger)
+	if err != nil {
+		return options, fmt.Errorf("build app: %w", err)
+	}
+	notes.Configure(&options, mux, hub, started)
+	// The app opened the database itself: Serve must not open another.
+	options.DBPath = ""
+	return options, nil
+}
 ```
+
+`exitOnError` logs the error and calls `os.Exit`, which skips deferred
+calls. So after `db.Open` works, do not exit until the database is
+closed. Return errors from `build`, and keep the `Close` line after
+`Serve`. Anything that must run after the database closes goes after
+that line.
+
+Keep the call to `Serve` in `func main` itself. `rastrillo generate`
+looks for it there before it [compiles your
+templates](/docs/reference/tmpl#capture).
 
 Keep these two lines: `Configure` sets `options.Mux` to the app, and
 `options.Live` to its [live pages](/docs/live) hub, so shutdown ends
