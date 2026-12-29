@@ -4,11 +4,11 @@
 accessibility rules engine, vendored so the WCAG gate runs from the checkout
 and not from the network.
 
-    version   4.10.3
+    version   4.14.1
     file      axe.min.js
-    sha256    880970c081707360e64f34cea25ff91892f5bc95675b0776925b9709dd8a68bb
-    source    https://cdnjs.cloudflare.com/ajax/libs/axe-core/4.10.3/axe.min.js
-    verified  byte-identical to https://cdn.jsdelivr.net/npm/axe-core@4.10.3/axe.min.js
+    sha256    29348999450cdf2849a8e70b7912fc2da85a849da39c0d0d5394f51d4a9ed95c
+    source    https://cdnjs.cloudflare.com/ajax/libs/axe-core/4.14.1/axe.min.js
+    verified  byte-identical to https://cdn.jsdelivr.net/npm/axe-core@4.14.1/axe.min.js
     licence   MPL-2.0 (the header comment in the file is the notice)
 
 ## This is test data

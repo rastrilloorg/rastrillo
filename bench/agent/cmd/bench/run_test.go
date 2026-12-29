@@ -277,6 +277,39 @@ func TestDeployAuthIsInTheConfigNotTheControl(t *testing.T) {
 	}
 }
 
+func TestTheAxeEngineIsInBothFingerprints(t *testing.T) {
+	groomer, _ := pickBriefs("../..", "groomer")
+	fingerprintsWith := func(engine string) (string, string) {
+		repo := t.TempDir()
+		dir := filepath.Join(repo, "ui/testdata/axe")
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		err := os.WriteFile(filepath.Join(dir, "axe.min.js"), []byte(engine), 0o644)
+		if err != nil {
+			t.Fatal(err)
+		}
+		settings := map[string]string{"model": "m"}
+		raw, err := pinAxe(filepath.Join(repo, "bench/agent"), settings)
+		if err != nil || string(raw) != engine {
+			t.Fatalf("pinAxe = %q, %v", raw, err)
+		}
+		config, control, err := fingerprints("../..", groomer, settings)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return config, control
+	}
+	older, controlOlder := fingerprintsWith("axe 4.10.3")
+	newer, controlNewer := fingerprintsWith("axe 4.14.1")
+	if older == newer {
+		t.Error("a new axe engine kept the round's fingerprint")
+	}
+	if controlOlder == controlNewer {
+		t.Error("a new axe engine kept the control's fingerprint")
+	}
+}
+
 func TestRescoreWaitsForTheRoundsLock(t *testing.T) {
 	root := t.TempDir()
 	if err := saveRound(root, round.Round{Label: "r"}); err != nil {

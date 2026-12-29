@@ -115,11 +115,6 @@ func runRound(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	axeJS, err := os.ReadFile(filepath.Join(root, "../../ui/testdata/axe/axe.min.js"))
-	if err != nil {
-		return err
-	}
-
 	rastrilloSource := source.Latest()
 	if *rastrillo != "latest" {
 		if *listenIP == "" {
@@ -149,6 +144,10 @@ func runRound(ctx context.Context, args []string) error {
 		"rastrillo":   rastrilloSource.Label, "platform": *platform,
 		"control-account": *controlAccount, "control-hosts": *controlHosts,
 		"timeout": timeout.String(), "model": *model, "claude": version,
+	}
+	axeJS, err := pinAxe(root, settings)
+	if err != nil {
+		return err
 	}
 	var goplsWrapper, goplsInstructions string
 	if gopls.version != "" {
@@ -205,7 +204,7 @@ func runRound(ctx context.Context, args []string) error {
 	}
 	if r.Config != config {
 		return fmt.Errorf("round %s was started with a different Rastrillo, "+
-			"gopls, framing, brief, platform or claude: start a new round", r.Label)
+			"gopls, axe, framing, brief, platform or claude: start a new round", r.Label)
 	}
 	if *reuseControl != "" {
 		if err := reuseControlRuns(root, &r, *reuseControl, briefs, *runs,
@@ -474,6 +473,19 @@ func appName(briefName, label string, arm brief.Arm, n, earlier int) string {
 	return name
 }
 
+// pinAxe reads the axe engine the round measures with and puts its hash
+// in the round's settings. A new axe scores the same page differently,
+// so a round, or a control it reuses, must not mix two.
+func pinAxe(root string, settings map[string]string) ([]byte, error) {
+	axeJS, err := os.ReadFile(
+		filepath.Join(root, "../../ui/testdata/axe/axe.min.js"))
+	if err != nil {
+		return nil, err
+	}
+	settings["axe"] = fmt.Sprintf("%x", sha256.Sum256(axeJS))
+	return axeJS, nil
+}
+
 // fingerprints hashes every input that defines a round, and the subset
 // the control arm depends on. Briefs are hashed whole, so an edited
 // brief is a different experiment.
@@ -593,7 +605,7 @@ func reuseControlRuns(
 	}
 	if earlier.ControlConfig == "" || earlier.ControlConfig != control {
 		return fmt.Errorf("round %s's control ran with a different model, "+
-			"claude, framing, brief or platform; rerun the control", from)
+			"claude, axe, framing, brief or platform; rerun the control", from)
 	}
 	for _, b := range briefs {
 		for n := 1; n <= runs; n++ {

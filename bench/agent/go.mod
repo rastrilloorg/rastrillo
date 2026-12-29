@@ -10,7 +10,7 @@ require (
 	github.com/uudashr/gocognit v1.3.0
 	golang.org/x/mod v0.44.0
 	golang.org/x/tools v0.54.0
-	mvdan.cc/sh/v3 v3.13.1
+	mvdan.cc/sh/v3 v3.15.0
 )
 
 require (
