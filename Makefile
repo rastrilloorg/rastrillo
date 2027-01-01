@@ -9,7 +9,7 @@ override TAG := $(value TAG)
 # silently no-op with "Nothing to be done" - exit 0, and the sweep never
 # runs. None of the four names a real file, so the pattern rule already
 # reruns unconditionally without needing .PHONY's safety here.
-.PHONY: ci suite suite-roles gofmt budget code root next-go perf staticcheck govulncheck gitleaks chromedp-graph gorm-free race generate-check scaffold-smoke rte-vendor-check browser \
+.PHONY: ci suite suite-roles databases gofmt budget code root next-go perf staticcheck govulncheck gitleaks chromedp-graph gorm-free race generate-check scaffold-smoke rte-vendor-check browser \
         browser-sweep mirror mirror-check release release-check money litestream money-cldr conform bench locale-dates golden-v2 golden-v2-check golden-v2-selftest \
         crypto-v2-mutants crypto-v2-js-mutants noble-bundle-check
 
@@ -21,8 +21,9 @@ export GOFLAGS = -mod=mod
 
 # CGO_ENABLED=0 across the tree is an acceptance criterion, not a
 # preference: static binaries, and gormlite must never quietly pull in a
-# cgo driver because a C toolchain happened to be present. The race
-# target is the single deliberate exception, scoped to its own command.
+# cgo driver because a C toolchain happened to be present. Only the tests
+# that look for races are an exception (race, and DATABASE_RACE's), each
+# for its own command.
 export CGO_ENABLED = 0
 
 # The gate runs on one known Go, not whichever release the machine has.
@@ -92,7 +93,7 @@ DATABASE_PKGS := ./dialect ./db/... ./internal/servertest ./migrate \
 # The newest of each also looks for races, which need cgo, like race below.
 DATABASE_RACE := mysql-8.4 postgres-18
 DATABASE_ROLES := $(addprefix database-,$(DATABASES))
-SUITE := root $(TEST_ROLES) $(DATABASE_ROLES) next-go staticcheck govulncheck gitleaks money litestream conform bench budget code race \
+SUITE := root $(TEST_ROLES) databases next-go staticcheck govulncheck gitleaks money litestream conform bench budget code race \
          $(addprefix example-,$(EXAMPLES)) scaffold-smoke rte-vendor-check $(BROWSER_ROLES)
 
 suite:
@@ -286,10 +287,19 @@ ifneq ($(filter /%,$(firstword $(GOCACHE))),)
 export DATABASES_CACHE ?= $(GOCACHE)/databases
 endif
 export DATABASES_CACHE ?= $(BIN)/databases
+.PHONY: $(DATABASE_ROLES)
 $(DATABASE_ROLES): database-%: | $(BIN)/tmp
 	TMPDIR=$(BIN)/tmp CGO_ENABLED=$(if $(filter $*,$(DATABASE_RACE)),1,0) \
 		hack/databases.sh $* go test -count=1 \
 		$(if $(filter $*,$(DATABASE_RACE)),-race) $(DATABASE_PKGS)
+
+# databases is all of them in turn, and one role of the suite. The shards
+# run at once on one machine, and four servers beside the browsers are
+# four more things that hold them up. A loop, or make -j would start all four.
+databases:
+	@for server in $(DATABASES); do \
+		$(MAKE) --no-print-directory database-$$server || exit 1; \
+	done
 
 # crypto-v2-mutants shows the crypto package's tests failing on each
 # mutation of crypto v2's Go code that the same spec's section 6 lists,
@@ -461,8 +471,8 @@ gorm-free:
 		exit 1; \
 	fi
 
-# -race needs cgo, so this one target overrides the file-wide
-# CGO_ENABLED=0: the static-binary criterion is about what ships, not
+# -race needs cgo, so this target overrides the file-wide
+# CGO_ENABLED=0, as DATABASE_RACE's do: the static-binary criterion is about what ships, not
 # what a detector build links. Scoped to the packages whose tests
 # are actually concurrent - jobs (Start spawns a goroutine per job while
 # Get reads the same map) sessions and assertion verification; provision,
