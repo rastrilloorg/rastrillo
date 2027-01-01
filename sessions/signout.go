@@ -35,8 +35,9 @@ func (store *Sessions) SignOut(
 }
 
 // TrySignOut is SignOut for a caller that answers a failure itself. On an
-// error the session still works, and it has written nothing: the cookie is
-// kept, so that the person can try again.
+// error it has written nothing: the cookie is kept, so that the person can try
+// again. The session still works, unless the database ended it and only the
+// answer was lost.
 //
 // In signed mode there is no row to delete, so it cannot fail. A copy of
 // the cookie stays refreshable until the subject's epoch moves or the

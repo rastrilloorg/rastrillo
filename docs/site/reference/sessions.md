@@ -34,6 +34,10 @@ type Config struct {
 
 `Signed` turns on signed mode, described below. Leave it nil for session rows. `Now` is the clock and defaults to `time.Now`. Set it when another part of your app has its own clock, so both move together.
 
+On [MySQL or Postgres](/docs/reference/dialect), give `New` a pool from `db/mysqlpool` or `db/postgrespool`, or the `Writer` of a `db.DB`. It refuses a pool opened another way. The table there is `rastrillo_sessions`.
+
+On those databases `SignIn`, `Mint` and `MintFor` return `ErrNotStorable` if `Subject` or `Method` is over 65,535 bytes, isn't UTF-8 or contains a zero byte.
+
 ## Schema
 
 ```go

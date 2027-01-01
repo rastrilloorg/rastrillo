@@ -5,6 +5,8 @@ import (
 	"database/sql"
 	"errors"
 	"net/http"
+
+	"amadan.net/rastrillo/rastrillo/internal/sqliteonly"
 )
 
 // announce calls OnOrigin when the snapshot just applied changed the
@@ -34,6 +36,9 @@ func (receiver *Receiver) Origin(ctx context.Context) (string, error) {
 // StoredOrigin is Receiver.Origin for boot, before there is a receiver:
 // the app reads it after migrations to choose the origin it serves on.
 func StoredOrigin(ctx context.Context, db *sql.DB) (string, error) {
+	if err := sqliteonly.Check(db, "roster"); err != nil {
+		return "", err
+	}
 	var origin string
 	err := db.QueryRowContext(ctx,
 		`SELECT origin FROM roster_state WHERE id = 1`).Scan(&origin)

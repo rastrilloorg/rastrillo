@@ -37,7 +37,7 @@ var onThePage = strings.Fields(`
 // page or here, so somebody decides.
 var leftOffThePage = map[string][]string{
 	"form.Parsed": {"Cents", "NumberInput"},
-	"db.DB":       {"Reader"},
+	"db.DB":       {"Exclusive", "Reader"},
 	"sessions.Sessions": {"Adopt", "CookieEpoch", "CookieName",
 		"FromContext", "Hash", "List", "Mint", "MintFor", "Refresh",
 		"RefreshIfExpired", "RequireFresh", "Revoke", "RevokeAll", "Signed",

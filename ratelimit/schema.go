@@ -6,7 +6,7 @@ import (
 	"amadan.net/rastrillo/rastrillo/migrate"
 )
 
-//go:embed migrations/*.sql
+//go:embed migrations
 var migrationFS embed.FS
 
 // Schema is the table the counts live in. It goes in the app's

@@ -5,6 +5,7 @@
 package capturemode
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"sync"
@@ -44,4 +45,14 @@ func DBPath(path string) string {
 	}
 	names[path] = name
 	return name
+}
+
+// NoServer is an error in capture mode. A database server has no scratch
+// copy to open instead, so an app on one must not open it to be captured.
+func NoServer() error {
+	if os.Getenv(Env) == "" {
+		return nil
+	}
+	return errors.New("rastrillo generate started this app to read its " +
+		"templates, and it must not open its database for that")
 }

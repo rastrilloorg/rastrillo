@@ -3,11 +3,12 @@ package outbox
 import (
 	"context"
 	"database/sql"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"math"
 	"time"
+
+	"amadan.net/rastrillo/rastrillo/dialect"
 )
 
 // sweepEvery is the safety pass's interval while the instance is awake,
@@ -39,8 +40,11 @@ func (box *Box) Start(ctx context.Context) error {
 	box.started = ctx
 	box.running = true
 	box.mu.Unlock()
-	err := box.recoverLeases(ctx)
-	if err == nil && !box.group.Go(box.passes) {
+	work, cancel := box.untilStopped(ctx)
+	defer cancel()
+	err := box.recoverLeases(work)
+	if endedByStop(ctx, work, err) || err == nil &&
+		!box.group.Go(box.passes) {
 		err = errStartStopped
 	}
 	if err != nil {
@@ -79,7 +83,9 @@ func (box *Box) Kick() {
 // it logs and returns the current time, erring towards waking.
 func (box *Box) NextDue() time.Time {
 	now := box.now()
-	next, err := box.earliest(context.Background(), now, math.MinInt64)
+	ctx, cancel := box.outlive(context.Background())
+	defer cancel()
+	next, err := box.earliest(ctx, now, math.MinInt64)
 	if err != nil {
 		box.logger.Error("outbox: read next due time", "err", err)
 		return now
@@ -114,9 +120,12 @@ func (box *Box) passes() {
 
 // pass drains, then signals Changed and re-arms the timer.
 func (box *Box) pass(ctx context.Context) {
-	if err := box.Drain(ctx); err != nil && ctx.Err() == nil {
+	err := box.Drain(ctx)
+	if box.untold(ctx, err) {
 		box.logger.Error("outbox: drain pass", "err", err)
 	}
+	ctx, cancel := box.untilStopped(ctx)
+	defer cancel()
 	now := box.now()
 	next, err := box.earliest(ctx, now, math.MinInt64)
 	if err == nil {
@@ -127,7 +136,7 @@ func (box *Box) pass(ctx context.Context) {
 		next, err = box.earliest(ctx, now, now.Unix())
 	}
 	if err != nil {
-		if ctx.Err() == nil {
+		if box.untold(ctx, err) {
 			box.logger.Error("outbox: read next due time", "err", err)
 		}
 		return
@@ -177,7 +186,9 @@ func (box *Box) sweep() {
 	box.mu.Lock()
 	ctx := box.started
 	box.mu.Unlock()
-	if _, err := box.deleteFinished(ctx); err != nil && ctx.Err() == nil {
+	ctx, cancel := box.untilStopped(ctx)
+	defer cancel()
+	if _, err := box.deleteFinished(ctx); box.untold(ctx, err) {
 		box.logger.Error("outbox: delete finished rows", "err", err)
 	}
 	box.Kick()
@@ -198,16 +209,21 @@ func (box *Box) stopping() bool {
 }
 
 // queuedSQL answers, per kind, its earliest queued row and its earliest
-// queued row after the floor; leaseSQL the earliest lease after it.
+// queued row after the floor; leaseSQL the earliest lease after it. On a
+// server they are one statement, bothSQL, since another drainer may change a
+// row from one to the other between two. No kind is empty.
 const (
 	queuedSQL = `SELECT kind, min(due_at),
 		min(CASE WHEN due_at > ? THEN due_at END)
 	FROM rastrillo_outbox
-	WHERE state = 'queued' AND kind IN (SELECT value FROM json_each(?))
+	WHERE state = 'queued' AND kind IN %s
 	GROUP BY kind`
 	leaseSQL = `SELECT min(lease_until) FROM rastrillo_outbox
-	WHERE state = 'sending' AND lease_until > ?
-		AND kind IN (SELECT value FROM json_each(?))`
+	WHERE state = 'sending' AND lease_until > ? AND kind IN %s`
+	bothSQL = queuedSQL + `
+	UNION ALL SELECT '', min(lease_until), min(lease_until)
+	FROM rastrillo_outbox
+	WHERE state = 'sending' AND lease_until > ? AND kind IN %s`
 )
 
 // earliest is NextDue counting only times after floor, in Unix seconds.
@@ -229,17 +245,15 @@ func (box *Box) earliest(
 		}
 	}
 	box.mu.Unlock()
-	kinds, err := json.Marshal(names)
-	if err != nil {
-		return time.Time{}, err
-	}
-	next, err := box.earliestQueued(ctx, string(kinds), paused, floor)
-	if err != nil {
-		return time.Time{}, err
+	next, err := box.earliestQueued(ctx, names, paused, floor)
+	if err != nil || box.on != dialect.SQLite {
+		return next, err
 	}
 	var lease sql.NullInt64
-	err = box.database.Reader().QueryRowContext(ctx, leaseSQL, floor,
-		string(kinds)).Scan(&lease)
+	list, args := box.names(names)
+	err = box.database.Reader().QueryRowContext(ctx,
+		box.whole(fmt.Sprintf(leaseSQL, list)),
+		append([]any{floor}, args...)...).Scan(&lease)
 	if err != nil {
 		return time.Time{}, fmt.Errorf("outbox: next due: %w", err)
 	}
@@ -250,10 +264,14 @@ func (box *Box) earliest(
 }
 
 func (box *Box) earliestQueued(
-	ctx context.Context, kinds string, paused map[string]int64, floor int64,
+	ctx context.Context, kinds []string, paused map[string]int64, floor int64,
 ) (time.Time, error) {
-	rows, err := box.database.Reader().QueryContext(ctx, queuedSQL, floor,
-		kinds)
+	list, args := box.names(kinds)
+	text, args := fmt.Sprintf(queuedSQL, list), append([]any{floor}, args...)
+	if box.on != dialect.SQLite {
+		text, args = fmt.Sprintf(bothSQL, list, list), append(args, args...)
+	}
+	rows, err := box.query(ctx, text, args...)
 	if err != nil {
 		return time.Time{}, fmt.Errorf("outbox: next due: %w", err)
 	}
@@ -261,8 +279,7 @@ func (box *Box) earliestQueued(
 	var next time.Time
 	for rows.Next() {
 		var kind string
-		var first int64
-		var afterFloor sql.NullInt64
+		var first, afterFloor sql.NullInt64
 		if err := rows.Scan(&kind, &first, &afterFloor); err != nil {
 			return time.Time{}, fmt.Errorf("outbox: next due: %w", err)
 		}
@@ -270,7 +287,7 @@ func (box *Box) earliestQueued(
 		// it; otherwise only rows due after the floor count.
 		at, counted := afterFloor.Int64, afterFloor.Valid
 		if end, ok := paused[kind]; ok && end > floor {
-			at, counted = max(first, end), true
+			at, counted = max(first.Int64, end), true
 		}
 		if counted {
 			next = earlier(next, time.Unix(at, 0))

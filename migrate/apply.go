@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"amadan.net/rastrillo/rastrillo/dialect"
 	"amadan.net/rastrillo/rastrillo/internal/sqlitesettings"
 	"amadan.net/rastrillo/rastrillo/internal/zerobyte"
 )
@@ -74,6 +75,15 @@ type Result struct {
 // An instance that finds the write lock taken waits for as long as the
 // other one goes on recording migrations; see waitForLock.
 //
+// All this is SQLite. On MySQL and Postgres one instance migrates at a
+// time and the others wait; Postgres undoes a migration that fails, and
+// MySQL, which cannot, goes on from the statement that did (mysql.go).
+// Neither adopts a database, since other apps may have tables in it. What
+// keeps the others out is a lock of the connection's, so it must go to the
+// server itself, or through a pooler that keeps one of the server's for it.
+// One that shares them between transactions, as PgBouncer can, will not do:
+// give Apply a pool of its own then, on the server's address.
+//
 // The whole run happens on one pinned connection. PRAGMA foreign_keys
 // is per-connection state and SQLite's twelve-step table rebuild
 // requires toggling it outside the transaction, so a pooled
@@ -82,55 +92,62 @@ type Result struct {
 func Apply(
 	ctx context.Context, d WriterSource, s *Set,
 ) (res Result, err error) {
-	defer func() {
-		if err == nil {
-			res.Problems = declarationProblems(ctx, d.Writer(), s)
-		}
-	}()
-	conn, err := d.Writer().Conn(ctx)
+	on, err := dialect.Of(d.Writer())
 	if err != nil {
 		return res, err
 	}
-	defer conn.Close()
+	if on != dialect.SQLite {
+		return applyServer(ctx, d.Writer(), on, s)
+	}
+	res, err = applySQLite(ctx, d.Writer(), s)
+	if err == nil {
+		res.Problems = declarationProblems(ctx, d.Writer(), s)
+	}
+	return res, err
+}
 
+func applySQLite(
+	ctx context.Context, writer *sql.DB, set *Set,
+) (res Result, err error) {
+	conn, err := writer.Conn(ctx)
+	if err != nil {
+		return res, err
+	}
+	// Deferred, so that a Go migration that panics gives it back.
+	defer conn.Close()
 	if err := waitForLock(ctx, conn, LedgerDDL); err != nil {
 		return res, fmt.Errorf("migrate: create ledger: %w", err)
 	}
 
-	// Before any DDL: a repeated ID makes the second migration
-	// carrying it look, to runOne's ledger re-check, like one another
-	// instance already applied — skipped in silence, on a boot that
-	// reports success.
-	if err := s.Validate(); err != nil {
+	// Before any DDL: to runOne's ledger re-check a repeated ID is one that
+	// another instance applied, and it would be skipped in silence.
+	migrations, err := set.AllOn(dialect.SQLite)
+	if err == nil {
+		err = validate(migrations)
+	}
+	if err != nil {
 		return res, err
 	}
-
-	migrations := s.All()
 	applied, err := readLedger(ctx, conn)
 	if err != nil {
 		return res, err
 	}
-
 	if len(applied) == 0 {
 		stamped, err := adopt(ctx, conn, migrations)
 		if err != nil {
 			return res, err
 		}
 		if stamped == len(migrations) {
-			res.Adopted = true
-			res.Skipped = len(migrations)
-			return res, nil
+			return Result{Adopted: true, Skipped: stamped}, nil
 		}
-		// Adopted through the base set, the post-adoption migrations are
-		// pending and run below like any other. Read again even when
-		// nothing was stamped: another instance may have filled the
-		// ledger since, and its rows must be checked.
+		// The rest is pending, and runs below. Read again even when nothing
+		// was stamped: another instance may have filled the ledger since,
+		// and its rows must be checked.
 		res.Adopted = stamped > 0
 		if applied, err = readLedger(ctx, conn); err != nil {
 			return res, err
 		}
 	}
-
 	return runPending(ctx, conn, migrations, applied, res)
 }
 
@@ -178,6 +195,10 @@ func refuseEdited(migration Migration, recorded string) error {
 	if migration.SQL == "" || recorded == Checksum(migration.SQL) {
 		return nil
 	}
+	return edited(migration)
+}
+
+func edited(migration Migration) error {
 	return fmt.Errorf(
 		"migrate: %s was applied with different SQL "+
 			"than the file now contains; migrations are "+

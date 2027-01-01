@@ -11,6 +11,7 @@ import (
 	"amadan.net/rastrillo/rastrillo/basepath"
 	"amadan.net/rastrillo/rastrillo/crypto"
 	"amadan.net/rastrillo/rastrillo/internal/guesslimit"
+	"amadan.net/rastrillo/rastrillo/internal/sqliteonly"
 	"amadan.net/rastrillo/rastrillo/migrate"
 	"amadan.net/rastrillo/rastrillo/secondfactor"
 	"amadan.net/rastrillo/rastrillo/sessions"
@@ -74,6 +75,9 @@ type Handlers struct {
 
 // New validates cfg and returns a ready *Handlers.
 func New(cfg Config) (*Handlers, error) {
+	if err := sqliteonly.Check(cfg.DB, "totp"); err != nil {
+		return nil, err
+	}
 	switch {
 	case cfg.DB == nil:
 		return nil, errors.New("rastrillo/totp: Config.DB is required")

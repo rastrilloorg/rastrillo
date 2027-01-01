@@ -4,11 +4,10 @@ import (
 	"database/sql"
 	"net/http"
 	"net/http/httptest"
-	"slices"
-	"strings"
 	"testing"
 	"time"
 
+	"amadan.net/rastrillo/rastrillo/internal/servertest"
 	"amadan.net/rastrillo/rastrillo/sessions"
 )
 
@@ -22,9 +21,9 @@ func storeRow(
 	if parent != "" {
 		parent = sessions.HashToken(parent)
 	}
-	_, err := database.Exec(`INSERT INTO sessions
+	_, err := database.Exec(servertest.SQL(t, database, `INSERT INTO {sessions}
 		(token_hash, subject, created_at, expires_at, parent_hash)
-		VALUES (?, '7', ?, ?, ?)`, sessions.HashToken(name),
+		VALUES (?, '7', ?, ?, ?)`), sessions.HashToken(name),
 		ends.Add(-time.Hour).UTC().Format(time.RFC3339),
 		ends.UTC().Format(time.RFC3339), parent)
 	if err != nil {
@@ -83,14 +82,15 @@ func TestSweepDeletesEndedSessionsWhoseCopiesEndedToo(t *testing.T) {
 	if err := store.Sweep(now); err != nil {
 		t.Fatal(err)
 	}
-	var left string
-	err := database.QueryRow(
-		"SELECT group_concat(token_hash) FROM sessions").Scan(&left)
+	var left int
+	var one string
+	err := database.QueryRow(servertest.SQL(t, database,
+		"SELECT COUNT(*), MIN(token_hash) FROM {sessions}")).Scan(&left, &one)
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []string{sessions.HashToken("live")}
-	if !slices.Equal(strings.Split(left, ","), want) {
-		t.Errorf("rows left = %q, want only the live session", left)
+	if left != 1 || one != sessions.HashToken("live") {
+		t.Errorf("%d rows left, %q among them; want only the live session",
+			left, one)
 	}
 }

@@ -28,10 +28,8 @@ import (
 	"fmt"
 	"log/slog"
 	"runtime"
-	"time"
 
 	"gorm.io/gorm"
-	"gorm.io/gorm/logger"
 	"gorm.io/plugin/dbresolver"
 
 	"amadan.net/rastrillo/rastrillo/gormlite"
@@ -137,24 +135,7 @@ func Open(path string, log *slog.Logger, options ...Option) (*DB, error) {
 		return nil, fmt.Errorf("rastrillo/db: ping reader %s: %w", path, err)
 	}
 
-	// IgnoreRecordNotFoundError: a scoped by-ID miss (the 404-not-403
-	// contract) surfaces as ErrRecordNotFound on every not-yours URL —
-	// routine control flow, not an error worth a log line per hit.
-	gl := logger.New(slogWriter{log}, logger.Config{
-		SlowThreshold:             200 * time.Millisecond,
-		LogLevel:                  logger.Warn,
-		IgnoreRecordNotFoundError: true,
-	})
-	// TranslateError turns the driver's constraint errors into GORM's
-	// portable sentinels — errors.Is(err, gorm.ErrDuplicatedKey) is
-	// the idiom every GORM app (and every model that has seen one)
-	// writes, and without this flag GORM never calls the dialector's
-	// Translate at all.
-	g, err := gorm.Open(gormlite.Dialector{Conn: w}, &gorm.Config{
-		Logger:         gl,
-		NowFunc:        func() time.Time { return time.Now().UTC() },
-		TranslateError: true,
-	})
+	g, err := gorm.Open(gormlite.Dialector{Conn: w}, gormConfig(log))
 	if err != nil {
 		w.Close()
 		r.Close()

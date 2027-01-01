@@ -43,6 +43,7 @@ import (
 	"strings"
 
 	"amadan.net/rastrillo/rastrillo/crypto"
+	"amadan.net/rastrillo/rastrillo/internal/sqliteonly"
 	"amadan.net/rastrillo/rastrillo/migrate"
 )
 
@@ -106,7 +107,10 @@ type inlineStore struct{ db *sql.DB }
 // Inline stores blobs in the app database. For blobs at or under
 // InlineMax; see the package doc for why bigger ones belong in the
 // object store.
-func Inline(db *sql.DB) Store { return &inlineStore{db} }
+func Inline(db *sql.DB) Store {
+	sqliteonly.Must(db, "blobs")
+	return &inlineStore{db}
+}
 
 func (store *inlineStore) Put(
 	ctx context.Context, body io.Reader, contentType string,

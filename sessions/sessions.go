@@ -1,4 +1,4 @@
-// Package sessions maintains signed-in sessions: SQLite-backed rows
+// Package sessions maintains signed-in sessions: rows in a database
 // (so sign-out and admin revocation are real — a deleted row is dead
 // even if the cookie lives on), __Host- cookies on https origins, and
 // the request-context surface (Current, UserID) the rest of an app
@@ -24,6 +24,7 @@ import (
 	"time"
 
 	"amadan.net/rastrillo/rastrillo/basepath"
+	"amadan.net/rastrillo/rastrillo/dialect"
 	"amadan.net/rastrillo/rastrillo/internal/lookagain"
 	"amadan.net/rastrillo/rastrillo/internal/returnto"
 	"amadan.net/rastrillo/rastrillo/migrate"
@@ -51,8 +52,8 @@ type Config struct {
 	// the app's own migration runner) before any method runs.
 	DB *sql.DB
 
-	// Reader, if set, serves lookups and List; writes stay on DB. Leave
-	// it nil on one core: there it slowed writes under load (#241).
+	// Reader, if set, serves lookups and List, of DB's own tables and with no
+	// lag. Leave it nil on one core: there it slowed writes (#241).
 	Reader *sql.DB
 
 	// Origin is the app's external origin, scheme included —
@@ -88,13 +89,16 @@ type Config struct {
 // Build exactly one per process (New) and share it.
 type Sessions struct {
 	cfg Config
+	// on is the database DB is, SQLite in signed mode, which has none.
+	on  dialect.Dialect
+	sql statements
 
 	// keys is the signed-mode verification set: Signed.Keys plus Key's
 	// own public half, copied in New.
 	keys map[string][]byte
 }
 
-//go:embed migrations/*.sql
+//go:embed migrations
 var migrationFS embed.FS
 
 // Schema is the package's migration set, applied with migrate.Apply
@@ -156,7 +160,15 @@ func New(cfg Config) (*Sessions, error) {
 	if cfg.Now == nil {
 		cfg.Now = time.Now
 	}
-	return named(&Sessions{cfg: cfg, keys: keys}), nil
+	store := &Sessions{cfg: cfg, keys: keys}
+	if cfg.Signed == nil {
+		var err error
+		if store.on, err = databaseOf(cfg); err != nil {
+			return nil, err
+		}
+		store.sql = statementsFor(store.on)
+	}
+	return named(store), nil
 }
 
 func (s *Sessions) now() time.Time { return s.cfg.Now() }
@@ -212,30 +224,12 @@ func HashToken(token string) string {
 	return hex.EncodeToString(sum[:])
 }
 
-// create stores a fresh session row.
-func (s *Sessions) create(hash string, sess Session, now time.Time) error {
-	authTime := ""
-	if !sess.AuthTime.IsZero() {
-		authTime = sess.AuthTime.UTC().Format(time.RFC3339)
-	}
-	_, err := s.cfg.DB.Exec(`INSERT INTO sessions (token_hash, subject, method, auth_time, created_at, expires_at)
-		VALUES (?, ?, ?, ?, ?, ?)`,
-		hash, sess.Subject, sess.Method, authTime,
-		now.UTC().Format(time.RFC3339), now.Add(s.cfg.TTL).UTC().Format(time.RFC3339))
-	return err
-}
-
-// lookup resolves a token hash to its Session, expiry-checked.
-func (s *Sessions) lookup(hash string, now time.Time) (Session, bool, error) {
-	return s.lookupContext(context.Background(), hash, now)
-}
-
 func (s *Sessions) lookupContext(ctx context.Context, hash string, now time.Time) (Session, bool, error) {
 	var sess Session
 	var method, authTime, created, expires string
-	err := s.cfg.Reader.QueryRowContext(ctx, `SELECT subject, method,
-		auth_time, created_at, expires_at FROM sessions
-		WHERE token_hash = ?`, hash).
+	ctx, done := s.bounded(ctx)
+	defer done()
+	err := s.cfg.Reader.QueryRowContext(ctx, s.sql.find, hash).
 		Scan(&sess.Subject, &method, &authTime, &created, &expires)
 	if err == sql.ErrNoRows {
 		return Session{}, false, nil
@@ -261,13 +255,6 @@ func (s *Sessions) lookupContext(ctx context.Context, hash string, now time.Time
 	return sess, true, nil
 }
 
-// revoke deletes one session row — real revocation, not just a cleared
-// cookie — and every copy MintFor made from it, copies of copies too.
-func (s *Sessions) revoke(hash string) error {
-	_, err := s.cfg.DB.Exec(revokeTree, hash, hash)
-	return err
-}
-
 // SignIn mints a fresh session for sess and sets the cookie. If the
 // request already carries a session cookie, the row for its hash is
 // revoked first — SignIn doubles as re-authentication (a privilege change, a
@@ -282,8 +269,8 @@ func (s *Sessions) SignIn(w http.ResponseWriter, r *http.Request, sess Session) 
 		s.refusePathRouted("sign in", r)
 		return ErrPathRouted
 	}
-	if sess.Subject == "" {
-		return ErrNoSubject
+	if err := s.mintable(sess); err != nil {
+		return err
 	}
 	if c, err := r.Cookie(s.CookieName()); err == nil {
 		if err := s.revoke(HashToken(c.Value)); err != nil {

@@ -1,9 +1,15 @@
 package sessions
 
 import (
+	"context"
+	"database/sql"
 	"errors"
+	"fmt"
 	"net/http"
+	"slices"
 	"time"
+
+	"amadan.net/rastrillo/rastrillo/dialect"
 )
 
 // ErrNoParent is MintFor's refusal when the request carries no live
@@ -25,8 +31,8 @@ func (store *Sessions) Mint(sess Session) (string, error) {
 	if store.cfg.Signed != nil {
 		return "", ErrSigned
 	}
-	if sess.Subject == "" {
-		return "", ErrNoSubject
+	if err := store.mintable(sess); err != nil {
+		return "", err
 	}
 	token, hash, err := NewToken()
 	if err != nil {
@@ -45,6 +51,9 @@ func (store *Sessions) Mint(sess Session) (string, error) {
 // sign-in it was made from. sess must name the same subject; copy the
 // session's Method and AuthTime into it, so the copy is worth no more
 // than its source.
+//
+// On MySQL and Postgres a subject can have 500 copies at a time, copies of
+// copies too, and another is an error.
 func (store *Sessions) MintFor(
 	request *http.Request, sess Session,
 ) (string, error) {
@@ -55,6 +64,9 @@ func (store *Sessions) MintFor(
 	if !ok {
 		return "", ErrNoParent
 	}
+	if err := store.storable(sess); err != nil {
+		return "", err
+	}
 	token, hash, err := NewToken()
 	if err != nil {
 		return "", err
@@ -64,32 +76,56 @@ func (store *Sessions) MintFor(
 	if !sess.AuthTime.IsZero() {
 		authTime = sess.AuthTime.UTC().Format(time.RFC3339)
 	}
+	ends := now.Add(store.cfg.TTL).Format(time.RFC3339)
 	// One statement, so the parent cannot be revoked between the check
 	// that it lives and the copy that names it. A row with no subject is
 	// signed out (lookupContext), so it is nobody's parent.
-	result, err := store.cfg.DB.Exec(`INSERT INTO sessions (token_hash,
-		subject, method, auth_time, created_at, expires_at, parent_hash)
-		SELECT ?, subject, ?, ?, ?, min(expires_at, ?), token_hash
-		FROM sessions WHERE token_hash = ? AND subject = ?
-		AND subject <> '' AND expires_at > ?`,
-		hash, sess.Method, authTime, now.Format(time.RFC3339),
-		now.Add(store.cfg.TTL).Format(time.RFC3339), parent, sess.Subject,
-		now.Format(time.RFC3339))
+	values := []any{hash, sess.Method, authTime, now.Format(time.RFC3339),
+		ends, ends, parent, sess.Subject, now.Format(time.RFC3339)}
+	if store.on == dialect.SQLite {
+		values = slices.Delete(values, 4, 5) // min takes it once
+	}
+	copied, err := store.copied(sess.Subject, now, values)
 	if err != nil {
 		return "", err
 	}
-	if copied, _ := result.RowsAffected(); copied == 0 {
+	if copied == 0 {
 		return "", ErrNoParent
 	}
 	return token, nil
 }
 
-// revokeTree is revoke's statement: the row named by the first argument
-// and every copy descending from it, a copy of a copy included. An
-// empty hash names nothing, or it would match every row that copies
-// nothing.
-const revokeTree = `WITH RECURSIVE doomed(hash) AS (
-		SELECT ? WHERE ? <> ''
-		UNION SELECT token_hash FROM sessions, doomed
-		WHERE parent_hash = doomed.hash)
-	DELETE FROM sessions WHERE token_hash IN (SELECT hash FROM doomed)`
+// maxCopies is how many live copies a subject's sessions may have. All are
+// ended with the session they were made from, which has to go quickly, and
+// MySQL follows copies of copies 1,000 times at most.
+const maxCopies = 500
+
+var errCopies = fmt.Errorf("rastrillo/sessions: the subject has %d copies "+
+	"of sessions already; end some first", maxCopies)
+
+// copied makes a copy of one of subject's sessions, and is 0 if there was
+// none to copy.
+func (store *Sessions) copied(
+	subject string, now time.Time, values []any,
+) (int64, error) {
+	result, err := store.alone(subject, func(
+		ctx context.Context, tx dialect.Tx,
+	) (sql.Result, error) {
+		result, err := tx.ExecContext(ctx, store.sql.copy, values...)
+		if err != nil || store.on == dialect.SQLite {
+			return result, err
+		}
+		var copies int
+		err = tx.QueryRowContext(ctx, store.sql.copies, subject,
+			now.Format(time.RFC3339)).Scan(&copies)
+		if err == nil && copies > maxCopies {
+			err = errCopies // and the one just made is undone
+		}
+		return result, err
+	})
+	if err != nil {
+		return 0, err
+	}
+	count, _ := result.RowsAffected()
+	return count, nil
+}

@@ -10,6 +10,7 @@ import (
 	"io/fs"
 	"sync"
 
+	"amadan.net/rastrillo/rastrillo/internal/sqliteonly"
 	"amadan.net/rastrillo/rastrillo/migrate"
 )
 
@@ -121,6 +122,9 @@ type StreamWriter struct {
 // currency-unaware binary could have appended. It fails on a database
 // the money upgrade has not run on.
 func UpgradeBoundary(ctx context.Context, db *sql.DB) (map[StreamWriter]int64, error) {
+	if err := sqliteonly.Check(db, "eventlog"); err != nil {
+		return nil, err
+	}
 	var exists bool
 	if err := db.QueryRowContext(ctx,
 		`SELECT EXISTS (SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'eventlog_upgrade')`).
@@ -157,6 +161,9 @@ func UpgradeBoundary(ctx context.Context, db *sql.DB) (map[StreamWriter]int64, e
 // transaction and no ledger: a ledger created here would make the
 // app's own later migrate.Apply adopt a database it did not describe.
 func UpgradeForMoney(ctx context.Context, db *sql.DB) error {
+	if err := sqliteonly.Check(db, "eventlog"); err != nil {
+		return err
+	}
 	if err := upgradeForMoney(ctx, db); err != nil {
 		return fmt.Errorf(upgradeRefused, err)
 	}

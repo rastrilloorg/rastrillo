@@ -12,6 +12,7 @@ import (
 
 	rastrillo "amadan.net/rastrillo/rastrillo"
 	"amadan.net/rastrillo/rastrillo/api"
+	"amadan.net/rastrillo/rastrillo/internal/sqliteonly"
 )
 
 // Config is the store's wiring. DB and Prefix are required.
@@ -100,6 +101,9 @@ type Store struct {
 
 // New validates cfg and returns a Store.
 func New(cfg Config) (*Store, error) {
+	if err := sqliteonly.Check(cfg.DB, "apitoken"); err != nil {
+		return nil, err
+	}
 	if cfg.DB == nil {
 		return nil, errors.New("rastrillo/apitoken: Config.DB is required")
 	}

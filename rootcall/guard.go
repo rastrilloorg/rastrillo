@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"amadan.net/rastrillo/rastrillo/basepath"
+	"amadan.net/rastrillo/rastrillo/internal/sqliteonly"
 	"amadan.net/rastrillo/rastrillo/migrate"
 )
 
@@ -69,6 +70,9 @@ type Guard struct {
 }
 
 func New(config Config) (*Guard, error) {
+	if err := sqliteonly.Check(config.DB, "rootcall"); err != nil {
+		return nil, err
+	}
 	if config.DB == nil || config.MaxBody < 0 {
 		return nil, ErrConfig
 	}

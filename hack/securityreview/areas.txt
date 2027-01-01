@@ -45,6 +45,11 @@ a2 csrf
 a2 currency/replay
 a2 currency/sqlmoney
 a2 db
+a2 db/mysqldb
+a2 db/mysqlpool
+a2 db/postgresdb
+a2 db/postgrespool
+a2 dialect
 a2 gormlite
 a2 handoff
 a2 instance
@@ -55,9 +60,14 @@ a2 internal/generate/handfile
 a2 internal/generate/lint
 a2 internal/generate/opsgen
 a2 internal/generate/shape
+a2 internal/gormwork
+a2 internal/gormrows
 a2 internal/manifest
 a2 internal/opsnames
+a2 internal/sqliteonly
 a2 internal/sqlitesettings
+a2 internal/sqltext
+a2 internal/wholetx
 a2 internal/zerobyte
 a2 migrate
 a2 migrate/dump
@@ -168,6 +178,7 @@ skip internal/joinedcss tests only
 skip internal/latebody test helper
 skip internal/scaffoldcheck tests of scaffolded apps
 skip internal/skillreference tests only
+skip internal/servertest test helper
 skip internal/tablerows test helper
 skip locales/localestest/crosspack locale fallback tests
 skip locales/localestest/gallery locale fallback tests

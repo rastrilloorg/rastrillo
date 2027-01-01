@@ -4,11 +4,15 @@ import (
 	"bytes"
 	"errors"
 
+	"amadan.net/rastrillo/rastrillo/internal/sqliteonly"
 	"amadan.net/rastrillo/rastrillo/lastsignin"
 	"amadan.net/rastrillo/rastrillo/mail"
 )
 
 func configureStorage(cfg *Config) error {
+	if err := sqliteonly.Check(cfg.DB, "auth"); err != nil {
+		return err
+	}
 	if cfg.SigninOneWay && !cfg.SigninScreen {
 		return errors.New(
 			"rastrillo/auth: Config.SigninOneWay needs SigninScreen")

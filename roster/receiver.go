@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"amadan.net/rastrillo/rastrillo/basepath"
+	"amadan.net/rastrillo/rastrillo/internal/sqliteonly"
 	"amadan.net/rastrillo/rastrillo/migrate"
 )
 
@@ -102,6 +103,9 @@ const (
 )
 
 func New(config Config) (*Receiver, error) {
+	if err := sqliteonly.Check(config.DB, "roster"); err != nil {
+		return nil, err
+	}
 	if config.Verifier == nil || config.Store == nil || config.DB == nil ||
 		len(config.Roles) == 0 {
 		return nil, ErrConfig

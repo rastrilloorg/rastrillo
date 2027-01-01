@@ -61,7 +61,7 @@ type Table struct {
 // Any failure rolls everything back, so a refused boot leaves the
 // database exactly as it was.
 func Upgrade(ctx context.Context, db *sql.DB, tables []Table) error {
-	if err := checkNames(tables); err != nil {
+	if err := ready(db, tables); err != nil {
 		return err
 	}
 	// One pinned connection: BEGIN, the work and COMMIT must share it,
@@ -113,7 +113,7 @@ func Upgrade(ctx context.Context, db *sql.DB, tables []Table) error {
 // may have exactly one of its amount and its currency. Upgrade runs it
 // too, inside its transaction.
 func CheckPairs(ctx context.Context, db *sql.DB, tables []Table) error {
-	if err := checkNames(tables); err != nil {
+	if err := ready(db, tables); err != nil {
 		return err
 	}
 	return checkPairs(ctx, db, tables)

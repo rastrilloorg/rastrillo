@@ -35,7 +35,9 @@ type Item[T any] struct {
 	Key string
 	// Owner is the subject it belongs to, or empty.
 	Owner string
-	// Attempt counts sends, from 1 on the first.
+	// Attempt counts the times it was claimed to be sent, from 1. A claim
+	// that was cut short counts too, though it may have sent nothing,
+	// unless the drain could still give it back.
 	Attempt int
 	// Payload is what was enqueued.
 	Payload T
@@ -54,8 +56,9 @@ type Kind[T any] struct {
 	// Backoff is the wait before each retry; empty is 1m, 5m, 30m, 2h
 	// and 8h.
 	Backoff []time.Duration
-	// MaxAttempts bounds the sends, or Forever; zero is one more than
-	// the number of waits.
+	// MaxAttempts is the attempt whose failure is the last, or Forever;
+	// zero is one more than the number of waits. RetryAfter and Pause are
+	// not failures, and an item can go on past it with them.
 	MaxAttempts int
 	// Timeout bounds one Send; zero is a minute.
 	Timeout time.Duration

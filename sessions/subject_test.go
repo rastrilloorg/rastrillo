@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"amadan.net/rastrillo/rastrillo/basepath"
+	"amadan.net/rastrillo/rastrillo/internal/servertest"
 	"amadan.net/rastrillo/rastrillo/sessions"
 )
 
@@ -35,7 +36,8 @@ func TestSigningInWithAnEmptySubjectIsRefused(t *testing.T) {
 		t.Errorf("Mint = %q, %v, want ErrNoSubject", token, err)
 	}
 	var rows int
-	err = database.QueryRow("SELECT count(*) FROM sessions").Scan(&rows)
+	err = database.QueryRow(servertest.SQL(t, database,
+		"SELECT count(*) FROM {sessions}")).Scan(&rows)
 	if err != nil || rows != 1 {
 		t.Errorf("%d sessions stored (%v), want the first one alone",
 			rows, err)
@@ -48,8 +50,8 @@ func nobody(
 ) *http.Cookie {
 	t.Helper()
 	now := time.Now().UTC()
-	_, err := database.Exec(`INSERT INTO sessions
-		(token_hash, subject, created_at, expires_at) VALUES (?, '', ?, ?)`,
+	_, err := database.Exec(servertest.SQL(t, database, `INSERT INTO {sessions}
+		(token_hash, subject, created_at, expires_at) VALUES (?, '', ?, ?)`),
 		sessions.HashToken("nobody"), now.Format(time.RFC3339),
 		now.Add(time.Hour).Format(time.RFC3339))
 	if err != nil {
@@ -91,7 +93,8 @@ func TestAStoredSessionWithAnEmptySubjectIsNotCopiedOrListed(t *testing.T) {
 		t.Errorf("MintFor = %q, %v, want ErrNoParent", token, err)
 	}
 	var rows int
-	err = database.QueryRow("SELECT count(*) FROM sessions").Scan(&rows)
+	err = database.QueryRow(servertest.SQL(t, database,
+		"SELECT count(*) FROM {sessions}")).Scan(&rows)
 	if err != nil || rows != 1 {
 		t.Errorf("%d sessions stored (%v), want no copy", rows, err)
 	}

@@ -61,12 +61,17 @@ func seed(
 	if state == "sending" {
 		lease = due + 60
 	}
-	var id int64
-	err := database.Writer().QueryRow(`INSERT INTO rastrillo_outbox
-		(kind, key, owner, payload, state, attempts, due_at, lease_until,
+	_, err := database.Writer().Exec(on(`INSERT INTO rastrillo_outbox
+		(kind, [key], owner, payload, state, attempts, due_at, lease_until,
 		last_error, created_at) VALUES (?, ?, 'u1', '{"OrderID":1}', ?, ?,
-		?, ?, 'earlier', ?) RETURNING id`,
-		kind, key, state, attempts, due, lease, created).Scan(&id)
+		?, ?, 'earlier', ?)`),
+		kind, key, state, attempts, due, lease, created)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var id int64
+	err = database.Writer().QueryRow(on(`SELECT id FROM rastrillo_outbox
+		WHERE kind = ? AND [key] = ?`), kind, key).Scan(&id)
 	if err != nil {
 		t.Fatal(err)
 	}

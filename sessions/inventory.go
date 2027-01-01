@@ -1,10 +1,14 @@
 package sessions
 
 import (
+	"context"
 	"database/sql"
 	"errors"
 	"net/http"
+	"slices"
 	"time"
+
+	"amadan.net/rastrillo/rastrillo/dialect"
 )
 
 // The inventory: what an app needs to show a person their own live
@@ -56,10 +60,9 @@ func (s *Sessions) List(subject string) ([]Info, error) {
 		return nil, ErrSigned
 	}
 	now := s.now()
-	rows, err := s.cfg.Reader.Query(`SELECT token_hash, method,
-		auth_time, created_at, expires_at FROM sessions
-		WHERE subject = ? AND subject <> '' AND expires_at > ?
-		ORDER BY created_at DESC, token_hash`,
+	ctx, done := s.bounded(context.Background())
+	defer done()
+	rows, err := s.cfg.Reader.QueryContext(ctx, s.sql.list,
 		subject, now.UTC().Format(time.RFC3339))
 	if err != nil {
 		return nil, err
@@ -97,12 +100,19 @@ func (s *Sessions) Revoke(subject, hash string) error {
 	if s.cfg.Signed != nil {
 		return ErrSigned
 	}
-	res, err := s.cfg.DB.Exec(revokeTree+` AND subject = ?`,
-		hash, hash, subject)
+	result, err := s.alone(subject, func(
+		ctx context.Context, tx dialect.Tx,
+	) (sql.Result, error) {
+		done, err := tx.ExecContext(ctx, s.sql.treeOf, hash, hash, subject)
+		if err != nil {
+			return done, err
+		}
+		return done, s.gone(ctx, tx, hash, subject)
+	})
 	if err != nil {
 		return err
 	}
-	if n, err := res.RowsAffected(); err == nil && n == 0 {
+	if ended, err := result.RowsAffected(); err == nil && ended == 0 {
 		return ErrNotYours
 	}
 	return nil
@@ -122,7 +132,7 @@ func (s *Sessions) RevokeOthers(r *http.Request, subject string) (int, error) {
 		return 0, ErrPathRouted
 	}
 	keep, _ := s.Hash(r)
-	return s.revokeWhere(`subject = ? AND token_hash <> ?`, subject, keep)
+	return s.revokeAll(subject, keep, s.sql.others, subject, keep)
 }
 
 // RevokeAll ends every session subject holds, the presented one
@@ -131,17 +141,45 @@ func (s *Sessions) RevokeAll(subject string) (int, error) {
 	if s.cfg.Signed != nil {
 		return 0, ErrSigned
 	}
-	return s.revokeWhere(`subject = ?`, subject)
+	return s.revokeAll(subject, "", s.sql.all, subject)
 }
 
-func (s *Sessions) revokeWhere(where string, args ...any) (int, error) {
-	res, err := s.cfg.DB.Exec(`DELETE FROM sessions WHERE `+where, args...)
+// revokeAll ends subject's sessions but keep, and says how many.
+func (store *Sessions) revokeAll(
+	subject, keep, statement string, values ...any,
+) (int, error) {
+	result, err := store.alone(subject, func(
+		ctx context.Context, tx dialect.Tx,
+	) (sql.Result, error) {
+		if store.on == dialect.SQLite {
+			return tx.ExecContext(ctx, statement, values...)
+		}
+		before, err := store.hashesOf(ctx, tx, subject)
+		if err != nil {
+			return nil, err
+		}
+		done, err := tx.ExecContext(ctx, statement, values...)
+		if err != nil {
+			return nil, err
+		}
+		after, err := store.hashesOf(ctx, tx, subject)
+		if err != nil {
+			return nil, err
+		}
+		for _, hash := range after {
+			// One that was not there before has just signed in.
+			if hash != keep && slices.Contains(before, hash) {
+				return nil, errKept
+			}
+		}
+		return done, nil
+	})
 	if err != nil {
 		return 0, err
 	}
-	n, err := res.RowsAffected()
+	ended, err := result.RowsAffected()
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return 0, err
 	}
-	return int(n), nil
+	return int(ended), nil
 }

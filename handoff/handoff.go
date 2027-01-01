@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"amadan.net/rastrillo/rastrillo/assertion"
+	"amadan.net/rastrillo/rastrillo/internal/sqliteonly"
 	"amadan.net/rastrillo/rastrillo/internal/wire"
 	"amadan.net/rastrillo/rastrillo/migrate"
 	"amadan.net/rastrillo/rastrillo/sessions"
@@ -91,6 +92,9 @@ type Handoff struct {
 }
 
 func New(config Config) (*Handoff, error) {
+	if err := sqliteonly.Check(config.DB, "handoff"); err != nil {
+		return nil, err
+	}
 	if config.Sessions == nil || config.DB == nil ||
 		!wire.Origin(config.Root) || !wire.Origin(config.Origin) {
 		return nil, ErrConfig
@@ -118,6 +122,12 @@ func New(config Config) (*Handoff, error) {
 		renderRefusal: config.RenderRefusal,
 		subjectFor:    config.SubjectFor,
 	}
+	handoff.fillIn()
+	return handoff, nil
+}
+
+// fillIn gives what the app left out its usual value.
+func (handoff *Handoff) fillIn() {
 	if handoff.renderRefusal == nil {
 		handoff.renderRefusal = renderDefaultRefusal
 	}
@@ -130,5 +140,4 @@ func New(config Config) (*Handoff, error) {
 	if handoff.logger == nil {
 		handoff.logger = slog.Default()
 	}
-	return handoff, nil
 }

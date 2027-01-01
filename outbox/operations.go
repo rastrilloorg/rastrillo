@@ -9,6 +9,7 @@ import (
 	"time"
 
 	rastrillo "amadan.net/rastrillo/rastrillo"
+	"amadan.net/rastrillo/rastrillo/dialect"
 	"amadan.net/rastrillo/rastrillo/op"
 )
 
@@ -199,12 +200,16 @@ func (box *Box) retry(ctx context.Context, id int64) (Status, error) {
 func (box *Box) claimRetry(
 	ctx context.Context, id int64, kind *handler,
 ) (claim, bool, error) {
+	lasts := seconds(kind.timeout + leaseMargin)
+	if box.on != dialect.SQLite {
+		return box.claimHeld(ctx, id, lasts)
+	}
 	writer, now, err := box.writerNow(ctx)
 	if err != nil {
 		return claim{}, false, fmt.Errorf("outbox: claim: %w", err)
 	}
 	defer writer.Close()
-	lease := now.Unix() + seconds(kind.timeout+leaseMargin)
+	lease := now.Unix() + lasts
 	var row claim
 	// Not cancellable, for the same reason as the drain's claim.
 	err = writer.QueryRowContext(context.WithoutCancel(ctx), retrySQL,
@@ -237,14 +242,11 @@ const cancelSQL = `UPDATE rastrillo_outbox
 
 func (box *Box) cancel(ctx context.Context, id int64) (Status, error) {
 	for range raceTries {
-		result, err := box.database.Writer().ExecContext(ctx, cancelSQL,
-			box.now().Unix(), id)
+		changed, err := box.change(ctx, cancelSQL, box.now().Unix(), id)
 		if err != nil {
 			return Status{}, fmt.Errorf("outbox: cancel: %w", err)
 		}
-		if changed, err := result.RowsAffected(); err != nil {
-			return Status{}, fmt.Errorf("outbox: cancel: %w", err)
-		} else if changed == 1 {
+		if changed == 1 {
 			box.refresh(ctx)
 			return Status{ID: id, State: "cancelled"}, nil
 		}
@@ -265,8 +267,9 @@ func (box *Box) cancel(ctx context.Context, id int64) (Status, error) {
 func (box *Box) find(
 	ctx context.Context, id int64,
 ) (kind, state string, err error) {
-	err = box.database.Reader().QueryRowContext(ctx, `SELECT kind, state
-		FROM rastrillo_outbox WHERE id = ?`, id).Scan(&kind, &state)
+	err = box.database.Reader().QueryRowContext(ctx, box.whole(
+		`SELECT kind, state FROM rastrillo_outbox WHERE id = ?`), id).
+		Scan(&kind, &state)
 	if errors.Is(err, sql.ErrNoRows) {
 		return "", "", op.NotFound{}
 	}
@@ -279,7 +282,8 @@ func (box *Box) find(
 // refresh signals Changed after an operation, outside any pass, that
 // may have moved NextDue.
 func (box *Box) refresh(ctx context.Context) {
-	ctx = context.WithoutCancel(ctx)
+	ctx, cancel := box.outlive(ctx)
+	defer cancel()
 	next, err := box.earliest(ctx, box.now(), math.MinInt64)
 	if err != nil {
 		box.logger.Error("outbox: read next due time", "err", err)

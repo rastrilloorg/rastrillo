@@ -6,6 +6,8 @@ import (
 	"errors"
 	"net/http"
 	"time"
+
+	"amadan.net/rastrillo/rastrillo/internal/sqliteonly"
 )
 
 // Plan holds the account's plan name, lapse time and deadline from the
@@ -116,6 +118,9 @@ func (receiver *Receiver) Plan(ctx context.Context) (Plan, error) {
 // StoredPlan is Receiver.Plan for code that has no receiver, such as a
 // command or the app's boot, reading the same row.
 func StoredPlan(ctx context.Context, db *sql.DB) (Plan, error) {
+	if err := sqliteonly.Check(db, "roster"); err != nil {
+		return Plan{}, err
+	}
 	var snapshot Snapshot
 	err := db.QueryRowContext(ctx,
 		`SELECT plan, lapsed_at, plan_until FROM roster_state WHERE id = 1`,

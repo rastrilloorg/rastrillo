@@ -25,16 +25,17 @@ var states = []string{
 // The rank puts held and failed rows first. The cursor compares the
 // whole order key as a row value, so a page starts right after the
 // previous one's last row even when created_at ties.
-const listSQL = `SELECT id, kind, key, owner, state, attempts, due_at,
-		last_error, created_at, finished_at, rank
-	FROM (SELECT id, kind, key, coalesce(owner, '') AS owner, state,
+const listSQL = `SELECT id, kind, [key], owner, state, attempts, due_at,
+		last_error, created_at, finished_at, [rank]
+	FROM (SELECT id, kind, [key], coalesce(owner, '') AS owner, state,
 			attempts, due_at, coalesce(last_error, '') AS last_error,
 			created_at, finished_at,
-			CASE WHEN state IN ('held', 'failed') THEN 0 ELSE 1 END AS rank
+			CASE WHEN state IN ('held', 'failed') THEN 0 ELSE 1 END
+				AS [rank]
 		FROM rastrillo_outbox
-		WHERE (? = '' OR state = ?) AND (? = '' OR kind = ?))
-	WHERE ? OR (rank, -created_at, -id) > (?, ?, ?)
-	ORDER BY rank, created_at DESC, id DESC
+		WHERE (? = '' OR state = ?) AND (? = '' OR kind = ?)) AS items
+	WHERE ? OR ([rank], -created_at, -id) > (?, ?, ?)
+	ORDER BY [rank], created_at DESC, id DESC
 	LIMIT ?`
 
 // position is a row's place in the list's order.
@@ -56,7 +57,7 @@ func (box *Box) list(ctx context.Context, in listInput) (Page, error) {
 		}}
 	}
 	// One row more than a page, to know whether another page follows.
-	rows, err := box.database.Reader().QueryContext(ctx, listSQL,
+	rows, err := box.query(ctx, listSQL,
 		in.State, in.State, in.Kind, in.Kind, first, after.rank,
 		-after.created, -after.id, pageSize+1)
 	if err != nil {

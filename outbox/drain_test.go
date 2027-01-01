@@ -51,16 +51,18 @@ type stored struct {
 	LastError string
 	Finished  int64
 	Lease     int64
+	Manual    int
 }
 
 func rowOf(t *testing.T, database *db.DB, key string) stored {
 	t.Helper()
 	var row stored
-	err := database.Reader().QueryRow(`SELECT state, attempts, due_at,
+	err := database.Reader().QueryRow(on(`SELECT state, attempts, due_at,
 		coalesce(last_error, ''), coalesce(finished_at, 0),
-		coalesce(lease_until, 0) FROM rastrillo_outbox WHERE key = ?`, key).
+		coalesce(lease_until, 0), [manual]
+		FROM rastrillo_outbox WHERE [key] = ?`), key).
 		Scan(&row.State, &row.Attempts, &row.Due, &row.LastError,
-			&row.Finished, &row.Lease)
+			&row.Finished, &row.Lease, &row.Manual)
 	if err != nil {
 		t.Fatalf("row %s: %v", key, err)
 	}
@@ -90,9 +92,9 @@ func insert(
 	attempts int, lease int64,
 ) {
 	t.Helper()
-	_, err := database.Writer().Exec(`INSERT INTO rastrillo_outbox
-		(kind, key, payload, state, attempts, due_at, lease_until,
-		created_at) VALUES (?, ?, ?, ?, ?, 0, ?, 0)`,
+	_, err := database.Writer().Exec(on(`INSERT INTO rastrillo_outbox
+		(kind, [key], payload, state, attempts, due_at, lease_until,
+		created_at) VALUES (?, ?, ?, ?, ?, 0, ?, 0)`),
 		kind, key, payload, state, attempts, lease)
 	if err != nil {
 		t.Fatal(err)
@@ -468,20 +470,16 @@ func TestBacklogDrainsInBatches(t *testing.T) {
 	}
 }
 
-// openBoxes returns Boxes, each on its own db.Open handle to one
-// migrated file and sharing one fake clock, as processes would be.
+// openBoxes returns Boxes, each on its own handle to one migrated
+// database and sharing one fake clock, as processes would be.
 func openBoxes(t *testing.T, processes int) ([]*Box, *db.DB, *clock) {
 	t.Helper()
-	path := template.Path(t)
+	at := address(t)
 	clk := &clock{now: time.Unix(1700000000, 0)}
 	var boxes []*Box
 	var last *db.DB
 	for range processes {
-		database, err := db.Open(path, nil)
-		if err != nil {
-			t.Fatal(err)
-		}
-		t.Cleanup(func() { database.Close() })
+		database := open(t, at)
 		box, err := New(database, Config{Now: clk.Now})
 		if err != nil {
 			t.Fatal(err)
@@ -625,6 +623,7 @@ func blockedClaim(
 	Register(second, receiptKind(rec.send))
 	id := seed(t, database, "receipt", "o7", state, 1, 0, 0)
 	writer := first.database.Writer()
+	writer.SetMaxOpenConns(1) // as SQLite's is, so that claims wait for it
 	tx, err := writer.Begin()
 	if err != nil {
 		t.Fatal(err)

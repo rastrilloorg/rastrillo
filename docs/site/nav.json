@@ -309,6 +309,11 @@
           "blurb": "A migrated database for every test, copied from a template built once."
         },
         {
+          "slug": "reference/dialect",
+          "label": "dialect",
+          "blurb": "Use MySQL or Postgres when your data is already there, or when several copies of your app must share one database."
+        },
+        {
           "slug": "reference/eventlog",
           "label": "eventlog",
           "blurb": "Append-only streams, a pure fold, and the deterministic merge order."

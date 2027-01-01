@@ -9,14 +9,41 @@ import (
 	"testing"
 
 	"github.com/go-chi/chi/v5/middleware"
+
+	"amadan.net/rastrillo/rastrillo/dialect"
 )
 
 // keepRows makes the database refuse every delete of a session.
 func keepRows(t *testing.T, database *sql.DB) {
 	t.Helper()
-	_, err := database.Exec(`CREATE TRIGGER keep BEFORE DELETE ON sessions
-		BEGIN SELECT RAISE(ABORT, 'not now'); END`)
+	on, err := dialect.Of(database)
 	if err != nil {
+		t.Fatal(err)
+	}
+	for _, statement := range map[dialect.Dialect][]string{
+		dialect.SQLite: {`CREATE TRIGGER keep BEFORE DELETE ON {sessions}
+			BEGIN SELECT RAISE(ABORT, 'not now'); END`},
+		dialect.MySQL: {`CREATE TRIGGER keep BEFORE DELETE ON {sessions}
+			FOR EACH ROW SIGNAL SQLSTATE '45000'`},
+		dialect.Postgres: {`CREATE FUNCTION refuse() RETURNS trigger
+			LANGUAGE plpgsql AS 'BEGIN RAISE ''not now''; END'`,
+			`CREATE TRIGGER keep BEFORE DELETE ON {sessions}
+			FOR EACH ROW EXECUTE FUNCTION refuse()`},
+	}[on] {
+		if _, err := database.Exec(on.SQL(statement)); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+// allowDeletes ends keepRows.
+func allowDeletes(t *testing.T, database *sql.DB) {
+	t.Helper()
+	drop := "DROP TRIGGER keep"
+	if on, _ := dialect.Of(database); on == dialect.Postgres {
+		drop += on.SQL(" ON {sessions}")
+	}
+	if _, err := database.Exec(drop); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -119,9 +146,7 @@ func TestTrySignOutReportsTheFailureAndWritesNothing(t *testing.T) {
 	if len(recorder.Header()) != 0 || recorder.Body.Len() != 0 {
 		t.Errorf("TrySignOut wrote %v %q", recorder.Header(), recorder.Body)
 	}
-	if _, err := database.Exec("DROP TRIGGER keep"); err != nil {
-		t.Fatal(err)
-	}
+	allowDeletes(t, database)
 	if err := store.TrySignOut(recorder, withSession(session)); err != nil {
 		t.Fatal(err)
 	}

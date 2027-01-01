@@ -178,11 +178,8 @@ type Handlers struct {
 
 // New validates cfg and returns a ready *Handlers.
 func New(cfg Config) (*Handlers, error) {
-	if cfg.Sessions == nil {
-		return nil, errors.New("rastrillo/passkey: Config.Sessions is required")
-	}
-	if cfg.DB == nil {
-		return nil, errors.New("rastrillo/passkey: Config.DB is required")
+	if err := cfg.refusal(); err != nil {
+		return nil, err
 	}
 	u, err := url.Parse(cfg.Origin)
 	if err != nil || u.Hostname() == "" || (u.Scheme != "https" && u.Scheme != "http") {

@@ -13,6 +13,7 @@ import (
 
 	"amadan.net/rastrillo/rastrillo/carlos"
 	"amadan.net/rastrillo/rastrillo/db"
+	"amadan.net/rastrillo/rastrillo/internal/servertest"
 )
 
 type order struct{ OrderID int }
@@ -186,12 +187,11 @@ func TestRegisterDefaults(t *testing.T) {
 }
 
 func TestNewRefusesMissingTable(t *testing.T) {
-	database, err := db.Open(filepath.Join(t.TempDir(), "bare.db"), nil)
-	if err != nil {
-		t.Fatal(err)
+	at, ok := servertest.Address(t)
+	if !ok {
+		at = filepath.Join(t.TempDir(), "bare.db")
 	}
-	defer database.Close()
-	_, err = New(database, Config{})
+	_, err := New(open(t, at), Config{})
 	if err == nil || !strings.Contains(err.Error(), "rastrillo_outbox") {
 		t.Fatalf("err = %v", err)
 	}

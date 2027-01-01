@@ -1,6 +1,10 @@
 package migrate
 
-import "slices"
+import (
+	"slices"
+
+	"amadan.net/rastrillo/rastrillo/dialect"
+)
 
 // Kind says whose data a table holds, which decides whether erasure
 // ever has to look at it.
@@ -111,32 +115,91 @@ type Data struct {
 	Namespace string
 }
 
+// declared is a declaration and the database whose table names it uses.
+type declared struct {
+	Data
+	home dialect.Dialect
+}
+
 // Declare records what a table holds beside the migrations that create
 // it, and stamps the Set's namespace on the declaration. It returns the
 // Set so it chains like Add.
 func (set *Set) Declare(decl Data) *Set {
 	decl.Namespace = set.namespace
-	set.declarations = append(set.declarations, decl)
+	set.declarations = append(slices.Clip(set.declarations),
+		declared{decl, set.home})
 	return set
 }
 
 // Retire records that this set's migrations drop tables another
 // package declared. A set whose migration drops another package's table
 // retires its declaration, so the declaration ends where the table
-// does. Merge applies it to earlier inputs only.
+// does. Merge applies it to earlier inputs only. The names are those on the
+// set's own database; see On.
 func (set *Set) Retire(names ...string) *Set {
-	set.retired = append(set.retired, names...)
+	set.retired = slices.Clip(set.retired)
+	for _, name := range names {
+		set.retired = append(set.retired, declared{Data{Name: name},
+			set.home})
+	}
 	return set
 }
 
 // retire removes the accumulated declarations of the named tables.
-func (set *Set) retire(names []string) {
+func (set *Set) retire(names []declared) {
 	set.declarations = slices.DeleteFunc(set.declarations,
-		func(decl Data) bool { return slices.Contains(names, decl.Name) })
+		func(decl declared) bool {
+			return slices.ContainsFunc(names, decl.is)
+		})
+}
+
+// is whether both are one table. An app's own may have the name that a
+// framework's has on SQLite, and that is another elsewhere.
+func (one declared) is(other declared) bool {
+	on := max(one.home, other.home) // the one that is not SQLite, if any
+	return one.nameOn(on) == other.nameOn(on)
+}
+
+func (one declared) nameOn(database dialect.Dialect) string {
+	if one.home == database {
+		return one.Name
+	}
+	return database.Table(one.Name)
 }
 
 // Declarations returns the declarations in composed order, each with
 // its Namespace filled.
 func (set *Set) Declarations() []Data {
-	return append([]Data(nil), set.declarations...)
+	var out []Data
+	for _, each := range set.declarations {
+		out = append(out, each.Data)
+	}
+	return out
+}
+
+// DeclarationsOn is Declarations with the names the tables have on
+// database. A package declares its tables once, as SQLite has them;
+// elsewhere they start with rastrillo_, and one that SQLite keys on its
+// rowid has an id column.
+func (set *Set) DeclarationsOn(database dialect.Dialect) []Data {
+	out := set.Declarations()
+	for index := range out {
+		decl := &out[index]
+		decl.Key = slices.Clone(decl.Key)
+		decl.Fields = slices.Clone(decl.Fields)
+		decl.Recorded = slices.Clone(decl.Recorded)
+		if set.declarations[index].home == database {
+			continue
+		}
+		decl.Name = set.declarations[index].nameOn(database)
+		if decl.Owner.Parent != "" {
+			decl.Owner.Parent = database.Table(decl.Owner.Parent)
+		}
+		for at, column := range decl.Key {
+			if column == "rowid" {
+				decl.Key[at] = "id"
+			}
+		}
+	}
+	return out
 }

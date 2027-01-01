@@ -81,6 +81,16 @@ from now.
 tells the drain there may be work, and signals `Changed` if it
 enqueued. Enqueue through the `tx` it gives you.
 
+```go
+func (q *Queue[T]) EnqueueTx(ctx context.Context, tx *sql.Tx, key string, payload T, options ...Option) (created bool, err error)
+```
+
+`EnqueueTx` is `Enqueue` for an app that does not use GORM. The transaction can come from any pool on the same database, including one your app opened itself. Call `Kick` after it commits, or the row waits for the next pass, up to a minute.
+
+If `EnqueueTx` returns an error, do nothing more in that transaction and roll it back. If `dialect.Retryable(err)` is true, run the whole transaction again.
+
+If the MySQL pool is your own, set `readTimeout` in its address. Without it, a server that stops answering can keep the call waiting, whatever `ctx` says.
+
 ## Draining
 
 ```go
@@ -98,8 +108,7 @@ and then look at the table. A pass:
    register becomes `held` without being sent, and its `last_error`
    says the kind has no handler here. Rows this process is still
    sending are left alone.
-2. Claims the oldest due row in one `UPDATE`. The claim counts an
-   attempt and leases the row for the kind's `Timeout` plus 30 seconds.
+2. Claims the oldest due row that no other transaction has locked. No other pass can then claim it, in this process or another. The claim counts an attempt and leases the row for the kind's `Timeout` plus 30 seconds.
 3. Calls `Send` for that row, outside any transaction and under a
    context that ends after `Timeout`, then records the result in its own
    write. It claims again until nothing is due.
@@ -110,6 +119,8 @@ A lease prevents two passes from claiming the same row at once. If a
 send outlasts its lease, another pass can claim the row while the first
 send is still running. A pass sends each row at most
 once, even one that is due again at once.
+
+If several machines share the database, keep their clocks within five seconds of each other. Each one uses its own clock to decide that a lease has expired, so one that's ahead can send an item again while the first send is still going.
 
 A pass only claims kinds registered on its `Box`. Rows of any other kind
 stay `queued`, untouched, and the pass logs each such kind once per

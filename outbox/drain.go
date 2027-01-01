@@ -9,6 +9,8 @@ import (
 	"runtime/debug"
 	"time"
 	"unicode/utf8"
+
+	"amadan.net/rastrillo/rastrillo/dialect"
 )
 
 const (
@@ -39,6 +41,11 @@ type claim struct {
 	attempts       int
 	// manual marks a retry a person asked for, which recovery holds.
 	manual bool
+	// The rest is what the row had before it was claimed, on a server.
+	state    string
+	due      int64
+	note     sql.NullString
+	finished sql.NullInt64
 }
 
 // The attempts match is the fence: a row recovered and claimed again
@@ -71,11 +78,20 @@ const claimSQL = `UPDATE rastrillo_outbox
 // passes, in this process or another on the same database, from
 // claiming one row at once; a send that outlasts its lease can overlap.
 func (box *Box) Drain(ctx context.Context) error {
-	if err := box.recoverLeases(ctx); err != nil {
+	// Stopping the group ends all but a send, which it waits for.
+	work, cancel := box.untilStopped(ctx)
+	defer cancel()
+	stopped := func(err error) error {
+		if endedByStop(ctx, work, err) {
+			return nil // as when it stops between two sends
+		}
 		return err
 	}
-	if err := box.reportUnknown(ctx); err != nil {
-		return err
+	if err := box.recoverLeases(work); err != nil {
+		return stopped(err)
+	}
+	if err := box.reportUnknown(work); err != nil {
+		return stopped(err)
 	}
 	requeued := []int64{}
 	for {
@@ -85,9 +101,9 @@ func (box *Box) Drain(ctx context.Context) error {
 		if box.stopping() {
 			return nil
 		}
-		row, found, err := box.claim(ctx, requeued)
+		row, found, err := box.claim(work, requeued)
 		if err != nil || !found {
-			return err
+			return stopped(err)
 		}
 		state, _, err := box.send(ctx, row, (*handler).settle)
 		if err != nil {
@@ -102,6 +118,9 @@ func (box *Box) Drain(ctx context.Context) error {
 func (box *Box) claim(
 	ctx context.Context, requeued []int64,
 ) (claim, bool, error) {
+	if box.on != dialect.SQLite {
+		return box.claimDue(ctx, requeued)
+	}
 	writer, now, err := box.writerNow(ctx)
 	if err != nil {
 		return claim{}, false, fmt.Errorf("outbox: claim: %w", err)
@@ -140,8 +159,8 @@ func (box *Box) writerNow(ctx context.Context) (*sql.Conn, time.Time, error) {
 	return writer, box.now(), nil
 }
 
-// claimed notes a row a claim's RETURNING scanned into row as being
-// sent by this process; err is the scan's.
+// claimed notes a row a claim scanned into row as being sent by this
+// process; err is the claim's, sql.ErrNoRows when it found none.
 func (box *Box) claimed(row claim, err error) (claim, bool, error) {
 	if errors.Is(err, sql.ErrNoRows) {
 		return claim{}, false, nil
@@ -193,8 +212,7 @@ func (box *Box) send(
 			now.Add(settled.pause))
 		box.mu.Unlock()
 	}
-	written, err := box.write(ctx, settleSQL, settled,
-		row.id, row.attempts)
+	written, err := box.write(ctx, settleSQL, settled, row)
 	if err == nil && written == 0 {
 		box.logger.Warn("outbox: result not recorded; another drainer "+
 			"took the row after its lease expired",
@@ -230,11 +248,12 @@ func (queue *Queue[T]) deliver(ctx context.Context, row claim) error {
 		Owner: row.owner, Attempt: row.attempts, Payload: payload})
 }
 
-// write applies settled with query, which is settleSQL with optional
-// extra conditions whose values follow in fence, and reports how many
-// rows changed.
+// write applies settled to row with query, which is settleSQL with
+// optional extra conditions whose values follow in fence, and reports how
+// many rows changed.
 func (box *Box) write(
-	ctx context.Context, query string, settled settlement, fence ...any,
+	ctx context.Context, query string, settled settlement, row claim,
+	fence ...any,
 ) (int64, error) {
 	var due, finished, note any
 	if settled.due != 0 {
@@ -245,16 +264,31 @@ func (box *Box) write(
 	}
 	if settled.state != "sent" {
 		note = truncate(settled.note)
+		if box.on != dialect.SQLite {
+			note = truncate(asText(settled.note))
+		}
 	}
-	args := append([]any{settled.state, due, note, finished}, fence...)
+	args := append([]any{settled.state, due, note, finished, row.id,
+		row.attempts}, fence...)
 	// A result is recorded even when ctx ends: the send already happened.
-	result, err := box.database.Writer().ExecContext(
-		context.WithoutCancel(ctx), query, args...)
+	ctx, cancel := box.outlive(ctx)
+	defer cancel()
+	written, err := box.change(ctx, query, args...)
+	if err != nil && box.on != dialect.SQLite {
+		return 0, unsettled{fmt.Errorf("outbox: record %s item %d as %s: %w",
+			row.kind, row.id, settled.state, err)}
+	}
 	if err != nil {
 		return 0, fmt.Errorf("outbox: record %s: %w", settled.state, err)
 	}
-	return result.RowsAffected()
+	return written, nil
 }
+
+// unsettled is why nobody knows what became of an item. A pass logs it even
+// if it was told to stop, since the item will be held or sent again.
+type unsettled struct{ error }
+
+func (why unsettled) Unwrap() error { return why.error }
 
 func (box *Box) forget(id int64) {
 	box.mu.Lock()

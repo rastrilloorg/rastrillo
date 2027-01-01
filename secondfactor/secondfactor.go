@@ -46,6 +46,7 @@ import (
 	"time"
 
 	"amadan.net/rastrillo/rastrillo/basepath"
+	"amadan.net/rastrillo/rastrillo/internal/sqliteonly"
 	"amadan.net/rastrillo/rastrillo/migrate"
 	"amadan.net/rastrillo/rastrillo/sessions"
 )
@@ -150,6 +151,9 @@ type Gate struct {
 
 // New validates cfg and returns a ready *Gate.
 func New(cfg Config) (*Gate, error) {
+	if err := sqliteonly.Check(cfg.DB, "secondfactor"); err != nil {
+		return nil, err
+	}
 	if cfg.Sessions == nil {
 		return nil, errors.New("rastrillo/secondfactor: Config.Sessions is required")
 	}
@@ -357,6 +361,9 @@ func (g *Gate) Strike(w http.ResponseWriter, p Pending) error {
 // sign-ins from accumulating. Call it from boot, a sidecar pass, or
 // not at all.
 func Sweep(db *sql.DB, now time.Time) error {
+	if err := sqliteonly.Check(db, "secondfactor"); err != nil {
+		return err
+	}
 	_, err := db.Exec(`DELETE FROM secondfactor_pending WHERE expires_at < ?`, now.UTC().Format(time.RFC3339))
 	return err
 }

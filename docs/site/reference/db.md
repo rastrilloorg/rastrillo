@@ -6,6 +6,8 @@ Opens your SQLite database the way a CARLOS app needs it, as one
 `*gorm.DB`. It is a small package, and almost all its value is in what
 `Open` gets right. [Data](/docs/data) is the guide.
 
+For [MySQL or Postgres](/docs/reference/dialect), open with `db/mysqldb` or `db/postgresdb`. Both return the same `*DB`.
+
 ## Open
 
 ```go
@@ -151,6 +153,24 @@ instance shows it helps. On one core, under heavy mixed load, it slows
 writes.
 Only read through it. Writes go through `Writer`, which keeps them to
 one connection.
+
+## DB.Exclusive
+
+```go
+func (d *DB) Exclusive(ctx context.Context, name string, fn func(tx *gorm.DB) error) error
+```
+
+Runs `fn` in a transaction that no other `Exclusive` call with the same name runs beside, in any process. Use it to read something, decide, and write. On SQLite any transaction that writes is safe for that, because writes take turns. On MySQL and Postgres a plain transaction isn't.
+
+`fn` can run again after a deadlock, up to four times in all, so use only `tx` in it and give it no other effects. It can't call `Exclusive`.
+
+## FromPool
+
+```go
+func FromPool(pool *sql.DB, dialector gorm.Dialector, log *slog.Logger) (*DB, error)
+```
+
+`FromPool` is what `mysqldb.Open` and `postgresdb.Open` use. Call it yourself only to give GORM a pool from `mysqlpool.OpenConfig` or `postgrespool.OpenConfig`. `Writer` and `Reader` are then the same pool.
 
 ## DB.Close
 

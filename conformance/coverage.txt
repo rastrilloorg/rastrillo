@@ -48,6 +48,14 @@ ui        switchform.go
 core      action
 core      csrf
 core      db
+core      db/mysqldb
+core      db/mysqlpool
+core      db/postgresdb
+core      db/postgrespool
+core      dialect
+core      internal/sqltext
+core      internal/wholetx
+core      internal/sqliteonly
 core      flash
 core      internal/apporigin
 core      internal/connlimit
@@ -73,22 +81,36 @@ ui        form/url.go
 # migrate runs migrations, and also helps to write and check them
 go-only   migrate/adopt.go       takes on databases older than the ledger
 go-only   migrate/adoptprior.go  takes on databases older than the ledger
+core      migrate/altertable.go
 core      migrate/apply.go
 go-only   migrate/declare.go     declares tables for the coming audit log
 go-only   migrate/declcheck.go   checks those declarations in tests
+core      migrate/engine.go
+core      migrate/files.go
 core      migrate/foreignkeys.go
 go-only   migrate/memory.go      replays a schema for the tools below
+core      migrate/guard.go
+core      migrate/mysql.go
+go-only   migrate/readservers.go  compares schemas for the tools below
 go-only   migrate/schema.go      compares schemas for the tools below
 go-only   migrate/schemasql.go   writes migrations/schema.sql
 core      migrate/set.go
+core      migrate/servers.go
+core      migrate/quoting.go
+core      migrate/postgres.go
+core      migrate/statements.go
+core      migrate/undo.go
 core      migrate/writelock.go
 go-only   migrate/dump           reads GORM models for rastrillo migration
+go-only   internal/gormwork      what gormfn and its server twins share
+go-only   internal/gormrows      what GORM counts and tells on a server
 go-only   migrate/gormfn         runs a GORM migration, and spec files are SQL
 go-only   migrate/modeldiff      writes migrations from GORM models
 
 # sessions also holds the hub's signed cookies, and copies for the vault
 agents    sessions/actor.go
 core      sessions/cookie.go
+core      sessions/database.go
 go-only   sessions/declare.go    declares its table for the coming audit log
 core      sessions/fresh.go
 core      sessions/lookagain.go
@@ -99,6 +121,7 @@ core      sessions/sessions.go
 platform  sessions/signed.go
 platform  sessions/signedmode.go
 core      sessions/signout.go
+core      sessions/statements.go
 core      sessions/sweep.go
 
 # Signing in
@@ -217,6 +240,7 @@ go-only   internal/apppackage    finds an app's Go package
 go-only   internal/budgetfile    reads the budgets of a Go app
 go-only   internal/budgetrun     times Go tests
 go-only   internal/latebody      helps Go tests
+go-only   internal/servertest    gives Go tests a database on a server
 go-only   internal/budgetsize    counts lines of Go
 go-only   internal/capturemode   writes templates out for rastrillo generate
 go-only   internal/checkconfig   answers rastrillo doctor's question to a binary

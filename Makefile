@@ -85,7 +85,14 @@ go-roles = $(foreach p,$(2),$(if $(findstring @,$(p)),$(call go-slices,$(1),$(su
 go-slices = $(foreach k,$(shell seq 1 $(3)),$(1).$(2)~$(k)of$(3))
 BROWSER_ROLES := $(call go-roles,browser,$(BROWSER_PKGS))
 TEST_ROLES := $(call go-roles,test,$(ROOT_SPLIT))
-SUITE := root $(TEST_ROLES) next-go staticcheck govulncheck gitleaks money litestream conform bench budget code race \
+DATABASES := mysql-8.0 mysql-8.4 postgres-15 postgres-18
+# The packages with tests that need a server.
+DATABASE_PKGS := ./dialect ./db/... ./internal/servertest ./migrate \
+	./internal/wholetx ./outbox ./ratelimit ./sessions
+# The newest of each also looks for races, which need cgo, like race below.
+DATABASE_RACE := mysql-8.4 postgres-18
+DATABASE_ROLES := $(addprefix database-,$(DATABASES))
+SUITE := root $(TEST_ROLES) $(DATABASE_ROLES) next-go staticcheck govulncheck gitleaks money litestream conform bench budget code race \
          $(addprefix example-,$(EXAMPLES)) scaffold-smoke rte-vendor-check $(BROWSER_ROLES)
 
 suite:
@@ -272,6 +279,18 @@ export NOBLE_BUNDLE_CACHE ?= $(BIN)/noble-bundle
 noble-bundle-check: | $(BIN)/tmp
 	TMPDIR=$(BIN)/tmp $(MAKE) -C crypto/js/vendor bundle wycheproof
 
+# database-<server> runs the tests that need MySQL or Postgres beside
+# that server, which hack/databases.sh fetches, starts and removes. The
+# servers are kept where golden-v2's OpenSSL is, for the same reasons.
+ifneq ($(filter /%,$(firstword $(GOCACHE))),)
+export DATABASES_CACHE ?= $(GOCACHE)/databases
+endif
+export DATABASES_CACHE ?= $(BIN)/databases
+$(DATABASE_ROLES): database-%: | $(BIN)/tmp
+	TMPDIR=$(BIN)/tmp CGO_ENABLED=$(if $(filter $*,$(DATABASE_RACE)),1,0) \
+		hack/databases.sh $* go test -count=1 \
+		$(if $(filter $*,$(DATABASE_RACE)),-race) $(DATABASE_PKGS)
+
 # crypto-v2-mutants shows the crypto package's tests failing on each
 # mutation of crypto v2's Go code that the same spec's section 6 lists,
 # on those of the standard library under it, and on a few more:
@@ -426,7 +445,7 @@ chromedp-graph:
 # (Tito Go is the first) would otherwise take on a second persistence
 # layer to use pow or sessions. migrate is where GORM used to leak in;
 # gormfn and modeldiff are the two places it is allowed to live.
-GORM_FREE = ./migrate ./pow ./ratelimit ./sessions ./blobs ./jobs ./eventlog ./auth \
+GORM_FREE = ./dialect ./db/mysqlpool ./db/postgrespool ./migrate ./pow ./ratelimit ./sessions ./blobs ./jobs ./eventlog ./auth \
             ./password ./passkey ./totp ./secondfactor ./vault ./csrf \
             ./mail ./carlos ./crypto ./flash ./form ./dbtest ./clientip ./nodetest ./background \
             ./xlsx ./table \
@@ -450,10 +469,12 @@ gorm-free:
 # whose publishers on one hostname must serialize; and
 # ui.Pages alone in ui, whose isolation test runs 200 executions in two
 # languages at once; and tmpl, whose sets are prepared by whichever of
-# many concurrent first executions gets there first.
+# many concurrent first executions gets there first. Of db only what
+# two parts of an app's transaction do at once.
 race:
 	CGO_ENABLED=1 go test -race -count=1 ./background/ ./jobs/ ./live/ ./sessions/ ./assertion/ ./locales/ ./provision/ ./tmpl/
 	CGO_ENABLED=1 go test -race -count=1 -run '^TestPages' ./ui/
+	CGO_ENABLED=1 go test -race -count=1 -run '^TestATransactionMayFail' ./db/
 
 # The examples are separate modules with a replace back to this
 # checkout, so the root sweep does not compile them - each needs its own

@@ -176,8 +176,7 @@ func Checksum(sql string) string
 Every ledger row records one, and `Apply` refuses to boot when a shipped
 migration's SQL no longer matches what was recorded.
 
-Whitespace and formatting are ignored, so reformatting an old migration
-is safe. Changing what it does is not: add a new migration.
+On SQLite, whitespace and formatting are ignored, so reformatting an old migration is safe. On MySQL and Postgres it isn't: `Apply` refuses to boot if anything but the line endings has changed. To change what a migration does, add a new one.
 
 ## Generating and diffing
 
@@ -215,3 +214,35 @@ dangerous.
 
 `LedgerDDL` is the ledger table's own DDL, exported so `baseline` can
 create the table without duplicating its shape.
+
+## MySQL and Postgres
+
+Your app needs files for only the database it uses. Keep them in `migrations/` and call `On`. A package that works on several databases has its other files in `migrations/mysql/` and `migrations/postgres/`, which `FromFS` reads too.
+
+```go
+func (set *Set) On(database dialect.Dialect) *Set
+```
+
+`On` says which database the set's files, Go migrations and declarations are for. Without it, that's SQLite. On MySQL and Postgres a migration's ID can have at most 200 characters.
+
+```go
+func (set *Set) AllOn(database dialect.Dialect) ([]Migration, error)
+```
+
+`AllOn` is `All` for one database. Its error names the packages that have no migrations for it.
+
+```go
+func (set *Set) DeclarationsOn(database dialect.Dialect) []Data
+```
+
+`DeclarationsOn` is `Declarations` with the names the tables have on that database.
+
+```go
+func ReadOn(ctx context.Context, q Querier, on dialect.Dialect) (Snapshot, error)
+```
+
+`ReadOn` is `Read` for a MySQL or Postgres database.
+
+Postgres rolls back a failed migration. MySQL cannot roll back a table change, so `Apply` records each statement and the next start goes on from the one that failed.
+
+`Generate`, `Replay`, `Stamp`, and `rastrillo migration` work only on SQLite for now. [MySQL and Postgres](/docs/reference/dialect) has the rest.

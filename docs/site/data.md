@@ -8,6 +8,8 @@ and migrations written by hand; `SKILL.md` explains how to choose.
 and [Scoping](/docs/scoping) covers keeping one user's rows away from
 another's.
 
+If your data has to be in MySQL or Postgres, see [that page](/docs/reference/dialect).
+
 ## Models are plain GORM structs
 
 No base type, no embedding, nothing to inherit:

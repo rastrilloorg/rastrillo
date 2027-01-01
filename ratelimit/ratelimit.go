@@ -9,8 +9,10 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"time"
 
+	"amadan.net/rastrillo/rastrillo/dialect"
 	"amadan.net/rastrillo/rastrillo/internal/sqllimit"
 )
 
@@ -37,6 +39,9 @@ func New(database *sql.DB, window time.Duration) (*Limiter, error) {
 		// A window of zero counts nothing, so every request would pass.
 		return nil, errors.New("rastrillo/ratelimit: the window must be " +
 			"longer than zero, such as time.Hour")
+	}
+	if _, err := dialect.Of(database); err != nil {
+		return nil, fmt.Errorf("rastrillo/ratelimit: %w", err)
 	}
 	return &Limiter{table: sqllimit.Table{DB: database,
 		Name: "ratelimit_hits", Window: window, Expires: true}}, nil

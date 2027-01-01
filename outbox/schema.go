@@ -6,7 +6,7 @@ import (
 	"amadan.net/rastrillo/rastrillo/migrate"
 )
 
-//go:embed migrations/*.sql
+//go:embed migrations
 var migrationFS embed.FS
 
 // Schema is the rastrillo_outbox table, applied with migrate.Apply

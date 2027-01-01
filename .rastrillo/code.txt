@@ -4780,7 +4780,6 @@ names currency/sqlmoney/sqlmoney_test.go legacyDB/p 1
 names currency/sqlmoney/sqlmoney_test.go mustExec/q 1
 names currency/sqlmoney/sqlmoney_test.go rows/c 1
 names currency/sqlmoney/sqlmoney_test.go rows/m 1
-func db/db.go Open 55
 names db/db.go DB.Close/d 1
 names db/db.go DB.Writer/d 1
 names db/db.go Open/g 1
@@ -4879,25 +4878,18 @@ columns eventlog/eventlog.go 1180be65fd32 1
 columns eventlog/eventlog.go 250771e6db24 1
 columns eventlog/eventlog.go 2b80a0d5ffcd 1
 columns eventlog/eventlog.go 2b83e890cce6 2
-columns eventlog/eventlog.go 35b7ff30f2c8 1
-columns eventlog/eventlog.go 3cb03edc59fb 1
-columns eventlog/eventlog.go 5a19f68c548d 1
 columns eventlog/eventlog.go 618656867328 1
 columns eventlog/eventlog.go 6d73f4732b03 1
-columns eventlog/eventlog.go 6e689dc5348c 1
 columns eventlog/eventlog.go 70ead79b4bf6 1
 columns eventlog/eventlog.go 758bafbfb3d2 1
 columns eventlog/eventlog.go 78eaf551b15e 3
 columns eventlog/eventlog.go 7e2f52b5bf56 1
 columns eventlog/eventlog.go 85bd3e2c4d2d 1
-columns eventlog/eventlog.go 912e34276ae8 1
 columns eventlog/eventlog.go 97160dd05a8e 1
 columns eventlog/eventlog.go 9864ca94b586 1
 columns eventlog/eventlog.go 9f69549a27ba 1
 columns eventlog/eventlog.go a13a1ca15dfd 1
 columns eventlog/eventlog.go a82f15a11cd5 1
-columns eventlog/eventlog.go a9018bd77f20 1
-columns eventlog/eventlog.go ac0bde1455be 1
 columns eventlog/eventlog.go c3f7a99c9506 1
 columns eventlog/eventlog.go d5b5d9910c76 1
 columns eventlog/eventlog.go dc8ff99bc976 1
@@ -4907,7 +4899,7 @@ columns eventlog/eventlog.go e257cc4f3f2a 1
 columns eventlog/eventlog.go e83f4c1d7e6c 1
 columns eventlog/eventlog.go f6f2577b9e29 1
 columns eventlog/eventlog.go fb2e70ec14b4 1
-file eventlog/eventlog.go - 508
+file eventlog/eventlog.go - 471
 names eventlog/eventlog.go -/a 1
 names eventlog/eventlog.go -/b 1
 names eventlog/eventlog.go Derive/s 1
@@ -6371,7 +6363,6 @@ columns internal/checkconfig/guard.go a492f2035c33 1
 columns internal/checkconfig/guardtest/guard_test.go 0130a99c09dd 1
 columns internal/checkconfig/guardtest/guard_test.go 0cfccd53d897 1
 columns internal/checkconfig/guardtest/guard_test.go 3072034459cb 1
-columns internal/checkconfig/guardtest/guard_test.go 4c983b6b753b 1
 columns internal/checkconfig/guardtest/guard_test.go a555bcacaafe 1
 columns internal/checkconfig/guardtest/guard_test.go afffa0616225 1
 columns internal/checkconfig/guardtest/guard_test.go cfcba80b7461 1
@@ -13466,7 +13457,6 @@ names migrate/adoption_packages_test.go namespaced/m 1
 names migrate/adoption_packages_test.go namespaced/s 1
 columns migrate/apply.go 5385e4e9432c 1
 columns migrate/apply.go 9426b69b45ea 1
-func migrate/apply.go Apply 50
 names migrate/apply.go Apply/d 1
 names migrate/apply.go Apply/s 1
 names migrate/apply.go Pool/w 1
@@ -13581,9 +13571,7 @@ columns migrate/frozen_checksums_test.go ec2a98c6f56f 1
 columns migrate/frozen_checksums_test.go f39e6d860e3d 1
 names migrate/frozen_checksums_test.go TestFrameworkMigrationsAreFrozen/m 1
 names migrate/frozen_checksums_test.go TestFrameworkMigrationsAreFrozen/s 1
-columns migrate/gormfn/gormfn.go 5e9e95ee20bc 1
 names migrate/gormfn/gormfn.go Fn/f 1
-names migrate/gormfn/gormfn.go Fn/g 1
 columns migrate/gormfn/gormfn_test.go 0b1ebb1db26b 1
 columns migrate/gormfn/gormfn_test.go 0f705d7eda4b 1
 columns migrate/gormfn/gormfn_test.go 4388438f2597 1
@@ -13731,11 +13719,7 @@ names migrate/schemasql.go SchemaSQL/b 1
 names migrate/schemasql.go SchemaSQL/d 1
 names migrate/schemasql.go SchemaSQL/s 1
 columns migrate/schemasql_test.go f304ce72ab21 1
-columns migrate/set.go 2d9c6268d5b1 1
 columns migrate/set.go 4d954223af16 1
-columns migrate/set.go 5d68b294734a 1
-columns migrate/set.go 6d002a2dc264 1
-columns migrate/set.go 8b813bdb7438 1
 columns migrate/set.go ac58fbbc7419 1
 columns migrate/set.go ad85042a07d6 1
 columns migrate/set.go d0db7150649e 1
@@ -13743,18 +13727,12 @@ columns migrate/set.go eb97b11db0bf 1
 columns migrate/set.go ecd1236562bc 1
 columns migrate/set.go f15bee2a49f7 1
 columns migrate/set.go f6c1c1a9bec3 1
-columns migrate/set.go fb79e65ee006 1
 names migrate/set.go Checksum/s 1
-names migrate/set.go FromFS/e 1
-names migrate/set.go FromFS/s 1
-names migrate/set.go Merge/m 1
 names migrate/set.go Merge/s 1
 names migrate/set.go MustFromFS/s 1
 names migrate/set.go Set.Add/m 1
 names migrate/set.go Set.Add/s 1
-names migrate/set.go Set.All/m 1
 names migrate/set.go Set.All/s 1
-names migrate/set.go Set.Validate/m 1
 names migrate/set.go Set.Validate/s 1
 names migrate/set.go postAdoption/l 1
 columns migrate/set_test.go 0884475b394f 1
@@ -14638,7 +14616,7 @@ columns passkey/passkey.go d21909e74cdb 1
 columns passkey/passkey.go e88558e174eb 1
 columns passkey/passkey.go fdfbcd2aee00 1
 columns passkey/passkey.go ffc51503d80d 1
-file passkey/passkey.go - 732
+file passkey/passkey.go - 729
 func passkey/passkey.go Handlers.DiscoverFinish 50
 func passkey/passkey.go Handlers.RegisterFinish 72
 func passkey/passkey.go Handlers.assert 46
@@ -17799,7 +17777,6 @@ columns sessions/basepath_test.go 9af52671836c 1
 columns sessions/basepath_test.go a4a5c0643ffc 1
 columns sessions/basepath_test.go a4b4dd21838c 1
 columns sessions/basepath_test.go a8401bb1e25b 1
-columns sessions/basepath_test.go ae45ccc061dd 1
 columns sessions/basepath_test.go af91a3883c98 1
 columns sessions/basepath_test.go b113da4ec4cb 1
 columns sessions/basepath_test.go b4f465f04d12 1
@@ -17868,7 +17845,6 @@ columns sessions/context_test.go 3cea4bc606a0 1
 columns sessions/context_test.go 51bbef4a9a0d 1
 columns sessions/context_test.go 91df0ed9088b 1
 columns sessions/context_test.go d16336b5eeea 1
-columns sessions/context_test.go fac185e08e7d 1
 names sessions/context_test.go TestFromContextCancelsWhileWaitingForActualWriter/c 1
 names sessions/context_test.go TestFromContextCancelsWhileWaitingForActualWriter/e 2
 names sessions/context_test.go TestFromContextCancelsWhileWaitingForActualWriter/r 1
@@ -17885,13 +17861,10 @@ names sessions/inventory.go Sessions.Hash/c 1
 names sessions/inventory.go Sessions.Hash/r 1
 names sessions/inventory.go Sessions.Hash/s 1
 names sessions/inventory.go Sessions.List/s 1
-names sessions/inventory.go Sessions.Revoke/n 1
 names sessions/inventory.go Sessions.Revoke/s 1
 names sessions/inventory.go Sessions.RevokeAll/s 1
 names sessions/inventory.go Sessions.RevokeOthers/r 1
 names sessions/inventory.go Sessions.RevokeOthers/s 1
-names sessions/inventory.go Sessions.revokeWhere/n 1
-names sessions/inventory.go Sessions.revokeWhere/s 1
 columns sessions/inventory_test.go 0053eb62f15c 1
 columns sessions/inventory_test.go 04a2be75c58b 1
 columns sessions/inventory_test.go 0a306278dd28 1
@@ -18097,7 +18070,6 @@ names sessions/refresh_test.go refresh/r 1
 names sessions/refresh_test.go refresh/w 1
 names sessions/refresh_test.go signedOut/c 1
 names sessions/refresh_test.go signedOut/w 1
-columns sessions/sessions.go 008239506291 1
 columns sessions/sessions.go 136f42212477 1
 columns sessions/sessions.go 2c957851faf8 1
 columns sessions/sessions.go 2fb9a57c4b64 1
@@ -18113,9 +18085,8 @@ columns sessions/sessions.go c7c61bc7c5c1 1
 columns sessions/sessions.go cf41d710a66c 1
 columns sessions/sessions.go de3f8ea45f9c 1
 columns sessions/sessions.go ef157890d65c 1
-columns sessions/sessions.go fa1ddfd40986 1
 columns sessions/sessions.go fafffb458b62 1
-file sessions/sessions.go - 562 Config.Reader, its default and a wrapped lookup query (#241)
+file sessions/sessions.go - 549 Config.Reader, its default and a wrapped lookup query (#241)
 names sessions/sessions.go Current/r 1
 names sessions/sessions.go NewToken/b 1
 names sessions/sessions.go SafeReturn/r 1
@@ -18144,8 +18115,6 @@ names sessions/sessions.go Sessions.Signed/s 1
 names sessions/sessions.go Sessions.admitting/r 1
 names sessions/sessions.go Sessions.admitting/s 1
 names sessions/sessions.go Sessions.admitting/w 1
-names sessions/sessions.go Sessions.create/s 1
-names sessions/sessions.go Sessions.lookup/s 1
 names sessions/sessions.go Sessions.lookupContext/s 1
 names sessions/sessions.go Sessions.now/s 1
 names sessions/sessions.go Sessions.refuse/r 1
@@ -18158,7 +18127,6 @@ names sessions/sessions.go Sessions.resolve/s 1
 names sessions/sessions.go Sessions.resolveContext/c 1
 names sessions/sessions.go Sessions.resolveContext/r 1
 names sessions/sessions.go Sessions.resolveContext/s 1
-names sessions/sessions.go Sessions.revoke/s 1
 names sessions/sessions.go Sessions.rowsOff/r 1
 names sessions/sessions.go Sessions.rowsOff/s 1
 names sessions/sessions.go Sessions.secure/s 1
@@ -18172,7 +18140,6 @@ columns sessions/sessions_test.go 320e22f86f3a 1
 columns sessions/sessions_test.go 3261c494f860 1
 columns sessions/sessions_test.go 34134497e45e 1
 columns sessions/sessions_test.go 3b5531208d81 1
-columns sessions/sessions_test.go 3be6272f3b1c 1
 columns sessions/sessions_test.go 3c700d13074c 1
 columns sessions/sessions_test.go 3f287031f06c 3
 columns sessions/sessions_test.go 47fecb05290e 1
@@ -18189,16 +18156,13 @@ columns sessions/sessions_test.go a6bff64934d3 2
 columns sessions/sessions_test.go b8c53eec0442 1
 columns sessions/sessions_test.go c0bb274df3c4 1
 columns sessions/sessions_test.go c80ee7582b0a 1
-columns sessions/sessions_test.go c89f022d2bdf 1
 columns sessions/sessions_test.go d55f0136b253 1
 columns sessions/sessions_test.go da7827e0d5b0 1
 columns sessions/sessions_test.go e9b512b12cb2 1
 columns sessions/sessions_test.go f05a7f3c7cdd 2
 columns sessions/sessions_test.go f1da86cb87ba 1
 columns sessions/sessions_test.go f5b23d7dafec 1
-columns sessions/sessions_test.go f70f08252922 1
 columns sessions/sessions_test.go fb85da53301d 1
-columns sessions/sessions_test.go fdb4012bd1e3 1
 names sessions/sessions_test.go TestExpiredSessionRejected/r 1
 names sessions/sessions_test.go TestExpiredSessionRejected/s 1
 names sessions/sessions_test.go TestExpiredSessionRejected/w 1
@@ -18248,7 +18212,6 @@ names sessions/sessions_test.go clearedCookie/c 1
 names sessions/sessions_test.go clearedCookie/w 1
 names sessions/sessions_test.go cookieFrom/c 1
 names sessions/sessions_test.go cookieFrom/w 1
-names sessions/sessions_test.go newDB/d 1
 names sessions/sessions_test.go newTestSessions/s 1
 names sessions/sessions_test.go newTestSessions/w 1
 columns sessions/signed.go 1eff6563f380 1

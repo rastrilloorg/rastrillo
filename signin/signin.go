@@ -20,6 +20,7 @@ import (
 
 	"amadan.net/rastrillo/rastrillo/auth"
 	"amadan.net/rastrillo/rastrillo/clientip"
+	"amadan.net/rastrillo/rastrillo/internal/sqliteonly"
 	"amadan.net/rastrillo/rastrillo/passkey"
 	"amadan.net/rastrillo/rastrillo/pow"
 	"amadan.net/rastrillo/rastrillo/sessions"
@@ -124,6 +125,9 @@ type secretCheck = func(ctx context.Context, account, subject,
 // New checks config against the Auth it assembles and builds the ways
 // that are on.
 func New(config Config) (*Signins, error) {
+	if err := sqliteonly.Check(config.DB, "signin"); err != nil {
+		return nil, err
+	}
 	if err := config.refusal(); err != nil {
 		return nil, err
 	}

@@ -11,9 +11,9 @@ func TestRetentionDeletesOldFinished(t *testing.T) {
 	box, database, clk := newBox(t)
 	day := 24 * time.Hour
 	finished := func(key, state string, age time.Duration) {
-		_, err := database.Writer().Exec(`INSERT INTO rastrillo_outbox
-			(kind, key, payload, state, due_at, created_at, finished_at)
-			VALUES ('receipt', ?, '{}', ?, 0, 0, ?)`,
+		_, err := database.Writer().Exec(on(`INSERT INTO rastrillo_outbox
+			(kind, [key], payload, state, due_at, created_at, finished_at)
+			VALUES ('receipt', ?, '{}', ?, 0, 0, ?)`),
 			key, state, clk.Now().Add(-age).Unix())
 		if err != nil {
 			t.Fatal(err)
@@ -26,14 +26,8 @@ func TestRetentionDeletesOldFinished(t *testing.T) {
 	}
 	finished("failed-400", "failed", 400*day)
 	finished("held-400", "held", 400*day)
-	_, err := database.Writer().Exec(`WITH RECURSIVE n(i) AS (
-		SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 600)
-		INSERT INTO rastrillo_outbox
-		(kind, key, payload, state, due_at, created_at, finished_at)
-		SELECT 'receipt', 'bulk-' || i, '{}', 'sent', 0, 0, ? FROM n`,
-		clk.Now().Add(-40*day).Unix())
-	if err != nil {
-		t.Fatal(err)
+	for index := range 600 {
+		finished(fmt.Sprint("bulk-", index), "sent", 40*day)
 	}
 	for _, want := range []int64{500, 104, 0} {
 		deleted, err := box.deleteFinished(context.Background())
@@ -44,8 +38,8 @@ func TestRetentionDeletesOldFinished(t *testing.T) {
 			t.Fatalf("deleted %d, want %d", deleted, want)
 		}
 	}
-	rows, err := database.Reader().Query(
-		`SELECT key FROM rastrillo_outbox ORDER BY key`)
+	rows, err := database.Reader().Query(on(
+		`SELECT [key] FROM rastrillo_outbox ORDER BY [key]`))
 	if err != nil {
 		t.Fatal(err)
 	}

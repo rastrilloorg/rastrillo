@@ -9,6 +9,7 @@ import (
 	"time"
 
 	rastrillo "amadan.net/rastrillo/rastrillo"
+	"amadan.net/rastrillo/rastrillo/internal/sqliteonly"
 )
 
 // NewSQLStore returns a Store over db, which must have Schema applied.
@@ -17,7 +18,10 @@ import (
 // transaction on one pinned connection, as migrate.Apply does: the
 // writer lock is taken up front, and a busy writer waits out the
 // database's busy_timeout instead of failing.
-func NewSQLStore(db *sql.DB) Store { return &sqlStore{db: db} }
+func NewSQLStore(db *sql.DB) Store {
+	sqliteonly.Must(db, "oauth")
+	return &sqlStore{db: db}
+}
 
 type sqlStore struct{ db *sql.DB }
 

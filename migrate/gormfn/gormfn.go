@@ -15,39 +15,20 @@ package gormfn
 
 import (
 	"context"
-	"fmt"
 
 	"gorm.io/gorm"
-	"gorm.io/gorm/logger"
 
+	"amadan.net/rastrillo/rastrillo/dialect"
 	"amadan.net/rastrillo/rastrillo/gormlite"
+	"amadan.net/rastrillo/rastrillo/internal/gormwork"
 	"amadan.net/rastrillo/rastrillo/migrate"
 )
 
-// Fn adapts a GORM-bodied migration to migrate.Migration.Fn.
+// Fn adapts a GORM-bodied migration to migrate.Migration.Fn, on SQLite.
+// On a server use mysqldb.Migration or postgresdb.Migration.
 func Fn(f func(*gorm.DB) error) func(context.Context, migrate.Tx) error {
-	return func(ctx context.Context, tx migrate.Tx) error {
-		// The *gorm.DB is backed by tx itself, never the app's writer
-		// pool: that pool has exactly one connection (SQLite allows one
-		// writer) and Apply already holds it for the whole run, so
-		// building on it would deadlock.
-		//
-		// SkipDefaultTransaction is required, not an optimisation:
-		// without it GORM wraps every Create/Update/Delete in its own
-		// BeginTransaction, and a *sql.Conn satisfies gorm.TxBeginner,
-		// so that issues a real nested BEGIN inside BEGIN IMMEDIATE —
-		// which SQLite refuses ("cannot start a transaction within a
-		// transaction").
-		g, err := gorm.Open(gormlite.Dialector{Conn: tx}, &gorm.Config{
-			Logger:                 logger.Default.LogMode(logger.Silent),
-			SkipDefaultTransaction: true,
-		})
-		if err != nil {
-			return fmt.Errorf("gormfn: open gorm on the pinned connection: %w", err)
-		}
-		// Binds the boot deadline Apply was given, so the migration's
-		// own GORM calls inherit it instead of gorm.Open's
-		// context.Background().
-		return f(g.WithContext(ctx))
-	}
+	return gormwork.Fn(dialect.SQLite,
+		func(conn gorm.ConnPool) gorm.Dialector {
+			return gormlite.Dialector{Conn: conn}
+		}, f)
 }

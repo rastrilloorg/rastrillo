@@ -1,21 +1,12 @@
 package sessions
 
-import "time"
+import (
+	"context"
+	"database/sql"
+	"time"
 
-// sweepEnded deletes the rows that ended before now, but not one that a
-// live session was copied from, whether directly or through more copies.
-// Signing out finds copies by the rows between (revokeTree), so without
-// that row a live copy would survive it. It starts from the ended rows
-// with a live copy, because there are few: starting from every live copy
-// took ten times as long on 100,000 rows, half of them copies.
-const sweepEnded = `WITH RECURSIVE needed(hash) AS (
-		SELECT token_hash FROM sessions AS ended
-		WHERE expires_at < ?1 AND EXISTS (SELECT 1 FROM sessions
-			WHERE parent_hash = ended.token_hash AND expires_at >= ?1)
-		UNION SELECT parent_hash FROM sessions, needed
-		WHERE token_hash = needed.hash AND parent_hash <> '')
-	DELETE FROM sessions WHERE expires_at < ?1
-	AND token_hash NOT IN (SELECT hash FROM needed)`
+	"amadan.net/rastrillo/rastrillo/dialect"
+)
 
 // Sweep deletes expired session rows, except one that still joins a live
 // copy to its original; that one goes when the copy has ended.
@@ -30,7 +21,27 @@ func (store *Sessions) Sweep(now time.Time) error {
 	if store.cfg.Signed != nil {
 		return nil
 	}
-	_, err := store.cfg.DB.Exec(sweepEnded,
-		now.UTC().Format(time.RFC3339))
-	return err
+	at := now.UTC().Format(time.RFC3339)
+	if store.on == dialect.SQLite {
+		_, err := store.cfg.DB.Exec(store.sql.sweep, at)
+		return err
+	}
+	for {
+		// The name is no subject's: two instances may sweep at once.
+		result, err := store.alone("", func(
+			ctx context.Context, tx dialect.Tx,
+		) (sql.Result, error) {
+			return tx.ExecContext(ctx, store.sql.sweep, at)
+		})
+		if err != nil {
+			return err
+		}
+		if deleted, err := result.RowsAffected(); err != nil || deleted == 0 {
+			return err
+		}
+	}
 }
+
+// perPart is how many sessions a sweep deletes at a time on a server, so
+// that nobody waits behind a backlog.
+const perPart = 500

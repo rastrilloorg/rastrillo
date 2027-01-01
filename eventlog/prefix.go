@@ -3,6 +3,8 @@ package eventlog
 import (
 	"database/sql"
 	"fmt"
+
+	"amadan.net/rastrillo/rastrillo/internal/sqliteonly"
 )
 
 // streamsUnderQuery is the SELECT behind streamsUnder and its bound
@@ -46,8 +48,12 @@ func prefixBound(prefix string) (string, bool) {
 // requireUTF8 refuses a database that stores text as UTF-16: SQLite
 // orders text by the encoding's bytes, and in UTF-16 a stream prefix's
 // byte range holds other owners' streams. db.Open refuses one too; this
-// covers a *sql.DB an app opened itself.
+// covers a *sql.DB an app opened itself. It asks SQLite's way, so it
+// refuses another database first.
 func requireUTF8(db *sql.DB) error {
+	if err := sqliteonly.Check(db, "eventlog"); err != nil {
+		return err
+	}
 	var encoding string
 	if err := db.QueryRow(`PRAGMA encoding`).Scan(&encoding); err != nil {
 		return fmt.Errorf("rastrillo/eventlog: read the encoding: %w", err)

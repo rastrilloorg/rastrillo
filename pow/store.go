@@ -10,6 +10,7 @@ import (
 	"sync"
 	"time"
 
+	"amadan.net/rastrillo/rastrillo/internal/sqliteonly"
 	"amadan.net/rastrillo/rastrillo/migrate"
 )
 
@@ -70,7 +71,10 @@ const dbNowMillis = `CAST(unixepoch('subsec') * 1000 AS INTEGER)`
 // SQLNonces stores spent nonces in the app database. An in-memory store
 // forgets them on restart, and a deploy is then a window in which every
 // challenge minted in the last MaxAge is replayable.
-func SQLNonces(db *sql.DB) NonceStore { return &sqlNonces{db: db} }
+func SQLNonces(db *sql.DB) NonceStore {
+	sqliteonly.Must(db, "pow")
+	return &sqlNonces{db: db}
+}
 
 type sqlNonces struct{ db *sql.DB }
 

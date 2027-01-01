@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"amadan.net/rastrillo/rastrillo/db"
+	"amadan.net/rastrillo/rastrillo/internal/servertest"
 	"amadan.net/rastrillo/rastrillo/migrate"
 	"amadan.net/rastrillo/rastrillo/passkey"
 	"amadan.net/rastrillo/rastrillo/sessions"
@@ -21,15 +21,13 @@ import (
 // ends.
 func newDB(t *testing.T) *sql.DB {
 	t.Helper()
-	d, err := db.Open(filepath.Join(t.TempDir(), "s.db"), nil)
+	database := servertest.Open(t)
+	_, err := migrate.Apply(context.Background(), migrate.Pool(database),
+		sessions.Schema)
 	if err != nil {
-		t.Fatalf("db.Open: %v", err)
-	}
-	t.Cleanup(func() { d.Close() })
-	if _, err := migrate.Apply(context.Background(), d, sessions.Schema); err != nil {
 		t.Fatalf("migrate.Apply: %v", err)
 	}
-	return d.Writer()
+	return database
 }
 
 // newTestSessions is the shared helper: newDB, then
@@ -81,14 +79,16 @@ func TestSignInSetsCookieAndStoresHash(t *testing.T) {
 	}
 
 	var count int
-	if err := db.QueryRow(`SELECT COUNT(*) FROM sessions`).Scan(&count); err != nil {
+	if err := db.QueryRow(servertest.SQL(t, db,
+		`SELECT COUNT(*) FROM {sessions}`)).Scan(&count); err != nil {
 		t.Fatalf("count rows: %v", err)
 	}
 	if count != 1 {
 		t.Fatalf("sessions row count = %d, want 1", count)
 	}
 	var hash string
-	if err := db.QueryRow(`SELECT token_hash FROM sessions`).Scan(&hash); err != nil {
+	if err := db.QueryRow(servertest.SQL(t, db,
+		`SELECT token_hash FROM {sessions}`)).Scan(&hash); err != nil {
 		t.Fatalf("select token_hash: %v", err)
 	}
 	if hash == cookie.Value {
@@ -291,7 +291,8 @@ func TestStaleCookieClearedButErrorIsNot(t *testing.T) {
 		t.Fatalf("SignIn: %v", err)
 	}
 	cookie := cookieFrom(t, w, s.CookieName())
-	if _, err := db.Exec(`DELETE FROM sessions`); err != nil {
+	if _, err := db.Exec(servertest.SQL(t, db,
+		`DELETE FROM {sessions}`)); err != nil {
 		t.Fatalf("revoke all: %v", err)
 	}
 
@@ -553,8 +554,9 @@ func TestSweepDeletesExpiredKeepsLive(t *testing.T) {
 	now := time.Now().UTC()
 	insert := func(hash string, expires time.Time) {
 		t.Helper()
-		if _, err := db.Exec(`INSERT INTO sessions (token_hash, subject, method, auth_time, created_at, expires_at)
-			VALUES (?, ?, ?, ?, ?, ?)`, hash, "1", "password", "",
+		if _, err := db.Exec(servertest.SQL(t, db, `INSERT INTO {sessions}
+			(token_hash, subject, method, auth_time, created_at, expires_at)
+			VALUES (?, ?, ?, ?, ?, ?)`), hash, "1", "password", "",
 			now.Format(time.RFC3339), expires.UTC().Format(time.RFC3339)); err != nil {
 			t.Fatalf("insert %q: %v", hash, err)
 		}
@@ -567,7 +569,8 @@ func TestSweepDeletesExpiredKeepsLive(t *testing.T) {
 	}
 
 	var hashes []string
-	rows, err := db.Query(`SELECT token_hash FROM sessions`)
+	rows, err := db.Query(servertest.SQL(t, db,
+		`SELECT token_hash FROM {sessions}`))
 	if err != nil {
 		t.Fatalf("query: %v", err)
 	}

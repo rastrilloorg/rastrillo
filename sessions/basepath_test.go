@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"amadan.net/rastrillo/rastrillo/basepath"
+	"amadan.net/rastrillo/rastrillo/internal/servertest"
 	"amadan.net/rastrillo/rastrillo/sessions"
 )
 
@@ -39,7 +40,8 @@ func rowStore(t *testing.T) (*sessions.Sessions, *sql.DB, *bytes.Buffer) {
 func rows(t *testing.T, db *sql.DB) int {
 	t.Helper()
 	var n int
-	if err := db.QueryRow(`SELECT COUNT(*) FROM sessions`).Scan(&n); err != nil {
+	if err := db.QueryRow(servertest.SQL(t, db,
+		`SELECT COUNT(*) FROM {sessions}`)).Scan(&n); err != nil {
 		t.Fatal(err)
 	}
 	return n

@@ -11,6 +11,9 @@
 // Migrations are forward-only. Production rollback for a CARLOS app
 // is a point-in-time restore of the SQLite file the activator
 // replicates, not a Down function, so none is offered.
+//
+// Apply also runs on MySQL and Postgres, from files of their own; see
+// FromFS and Set.On.
 package migrate
 
 import (
@@ -18,12 +21,14 @@ import (
 	"crypto/sha256"
 	"database/sql"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"io/fs"
-	"path"
 	"regexp"
-	"sort"
+	"slices"
 	"strings"
+
+	"amadan.net/rastrillo/rastrillo/dialect"
 )
 
 // Tx is what a Go migration is handed: the one pinned connection Apply
@@ -40,6 +45,9 @@ import (
 // It is an interface rather than *sql.Conn so a raw-SQL app is not
 // handed Raw or Close — either would let a migration hand the app's
 // only writer connection back to the pool in a state Apply cannot see.
+//
+// On Postgres a statement from PrepareContext is for the tables there were
+// when it was prepared: after a change to them, prepare it again.
 type Tx interface {
 	ExecContext(ctx context.Context, query string, args ...any) (sql.Result, error)
 	QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error)
@@ -93,49 +101,73 @@ type Migration struct {
 
 // Set is an ordered list of migrations sharing one namespace.
 type Set struct {
-	namespace  string
-	migrations []Migration
+	namespace string
+	// home is the database the set's Go migrations, and the files
+	// directly in migrations/, are for: SQLite, unless On says otherwise.
+	home dialect.Dialect
+	// chosen is if On has said so, which cannot be changed.
+	chosen bool
+	// lists has a list for each database. It is an array so that a copy
+	// of a Set has its own.
+	lists [3][]Migration
+	// lacking names, on a merged set, the namespaces that have
+	// migrations but none for a database.
+	lacking [3][]string
+	// unread has why a database's files were not read. It matters only on
+	// that database: the files may be another tool's.
+	unread [3]error
+	// unlisted is why the files directly in migrations/ could not be
+	// listed. SQLite has always taken that for none; On does not.
+	unlisted error
+	merged   bool
 	// declarations already carry the namespace Declare stamped, so
 	// Merge appends them as they are.
-	declarations []Data
+	declarations []declared
 	// retired names whose declarations end here; see Retire.
-	retired []string
+	retired []declared
 }
 
-// fileName is the only shape FromFS accepts: four digits, underscore,
-// a lowercase name. schema.sql is excluded by not matching, which is
-// how the accumulated snapshot lives beside the migrations it
-// summarises without ever being applied.
-var fileName = regexp.MustCompile(`^\d{4}_[a-z0-9_]+\.sql$`)
+func (set *Set) add(on dialect.Dialect, migrations ...Migration) {
+	// Clipped, so that a copy of the set does not write where this does.
+	set.lists[on] = append(slices.Clip(set.lists[on]), migrations...)
+}
 
-func FromFS(fsys fs.FS, namespace string) (*Set, error) {
-	s := &Set{namespace: namespace}
-	entries, err := fs.Glob(fsys, "migrations/*.sql")
-	if err != nil {
-		return nil, err
+// On says which database an app's own set is for: that the files
+// directly in migrations/, its Go migrations and the table names it
+// declares are that database's. An app on MySQL writes
+//
+//	var Schema = migrate.MustFromFS(files, "app").On(dialect.MySQL)
+//
+// It panics for a merged set, or one with files for another database too,
+// which it would lose, and if it has named another one before: call it once,
+// on the app's own, before Merge.
+func (set *Set) On(database dialect.Dialect) *Set {
+	lost := set.merged || set.chosen && database != set.home
+	for _, on := range databases {
+		// Its files may be in migrations/, or in their own directory.
+		lost = lost || len(set.lists[on]) > 0 && on != database &&
+			(on != set.home || len(set.lists[database]) > 0)
 	}
-	sort.Strings(entries)
-	seen := map[string]bool{}
-	for _, e := range entries {
-		base := path.Base(e)
-		if base == "schema.sql" {
-			continue
-		}
-		if !fileName.MatchString(base) {
-			return nil, fmt.Errorf("migrate: %s/%s: name must be NNNN_name.sql", namespace, base)
-		}
-		body, err := fs.ReadFile(fsys, e)
-		if err != nil {
-			return nil, err
-		}
-		id := strings.TrimSuffix(base, ".sql")
-		if seen[id] {
-			return nil, fmt.Errorf("migrate: %s/%s: duplicate migration id", namespace, id)
-		}
-		seen[id] = true
-		s.migrations = append(s.migrations, Migration{ID: id, SQL: string(body), PostAdoption: postAdoption(string(body))})
+	if lost {
+		panic("migrate: On is for an app's own files, before Merge, " +
+			"and not for a set that has another database's")
 	}
-	return s, nil
+	set.chosen = true
+	if database == set.home {
+		return set
+	}
+	set.add(database, set.lists[set.home]...)
+	set.lists[set.home] = nil
+	set.unread[database] = errors.Join(set.unread[database], set.unlisted)
+	set.home = database
+	set.declarations = slices.Clone(set.declarations)
+	set.retired = slices.Clone(set.retired)
+	for _, all := range [][]declared{set.declarations, set.retired} {
+		for index := range all {
+			all[index].home = database
+		}
+	}
+	return set
 }
 
 // postAdoptionMarker is the comment a SQL migration carries, in its
@@ -162,24 +194,34 @@ func MustFromFS(fsys fs.FS, namespace string) *Set {
 }
 
 // Add appends a Go migration. It shares the ID space with the SQL
-// files, so ordering between the two is just declaration order.
+// files, so ordering between the two is just declaration order. It runs
+// only on the database On names, SQLite unless it was called. A merged set
+// takes the one of the sets in it, and cannot be used on another afterwards:
+// add to the app's own set, before Merge.
 func (s *Set) Add(m Migration) *Set {
-	s.migrations = append(s.migrations, m)
+	s.add(s.home, m)
+	for _, on := range databases {
+		if s.merged && on != s.home {
+			s.lacking[on] = append(slices.Clip(s.lacking[on]), m.ID)
+		}
+	}
 	return s
 }
 
 // Merge concatenates sets in argument order, which is apply order.
 func Merge(sets ...*Set) *Set {
-	out := &Set{}
+	out := &Set{merged: true}
 	for _, s := range sets {
 		if s == nil {
 			continue
 		}
-		for _, m := range s.migrations {
-			if s.namespace != "" {
-				m.ID = s.namespace + "/" + m.ID
-			}
-			out.migrations = append(out.migrations, m)
+		for _, on := range databases {
+			out.add(on, s.on(on)...)
+			out.lacking[on] = append(out.lacking[on], s.without(on)...)
+			out.unread[on] = errors.Join(out.unread[on], s.unread[on])
+		}
+		if s.home != dialect.SQLite {
+			out.home = s.home
 		}
 		out.retire(s.retired)
 		out.declarations = append(out.declarations, s.declarations...)
@@ -205,37 +247,81 @@ func Merge(sets ...*Set) *Set {
 // instance already applied: it is skipped, quietly, and Apply returns
 // success on a boot that created none of its tables. Failing before
 // any DDL runs is the only way that surfaces.
-func (s *Set) Validate() error {
+func (s *Set) Validate() error { return validate(s.All()) }
+
+func validate(migrations []Migration) error {
 	seen := map[string]bool{}
-	for _, m := range s.All() {
-		if !seen[m.ID] {
-			seen[m.ID] = true
+	for _, migration := range migrations {
+		id := migration.ID
+		if !seen[id] {
+			seen[id] = true
 			continue
 		}
-		ns, _, qualified := strings.Cut(m.ID, "/")
+		ns, _, qualified := strings.Cut(id, "/")
 		if !qualified {
-			return fmt.Errorf("migrate: duplicate migration id %q in this boot set: the ledger keys on "+
-				"id alone, so the second one would be recorded as already applied and never run", m.ID)
+			return fmt.Errorf("migrate: duplicate migration id %q in this "+
+				"boot set: the ledger keys on id alone, so the second one "+
+				"would be recorded as already applied and never run", id)
 		}
 		return fmt.Errorf("migrate: duplicate migration id %q in this boot set: two of the merged sets "+
 			"use the namespace %q, so the second %q would be recorded as already applied and never run — "+
 			"its tables would never be created and the boot would still report success. An app package "+
 			"named after a framework subsystem produces exactly this (`rastrillo new %s` gives the app "+
 			"the %q namespace too); rename the app's migrate namespace so the two do not collide",
-			m.ID, ns, m.ID, ns, ns)
+			id, ns, id, ns, ns)
 	}
 	return nil
 }
 
+var databases = []dialect.Dialect{
+	dialect.SQLite, dialect.MySQL, dialect.Postgres,
+}
+
 // All returns the migrations in apply order, with namespace-qualified
-// IDs.
-func (s *Set) All() []Migration {
-	out := make([]Migration, 0, len(s.migrations))
-	for _, m := range s.migrations {
-		if s.namespace != "" {
-			m.ID = s.namespace + "/" + m.ID
+// IDs: SQLite's, or those of the database On named.
+func (s *Set) All() []Migration { return s.on(s.home) }
+
+// AllOn is All for one database. It is an error when a package in the
+// set has migrations but none for that database, which means the package
+// does not work on it.
+func (set *Set) AllOn(database dialect.Dialect) ([]Migration, error) {
+	if err := set.unread[database]; err != nil {
+		return nil, err
+	}
+	if lacking := set.without(database); len(lacking) > 0 {
+		return nil, fmt.Errorf("migrate: %q has no migrations for %s, so "+
+			"it cannot be used on that database yet",
+			strings.Join(lacking, `", "`), database)
+	}
+	return set.on(database), nil
+}
+
+// without names the namespaces with no migrations for database.
+func (set *Set) without(database dialect.Dialect) []string {
+	if set.merged {
+		return set.lacking[database]
+	}
+	some := slices.ContainsFunc(set.lists[:], func(list []Migration) bool {
+		return len(list) > 0
+	})
+	if !some || len(set.lists[database]) > 0 {
+		return nil
+	}
+	if database == dialect.SQLite && set.home == dialect.SQLite {
+		// An app's set may be empty, and files for another database, which
+		// it may not have put there for us, do not change that.
+		return nil
+	}
+	return []string{set.namespace}
+}
+
+func (set *Set) on(database dialect.Dialect) []Migration {
+	out := make([]Migration, 0, len(set.lists[database]))
+	for _, migration := range set.lists[database] {
+		if set.namespace != "" {
+			migration.ID = set.namespace + "/" + migration.ID
 		}
-		out = append(out, m)
+		out = append(out, migration)
 	}
 	return out
 }

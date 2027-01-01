@@ -3,9 +3,10 @@ package outbox
 import (
 	"context"
 	"database/sql"
-	"encoding/json"
 	"fmt"
 	"time"
+
+	"amadan.net/rastrillo/rastrillo/dialect"
 )
 
 // recoverLeases settles rows whose lease expired as unknown outcomes,
@@ -17,8 +18,8 @@ import (
 // removed: nothing here can send it, and a person can then cancel it.
 func (box *Box) recoverLeases(ctx context.Context) error {
 	now := box.now()
-	rows, err := box.database.Reader().QueryContext(ctx, `SELECT id, kind,
-		attempts, manual FROM rastrillo_outbox
+	rows, err := box.query(ctx, `SELECT id, kind,
+		attempts, [manual] FROM rastrillo_outbox
 		WHERE state = 'sending' AND lease_until <= ?`, now.Unix())
 	if err != nil {
 		return fmt.Errorf("outbox: find expired leases: %w", err)
@@ -28,6 +29,9 @@ func (box *Box) recoverLeases(ctx context.Context) error {
 		return fmt.Errorf("outbox: find expired leases: %w", err)
 	}
 	for _, row := range expired {
+		if err := ctx.Err(); err != nil && box.on != dialect.SQLite {
+			return err // each could take a while to give up
+		}
 		box.mu.Lock()
 		kind, sending := box.kinds[row.kind], box.sending[row.id]
 		box.mu.Unlock()
@@ -38,7 +42,7 @@ func (box *Box) recoverLeases(ctx context.Context) error {
 		// The lease is checked again because another drainer may have
 		// renewed it since the read.
 		written, err := box.write(ctx, settleSQL+` AND lease_until <= ?`,
-			settled, row.id, row.attempts, now.Unix())
+			settled, row, now.Unix())
 		if err != nil {
 			return err
 		}
@@ -85,17 +89,19 @@ func (box *Box) reportUnknown(ctx context.Context) error {
 	for name := range box.kinds {
 		known = append(known, name)
 	}
-	for name := range box.reported {
-		known = append(known, name)
+	if box.on != dialect.SQLite {
+		// No kind is empty; the list must not be, or NOT IN matches nothing.
+		// And a server's statement has no room for any number of others.
+		known = append(known, "")
+	} else {
+		for name := range box.reported {
+			known = append(known, name)
+		}
 	}
 	box.mu.Unlock()
-	names, err := json.Marshal(known)
-	if err != nil {
-		return err
-	}
-	rows, err := box.database.Reader().QueryContext(ctx, `SELECT DISTINCT
-		kind FROM rastrillo_outbox WHERE state = 'queued'
-		AND kind NOT IN (SELECT value FROM json_each(?))`, string(names))
+	list, args := box.names(known)
+	rows, err := box.query(ctx, `SELECT DISTINCT kind FROM rastrillo_outbox
+		WHERE state = 'queued' AND kind NOT IN `+list, args...)
 	if err != nil {
 		return fmt.Errorf("outbox: find unregistered kinds: %w", err)
 	}

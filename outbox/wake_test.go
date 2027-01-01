@@ -19,18 +19,14 @@ func groupBox(
 	t *testing.T, now func() time.Time,
 ) (*Box, *db.DB, *background.Group) {
 	t.Helper()
-	return groupBoxAt(t, template.Path(t), now)
+	return groupBoxAt(t, address(t), now)
 }
 
 func groupBoxAt(
-	t *testing.T, path string, now func() time.Time,
+	t *testing.T, at string, now func() time.Time,
 ) (*Box, *db.DB, *background.Group) {
 	t.Helper()
-	database, err := db.Open(path, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { database.Close() })
+	database := open(t, at)
 	group := &background.Group{}
 	t.Cleanup(group.Stop)
 	box, err := New(database, Config{Now: now, Background: group})
@@ -166,9 +162,9 @@ func put(
 	due int64, lease any,
 ) {
 	t.Helper()
-	_, err := database.Writer().Exec(`INSERT INTO rastrillo_outbox
-		(kind, key, payload, state, due_at, lease_until, created_at)
-		VALUES (?, ?, '{}', ?, ?, ?, 0)`, kind, key, state, due, lease)
+	_, err := database.Writer().Exec(on(`INSERT INTO rastrillo_outbox
+		(kind, [key], payload, state, due_at, lease_until, created_at)
+		VALUES (?, ?, '{}', ?, ?, ?, 0)`), kind, key, state, due, lease)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -392,15 +388,15 @@ func TestTransactionWithoutEnqueueDoesNotSignal(t *testing.T) {
 
 func TestRestartDelivers(t *testing.T) {
 	clk := fakeClock()
-	path := template.Path(t)
-	before, database, group := groupBoxAt(t, path, clk.Now)
+	at := address(t)
+	before, database, group := groupBoxAt(t, at, clk.Now)
 	queue := Register(before, Kind[order]{Name: "receipt", Send: noSend[order]})
 	add(t, before, queue, "o7", order{7})
 	group.Stop()
 	if err := database.Close(); err != nil {
 		t.Fatal(err)
 	}
-	after, reopened, regroup := groupBoxAt(t, path, clk.Now)
+	after, reopened, regroup := groupBoxAt(t, at, clk.Now)
 	sent := make(chan string, 4)
 	Register(after, Kind[order]{Name: "receipt", Send: reporting(sent)})
 	start(t, after)

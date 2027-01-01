@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"amadan.net/rastrillo/rastrillo/internal/servertest"
 	"amadan.net/rastrillo/rastrillo/sessions"
 )
 
@@ -28,6 +29,8 @@ func TestFromContextCancelsWhileWaitingForActualWriter(t *testing.T) {
 			if !ok {
 				t.Fatal("setup session missing")
 			}
+			// SQLite's writer is one connection; a server's pool has more.
+			db.SetMaxOpenConns(1)
 			tx, e := db.BeginTx(t.Context(), nil)
 			if e != nil {
 				t.Fatal(e)
@@ -47,7 +50,7 @@ func TestFromContextCancelsWhileWaitingForActualWriter(t *testing.T) {
 				time.Sleep(time.Millisecond)
 			}
 			if db.Stats().WaitCount == before {
-				t.Fatal("lookup never waited for SQLite writer")
+				t.Fatal("lookup never waited for the connection")
 			}
 			if !timeout {
 				cancel()
@@ -103,11 +106,15 @@ func TestFromContextMatchesExistingReader(t *testing.T) {
 			bad := httptest.NewRequest("GET", origin+"/private", nil)
 			bad.AddCookie(&http.Cookie{Name: s.CookieName(), Value: "malformed"})
 			check(bad, false)
-			if _, e := db.Exec("UPDATE sessions SET expires_at=?", time.Now().Add(-time.Minute).UTC().Format(time.RFC3339)); e != nil {
+			if _, e := db.Exec(servertest.SQL(t, db,
+				"UPDATE {sessions} SET expires_at=?"),
+				time.Now().Add(-time.Minute).UTC().
+					Format(time.RFC3339)); e != nil {
 				t.Fatal(e)
 			}
 			check(r, false)
-			if _, e := db.Exec("DELETE FROM sessions"); e != nil {
+			if _, e := db.Exec(servertest.SQL(t, db,
+				"DELETE FROM {sessions}")); e != nil {
 				t.Fatal(e)
 			}
 			check(r, false)

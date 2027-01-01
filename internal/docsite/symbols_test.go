@@ -32,6 +32,7 @@ var referencePages = map[string]string{
 	"xlsx":          "reference/xlsx",
 	"db":            "reference/db",
 	"dbtest":        "reference/dbtest",
+	"dialect":       "reference/dialect",
 	"migrate":       "reference/migrate",
 	"nodetest":      "reference/nodetest",
 	"view":          "reference/view",
@@ -365,6 +366,12 @@ var coveredElsewhere = map[string]string{
 	// rastrillo.org's tours and their replay: the site renders them from
 	// cmd/tourgen's output, and the chat tour is their documentation.
 	"tour": "getting-started",
+	// The ways to open MySQL and Postgres, which the page about those
+	// databases starts with.
+	"db/mysqldb":      "reference/dialect",
+	"db/mysqlpool":    "reference/dialect",
+	"db/postgresdb":   "reference/dialect",
+	"db/postgrespool": "reference/dialect",
 	// Table declarations: the checker and the identity type belong with
 	// the page about declaring tables.
 	"audit":   "audit",

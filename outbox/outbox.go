@@ -13,6 +13,7 @@ import (
 
 	"amadan.net/rastrillo/rastrillo/background"
 	"amadan.net/rastrillo/rastrillo/db"
+	"amadan.net/rastrillo/rastrillo/dialect"
 
 	"gorm.io/gorm"
 )
@@ -20,7 +21,9 @@ import (
 // Config tunes a Box. The zero value is usable except for Start, which
 // needs Background.
 type Config struct {
-	// Now is the clock; nil is time.Now.
+	// Now is the clock; nil is time.Now. Where several machines share a
+	// database, their clocks must agree to within five seconds: each goes by
+	// its own, and one that is ahead takes a slow send for one that stopped.
 	Now func() time.Time
 	// Logger receives the drain's diagnostics; nil is slog.Default().
 	Logger *slog.Logger
@@ -32,9 +35,15 @@ type Config struct {
 // Box is the outbox of one app database.
 type Box struct {
 	database *db.DB
-	now      func() time.Time
-	logger   *slog.Logger
-	group    *background.Group
+	on       dialect.Dialect
+	// table is the outbox's whole name on a server, for a transaction that
+	// looks for tables elsewhere.
+	table string
+	// texts has the statements on SQLite by what they are written as.
+	texts  sync.Map
+	now    func() time.Time
+	logger *slog.Logger
+	group  *background.Group
 
 	mu    sync.Mutex
 	kinds map[string]*handler
@@ -64,9 +73,12 @@ type Box struct {
 // New returns a Box over database. It fails when rastrillo_outbox is
 // missing, which means the app did not merge [Schema] into its boot set.
 func New(database *db.DB, cfg Config) (*Box, error) {
+	on, err := dialect.Of(database.Writer())
+	if err != nil {
+		return nil, fmt.Errorf("outbox: %w", err)
+	}
 	var found int
-	err := database.Reader().QueryRow(`SELECT count(*) FROM sqlite_master
-		WHERE type = 'table' AND name = 'rastrillo_outbox'`).Scan(&found)
+	err = database.Reader().QueryRow(tableThere[on]).Scan(&found)
 	if err != nil {
 		return nil, fmt.Errorf("outbox: check schema: %w", err)
 	}
@@ -76,6 +88,7 @@ func New(database *db.DB, cfg Config) (*Box, error) {
 	}
 	box := &Box{
 		database: database,
+		on:       on,
 		now:      cfg.Now,
 		logger:   cfg.Logger,
 		group:    cfg.Background,
@@ -84,6 +97,9 @@ func New(database *db.DB, cfg Config) (*Box, error) {
 		paused:   map[string]time.Time{},
 		reported: map[string]bool{},
 		changed:  make(chan struct{}, 1),
+	}
+	if box.table, err = ownTable(database, on); err != nil {
+		return nil, fmt.Errorf("outbox: check schema: %w", err)
 	}
 	if box.now == nil {
 		box.now = time.Now
@@ -98,12 +114,17 @@ func New(database *db.DB, cfg Config) (*Box, error) {
 // kicks the drain so what fn enqueued goes out without waiting for the
 // next pass. If fn enqueued, it also signals Changed, which, when wired
 // to the platform, can prompt a wake update before any send of it ends.
-// Enqueue through the tx it hands you.
+// Enqueue through the tx it hands you. It runs fn once: see EnqueueTx for
+// an error that is worth another try.
+//
+// On SQLite, if fn starts a transaction inside tx with a context that ends
+// sooner, return its error. GORM undoes the inner one with that same context,
+// and if it has ended, cannot, and does not say so.
 func (box *Box) Transaction(
 	ctx context.Context, fn func(tx *gorm.DB) error,
 ) error {
 	before := box.created.Load()
-	if err := box.database.G.WithContext(ctx).Transaction(fn); err != nil {
+	if err := box.inTransaction(ctx, fn); err != nil {
 		return err
 	}
 	// The count is on the Box, not the tx, so it survives fn swapping

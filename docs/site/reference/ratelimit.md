@@ -85,9 +85,7 @@ Use the same hop count as sign-in, through
 hop count set, every visitor has the proxy's address and shares one
 budget.
 
-The target's budget limits how fast requests arrive. To limit how many
-can wait at once, count and insert in one statement, so two requests
-cannot both see room for one:
+The target's budget limits how fast requests arrive. To limit how many can wait at once on SQLite, count and insert in one statement, so two requests cannot both see room for one:
 
 ```sql
 INSERT INTO requests (team_id, address, created_at)
@@ -96,7 +94,7 @@ WHERE (SELECT COUNT(*) FROM requests
        WHERE team_id = ? AND answered_at IS NULL) < 100
 ```
 
-When no row is inserted, the queue is full: refuse that too.
+When no row is inserted, the queue is full: refuse that too. On MySQL and Postgres one statement isn't enough. Count and insert inside [`Exclusive`](/docs/reference/db#db-exclusive), with a name made from the team's id.
 
 ## Sweep
 
@@ -117,5 +115,5 @@ var Schema *migrate.Set
 func New(database *sql.DB, window time.Duration) (*Limiter, error)
 ```
 
-`Schema` creates `ratelimit_hits`. It is declared personal data, because
+`Schema` creates `ratelimit_hits`, or `rastrillo_ratelimit_hits` on MySQL and Postgres. It is declared personal data, because
 a key can hold a visitor's address, and it is kept only for the window.

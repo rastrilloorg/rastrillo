@@ -109,8 +109,8 @@ func (kind *handler) settle(
 			return settlement{state: "held", finished: now.Unix(),
 				note: err.Error()}
 		}
-	// A rate limit says nothing about the item, so neither of these
-	// spends its MaxAttempts.
+	// A rate limit says nothing about the item, so neither of these ends
+	// it. The attempt counts all the same.
 	case retryAfter:
 		return requeue(now.Add(out.wait), err)
 	case pause:
