@@ -9,6 +9,11 @@
 // deadlock). gorm.io/plugin/dbresolver routes each statement, so app
 // code never picks a pool.
 //
+// A transaction begun through the write pool's API takes SQLite's write
+// lock as it begins (walopen.Writer), so it waits for another process that
+// is writing. One begun with sql.TxOptions{ReadOnly: true} does not, and
+// nor does BEGIN run as SQL.
+//
 // The DSN keeps OpenDB's hard-won pragma order: busy_timeout before
 // journal_mode=WAL (the reverse crashes under concurrent open), its
 // synchronous=NORMAL (with FULL, SQLite syncs the WAL after each
@@ -170,7 +175,7 @@ func openWriter(dsn, path string) (*sql.DB, error) {
 	if err := walopen.Create(dsn); err != nil {
 		return nil, fmt.Errorf("rastrillo/db: create the database: %w", err)
 	}
-	writer, err := sql.Open("sqlite", dsn)
+	writer, err := sql.Open("sqlite", walopen.Writer(dsn))
 	if err != nil {
 		return nil, err
 	}

@@ -26,6 +26,11 @@ What it sets for you, and why each one is there:
   `DurableCommits()` switches the `synchronous` setting to `FULL`.
 - **One writer connection.** SQLite allows one writer, and queueing
   inside the pool beats getting `SQLITE_BUSY` at the call site.
+- **The write lock first.** A transaction begun with
+  `Transaction`, `Begin` or `BeginTx` takes SQLite's write lock as it
+  begins, so one that reads and then writes waits up to 5 seconds
+  while another process, such as Litestream, is writing. See
+  [Transactions](#transactions).
 - **Several reader connections** — `runtime.NumCPU()`, floor of four.
   WAL supports many readers, and serialising them behind one connection
   turns an open `*sql.Rows` plus any second query into a silent
@@ -46,6 +51,35 @@ What it sets for you, and why each one is there:
   not-yours URL.
 - **UTF-8 text.** `Open` refuses a file that stores text as UTF-16.
   See [A UTF-16 database](#a-utf-16-database).
+
+### Transactions
+
+This section is about transactions begun with GORM's `Transaction` or
+`Begin`, or with `database/sql`'s `BeginTx` or `Begin`. Running `BEGIN`
+as SQL works as it always has, on a connection from `Open` too: it does
+not ask for the write lock until the first write. If such a transaction
+will write, run `BEGIN IMMEDIATE` instead.
+
+If another process holds the write lock for more than 5 seconds, the
+transaction fails with "database is locked" as it begins, before any of
+its code has run. It is safe to run it again.
+
+A transaction that only reads takes the lock too, because SQLite cannot
+know that no write will follow. Run it on the read pool, where it waits
+for nobody:
+
+```go
+d.G.Clauses(dbresolver.Read).Transaction(func(tx *gorm.DB) error {
+	// Only read here.
+	return nil
+})
+```
+
+With `database/sql`, use `d.Reader().BeginTx`, or pass
+`&sql.TxOptions{ReadOnly: true}` to a transaction on `d.Writer()`.
+
+To go back to SQLite's own behaviour, open the database with the path
+`file:app.db?_txlock=deferred`.
 
 ### A UTF-16 database
 

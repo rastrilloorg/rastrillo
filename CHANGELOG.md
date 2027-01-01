@@ -10,6 +10,14 @@ backwards from commits is a guess wearing a date.
 
 ## Unreleased
 
+**Changed: a transaction begun with `Transaction`, `Begin` or `BeginTx` takes the database's write lock when it begins.** A transaction that read first and then wrote failed at once with "database is locked" if another process, such as Litestream, was writing at that moment. The 5-second wait did not apply. Now it waits. This holds for `db.Open`, `rastrillo.OpenDB`, apps that use `Serve`, and `dbtest`.
+
+- You do not need to change your app. If a transaction started with `Transaction`, `Begin` or `BeginTx` takes the lock itself, with a first statement that writes nothing, you can remove that statement.
+- A transaction your app starts by running `BEGIN` as SQL is not changed. Write `BEGIN IMMEDIATE` there, or keep the statement that takes the lock.
+- If another process holds the lock for more than 5 seconds, the error now comes when the transaction begins, not at its first write.
+- A transaction that only reads now takes the lock too, and can wait for another process. [Transactions](/docs/reference/db#transactions) shows how to run it without the lock. Reads outside a transaction have not changed.
+- To keep the old behaviour, open the database with the path `file:app.db?_txlock=deferred`.
+
 **Fixed: new apps close the database when they stop with an error.** The `main.go` that `rastrillo new` writes called `os.Exit` on errors, which skipped `database.Close()`. A request still running after the 10-second shutdown wait causes such an error. The app also ignored an error from `Close`. Now `main` closes the database before it exits, and reports a close that failed.
 
 - `rastrillo new` does not change apps you already have. If yours must run anything after the database closes, such as a last copy to a bucket, change its `main.go` as [App shape](/docs/app-shape) shows.

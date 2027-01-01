@@ -19,6 +19,10 @@ import (
 // code need not copy the DSN by hand (the blog's F4). It always opens at
 // NORMAL; Serve's openDB honours Options.DurableCommits (#261).
 //
+// A transaction begun with Begin or BeginTx takes the write lock as it
+// begins (walopen.Writer), unless sql.TxOptions says it only reads. BEGIN
+// run as SQL does not.
+//
 // Foreign keys are off, unlike in db.Open, which new apps use. With them
 // on, DROP TABLE deletes the table's rows first, so a table rebuild in
 // Options.Migrations would fire ON DELETE CASCADE and empty the tables
@@ -48,7 +52,7 @@ func openDB(options Options) (*sql.DB, error) {
 	if err := walopen.Create(dsn); err != nil {
 		return nil, fmt.Errorf("create the database: %w", err)
 	}
-	db, err := sql.Open("sqlite", dsn)
+	db, err := sql.Open("sqlite", walopen.Writer(dsn))
 	if err != nil {
 		return nil, err
 	}

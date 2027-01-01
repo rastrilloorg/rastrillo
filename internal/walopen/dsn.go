@@ -43,6 +43,19 @@ func DSN(path, options string, logger *slog.Logger) string {
 	return uri + (&url.URL{Path: path}).EscapedPath() + "?" + options
 }
 
+// Writer is dsn, from DSN, for a pool that writes: each transaction begun
+// with Begin or BeginTx takes the write lock as it begins, unless
+// sql.TxOptions says it only reads. The driver does not touch BEGIN run as
+// SQL. SQLite's default is to take it at the first
+// write, and once a transaction has read, SQLite refuses that at once if
+// another process has the lock, whatever the busy timeout. Taken first, it
+// is waited for. A pool that only reads must not have this, or its
+// transactions would queue behind every write.
+//
+// It comes last because the driver takes the first _txlock, so that one in
+// the app's own path still counts.
+func Writer(dsn string) string { return dsn + "&_txlock=immediate" }
+
 func isFile(path string) bool {
 	info, err := os.Stat(path)
 	return err == nil && !info.IsDir()

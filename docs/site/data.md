@@ -59,6 +59,10 @@ count with a floor of four. WAL supports many readers, and serialising
 them behind a single connection turns an open `*sql.Rows` plus any
 second query into a silent deadlock.
 
+A transaction begun with `Transaction` or `BeginTx` takes the write lock
+as it begins. If it only reads, run it
+[on the read pool](/docs/reference/db#transactions).
+
 `dbresolver` routes each statement to the right pool, so you never pick
 one.
 
