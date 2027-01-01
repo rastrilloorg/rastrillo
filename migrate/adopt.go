@@ -37,9 +37,10 @@ func adopt(
 // The database is compared against a replay of the set. A match
 // stamps every migration as applied and returns their count: the
 // caller runs nothing. Failing that, it is compared against a replay
-// of the set WITHOUT its post-adoption migrations (Migration.
-// PostAdoption), then with only those a known prior schema had run
-// (adoptedBefore): a match there is a database from before the rest
+// of the set without the tables packages have added since (tablesSince),
+// then WITHOUT its post-adoption migrations (Migration.PostAdoption),
+// then with only those a known prior schema had run (adoptedBefore): a
+// match there is a database from before the rest
 // existed, so everything else is stamped, the count says how many, and
 // the caller runs the ones left out — which is how an adoption-era
 // table gains a column. No match at all is a refusal.

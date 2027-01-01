@@ -483,6 +483,56 @@ func TestAdoptionRunsOnlyThePostAdoptionMigrationsADatabaseLacks(
 	}
 }
 
+// A database without a ledger that had run everything in v0.69.0 was adopted
+// there, whatever packages and migrations of its own it had. It must still
+// be, and gain only what passkey has added since. The app's own 0002 would
+// count twice if it ran again.
+func TestAdoptionTakesTheSchemaBeforePasskeysDiscoverTables(t *testing.T) {
+	app := migrate.MustFromFS(fstest.MapFS{
+		"migrations/0001_init.sql": {Data: []byte(
+			`CREATE TABLE tallies (total INTEGER NOT NULL);`)},
+		"migrations/0002_double.sql": {Data: []byte(
+			"-- rastrillo: post-adoption\n" +
+				`UPDATE tallies SET total = total * 2;`)},
+	}, "app")
+	money := migrate.Merge(eventlog.Schema, eventlog.MoneySchema)
+	for name, others := range map[string]*migrate.Set{
+		"passkey alone": {},
+		"sessions":      sessions.Schema,
+		"money":         money,
+		"everything":    migrate.Merge(sessions.Schema, money, app),
+	} {
+		t.Run(name, func(t *testing.T) {
+			adoptsAllButDiscover(t, migrate.Merge(others, passkey.Schema))
+		})
+	}
+}
+
+func adoptsAllButDiscover(t *testing.T, set *migrate.Set) {
+	const added = "passkey/0003_discover"
+	database, err := db.Open(filepath.Join(t.TempDir(), "prior.db"), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer database.Close()
+	for _, migration := range set.All() {
+		if migration.ID == added {
+			continue
+		}
+		if err := database.G.Exec(migration.SQL).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	result, err := migrate.Apply(context.Background(), database, set)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !result.Adopted || !slices.Equal(result.Applied, []string{added}) {
+		t.Fatalf("Result = %+v, want adopted with only %s applied", result,
+			added)
+	}
+}
+
 // A post-adoption backfill must run on a database from before it, even
 // when replaying it alone would leave the schema just as the database
 // has it: a backfill changes rows, not tables, so the schema cannot say

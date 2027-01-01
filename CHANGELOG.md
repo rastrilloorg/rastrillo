@@ -8,13 +8,16 @@ This file starts at v0.23.0. Earlier releases are in the git history and their
 tags; nothing has been reconstructed for them, because a changelog written
 backwards from commits is a guess wearing a date.
 
-## Unreleased
+## v0.70.0
 
-**Fixed (security): asking to sign in with a passkey no longer writes to the database.** Severity: medium. Anyone could send `POST /passkey/discover/begin` over and over, and each request added a row. Now a row is written only when a registered passkey signs in.
+**Fixed (security): asking to sign in with a passkey no longer adds a row to the database each time.** Severity: medium. Anyone could send `POST /passkey/discover/begin` over and over, and each request added a row. Now the first request stores one key for the app, and after that a row is added only when a registered passkey has signed.
 
-- Upgrading adds two tables, `passkey_discover_key` and `passkey_discover_spent`. Someone who is part-way through signing in with a passkey as you deploy has to start again.
+- Upgrading adds two tables, `passkey_discover_key` and `passkey_discover_spent`. Someone who started signing in with a passkey just before you deploy has to start again. Adding a passkey, or using one as a second step, carries on as normal.
+- If the database fails while the app looks up a passkey, the answer is now a 500. It was a 400 before, and `Config.Refused` was called as if the passkey were unknown. If the person leaves during the lookup, it now stops with a 503.
 
-**Fixed (security): a session that has ended can't sign out the browser that changed the password.** Severity: low. It could when that browser's session was a copy made with `MintFor`, as `vault` makes. `RevokeOthers` now ends that link.
+**Fixed (security): a session that has ended can't sign out the browser that changed the password.** Severity: low. It could when that browser's session was a copy made with `MintFor`, as `vault` makes. `RevokeOthers` now ends that link. If the password was changed before you upgraded, that link can last until the browser's session ends.
+
+**These two fixes make a security review due.** If your app's last full review was on an earlier version, `rastrillo security` now says so, and `rastrillo security --strict` exits 1 until you record a new one. An app that uses `replace` for Rastrillo in its `go.mod` isn't told. [Security fixes in v0.70.0](https://github.com/rastrilloorg/rastrillo/blob/v0.70.0/docs/security-reviews/2027-01-v0.70.0.md) says which apps each fix affects.
 
 **Changed: a transaction begun with `Transaction`, `Begin` or `BeginTx` takes the database's write lock when it begins.** A transaction that read first and then wrote failed at once with "database is locked" if another process, such as Litestream, was writing at that moment. The 5-second wait did not apply. Now it waits. This holds for `db.Open`, `rastrillo.OpenDB`, apps that use `Serve`, and `dbtest`.
 
@@ -23,6 +26,19 @@ backwards from commits is a guess wearing a date.
 - If another process holds the lock for more than 5 seconds, the error now comes when the transaction begins, not at its first write.
 - A transaction that only reads now takes the lock too, and can wait for another process. [Transactions](/docs/reference/db#transactions) shows how to run it without the lock. Reads outside a transaction have not changed.
 - To keep the old behaviour, open the database with the path `file:app.db?_txlock=deferred`.
+
+**Added: `migrate`, `sessions`, `ratelimit` and `outbox` now work on MySQL and Postgres.** Use one of these if your data is already there, or if several copies of your app must share one database. SQLite is still the default, and the right choice for a new app. An app on SQLite doesn't need to change. [MySQL and Postgres](/docs/reference/dialect) shows how to open the database and write migrations for it.
+
+- You need MySQL 8.0.17 or later, or Postgres 15 or later. MariaDB doesn't work.
+- Other packages with tables don't work there yet. If your app uses one, `migrate.Apply` refuses to start and names it.
+- `rastrillo new` and `rastrillo migration` still work only with SQLite.
+- If your app opens MySQL or Postgres before it calls `rastrillo.Serve`, `rastrillo generate` warns that it can't compile your templates, and `rastrillo generate --check` fails while there are `rastrillo_templates_gen.go` files. Delete those files, and your pages render through `html/template`, which is slower. If another program in the module uses them, pass `--templates=false` instead.
+- Rastrillo's tables there start with `rastrillo_`. Don't use that prefix for your own.
+- Two requests can read the same old value before either writes. Use `Exclusive` when your app reads, decides and then writes.
+
+**Fixed: two copies of a `migrate.Set` could overwrite each other's migrations.** Adding a migration to one could replace one you had added to the other.
+
+**Fixed: a request that ended just as `ratelimit` began a transaction could hold up later writes.** The transaction stayed open. Now it always ends. The limit on wrong passphrases in `signin` had the same problem.
 
 **Fixed: new apps close the database when they stop with an error.** The `main.go` that `rastrillo new` writes called `os.Exit` on errors, which skipped `database.Close()`. A request still running after the 10-second shutdown wait causes such an error. The app also ignored an error from `Close`. Now `main` closes the database before it exits, and reports a close that failed.
 

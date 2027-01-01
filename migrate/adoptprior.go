@@ -3,6 +3,7 @@ package migrate
 import (
 	"context"
 	"database/sql"
+	"slices"
 )
 
 // knownPriors are the ledger-less schemas deployed databases are known
@@ -17,23 +18,35 @@ var knownPriors = [][]string{
 	{"passkey/0002_credential_details"},
 }
 
-// adoptedBefore is the set without its post-adoption migrations, or
-// the set as a known prior schema had it: what a ledger-less database
-// that matches it has already run, to stamp, the rest running after as
-// pending migrations, backfills included. It is nil when the database
-// matches neither. A candidate that will not replay, an app's index on
-// a column a post-adoption migration adds say, is no match, and the
-// next is tried; only the context's error returns early, so a timed-out
-// boot is not reported as a schema mismatch.
+// tablesSince are the migrations of Rastrillo's packages that only add
+// tables, and came after a release that adopted a database that had run the
+// whole set. Without them the set is what that release had, so a match says
+// what it said there: everything else has run, an app's own post-adoption
+// migrations included.
+var tablesSince = []string{"passkey/0003_discover"}
+
+// adoptedBefore is the set without tablesSince, the set without its
+// post-adoption migrations, or the set as a known prior schema had it:
+// what a ledger-less database that matches it has already run, to stamp,
+// the rest running after as pending migrations, backfills included. It is
+// nil when the database matches none of them. A candidate that will not
+// replay, an app's index on a column a post-adoption migration adds say,
+// is no match, and the next is tried; only the context's error returns
+// early, so a timed-out boot is not reported as a schema mismatch.
 func adoptedBefore(
 	ctx context.Context, live Snapshot, migrations []Migration,
 ) ([]Migration, error) {
-	shapes := append([][]string{nil}, knownPriors...)
-	for _, ran := range shapes {
-		subset, ok := withRan(migrations, ran)
-		if !ok {
-			continue
+	var shapes [][]Migration
+	if before := withoutTablesSince(migrations); len(before) <
+		len(migrations) {
+		shapes = append(shapes, before)
+	}
+	for _, ran := range append([][]string{nil}, knownPriors...) {
+		if subset, ok := withRan(migrations, ran); ok {
+			shapes = append(shapes, subset)
 		}
+	}
+	for _, subset := range shapes {
 		lines, err := adoptionDiff(ctx, live, subset)
 		if ctx.Err() != nil {
 			return nil, ctx.Err()
@@ -61,6 +74,13 @@ func adoptBefore(
 		return 0, false, nil
 	}
 	return len(matched), true, stampRows(ctx, conn, matched, "")
+}
+
+func withoutTablesSince(migrations []Migration) []Migration {
+	return slices.DeleteFunc(slices.Clone(migrations),
+		func(migration Migration) bool {
+			return slices.Contains(tablesSince, migration.ID)
+		})
 }
 
 // withRan is migrations with only the post-adoption ones named in ran.
