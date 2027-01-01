@@ -12,14 +12,21 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	"amadan.net/rastrillo/rastrillo/passkey"
 	"amadan.net/rastrillo/rastrillo/webauthn/authtest"
 )
 
-// fuzzChallenge and the authenticator's key are fixed, and each run
-// re-stores both, so a ceremony saved in the corpus still signs in.
-var fuzzChallenge = bytes.Repeat([]byte{7}, 32)
+// fuzzChallenge, the key it is sealed with and the authenticator's are
+// fixed, and each run stores both keys again, so a ceremony saved in the
+// corpus still signs in.
+var (
+	fuzzKey       = bytes.Repeat([]byte{7}, 32)
+	fuzzEnd       = time.Date(2999, 1, 1, 0, 0, 0, 0, time.UTC)
+	fuzzChallenge = passkey.Sealed(
+		fuzzKey, bytes.Repeat([]byte{8}, 16), fuzzEnd)
+)
 
 type discoverBody struct {
 	ID         string `json:"id"`
@@ -36,6 +43,9 @@ type discoverBody struct {
 func FuzzDiscoverFinish(f *testing.F) {
 	env := newEnvWith(f, func(config *passkey.Config) {
 		config.Logger = slog.New(slog.DiscardHandler)
+	})
+	passkey.SetNow(env.h, func() time.Time {
+		return fuzzEnd.Add(-time.Minute)
 	})
 	authenticator := fuzzAuthenticator(f)
 	clientData, authData, signature, err := authenticator.Get(
@@ -133,7 +143,7 @@ func fuzzAuthenticator(f *testing.F) *authtest.Authenticator {
 	return &authtest.Authenticator{Key: key, CredID: []byte("fuzz")}
 }
 
-// enrolFuzzCredential stores the challenge afresh and winds the
+// enrolFuzzCredential makes the challenge unspent and winds the
 // counter back, because a run that signed in spent the one and moved
 // the other, and the next run must be judged on its body alone.
 func enrolFuzzCredential(
@@ -149,10 +159,9 @@ func enrolFuzzCredential(
 		query string
 		args  []any
 	}{
-		{`INSERT OR REPLACE INTO passkey_challenges
-			(challenge, subject, purpose, expires_at)
-			VALUES (?, '', 'discover', '2999-01-01T00:00:00Z')`,
-			[]any{hex.EncodeToString(fuzzChallenge)}},
+		{`DELETE FROM passkey_discover_spent`, nil},
+		{`INSERT OR REPLACE INTO passkey_discover_key (id, key)
+			VALUES (1, ?)`, []any{fuzzKey}},
 		{`INSERT OR REPLACE INTO passkey_credentials
 			(id, subject, public_key, sign_count, created_at)
 			VALUES (?, 'fuzz-subject', ?, 0, '2026-01-01T00:00:00Z')`,

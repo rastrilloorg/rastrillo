@@ -41,9 +41,7 @@ POST /passkey/discover/begin    -> {"challenge": ...}
 POST /passkey/discover/finish   <- authenticate()'s result -> {"to": ...}
 ```
 
-The discover pair writes a challenge for anyone who asks, so call
-`passkey.Sweep` on a timer wherever it is mounted, or the table keeps
-growing. `signin`'s `Sweep` does this for you.
+Call `passkey.Sweep` on a timer, or the table of challenges keeps growing. `signin`'s `Sweep` does this for you.
 
 The register pair adds a passkey only for a session signed in within the
 last ten minutes (`Config.RegisterWithin`), and not by a passkey that

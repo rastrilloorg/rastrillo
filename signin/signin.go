@@ -228,10 +228,8 @@ func (signins *Signins) Fill(state *auth.SigninState) {
 }
 
 // Sweep forgets misses too old to count, code budgets that are full
-// again, and passkey challenges nobody finished. Call it from the loop
-// that sweeps auth. The passkey button writes a challenge for anyone
-// who asks, so without this sweep the table grows for as long as
-// someone keeps asking.
+// again, and passkey challenges that are spent or that nobody finished.
+// Call it from the loop that sweeps auth, or their tables only grow.
 func (signins *Signins) Sweep(now time.Time) error {
 	if signins.passkeys != nil {
 		if err := passkey.Sweep(signins.config.DB, now); err != nil {

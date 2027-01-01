@@ -31,8 +31,7 @@ Merge `passkey.Schema` into your boot set, and serve
 browser half.
 
 Credentials are public material: a public key verifies signatures and
-nothing else. Challenges are single-use rows consumed by
-`DELETE ... RETURNING`.
+nothing else. Each challenge works once. `DiscoverBegin` is open to anyone, so it stores nothing: its challenge is signed with a key in the database, and a row is written when a registered passkey answers it. The other challenges are rows, deleted when they are used.
 
 ## The endpoints
 
@@ -190,6 +189,4 @@ force far below any practical odds inside that window.
 func Sweep(db *sql.DB, now time.Time) error
 ```
 
-Deletes expired challenges. They are refused on read once expired, but
-`DiscoverBegin` writes one for anyone who asks, so call `Sweep` on a
-timer wherever the discover pair is mounted. `signin`'s `Sweep` calls it.
+Deletes expired challenges. They are refused once expired, but their rows stay, so call `Sweep` on a timer. `signin`'s `Sweep` calls it.

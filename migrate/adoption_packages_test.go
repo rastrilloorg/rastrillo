@@ -3,6 +3,7 @@ package migrate_test
 import (
 	"context"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -189,8 +190,11 @@ func TestPostAdoptionMigrationRunsOnAnAdoptedDatabase(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !r.Adopted || len(r.Applied) != 1 || r.Applied[0] != "passkey/0002_credential_details" {
-		t.Fatalf("Result = %+v, want adopted through 0001 with 0002 applied", r)
+	if want := []string{"passkey/0002_credential_details",
+		"passkey/0003_discover"}; !r.Adopted ||
+		!slices.Equal(r.Applied, want) {
+		t.Fatalf("Result = %+v, want adopted through 0001 with %v applied",
+			r, want)
 	}
 	var label string
 	if err := d.G.Raw(`SELECT label FROM passkey_credentials WHERE id = 'c1'`).Scan(&label).Error; err != nil {
@@ -443,7 +447,8 @@ func namespaced(ns string, s *migrate.Set) *migrate.Set {
 // columns and not another's: here sessions as it shipped before
 // parent_hash, beside passkey with its credential details. It matches
 // neither the whole set nor the set without every post-adoption
-// migration, and must still adopt, running only sessions' 0002.
+// migration, and must still adopt, running only sessions' 0002 and what
+// passkey has added since.
 func TestAdoptionRunsOnlyThePostAdoptionMigrationsADatabaseLacks(
 	t *testing.T,
 ) {
@@ -453,7 +458,7 @@ func TestAdoptionRunsOnlyThePostAdoptionMigrationsADatabaseLacks(
 	}
 	defer database.Close()
 	prior := append([]string{}, legacySQL["sessions"]...)
-	for _, migration := range passkey.Schema.All() {
+	for _, migration := range passkey.Schema.All()[:2] {
 		prior = append(prior, migration.SQL)
 	}
 	for _, statement := range prior {
@@ -466,10 +471,11 @@ func TestAdoptionRunsOnlyThePostAdoptionMigrationsADatabaseLacks(
 	if err != nil {
 		t.Fatalf("the prior sessions-and-passkey schema must adopt: %v", err)
 	}
-	if !result.Adopted || len(result.Applied) != 1 ||
-		result.Applied[0] != "sessions/0002_parent" {
-		t.Fatalf("Result = %+v, want adopted with sessions/0002_parent "+
-			"applied and nothing else", result)
+	if want := []string{"sessions/0002_parent",
+		"passkey/0003_discover"}; !result.Adopted ||
+		!slices.Equal(result.Applied, want) {
+		t.Fatalf("Result = %+v, want adopted with %v applied and "+
+			"nothing else", result, want)
 	}
 	if err := database.G.Exec(
 		`SELECT parent_hash FROM sessions LIMIT 1`).Error; err != nil {
@@ -533,7 +539,7 @@ func TestAdoptionGoesOnPastABaseThatWillNotReplay(t *testing.T) {
 		"migrations/0001_label_index.sql": {Data: []byte(index)},
 	}, "app")
 	prior := append([]string{}, legacySQL["sessions"]...)
-	for _, migration := range passkey.Schema.All() {
+	for _, migration := range passkey.Schema.All()[:2] {
 		prior = append(prior, migration.SQL)
 	}
 	for _, statement := range append(prior, index) {
@@ -546,9 +552,10 @@ func TestAdoptionGoesOnPastABaseThatWillNotReplay(t *testing.T) {
 	if err != nil {
 		t.Fatalf("the prior schema with the app's index must adopt: %v", err)
 	}
-	if !result.Adopted || len(result.Applied) != 1 ||
-		result.Applied[0] != "sessions/0002_parent" {
-		t.Fatalf("Result = %+v, want adopted with sessions/0002_parent "+
-			"applied and nothing else", result)
+	if want := []string{"sessions/0002_parent",
+		"passkey/0003_discover"}; !result.Adopted ||
+		!slices.Equal(result.Applied, want) {
+		t.Fatalf("Result = %+v, want adopted with %v applied and "+
+			"nothing else", result, want)
 	}
 }

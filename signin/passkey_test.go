@@ -164,11 +164,22 @@ func TestNewNeedsAuthorizeWithLookupAndPasskeys(t *testing.T) {
 	}
 }
 
-// The passkey button's begin needs no session and writes a challenge
-// row, so the sweep the app already runs for signin must clear the
-// ones nobody finished, or a script can grow the table for ever.
-func TestSweepForgetsAbandonedPasskeyChallenges(t *testing.T) {
+// The passkey button's begin needs no session, so a script can ask for ever,
+// and must leave nothing behind. What a sign-in leaves, the sweep the app
+// already runs for signin clears.
+func TestSweepForgetsPasskeyChallenges(t *testing.T) {
 	test := newRig(t, nil)
+	left := func(want int) {
+		t.Helper()
+		var rows int
+		err := test.database.QueryRow(`SELECT
+			(SELECT COUNT(*) FROM passkey_challenges) +
+			(SELECT COUNT(*) FROM passkey_discover_spent)`).Scan(&rows)
+		if err != nil || rows != want {
+			t.Fatalf("%d challenges are stored, %v, want %d",
+				rows, err, want)
+		}
+	}
 	for range 20 {
 		request := httptest.NewRequest(http.MethodPost,
 			testOrigin+string(PasskeyBeginPath), nil)
@@ -178,17 +189,21 @@ func TestSweepForgetsAbandonedPasskeyChallenges(t *testing.T) {
 			t.Fatalf("discover begin answered %d", response.Code)
 		}
 	}
-	if err := test.signins.Sweep(time.Now().Add(time.Hour)); err != nil {
+	left(0)
+	for _, statement := range []string{
+		`INSERT INTO passkey_challenges
+			(challenge, subject, purpose, expires_at)
+			VALUES ('00', 'ana', 'stepup', '2026-01-01T00:00:00Z')`,
+		`INSERT INTO passkey_discover_spent (challenge, expires)
+			VALUES ('00', 0)`,
+	} {
+		if _, err := test.database.Exec(statement); err != nil {
+			t.Fatal(err)
+		}
+	}
+	left(2)
+	if err := test.signins.Sweep(time.Now()); err != nil {
 		t.Fatal(err)
 	}
-	var left int
-	err := test.database.QueryRow(
-		`SELECT COUNT(*) FROM passkey_challenges`).Scan(&left)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if left != 0 {
-		t.Fatalf("%d expired passkey challenges survived signin's sweep",
-			left)
-	}
+	left(0)
 }

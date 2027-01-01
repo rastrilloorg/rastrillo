@@ -11,6 +11,16 @@ func declare(set *migrate.Set) *migrate.Set {
 		NotAudited: "ceremony state that lives for minutes",
 		Erase:      migrate.EraseRow,
 	}).Declare(migrate.Data{
+		Name:       "passkey_discover_key",
+		Key:        []string{"id"},
+		Kind:       migrate.System,
+		NotAudited: "one key, made once",
+	}).Declare(migrate.Data{
+		Name:       "passkey_discover_spent",
+		Key:        []string{"challenge"},
+		Kind:       migrate.System,
+		NotAudited: "replay guard of spent one-time IDs",
+	}).Declare(migrate.Data{
 		Name:   "passkey_credentials",
 		Key:    []string{"id"},
 		Kind:   migrate.Personal,

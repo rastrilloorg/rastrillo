@@ -10,6 +10,10 @@ backwards from commits is a guess wearing a date.
 
 ## Unreleased
 
+**Fixed (security): asking to sign in with a passkey no longer writes to the database.** Severity: medium. Anyone could send `POST /passkey/discover/begin` over and over, and each request added a row. Now a row is written only when a registered passkey signs in.
+
+- Upgrading adds two tables, `passkey_discover_key` and `passkey_discover_spent`. Someone who is part-way through signing in with a passkey as you deploy has to start again.
+
 **Fixed (security): a session that has ended can't sign out the browser that changed the password.** Severity: low. It could when that browser's session was a copy made with `MintFor`, as `vault` makes. `RevokeOthers` now ends that link.
 
 **Changed: a transaction begun with `Transaction`, `Begin` or `BeginTx` takes the database's write lock when it begins.** A transaction that read first and then wrote failed at once with "database is locked" if another process, such as Litestream, was writing at that moment. The 5-second wait did not apply. Now it waits. This holds for `db.Open`, `rastrillo.OpenDB`, apps that use `Serve`, and `dbtest`.

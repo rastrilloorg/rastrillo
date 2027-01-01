@@ -63,6 +63,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
+	"sync"
 	"time"
 
 	"amadan.net/rastrillo/rastrillo/basepath"
@@ -95,8 +96,8 @@ var migrationFS embed.FS
 // alongside the app's own. It replaces the exported Migrations
 // []string: the ledger records what ran, so these statements are no
 // longer re-executed on every boot. Credentials are public material (a
-// public key verifies signatures and nothing else); challenges are
-// single-use rows consumed by DELETE ... RETURNING. The half-session
+// public key verifies signatures and nothing else); a challenge works
+// once, and discover's is stored when it is answered. The half-session
 // and recovery-code tables this set once created are secondfactor's
 // now; its Schema adopts them (merge it after this one).
 var Schema = declare(migrate.MustFromFS(migrationFS, "passkey"))
@@ -174,6 +175,10 @@ type Config struct {
 type Handlers struct {
 	cfg Config
 	wa  webauthn.Config
+	now func() time.Time
+	// key seals the discover pair's challenges. discoverKey reads it.
+	keyLock sync.Mutex
+	key     []byte
 }
 
 // New validates cfg and returns a ready *Handlers.
@@ -193,6 +198,7 @@ func New(cfg Config) (*Handlers, error) {
 	}
 	return &Handlers{
 		cfg: cfg,
+		now: time.Now,
 		wa:  webauthn.Config{RPID: u.Hostname(), Origin: cfg.Origin, LegacyRPID: cfg.LegacyRPID},
 	}, nil
 }
@@ -332,36 +338,26 @@ func (h *Handlers) assert(w http.ResponseWriter, r *http.Request, subject, purpo
 	}
 	credID, authData, signature := fields[0], fields[1], fields[2]
 
-	challenge, err := h.takeChallenge(clientDataJSON, subject, purpose)
+	challenge, err := h.challengeFor(
+		r.Context(), clientDataJSON, subject, purpose)
+	if err != nil {
+		h.refuseChallenge(w, r, err)
+		return "", webauthn.Assertion{}, false
+	}
+
+	owner, known, err := h.credential(r.Context(), subject, credID)
+	if err != nil {
+		h.refuseChallenge(w, r, err)
+		return "", webauthn.Assertion{}, false
+	}
+	a, err := h.wa.Assert(known, challenge, clientDataJSON, authData, signature)
 	if err != nil {
 		h.badRequest(w, r, err)
 		return "", webauthn.Assertion{}, false
 	}
-
-	var pub []byte
-	var count uint32
-	var owner string
-	q := `SELECT subject, public_key, sign_count FROM passkey_credentials WHERE id = ?`
-	args := []any{hex.EncodeToString(credID)}
-	if subject != "" {
-		q += ` AND subject = ?`
-		args = append(args, subject)
-	}
-	if err := h.cfg.DB.QueryRow(q, args...).Scan(&owner, &pub, &count); err != nil {
-		h.badRequest(w, r, errors.New("unknown credential"))
-		return "", webauthn.Assertion{}, false
-	}
-
-	a, err := h.wa.Assert(webauthn.Credential{ID: credID, PublicKey: pub, SignCount: count},
-		challenge, clientDataJSON, authData, signature)
+	err = h.record(r.Context(), purpose, challenge, credID, a)
 	if err != nil {
-		h.badRequest(w, r, err)
-		return "", webauthn.Assertion{}, false
-	}
-	if _, err := h.cfg.DB.Exec(
-		`UPDATE passkey_credentials SET sign_count = ?, backup_state = ?, last_used_at = ? WHERE id = ?`,
-		a.SignCount, boolInt(a.BackupState), time.Now().UTC().Format(time.RFC3339), hex.EncodeToString(credID)); err != nil {
-		h.fail(w, "update credential", err)
+		h.refuseChallenge(w, r, err)
 		return "", webauthn.Assertion{}, false
 	}
 	return owner, a, true
@@ -388,7 +384,7 @@ func (h *Handlers) DiscoverBegin(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "method not allowed"})
 		return
 	}
-	h.begin(w, "", "discover")
+	h.beginDiscover(w, r)
 }
 
 // DiscoverFinish is POST /passkey/discover/finish: verify the assertion
@@ -405,7 +401,7 @@ func (h *Handlers) DiscoverFinish(w http.ResponseWriter, r *http.Request) {
 	if h.pathRouted(w, r) {
 		return
 	}
-	subject, a, ok := h.assert(w, sessionless(r), "", "discover")
+	subject, a, ok := h.assert(w, sessionless(r), "", discoverPurpose)
 	if !ok {
 		return
 	}
@@ -463,59 +459,6 @@ type heldResponse struct {
 
 func (h *heldResponse) WriteHeader(int)             {}
 func (h *heldResponse) Write(b []byte) (int, error) { return len(b), nil }
-
-// begin mints, stores and returns a ceremony challenge for subject.
-func (h *Handlers) begin(w http.ResponseWriter, subject, purpose string) {
-	challenge, err := webauthn.NewChallenge()
-	if err != nil {
-		h.fail(w, "challenge", err)
-		return
-	}
-	_, err = h.cfg.DB.Exec(
-		`INSERT INTO passkey_challenges (challenge, subject, purpose, expires_at) VALUES (?, ?, ?, ?)`,
-		hex.EncodeToString(challenge), subject, purpose,
-		time.Now().Add(challengeTTL).UTC().Format(time.RFC3339))
-	if err != nil {
-		h.fail(w, "store challenge", err)
-		return
-	}
-	writeJSON(w, http.StatusOK, map[string]string{
-		"challenge": base64.RawURLEncoding.EncodeToString(challenge),
-	})
-}
-
-// takeChallenge consumes the posted ceremony's challenge row — single
-// use by construction (DELETE ... RETURNING) — and checks it was
-// minted for this subject, this purpose, and hasn't expired. The
-// challenge itself arrives inside clientDataJSON, where the
-// authenticator's signature covers it.
-func (h *Handlers) takeChallenge(clientDataJSON []byte, subject, purpose string) ([]byte, error) {
-	var cd struct {
-		Challenge string `json:"challenge"`
-	}
-	if err := json.Unmarshal(clientDataJSON, &cd); err != nil {
-		return nil, errors.New("unreadable clientDataJSON")
-	}
-	challenge, err := base64.RawURLEncoding.DecodeString(cd.Challenge)
-	if err != nil || len(challenge) == 0 {
-		return nil, errors.New("unreadable challenge")
-	}
-	var gotSubject, gotPurpose, expires string
-	err = h.cfg.DB.QueryRow(
-		`DELETE FROM passkey_challenges WHERE challenge = ? RETURNING subject, purpose, expires_at`,
-		hex.EncodeToString(challenge)).Scan(&gotSubject, &gotPurpose, &expires)
-	if err != nil {
-		return nil, errors.New("unknown or already-used challenge")
-	}
-	exp, err := time.Parse(time.RFC3339, expires)
-	if err != nil || time.Now().After(exp) {
-		return nil, errors.New("challenge expired")
-	}
-	if gotSubject != subject || gotPurpose != purpose {
-		return nil, errors.New("challenge was minted for someone else")
-	}
-	return challenge, nil
-}
 
 // RegisterBegin is POST /passkey/register/begin: mint an enrollment
 // challenge for a caller signed in within Config.RegisterWithin.

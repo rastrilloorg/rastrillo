@@ -92,6 +92,8 @@ var frozenChecksums = map[string]string{
 		"c7b1fe4ad6025479f828711c0426ae9c",
 	"totp/0002_guesses": "a60afe264a620934d561ed2586b1fd75" +
 		"707fa7fddc531986d1f89ce77a33963e",
+	"passkey/0003_discover": "f4e8aa03dee60e487987f86383516a46" +
+		"266b416f4e1cbbeff4e88bf1749ec334",
 	"ratelimit/0002_expires": "47121acc40719a6133febc141fd36373" +
 		"47944bf743555c7873152b9fc9966099",
 }
