@@ -7,7 +7,7 @@ import (
 	"amadan.net/rastrillo/rastrillo/dialect"
 )
 
-// RefuseDelete has the server refuse to delete a row of table that is, with
+// RefuseDelete has the database refuse to delete a row of table that is, with
 // OLD for the row, as condition says, until allow is called.
 func RefuseDelete(
 	t testing.TB, database *sql.DB, table, condition string,
@@ -17,7 +17,12 @@ func RefuseDelete(
 		FOR EACH ROW BEGIN IF OLD.`+condition+` THEN
 			SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'refused';
 		END IF; END`, `DROP TRIGGER refuse`
-	if Server() == dialect.Postgres {
+	switch Server() {
+	case dialect.SQLite:
+		create = `CREATE TRIGGER refuse BEFORE DELETE ON ` + table + `
+			WHEN OLD.` + condition + `
+			BEGIN SELECT RAISE(ABORT, 'refused'); END`
+	case dialect.Postgres:
 		create = `CREATE FUNCTION refuse() RETURNS trigger LANGUAGE plpgsql
 			AS $$ BEGIN IF OLD.` + condition + ` THEN
 				RAISE EXCEPTION 'refused';

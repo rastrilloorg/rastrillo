@@ -10,7 +10,7 @@ import (
 // since every request runs find.
 type statements struct {
 	find, list, create, copy, tree, treeOf, all, others, hashes, whose,
-	sweep, copies string
+	own, owned, sweep, copies string
 }
 
 func statementsFor(on dialect.Dialect) statements {
@@ -33,6 +33,10 @@ func statementsFor(on dialect.Dialect) statements {
 		all:    on.SQL(`DELETE FROM {sessions} WHERE subject = ?`),
 		others: on.SQL(`DELETE FROM {sessions} WHERE subject = ?
 			AND token_hash <> ?`),
+		own: on.SQL(`UPDATE {sessions} SET parent_hash = ''
+			WHERE subject = ? AND token_hash = ? AND parent_hash <> ''`),
+		owned: on.SQL(`SELECT COUNT(*) FROM {sessions}
+			WHERE subject = ? AND token_hash = ? AND parent_hash <> ''`),
 		hashes: on.SQL(`SELECT token_hash FROM {sessions} WHERE subject = ?`),
 		whose: on.SQL(`SELECT subject FROM {sessions}
 			WHERE token_hash = ? AND token_hash <> ''

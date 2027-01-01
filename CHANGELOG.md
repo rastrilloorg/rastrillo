@@ -10,6 +10,8 @@ backwards from commits is a guess wearing a date.
 
 ## Unreleased
 
+**Fixed (security): a session that has ended can't sign out the browser that changed the password.** Severity: low. It could when that browser's session was a copy made with `MintFor`, as `vault` makes. `RevokeOthers` now ends that link.
+
 **Changed: a transaction begun with `Transaction`, `Begin` or `BeginTx` takes the database's write lock when it begins.** A transaction that read first and then wrote failed at once with "database is locked" if another process, such as Litestream, was writing at that moment. The 5-second wait did not apply. Now it waits. This holds for `db.Open`, `rastrillo.OpenDB`, apps that use `Serve`, and `dbtest`.
 
 - You do not need to change your app. If a transaction started with `Transaction`, `Begin` or `BeginTx` takes the lock itself, with a first statement that writes nothing, you can remove that statement.

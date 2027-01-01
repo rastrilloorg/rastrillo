@@ -222,6 +222,56 @@ func TestAnEmptyHashEndsNothing(t *testing.T) {
 	}
 }
 
+// With no cookie to keep, every session goes, and that row too.
+func TestRevokeOthersWithNoCookieEndsEveryRow(t *testing.T) {
+	store, database := newTestSessions(t, nil)
+	for _, hash := range []string{"", "a"} {
+		_, err := database.Exec(servertest.SQL(t, database,
+			`INSERT INTO {sessions} (token_hash, subject, method, auth_time,
+			created_at, expires_at) VALUES (?, 'ana', '', '', ?, ?)`),
+			hash, "2026-01-01T00:00:00Z", "2099-01-01T00:00:00Z")
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	ended, err := store.RevokeOthers(
+		httptest.NewRequest("POST", "/", nil), "ana")
+	if err != nil || ended != 2 {
+		t.Errorf("RevokeOthers = %d, %v, want 2", ended, err)
+	}
+}
+
+// A trigger may also undo the change that makes a kept copy nobody's. Then
+// the others must not end, or one of them could still sign it out.
+func TestACopyThatCannotBeMadeNobodysIsAnError(t *testing.T) {
+	store, database := newTestSessions(t, nil)
+	drop := ""
+	switch servertest.Server() {
+	case dialect.SQLite:
+		drop = `CREATE TRIGGER keep BEFORE UPDATE ON sessions
+			BEGIN SELECT RAISE(IGNORE); END`
+	case dialect.Postgres:
+		drop = `CREATE FUNCTION keep() RETURNS trigger LANGUAGE plpgsql
+			AS $$ BEGIN RETURN NULL; END $$;
+			CREATE TRIGGER keep BEFORE UPDATE ON rastrillo_sessions
+			FOR EACH ROW EXECUTE FUNCTION keep()`
+	default:
+		drop = `CREATE TRIGGER keep BEFORE UPDATE ON rastrillo_sessions
+			FOR EACH ROW SET NEW.parent_hash = OLD.parent_hash`
+	}
+	original := signedIn(t, store)
+	kept := mintFrom(t, store, original)
+	if _, err := database.Exec(drop); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.RevokeOthers(withSession(kept), "7"); err == nil {
+		t.Error("RevokeOthers kept a copy that is still one")
+	}
+	if !alive(store, original) || !alive(store, kept) {
+		t.Error("RevokeOthers failed, and ended a session")
+	}
+}
+
 // Something of the app's own on the table may stop a write. Then nobody
 // was signed in, or out.
 func TestAWriteThatDidNothingIsAnError(t *testing.T) {

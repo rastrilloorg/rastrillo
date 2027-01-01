@@ -112,15 +112,24 @@ type change func(ctx context.Context, tx dialect.Tx) (sql.Result, error)
 // alone runs what while no other change to subject's sessions runs, so
 // that a copy cannot be made from a session that is being ended and
 // outlive it. All the copies of a session have its subject. SQLite runs
-// one statement that writes at a time, and each change is one statement.
+// one statement that writes at a time, so a change that is one statement needs
+// no more there; one that is not uses together.
 func (store *Sessions) alone(
+	subject string, what change,
+) (result sql.Result, err error) {
+	if store.on == dialect.SQLite {
+		return what(context.Background(), store.cfg.DB)
+	}
+	return store.together(subject, what)
+}
+
+// together is alone for a change of several statements: all are saved, or
+// none, on SQLite too.
+func (store *Sessions) together(
 	subject string, what change,
 ) (result sql.Result, err error) {
 	ctx, done := store.bounded(context.Background())
 	defer done()
-	if store.on == dialect.SQLite {
-		return what(ctx, store.cfg.DB)
-	}
 	err = dialect.Exclusive(ctx, store.cfg.DB,
 		[]string{"sessions/" + subject}, func(tx dialect.Tx) (err error) {
 			result, err = what(ctx, tx)
@@ -131,6 +140,10 @@ func (store *Sessions) alone(
 
 // errKept is a delete that did not delete.
 var errKept = errors.New("rastrillo/sessions: a session was not deleted; " +
+	"is there a trigger or a policy on the table?")
+
+// errCopy is a change to a copy that did not change it.
+var errCopy = errors.New("rastrillo/sessions: a session is still a copy; " +
 	"is there a trigger or a policy on the table?")
 
 // revoke deletes one session row — real revocation, not just a cleared

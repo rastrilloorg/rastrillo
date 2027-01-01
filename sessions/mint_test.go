@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"amadan.net/rastrillo/rastrillo/internal/servertest"
 	"amadan.net/rastrillo/rastrillo/sessions"
 )
 
@@ -138,6 +139,60 @@ func TestMintForCopiesOfCopiesEndWithTheOriginal(t *testing.T) {
 		if _, ok := store.From(withSession(grandchild)); ok {
 			t.Errorf("%s: a copy of a copy outlived the original", name)
 		}
+	}
+}
+
+// Changing a password from a copy ends the session it was made from. Whoever
+// still has that one's cookie, or another from between them, must not be able
+// to sign out the copy with it. Ending the copy still ends its own.
+func TestASessionThatIsKeptIsNobodysCopy(t *testing.T) {
+	store, _ := newTestSessions(t, nil)
+	original := signedIn(t, store)
+	between := mintFrom(t, store, original)
+	kept := mintFrom(t, store, between)
+	ended, err := store.RevokeOthers(withSession(kept), "7")
+	if err != nil || ended != 2 {
+		t.Fatalf("RevokeOthers = %d, %v, want 2", ended, err)
+	}
+	for name, old := range map[string]*http.Cookie{
+		"the original": original, "the one between": between,
+	} {
+		if err := store.TrySignOut(
+			httptest.NewRecorder(), withSession(old)); err != nil {
+			t.Fatal(err)
+		}
+		if !alive(store, kept) {
+			t.Fatalf("%s, which had ended, signed out the one kept", name)
+		}
+	}
+	later := mintFrom(t, store, kept)
+	if err := store.TrySignOut(
+		httptest.NewRecorder(), withSession(kept)); err != nil {
+		t.Fatal(err)
+	}
+	if alive(store, later) {
+		t.Fatal("a copy outlived the session it was made from")
+	}
+}
+
+// If the others cannot be ended, the one that asked is still a copy, and
+// ends with the session it was made from.
+func TestASessionStaysACopyWhenTheOthersDoNotEnd(t *testing.T) {
+	store, database := newTestSessions(t, nil)
+	original := signedIn(t, store)
+	kept := mintFrom(t, store, original)
+	allow := servertest.RefuseDelete(t, database,
+		servertest.SQL(t, database, "{sessions}"), "subject = '7'")
+	if _, err := store.RevokeOthers(withSession(kept), "7"); err == nil {
+		t.Fatal("RevokeOthers ended sessions that cannot be deleted")
+	}
+	allow()
+	if err := store.TrySignOut(
+		httptest.NewRecorder(), withSession(original)); err != nil {
+		t.Fatal(err)
+	}
+	if alive(store, kept) {
+		t.Fatal("the copy outlived the session it was made from")
 	}
 }
 

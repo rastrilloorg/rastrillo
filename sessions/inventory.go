@@ -121,7 +121,9 @@ func (s *Sessions) Revoke(subject, hash string) error {
 // RevokeOthers ends every session subject holds except the one r
 // presents — what a credential change does, so a stolen session does
 // not outlive the password it was stolen alongside — and returns how
-// many it ended. With no cookie on r, every session goes.
+// many it ended. With no cookie on r, every session goes. If the one it
+// keeps is a copy (MintFor), it is one no longer, or whoever holds the
+// session it was made from could still sign it out.
 func (s *Sessions) RevokeOthers(r *http.Request, subject string) (int, error) {
 	if s.cfg.Signed != nil {
 		return 0, ErrSigned
@@ -131,8 +133,34 @@ func (s *Sessions) RevokeOthers(r *http.Request, subject string) (int, error) {
 		// session the subject holds, the one in use included.
 		return 0, ErrPathRouted
 	}
-	keep, _ := s.Hash(r)
-	return s.revokeAll(subject, keep, s.sql.others, subject, keep)
+	keep, ok := s.Hash(r)
+	if !ok {
+		return s.RevokeAll(subject)
+	}
+	return s.revokeAll(s.together, subject, keep,
+		func(ctx context.Context, tx dialect.Tx) (sql.Result, error) {
+			if err := s.disown(ctx, tx, subject, keep); err != nil {
+				return nil, err
+			}
+			return tx.ExecContext(ctx, s.sql.others, subject, keep)
+		})
+}
+
+// disown makes subject's session with hash nobody's copy. It looks whether
+// that is so, since a trigger or a policy can drop the change in silence.
+func (store *Sessions) disown(
+	ctx context.Context, tx dialect.Tx, subject, hash string,
+) error {
+	_, err := tx.ExecContext(ctx, store.sql.own, subject, hash)
+	if err != nil {
+		return err
+	}
+	var copies int
+	err = tx.QueryRowContext(ctx, store.sql.owned, subject, hash).Scan(&copies)
+	if err == nil && copies > 0 {
+		return errCopy
+	}
+	return err
 }
 
 // RevokeAll ends every session subject holds, the presented one
@@ -141,24 +169,29 @@ func (s *Sessions) RevokeAll(subject string) (int, error) {
 	if s.cfg.Signed != nil {
 		return 0, ErrSigned
 	}
-	return s.revokeAll(subject, "", s.sql.all, subject)
+	return s.revokeAll(s.alone, subject, "",
+		func(ctx context.Context, tx dialect.Tx) (sql.Result, error) {
+			return tx.ExecContext(ctx, s.sql.all, subject)
+		})
 }
 
-// revokeAll ends subject's sessions but keep, and says how many.
+// revokeAll ends subject's sessions but keep, and says how many. run is
+// alone or together, and end is what ends them.
 func (store *Sessions) revokeAll(
-	subject, keep, statement string, values ...any,
+	run func(subject string, what change) (sql.Result, error),
+	subject, keep string, end change,
 ) (int, error) {
-	result, err := store.alone(subject, func(
+	result, err := run(subject, func(
 		ctx context.Context, tx dialect.Tx,
 	) (sql.Result, error) {
 		if store.on == dialect.SQLite {
-			return tx.ExecContext(ctx, statement, values...)
+			return end(ctx, tx)
 		}
 		before, err := store.hashesOf(ctx, tx, subject)
 		if err != nil {
 			return nil, err
 		}
-		done, err := tx.ExecContext(ctx, statement, values...)
+		done, err := end(ctx, tx)
 		if err != nil {
 			return nil, err
 		}
